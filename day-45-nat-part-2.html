@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 45: NAT (part 2) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="45"><div class="wrap">
+<nav class="pager"><a href="day-44-nat-part-1.html">← Day 44: NAT (part 1)</a><a href="index.html">All days</a><a href="day-46-qos-part-1.html">Day 46: QoS (part 1) →</a></nav>
+<header class="hero"><p class="kicker">Day 45 · 4.0 Network Services and Security</p><h1>NAT (part 2)</h1>
+<p class="lede">Dynamic NAT hands out public addresses from a pool, and PAT lets a whole network share one address by tracking ports. PAT is the one almost every network uses.</p>
+<div class="chips"><span class="chip">4.3 Configure NAT/PAT on IOS XE routers</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Dynamic NAT</dt><dd>one to one translation using addresses borrowed from a pool</dd><dt>PAT (NAT overload)</dt><dd>many inside hosts share one public address, told apart by port numbers</dd></dl></section>
+<main id="notes"><section><h2>Dynamic NAT</h2><pre>R1(config)# access-list 1 permit 192.168.1.0 0.0.0.255
+R1(config)# ip nat pool POOL 203.0.113.1 203.0.113.5 prefix-length 24
+R1(config)# ip nat inside source list 1 pool POOL</pre>
+<ul><li>The ACL only selects which traffic is translated. It does not block anything.</li><li>Still one to one: one pool address per inside host at a time.</li>
+<li>When the pool is empty, new hosts cannot get out until an entry times out (24 hours by default) or is cleared.</li></ul></section><section><h2>PAT</h2><table><thead><tr><th>Inside local</th><th>Inside global</th></tr></thead><tbody><tr><td>192.168.1.10:50001</td><td>203.0.113.5:50001</td></tr><tr><td>192.168.1.11:50001</td><td>203.0.113.5:50002 (port changed to keep it unique)</td></tr><tr><td>192.168.1.12:61000</td><td>203.0.113.5:61000</td></tr></tbody></table>
+<pre>R1(config)# ip nat inside source list 1 interface g0/1 overload    ! most common
+R1(config)# ip nat inside source list 1 pool POOL overload          ! PAT using a pool</pre>
+<p>The keyword <code>overload</code> turns NAT into PAT.</p>
+<div class="think"><p>An apartment building with one street address. Mail still reaches the right person because each letter carries an apartment number, the port.</p></div></section><section><h2>Comparing the three</h2><table><thead><tr><th>Type</th><th>Mapping</th><th>Typical use</th></tr></thead><tbody><tr><td>Static NAT</td><td>one to one, permanent</td><td>servers reachable from outside</td></tr><tr><td>Dynamic NAT</td><td>one to one from a pool</td><td>rare today</td></tr><tr><td>PAT</td><td>many to one, by port</td><td>almost every network</td></tr></tbody></table></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>overload = PAT. Without it, a pool gives dynamic one to one NAT.</li><li>The ACL in a NAT command selects traffic. It does not filter.</li><li>Dynamic NAT fails when the pool is exhausted. PAT can serve thousands of hosts on one address.</li><li>ip nat inside source list 1 interface g0/1 overload uses the outside interface's own address.</li><li>Know the syntax order: ip nat inside source list ACL pool NAME [overload].</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>access-list 1 permit 192.168.1.0 0.0.0.255</code></td><td>selects hosts for NAT</td></tr><tr><td><code>ip nat pool POOL 203.0.113.1 203.0.113.5 prefix-length 24</code></td><td>public pool</td></tr><tr><td><code>ip nat inside source list 1 pool POOL</code></td><td>dynamic NAT</td></tr><tr><td><code>ip nat inside source list 1 pool POOL overload</code></td><td>PAT with a pool</td></tr><tr><td><code>ip nat inside source list 1 interface g0/1 overload</code></td><td>PAT on the interface address</td></tr><tr><td><code>show ip nat translations</code></td><td>shows port numbers for PAT</td></tr><tr><td><code>clear ip nat translation *</code></td><td>frees dynamic entries</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Dynamic NAT, then PAT</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app (also Dump Sim Q1209)</span><span>About 30 minutes</span><span>CLI Lab app: lab d45, d45b</span></div>
+    <p class="goal">Run out a small dynamic NAT pool on purpose, then switch to PAT so every host gets out on one address.</p>
+    <figure class="topo"><svg viewBox="-10 -2 660 248" style="max-width:660px" role="img" aria-label="Three PCs behind R1, an internet server behind the ISP"><line x1="50" y1="30" x2="160" y2="100" class="t-link"/><line x1="50" y1="110" x2="160" y2="100" class="t-link"/><line x1="50" y1="190" x2="160" y2="100" class="t-link"/><line x1="160" y1="100" x2="300" y2="100" class="t-link"/><line x1="300" y1="100" x2="450" y2="100" class="t-link"/><line x1="450" y1="100" x2="590" y2="100" class="t-link"/><rect x="34" y="15" width="32" height="22" rx="2" class="i-pc"/><path d="M41 43h18M50 37v6" class="i-dark"/><rect x="34" y="95" width="32" height="22" rx="2" class="i-pc"/><path d="M41 123h18M50 117v6" class="i-dark"/><rect x="34" y="175" width="32" height="22" rx="2" class="i-pc"/><path d="M41 203h18M50 197v6" class="i-dark"/><rect x="136" y="86" width="48" height="28" rx="4" class="i-switch"/><path d="M146 95h28M169 91l5 4-5 4M174 105h-28M151 101l-5 4 5 4" class="i-line"/><circle cx="300" cy="100" r="20" class="i-router"/><path d="M289 96h22M306 91l5 5-5 5M311 104h-22M294 99l-5 5 5 5" class="i-line"/><circle cx="450" cy="100" r="20" class="i-router"/><path d="M439 96h22M456 91l5 5-5 5M461 104h-22M444 99l-5 5 5 5" class="i-line"/><rect x="576" y="80" width="28" height="40" rx="3" class="i-pc"/><path d="M582 90h16M582 98h16M582 106h16" class="i-dark"/><text x="255" y="95" class="t-port">G0/0</text><text x="346" y="95" class="t-port">G0/1 .2</text><text x="50" y="64" class="t-name">PC1</text><text x="50" y="78" class="t-sub">.10</text><text x="50" y="144" class="t-name">PC2</text><text x="50" y="158" class="t-sub">.11</text><text x="50" y="224" class="t-name">PC3</text><text x="50" y="238" class="t-sub">.12</text><text x="160" y="134" class="t-name">SW1</text><text x="300" y="134" class="t-name">R1</text><text x="450" y="134" class="t-name">ISP</text><text x="590" y="136" class="t-name">SRV</text><text x="590" y="150" class="t-sub">8.8.8.8</text><text x="330" y="175" class="t-note">LAN 192.168.1.0/24, outside 203.0.113.0/24</text></svg><figcaption>Three PCs behind R1, an internet server behind the ISP</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Configure dynamic NAT with a pool of only two addresses, 203.0.113.10 to .11.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/0
+ ip nat inside
+interface g0/1
+ ip nat outside
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat pool SMALL 203.0.113.10 203.0.113.11 prefix-length 24
+ip nat inside source list 1 pool SMALL</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Ping 8.8.8.8 from PC1, PC2 and then PC3. What happens to PC3?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>PC1 and PC2 get .10 and .11. PC3 fails: the pool is empty. show ip nat statistics shows misses.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Replace the rule with PAT on the outside interface.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>clear ip nat translation *
+no ip nat inside source list 1 pool SMALL
+ip nat inside source list 1 interface g0/1 overload</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Ping from all three PCs and view the translations. What is the same and what differs?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>All share inside global 203.0.113.2. Each entry has a different port (ICMP query ID), which keeps them apart.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Explain why the ACL in this lab does not block traffic from a PC outside 192.168.1.0/24.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>A NAT ACL only decides what is translated. Unmatched traffic is routed untranslated, not dropped.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>All three PCs reach 8.8.8.8 using one public address, with different ports in show ip nat translations.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which keyword enables PAT?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>pat</span></button><button class="opt" data-i="1"><span class="key">B</span><span>extendable</span></button><button class="opt" data-i="2"><span class="key">C</span><span>overload</span></button><button class="opt" data-i="3"><span class="key">D</span><span>static</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>overload lets many inside hosts share one address.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What does the ACL in "ip nat inside source list 1 pool P" do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Blocks traffic</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Selects which inside addresses are translated</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Lists outside hosts</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Defines the pool</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>It is a match list, not a filter.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> A dynamic NAT pool has 5 addresses and 6 hosts try to go out at once. What happens?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The router adds an address</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The 6th host fails until an address is freed</span></button><button class="opt" data-i="2"><span class="key">C</span><span>All succeed</span></button><button class="opt" data-i="3"><span class="key">D</span><span>NAT switches to PAT</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Dynamic NAT is one to one.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> How does PAT tell sessions apart?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>By MAC address</span></button><button class="opt" data-i="1"><span class="key">B</span><span>By VLAN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>By TTL</span></button><button class="opt" data-i="3"><span class="key">D</span><span>By source port number</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Each inside session is mapped to a unique port on the public address.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which command configures PAT using the router's outside interface address?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip nat pool overload g0/1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip nat inside source list 1 interface g0/1 overload</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip nat outside source list 1 overload</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip nat inside source static interface g0/1</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>list, interface, overload.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which NAT type lets outside hosts start connections to an inside server?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Static NAT</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PAT</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Dynamic NAT</span></button><button class="opt" data-i="3"><span class="key">D</span><span>None</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Only a permanent static mapping exists before inside traffic starts.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What is the default timeout of a dynamic NAT translation?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>60 seconds</span></button><button class="opt" data-i="1"><span class="key">B</span><span>24 hours</span></button><button class="opt" data-i="2"><span class="key">C</span><span>5 minutes</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Never</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Dynamic NAT entries last 24 hours by default if idle.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which command clears all dynamic translations?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>clear ip nat translation *</span></button><button class="opt" data-i="1"><span class="key">B</span><span>no ip nat</span></button><button class="opt" data-i="2"><span class="key">C</span><span>clear nat all</span></button><button class="opt" data-i="3"><span class="key">D</span><span>reset nat</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>clear ip nat translation * removes dynamic entries.</p></div></div></section>
+<nav class="pager"><a href="day-44-nat-part-1.html">← Day 44: NAT (part 1)</a><a href="index.html">All days</a><a href="day-46-qos-part-1.html">Day 46: QoS (part 1) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 45 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

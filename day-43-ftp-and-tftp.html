@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 43: FTP and TFTP | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="43"><div class="wrap">
+<nav class="pager"><a href="day-42-ssh.html">← Day 42: SSH</a><a href="index.html">All days</a><a href="day-44-nat-part-1.html">Day 44: NAT (part 1) →</a></nav>
+<header class="hero"><p class="kicker">Day 43 · 4.0 Network Services and Security</p><h1>FTP and TFTP</h1>
+<p class="lede">Engineers use TFTP and FTP to back up configs and upgrade IOS. Know how the two differ and the steps of an upgrade.</p>
+<div class="chips"><span class="chip">4.2 Manage configuration and software files with SFTP/SCP</span><span class="chip">Background: TFTP and FTP are the insecure ancestors of SCP and SFTP</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>IOS image</dt><dd>the operating system file a Cisco device runs</dd><dt>Flash</dt><dd>storage on the device where IOS images are kept</dd></dl></section>
+<main id="notes"><section><h2>TFTP</h2><ul><li>UDP 69. No login, cannot list directories, only get or put a file.</li><li>Reliability built into the protocol: lock-step, one block then wait for its ACK.</li><li>Modes: netascii for text, octet for binary.</li></ul>
+<pre>Router → server: Read request "ios.bin" (UDP 69)
+server → Router: Block 1      Router → server: ACK 1
+server → Router: Block 2      Router → server: ACK 2 ...</pre></section><section><h2>FTP</h2><ul><li>TCP. Needs a username and password. Can browse and manage files.</li><li>Two connections: control on TCP 21, data on TCP 20 (active) or a high port (passive).</li>
+<li>Active mode: the server opens the data connection back to the client, which firewalls often block. Passive mode: the client opens both.</li><li>Not encrypted. Secure options: FTPS (FTP over TLS) and SFTP (over SSH).</li></ul>
+<div class="think"><p>TFTP hands you pages one at a time and waits for a nod after each. FTP is a courier who checks your ID and can open the filing cabinet with you.</p></div></section><section><h2>Backing up and upgrading</h2><pre>R1# copy running-config tftp:          ! backup, answer the prompts
+R1# show flash:
+R1# copy tftp: flash:                   ! or copy ftp: flash: (set ip ftp username/password first)
+R1(config)# boot system flash:isr4300-new.bin
+R1# write memory
+R1# reload
+R1# show version                        ! confirm the running image</pre>
+<p>The file system names end in a colon: <code>flash:</code>, <code>nvram:</code>, <code>tftp:</code>, <code>ftp:</code>.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>TFTP: UDP 69, no authentication, simple, lock-step acknowledgments.</li><li>FTP: TCP 21 control, TCP 20 data (active), authentication, directory commands.</li><li>Neither TFTP nor FTP encrypts. Use SFTP or FTPS for security.</li><li>Upgrade steps: copy the image to flash, boot system, save, reload, verify with show version.</li><li>FTP active mode: server initiates data connection. Passive: client initiates both.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show flash:</code></td><td>files in flash</td></tr><tr><td><code>copy running-config tftp:</code></td><td>back up the config</td></tr><tr><td><code>copy tftp: flash:</code></td><td>download a file with TFTP</td></tr><tr><td><code>copy ftp: flash:</code></td><td>download with FTP</td></tr><tr><td><code>ip ftp username / ip ftp password</code></td><td>FTP login used by the router</td></tr><tr><td><code>boot system flash:IMAGE</code></td><td>which image to boot next</td></tr><tr><td><code>show version</code></td><td>the image currently running</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Back up and restore with TFTP and FTP</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d43</span></div>
+    <p class="goal">Save a router config to a TFTP server, restore it, and copy a file over FTP with credentials.</p>
+    <figure class="topo"><svg viewBox="60 33 440 88" style="max-width:440px" role="img" aria-label="R1 and a file server"><line x1="120" y1="65" x2="420" y2="65" class="t-link"/><circle cx="120" cy="65" r="20" class="i-router"/><path d="M109 61h22M126 56l5 5-5 5M131 69h-22M114 64l-5 5 5 5" class="i-line"/><rect x="406" y="45" width="28" height="40" rx="3" class="i-pc"/><path d="M412 55h16M412 63h16M412 71h16" class="i-dark"/><text x="166" y="60" class="t-port">G0/0</text><text x="120" y="99" class="t-name">R1</text><text x="120" y="113" class="t-sub">10.0.0.1</text><text x="420" y="101" class="t-name">SRV</text><text x="420" y="115" class="t-sub">10.0.0.100 TFTP + FTP</text></svg><figcaption>R1 and a file server</figcaption></figure>
+    <div class="setup"><p>On the server, TFTP and FTP services are on. Add an FTP user cisco / cisco with full permissions.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Back up R1's running config to the TFTP server as R1-backup.cfg.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1# copy running-config tftp:
+Address or name of remote host []? 10.0.0.100
+Destination filename [R1-confg]? R1-backup.cfg</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Change R1's hostname, then restore the backup to the running config. What is the hostname now?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1# copy tftp: running-config
+! back to R1. Note: copying into running-config merges, it does not replace</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Set FTP credentials on R1 and copy the backup back from the FTP server into flash.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# ip ftp username cisco
+R1(config)# ip ftp password cisco
+R1# copy ftp: flash:
+! server 10.0.0.100, file R1-backup.cfg</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Run <code>show flash:</code> and <code>show version</code>. Which image is running?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>show flash lists the image and your .cfg file. show version names the running image.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Write the five steps to upgrade IOS from memory.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Copy to flash, boot system, save, reload, verify with show version.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>The TFTP server lists R1-backup.cfg, and show flash on R1 shows the copied file.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which protocol and port does TFTP use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>UDP 21</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TCP 21</span></button><button class="opt" data-i="2"><span class="key">C</span><span>UDP 69</span></button><button class="opt" data-i="3"><span class="key">D</span><span>TCP 69</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>TFTP is UDP 69.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which protocol requires a username and password?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Neither</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TFTP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Both</span></button><button class="opt" data-i="3"><span class="key">D</span><span>FTP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>FTP authenticates users. TFTP has no login.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which ports does FTP use in active mode?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>UDP 20 and 21</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TCP 22</span></button><button class="opt" data-i="2"><span class="key">C</span><span>UDP 69</span></button><button class="opt" data-i="3"><span class="key">D</span><span>TCP 20 and 21</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Control on 21, data on 20.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> How does TFTP make transfers reliable over UDP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It does not, data can be lost</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It uses TCP inside</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Each block is acknowledged before the next is sent</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It uses checksums only</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Lock-step acknowledgments.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> In FTP passive mode, who opens the data connection?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The server</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The router</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The client</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Both at once</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Passive mode is firewall friendly: the client opens both connections.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which command tells a router which image to boot?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>copy flash: boot</span></button><button class="opt" data-i="1"><span class="key">B</span><span>boot system flash:image.bin</span></button><button class="opt" data-i="2"><span class="key">C</span><span>set boot image</span></button><button class="opt" data-i="3"><span class="key">D</span><span>reload image</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>boot system sets the boot image, saved with the config.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which command confirms the running IOS version after an upgrade?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>show boot</span></button><button class="opt" data-i="1"><span class="key">B</span><span>show running-config</span></button><button class="opt" data-i="2"><span class="key">C</span><span>show flash:</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show version</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>show version reports the running image.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which is a secure alternative to FTP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>HTTP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Telnet</span></button><button class="opt" data-i="2"><span class="key">C</span><span>SFTP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>TFTP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>SFTP runs file transfer over SSH.</p></div></div></section>
+<nav class="pager"><a href="day-42-ssh.html">← Day 42: SSH</a><a href="index.html">All days</a><a href="day-44-nat-part-1.html">Day 44: NAT (part 1) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 43 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

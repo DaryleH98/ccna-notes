@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 29: First Hop Redundancy Protocols | CCNA notes</title><meta name="claude:search" content="Day 29 of a 63 day CCNA 200-301 study guide: First Hop Redundancy Protocols. Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="29"><div class="wrap">
+<nav class="pager"><a href="day-28-ospf-part-3.html">← Day 28: OSPF (part 3)</a><a href="index.html">All days</a><a href="day-30-tcp-and-udp.html">Day 30: TCP and UDP →</a></nav>
+<header class="hero"><p class="kicker">Day 29 · 3.0 IP Routing</p><h1>First Hop Redundancy Protocols</h1>
+<p class="lede">A PC has one default gateway. An FHRP lets two routers share that gateway address so one can fail without anyone noticing. v2.0 tests HSRP and VRRP only (GLBP is background), and asks you to read their operational status. Day 64 covers reading show standby and show vrrp output.</p>
+<div class="chips"><span class="chip">3.4 Interpret the operational status of FHRPs (HSRP and VRRP)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>First hop</dt><dd>the first router a PC sends to: its default gateway</dd><dt>Virtual IP</dt><dd>an address shared by a group of routers, not owned by any single one</dd><dt>Gratuitous ARP</dt><dd>an ARP reply nobody asked for, sent to update switches and hosts</dd></dl></section>
+<main id="notes"><section><h2>The idea</h2><pre>         Internet
+       /          \
+   R1 Active    R2 Standby
+   10.1.1.2     10.1.1.3
+        \  virtual 10.1.1.254 /
+          Switch ── PCs (gateway 10.1.1.254)</pre>
+<p>Both routers share a virtual IP and a virtual MAC. PCs use the virtual IP as their gateway. The active router answers ARP for it with the virtual MAC. If the active router fails, the standby takes over the same IP and MAC and sends a gratuitous ARP so switches update their MAC tables. PCs change nothing.</p>
+<div class="think"><p>A shop's main phone number. Whoever is on shift answers it. If that person goes home sick, a coworker picks up the same number and callers never know.</p></div></section><section><h2>HSRP, VRRP and GLBP</h2><table><thead><tr><th></th><th>HSRP</th><th>VRRP</th><th>GLBP</th></tr></thead><tbody>
+<tr><td>Owner</td><td>Cisco</td><td>Open standard</td><td>Cisco</td></tr>
+<tr><td>Roles</td><td>Active / Standby</td><td>Master / Backup</td><td>AVG / AVF</td></tr>
+<tr><td>Multicast</td><td>224.0.0.2 (v1), 224.0.0.102 (v2)</td><td>224.0.0.18</td><td>224.0.0.102</td></tr>
+<tr><td>Virtual MAC</td><td>0000.0c07.acXX (v1), 0000.0c9f.fXXX (v2)</td><td>0000.5e00.01XX</td><td>0007.b400.XXYY</td></tr>
+<tr><td>Preemption default</td><td>off</td><td>on</td><td>off</td></tr>
+<tr><td>Load balancing</td><td>per group (VLAN)</td><td>per group (VLAN)</td><td>within one group, up to 4 routers</td></tr></tbody></table>
+<p>XX in the virtual MAC is the group number in hex. Highest priority becomes active (default 100), tie broken by highest IP.</p></section><section><h2>Preemption and load sharing</h2><p>Preemption lets a higher-priority router take back the active role when it returns. HSRP has it off by default: add <code>standby 1 preempt</code>.</p>
+<p>With HSRP or VRRP only the active router forwards for a group. To use both routers, make R1 active for VLAN 10's group and R2 active for VLAN 20's group. GLBP shares load inside a single group: the AVG hands different virtual MACs to different hosts.</p>
+<pre>R1(config)# interface g0/0
+R1(config-if)# standby version 2
+R1(config-if)# standby 1 ip 10.1.1.254
+R1(config-if)# standby 1 priority 110
+R1(config-if)# standby 1 preempt</pre></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>VRRP is the open standard. HSRP and GLBP are Cisco proprietary.</li><li>Role names: HSRP active/standby, VRRP master/backup, GLBP AVG/AVF.</li><li>GLBP is the one that load balances inside a single group.</li><li>HSRP preemption is off by default. VRRP preemption is on by default.</li><li>Know the HSRP v1 virtual MAC 0000.0c07.acXX and that hosts use the virtual IP as their default gateway.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>standby version 2</code></td><td>use HSRPv2</td></tr><tr><td><code>standby 1 ip 10.1.1.254</code></td><td>virtual IP for group 1</td></tr><tr><td><code>standby 1 priority 110</code></td><td>raises priority (default 100)</td></tr><tr><td><code>standby 1 preempt</code></td><td>take over when priority is higher</td></tr><tr><td><code>show standby</code></td><td>state, virtual IP and MAC, active and standby routers</td></tr><tr><td><code>show standby brief</code></td><td>one line per group</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> HSRP failover</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d29</span></div>
+    <p class="goal">Give a LAN a virtual gateway shared by two routers, fail the active router during a continuous ping and see the standby take over.</p>
+    <figure class="topo"><svg viewBox="60 3 430 253" style="max-width:430px" role="img" aria-label="Two gateways for one LAN"><line x1="170" y1="100" x2="300" y2="35" class="t-link"/><line x1="430" y1="100" x2="300" y2="35" class="t-link"/><line x1="170" y1="100" x2="300" y2="170" class="t-link"/><line x1="430" y1="100" x2="300" y2="170" class="t-link"/><line x1="300" y1="170" x2="120" y2="200" class="t-link"/><rect x="286" y="15" width="28" height="40" rx="3" class="i-pc"/><path d="M292 25h16M292 33h16M292 41h16" class="i-dark"/><circle cx="170" cy="100" r="20" class="i-router"/><path d="M159 96h22M176 91l5 5-5 5M181 104h-22M164 99l-5 5 5 5" class="i-line"/><circle cx="430" cy="100" r="20" class="i-router"/><path d="M419 96h22M436 91l5 5-5 5M441 104h-22M424 99l-5 5 5 5" class="i-line"/><rect x="276" y="156" width="48" height="28" rx="4" class="i-switch"/><path d="M286 165h28M309 161l5 4-5 4M314 175h-28M291 171l-5 4 5 4" class="i-line"/><rect x="104" y="185" width="32" height="22" rx="2" class="i-pc"/><path d="M111 213h18M120 207v6" class="i-dark"/><text x="215" y="118" class="t-port">G0/0</text><text x="385" y="118" class="t-port">G0/0</text><text x="300" y="71" class="t-name">Server</text><text x="170" y="134" class="t-name">R1</text><text x="170" y="148" class="t-sub">10.1.1.2</text><text x="430" y="134" class="t-name">R2</text><text x="430" y="148" class="t-sub">10.1.1.3</text><text x="300" y="204" class="t-name">SW1</text><text x="120" y="234" class="t-name">PC1</text><text x="120" y="248" class="t-sub">gw 10.1.1.254</text></svg><figcaption>Two gateways for one LAN</figcaption></figure>
+    <div class="setup"><p>Connect both routers upstream to a server network (for example 10.9.9.0/24 via a switch, server 10.9.9.100). Give the server R1's upstream address as its default gateway. So replies still find PC1 when R1's LAN port fails, add a floating static route on R1 that points 10.1.1.0/24 at R2's upstream address with AD 200 (Day 24). Without it the replies reach R1 and are dropped, and the ping fails even though HSRP worked.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Configure HSRP version 2 group 1 with virtual IP 10.1.1.254 on both routers' G0/0. Give R1 priority 110 and preempt.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config-if)# standby version 2
+R1(config-if)# standby 1 ip 10.1.1.254
+R1(config-if)# standby 1 priority 110
+R1(config-if)# standby 1 preempt
+R2(config-if)# standby version 2
+R2(config-if)# standby 1 ip 10.1.1.254</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Run <code>show standby brief</code> on both. Who is active? What virtual MAC is used?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>R1 Active, R2 Standby. Virtual MAC 0000.0c9f.f001 (HSRPv2 group 1).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">On PC1 run <code>arp -a</code> after pinging 10.1.1.254. Which MAC does the PC have for its gateway?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The virtual MAC, not R1's real MAC. That is why the failover is invisible to the PC.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Start <code>ping -t</code> from PC1 to the server, then shut R1 G0/0. How many replies are lost?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>A few (hold time is 10 seconds by default). R2 becomes active for the virtual IP, PC1 keeps using the same gateway, and the replies come back through R1's floating static route to R2.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Bring R1 G0/0 back. Who becomes active? Repeat without preempt on R1 and compare.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>With preempt, R1 takes over again because 110 > 100. Without preempt, R2 stays active.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>show standby shows the expected active router, and PC1's ping survives the failover.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which FHRP is an open standard?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>VRRP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>HSRP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>GLBP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>CDP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>VRRP is defined by the IETF. HSRP and GLBP are Cisco protocols.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which FHRP load balances across several routers in one group?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>VRRP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>All of them</span></button><button class="opt" data-i="2"><span class="key">C</span><span>HSRP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>GLBP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>GLBP gives different hosts different virtual MACs within one group.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What do hosts configure as their default gateway with an FHRP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The standby router's IP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The active router's real IP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The switch IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The virtual IP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The virtual IP stays the same whichever router is active.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What is the HSRP term for the router currently forwarding?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Primary</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Master</span></button><button class="opt" data-i="2"><span class="key">C</span><span>AVG</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Active</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>HSRP uses active and standby. VRRP uses master and backup.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> R1 (priority 120) fails and recovers. R2 (priority 100) is active now. HSRP preempt is not configured. What happens?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Both become active</span></button><button class="opt" data-i="1"><span class="key">B</span><span>R2 stays active</span></button><button class="opt" data-i="2"><span class="key">C</span><span>HSRP restarts</span></button><button class="opt" data-i="3"><span class="key">D</span><span>R1 becomes active</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Without preempt, HSRP does not take back the active role.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What is the default HSRP priority?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>100</span></button><button class="opt" data-i="1"><span class="key">B</span><span>0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>255</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Default priority is 100. Highest wins.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Why does the new active router send a gratuitous ARP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>So switches update their MAC tables for the virtual MAC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>To find the hosts' MACs</span></button><button class="opt" data-i="2"><span class="key">C</span><span>To renew DHCP leases</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To elect a new standby</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The virtual MAC moved to a new switch port, so the switches must learn the new location.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which prefix identifies an HSRPv1 virtual MAC?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ffff.ffff.ff</span></button><button class="opt" data-i="1"><span class="key">B</span><span>0007.b400</span></button><button class="opt" data-i="2"><span class="key">C</span><span>0000.5e00.01</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0000.0c07.ac</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>0000.0c07.acXX with XX as the group number. 0000.5e00.01 is VRRP and 0007.b400 is GLBP.</p></div></div></section>
+<nav class="pager"><a href="day-28-ospf-part-3.html">← Day 28: OSPF (part 3)</a><a href="index.html">All days</a><a href="day-30-tcp-and-udp.html">Day 30: TCP and UDP →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 29 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

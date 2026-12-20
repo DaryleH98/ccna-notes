@@ -1,0 +1,270 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 2: Interfaces and Cables | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="2"><div class="wrap">
+<nav class="pager"><a href="day-01-network-devices.html">← Day 1: Network Devices</a><a href="index.html">All days</a><a href="day-03-the-tcpip-and-osi-models.html">Day 3: The TCP/IP and OSI Models →</a></nav>
+<header class="hero"><p class="kicker">Day 2 · 1.0 Network Infrastructure and Connectivity</p><h1>Interfaces and Cables</h1>
+<p class="lede">Before any protocol works, the cable has to be right. Today covers Ethernet speeds, copper and fiber, and which cable goes between which devices.</p>
+<div class="chips"><span class="chip">1.1 Diagnose interface and cable (copper and fiber) issues</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Interface (port)</dt><dd>the socket on a device where a cable plugs in</dd><dt>Ethernet</dt><dd>the family of standards wired LANs use, written by the IEEE as 802.3</dd><dt>Bandwidth</dt><dd>how much data a link can carry per second, in Mbps or Gbps</dd><dt>UTP</dt><dd>unshielded twisted pair: normal copper network cable with 8 wires in 4 twisted pairs</dd><dt>RJ-45</dt><dd>the plug on the end of a UTP cable</dd></dl></section>
+<main id="notes"><section><h2>Ethernet speeds</h2><p>Read 100BASE-T like this: 100 is the speed in Mbps, BASE means baseband (one signal on the wire), T means twisted pair copper.</p>
+<table><thead><tr><th>Standard</th><th>Common name</th><th>Speed</th><th>IEEE</th></tr></thead><tbody>
+<tr><td>10BASE-T</td><td>Ethernet</td><td>10 Mbps</td><td>802.3i</td></tr>
+<tr><td>100BASE-TX</td><td>Fast Ethernet</td><td>100 Mbps</td><td>802.3u</td></tr>
+<tr><td>1000BASE-T</td><td>Gigabit Ethernet</td><td>1 Gbps</td><td>802.3ab</td></tr>
+<tr><td>10GBASE-T</td><td>10 Gig Ethernet</td><td>10 Gbps</td><td>802.3an</td></tr></tbody></table>
+<p>Every copper standard in this table has a maximum length of 100 meters.</p></section><section><h2>Copper cables and pins</h2><p>At 10 and 100 Mbps only two of the four pairs are used. PCs, routers and firewalls send on pins 1 and 2 and receive on pins 3 and 6. Switches and hubs do the reverse.</p>
+<table><thead><tr><th>Connection</th><th>Cable</th><th>Why</th></tr></thead><tbody>
+<tr><td>PC to switch</td><td>Straight-through</td><td>different pin groups, so send lines up with receive</td></tr>
+<tr><td>Router to switch</td><td>Straight-through</td><td>different pin groups</td></tr>
+<tr><td>Switch to switch</td><td>Crossover</td><td>same pin group, both would send on 3 and 6</td></tr>
+<tr><td>Router to router</td><td>Crossover</td><td>same pin group</td></tr>
+<tr><td>PC to router</td><td>Crossover</td><td>both are the "PC type", both send on 1 and 2</td></tr>
+<tr><td>PC to PC</td><td>Crossover</td><td>same pin group</td></tr></tbody></table>
+<div class="tip"><p>The rule in one line: different device groups use straight-through, same group uses crossover. Group A is PC, router, firewall, server. Group B is switch and hub.</p></div>
+<p>Gigabit and faster use all four pairs in both directions. Modern ports have Auto MDI-X, which detects the wrong cable and swaps the pins internally. The exam still asks which cable is correct.</p></section><section><h2>Fiber</h2><p>Fiber carries light through a glass core. The cable plugs into an SFP transceiver that slides into the port.</p>
+<div class="grid2"><div class="box"><h3>Single-mode (SMF)</h3><p>Thin core, laser light. Goes the farthest (kilometers). Costs more. Example: 1000BASE-LX.</p></div>
+<div class="box"><h3>Multimode (MMF)</h3><p>Wider core, LED or VCSEL light. Shorter runs (a few hundred meters), cheaper. Example: 1000BASE-SX.</p></div></div>
+<p>Fiber beats copper on distance, ignores electrical interference (EMI) and does not leak a signal someone could tap. Copper wins on cost and can carry power (PoE).</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Straight-through between different groups (PC to switch, router to switch). Crossover between the same group, including PC to router.</li><li>UTP copper maximum length is 100 meters for every speed in this chapter.</li><li>Single-mode goes farther and uses a laser. Multimode is cheaper for shorter runs. LX is long (single-mode), SX is short (multimode).</li><li>Fiber is immune to EMI. If a question mentions a long run past heavy machinery or between buildings, the answer is fiber.</li><li>Know the IEEE names: 802.3u Fast Ethernet, 802.3ab Gigabit over copper.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show interfaces status</code></td><td>one line per switch port: connected or not, VLAN, duplex, speed and type</td></tr><tr><td><code>show interfaces g0/1</code></td><td>full detail for one interface, including counters and errors</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Pick the right cable</h2>
+    <div class="labmeta"><span>Packet Tracer</span><span>About 20 minutes</span><span>CLI Lab app: lab d02</span></div>
+    <p class="goal">Connect devices with the cable you choose (not the automatic one) and see what happens when you pick the wrong one.</p>
+    <figure class="topo"><svg viewBox="0 28 640 174" style="max-width:640px" role="img" aria-label="Use the cable types named in the tasks"><line x1="60" y1="60" x2="220" y2="60" class="t-link"/><line x1="220" y1="60" x2="420" y2="60" class="t-link"/><line x1="420" y1="60" x2="580" y2="60" class="t-link"/><line x1="220" y1="60" x2="220" y2="160" class="t-link"/><line x1="60" y1="160" x2="220" y2="160" class="t-link"/><rect x="44" y="45" width="32" height="22" rx="2" class="i-pc"/><path d="M51 73h18M60 67v6" class="i-dark"/><rect x="196" y="46" width="48" height="28" rx="4" class="i-switch"/><path d="M206 55h28M229 51l5 4-5 4M234 65h-28M211 61l-5 4 5 4" class="i-line"/><rect x="396" y="46" width="48" height="28" rx="4" class="i-switch"/><path d="M406 55h28M429 51l5 4-5 4M434 65h-28M411 61l-5 4 5 4" class="i-line"/><circle cx="220" cy="160" r="20" class="i-router"/><path d="M209 156h22M226 151l5 5-5 5M231 164h-22M214 159l-5 5 5 5" class="i-line"/><rect x="564" y="45" width="32" height="22" rx="2" class="i-pc"/><path d="M571 73h18M580 67v6" class="i-dark"/><rect x="44" y="145" width="32" height="22" rx="2" class="i-pc"/><path d="M51 173h18M60 167v6" class="i-dark"/><text x="106" y="55" class="t-port">Fa0</text><text x="174" y="55" class="t-port">Fa0/1</text><text x="266" y="55" class="t-port">G0/1</text><text x="374" y="55" class="t-port">G0/1</text><text x="466" y="55" class="t-port">Fa0/1</text><text x="534" y="55" class="t-port">Fa0</text><text x="211" y="96" class="t-port">Fa0/24</text><text x="229" y="132" class="t-port">G0/0</text><text x="106" y="155" class="t-port">Fa0</text><text x="174" y="155" class="t-port">G0/1</text><text x="60" y="94" class="t-name">PC1</text><text x="220" y="94" class="t-name">SW1</text><text x="420" y="94" class="t-name">SW2</text><text x="220" y="194" class="t-name">R1</text><text x="580" y="94" class="t-name">PC2</text><text x="60" y="194" class="t-name">PC3</text></svg><figcaption>Use the cable types named in the tasks</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Before you connect anything, write down which cable each of the five links needs.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>PC1 to SW1 straight-through. SW1 to SW2 crossover. SW2 to PC2 straight-through. SW1 to R1 straight-through. PC3 to R1 crossover.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Connect them with the solid black (straight-through) and dashed (crossover) cables to match your list. Wait for the link lights to turn green.</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Delete the SW1 to SW2 cable and reconnect it with a straight-through cable. What happens to the link lights?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>In Packet Tracer the link stays red (down) because both switches transmit on the same pins. Real modern switches with Auto MDI-X would bring it up anyway, which is why you must answer the exam from the rule, not from what your home gear does.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Put the correct crossover cable back. On SW1 run <code>show interfaces status</code>. Which ports show connected, and at what speed?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>SW1# show interfaces status
+Port    Status      Vlan  Duplex  Speed  Type
+Fa0/1   connected   1     a-full  a-100  10/100BaseTX
+Fa0/24  connected   1     a-full  a-100  10/100BaseTX
+Gi0/1   connected   1     a-full  a-1000 10/100/1000BaseTX</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Bonus: open SW1, Physical tab, and find an empty module slot for an SFP. Which fiber module would you choose for a 5 km link between buildings?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>A single-mode module such as 1000BASE-LX. Multimode (SX) only covers a few hundred meters.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>All five links green, and <code>show interfaces status</code> on both switches shows the ports as connected. In the app, lab d02 checks the same ideas.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which cable connects a PC directly to a router Ethernet port (no Auto MDI-X)?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Rollover</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Crossover</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Console</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Straight-through</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>PCs and routers both transmit on pins 1 and 2, so the pairs must be crossed.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which cable connects a router to a switch?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Straight-through</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Single-mode fiber only</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Crossover</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Serial</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A router and a switch are in different pin groups, so a straight-through cable lines up send with receive.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the maximum length of a 1000BASE-T UTP cable?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>55 m</span></button><button class="opt" data-i="1"><span class="key">B</span><span>100 m</span></button><button class="opt" data-i="2"><span class="key">C</span><span>185 m</span></button><button class="opt" data-i="3"><span class="key">D</span><span>550 m</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Twisted pair Ethernet tops out at 100 meters for 10BASE-T up to 10GBASE-T.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> A link must run 8 km between two buildings. Which media fits best?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Coaxial cable</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Multimode fiber</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Cat 6 UTP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Single-mode fiber</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Single-mode fiber with laser optics covers many kilometers. Multimode covers hundreds of meters.</p></div></div><div class="q" data-a="0,2" data-multi="2">
+      <p class="qt"><span class="qn">5.</span> Which two are advantages of fiber over UTP copper? <em>(Choose 2.)</em></p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Immune to electromagnetic interference</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Can deliver PoE</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Longer maximum distance</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Uses RJ-45 connectors</span></button><button class="opt" data-i="4"><span class="key">E</span><span>Lower cost per port</span></button></div>
+      <button class="check" disabled>Check my answer</button>
+      <div class="why" hidden><p class="verdict"></p><p>Fiber ignores EMI and goes much farther. Copper is cheaper and is the one that carries PoE.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What does the T in 100BASE-T stand for?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Token</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Twisted pair</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Terabit</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Transmit</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The final letter names the media. T is twisted pair copper.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> At 100 Mbps, which pins does a switch use to transmit?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>3 and 6</span></button><button class="opt" data-i="1"><span class="key">B</span><span>4 and 5</span></button><button class="opt" data-i="2"><span class="key">C</span><span>1 and 2</span></button><button class="opt" data-i="3"><span class="key">D</span><span>All eight</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Switches send on 3 and 6 and receive on 1 and 2, the reverse of PCs and routers.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> What lets two modern switches link up even with the "wrong" cable?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>PoE</span></button><button class="opt" data-i="1"><span class="key">B</span><span>CDP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Auto MDI-X</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Full duplex</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Auto MDI-X detects the pin layout and swaps transmit and receive pairs internally.</p></div></div></section>
+<nav class="pager"><a href="day-01-network-devices.html">← Day 1: Network Devices</a><a href="index.html">All days</a><a href="day-03-the-tcpip-and-osi-models.html">Day 3: The TCP/IP and OSI Models →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 2 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

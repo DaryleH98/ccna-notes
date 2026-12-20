@@ -1,0 +1,272 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 1: Network Devices | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="1"><div class="wrap">
+<nav class="pager"><span></span><a href="index.html">All days</a><a href="day-02-interfaces-and-cables.html">Day 2: Interfaces and Cables →</a></nav>
+<header class="hero"><p class="kicker">Day 1 · Background (not a v2.0 topic)</p><h1>Network Devices</h1>
+<p class="lede">Every network is built from a handful of device types. Today you learn what each one does and, just as important for the exam, what each one cannot do.</p>
+<div class="chips"><span class="chip">Background: device roles are not listed in v2.0, but every topic assumes them</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Network</dt><dd>two or more devices connected so they can share data</dd><dt>LAN</dt><dd>local area network: a network in one place, such as a home, an office or one floor</dd><dt>Client</dt><dd>the device asking for something, like your laptop opening a web page</dd><dt>Server</dt><dd>the device answering the request, like the computer that holds the web page</dd><dt>End host</dt><dd>any device people use directly: PC, phone, printer, camera, server. Also called an endpoint</dd></dl></section>
+<main id="notes"><section><h2>End hosts</h2><p>End hosts create data or use it. Laptops, desktops, phones, printers, IP cameras and servers are all end hosts. Everything else in a network exists to move data between them.</p>
+<p>Client and server are roles, so one device can play both. Your PC is a client when it opens a website and a server when it shares a folder with a coworker.</p></section><section><h2>Switches and routers</h2><table><thead><tr><th></th><th>Switch</th><th>Router</th></tr></thead><tbody>
+<tr><td>Job</td><td>connects end hosts inside one LAN</td><td>connects different networks together</td></tr>
+<tr><td>Ports</td><td>many, usually 24 or 48</td><td>few, because it sits between networks</td></tr>
+<tr><td>Can it reach another network?</td><td>no, it stays inside its own LAN</td><td>yes, that is its whole purpose</td></tr>
+<tr><td>Addresses it uses</td><td>MAC addresses (Layer 2)</td><td>IP addresses (Layer 3)</td></tr></tbody></table>
+<div class="think"><p>Picture one office building. The switch is the hallways: it gets you from room to room inside the building. The router is the road between buildings.</p></div>
+<p>Your home "router" is really a router, a switch, a wireless access point and a firewall in one box. In a business these are separate devices, and the exam treats them separately.</p></section><section><h2>Firewalls</h2><p>A firewall checks traffic against rules you write and allows or blocks it. It usually sits at the edge, between your network and the internet.</p>
+<ul><li>A traditional firewall filters on addresses and port numbers.</li>
+<li>A next generation firewall (NGFW) also recognises which application is sending the traffic, inspects it for attacks with an IPS, and filters websites by category.</li>
+<li>A host based firewall is software on one PC, such as Windows Defender Firewall. It protects only that PC.</li></ul></section><section><h2>Wireless devices</h2><p>An access point (AP) lets phones and laptops join the network without a cable. It bridges wireless clients onto the wired switch network. A company with hundreds of APs manages them centrally with a wireless LAN controller (WLC). Days 55 to 58 cover wireless in depth.</p></section><section><h2>Where each device sits</h2><pre>  PC ─┐
+  PC ─┼── Switch ── Router ── Firewall ── Internet
+  AP ─┘   (inside one LAN)  (between     (edge
+                             networks)    security)</pre></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Which device connects different networks? A router. Which forwards traffic inside one LAN? A switch.</li><li>A switch on its own cannot get you to the internet or to another subnet. That takes a router (or a Layer 3 switch, Day 18).</li><li>NGFW features the exam names: application visibility and control, IPS, URL filtering and malware protection.</li><li>An AP connects wireless clients to the wired LAN. A WLC manages many APs. The AP does not replace the switch.</li><li>Blueprint 1.1 lists routers, Layer 2 and Layer 3 switches, NGFWs and IPS, APs, controllers, endpoints, servers and PoE. Expect "match the device to its role" drag and drop questions.</li></ul></section>
+
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Build your first network</h2>
+    <div class="labmeta"><span>Packet Tracer</span><span>About 20 minutes</span><span>CLI Lab app: lab d01</span></div>
+    <p class="goal">Build a small LAN, prove that hosts in it can talk through a switch, and see that a switch alone cannot reach a second network.</p>
+    <figure class="topo"><svg viewBox="0 18 650 198" style="max-width:650px" role="img" aria-label="Two LANs joined by a router"><line x1="60" y1="50" x2="200" y2="105" class="t-link"/><line x1="60" y1="160" x2="200" y2="105" class="t-link"/><line x1="200" y1="105" x2="330" y2="105" class="t-link"/><line x1="330" y1="105" x2="460" y2="105" class="t-link"/><line x1="460" y1="105" x2="590" y2="105" class="t-link"/><rect x="44" y="35" width="32" height="22" rx="2" class="i-pc"/><path d="M51 63h18M60 57v6" class="i-dark"/><rect x="44" y="145" width="32" height="22" rx="2" class="i-pc"/><path d="M51 173h18M60 167v6" class="i-dark"/><rect x="176" y="91" width="48" height="28" rx="4" class="i-switch"/><path d="M186 100h28M209 96l5 4-5 4M214 110h-28M191 106l-5 4 5 4" class="i-line"/><circle cx="330" cy="105" r="20" class="i-router"/><path d="M319 101h22M336 96l5 5-5 5M341 109h-22M324 104l-5 5 5 5" class="i-line"/><rect x="436" y="91" width="48" height="28" rx="4" class="i-switch"/><path d="M446 100h28M469 96l5 4-5 4M474 110h-28M451 106l-5 4 5 4" class="i-line"/><rect x="574" y="90" width="32" height="22" rx="2" class="i-pc"/><path d="M581 118h18M590 112v6" class="i-dark"/><text x="288" y="100" class="t-port">G0/0</text><text x="372" y="100" class="t-port">G0/1</text><text x="60" y="84" class="t-name">PC1</text><text x="60" y="98" class="t-sub">192.168.1.10</text><text x="60" y="194" class="t-name">PC2</text><text x="60" y="208" class="t-sub">192.168.1.11</text><text x="200" y="139" class="t-name">SW1</text><text x="330" y="139" class="t-name">R1</text><text x="460" y="139" class="t-name">SW2</text><text x="590" y="139" class="t-name">PC3</text><text x="590" y="153" class="t-sub">192.168.2.10</text></svg><figcaption>Two LANs joined by a router</figcaption></figure>
+    <div class="setup"><p>In Packet Tracer drag in two 2960 switches, one 4331 (or 2911) router and three PCs. Use the automatic cable (lightning bolt) for now. Day 2 explains which cable is which.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Give PC1 the address 192.168.1.10 and PC2 192.168.1.11, both with mask 255.255.255.0. Leave the gateway empty. (Desktop tab, IP Configuration.)</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">From PC1 open the Command Prompt and ping PC2. Does it work?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Yes. Both PCs are in the same LAN and the switch forwards frames between them. No router is involved.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Give PC3 the address 192.168.2.10 /24 and ping it from PC1. Does it work?</div>
+    <details class="hint"><summary>Hint</summary><div>PC3 is in a different network (192.168.2.x).</div></details>
+    <details class="sol"><summary>Show the answer</summary><div><p>No. PC1 has no gateway and the router has no addresses yet. A switch cannot carry traffic to another network.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">On R1 configure the two LAN interfaces and turn them on.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>enable
+configure terminal
+interface g0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+end</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Set the default gateway on PC1 and PC2 to 192.168.1.1 and on PC3 to 192.168.2.1. Ping PC3 from PC1 again.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>It works now. The router joined the two networks. That is the router's whole job.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Label each device on your sketch with its role: end host, switch (same LAN), router (between networks).</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>On PC1 run <code>tracert 192.168.2.10</code>. The first hop is 192.168.1.1, the router. Traffic inside a LAN never shows a hop because switches are invisible to IP.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which device forwards traffic between different IP networks?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Access point</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Hub</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Layer 2 switch</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Router</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Routers connect networks and make forwarding decisions based on IP addresses. A Layer 2 switch only forwards inside its own LAN.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> A company has 48 PCs on one floor that need to talk to each other. Which device connects them?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Router</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Switch</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Wireless LAN controller</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Firewall</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A switch has many ports and connects end hosts inside one LAN.</p></div></div><div class="q" data-a="1,4" data-multi="2">
+      <p class="qt"><span class="qn">3.</span> Which two are features of a next generation firewall beyond a traditional firewall? <em>(Choose 2.)</em></p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Assigning MAC addresses</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Intrusion prevention (IPS)</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Routing between VLANs with no rules</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Powering IP phones</span></button><button class="opt" data-i="4"><span class="key">E</span><span>Application visibility and control</span></button></div>
+      <button class="check" disabled>Check my answer</button>
+      <div class="why" hidden><p class="verdict"></p><p>An NGFW adds application awareness, IPS, URL filtering and malware protection on top of address and port filtering.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What does a wireless LAN controller do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Replaces the core switch</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Centrally manages many access points</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Gives each laptop its IP address</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Encrypts traffic on the internet</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A WLC manages a group of APs from one place: configuration, security and roaming.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Your PC is sharing a folder that a coworker opens. In that exchange your PC is the:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Client</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Firewall</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Server</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Router</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Client and server are roles. The device answering the request is the server, even if it is an ordinary PC.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Windows Defender Firewall running on one laptop is an example of:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A next generation firewall</span></button><button class="opt" data-i="1"><span class="key">B</span><span>A WLC</span></button><button class="opt" data-i="2"><span class="key">C</span><span>An IPS appliance</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A host based firewall</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Software firewalls on a single host protect only that host.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Two PCs plug into the same switch with addresses in the same subnet. Which device is needed for them to ping each other?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Nothing else, the switch is enough</span></button><button class="opt" data-i="1"><span class="key">B</span><span>A WLC</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A router</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A firewall</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Hosts in the same LAN talk through the switch directly. A router is only needed to reach a different network.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which device connects wireless clients to the wired network?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Server</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Firewall</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Router</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Access point</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The AP bridges the radio side onto the wired Ethernet switch.</p></div></div></section>
+<nav class="pager"><span></span><a href="index.html">All days</a><a href="day-02-interfaces-and-cables.html">Day 2: Interfaces and Cables →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 1 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

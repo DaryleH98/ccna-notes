@@ -1,0 +1,282 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 42: SSH | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="42"><div class="wrap">
+<nav class="pager"><a href="day-41-syslog.html">← Day 41: Syslog</a><a href="index.html">All days</a><a href="day-43-ftp-and-tftp.html">Day 43: FTP and TFTP →</a></nav>
+<header class="hero"><p class="kicker">Day 42 · 4.0 Network Services and Security</p><h1>SSH</h1>
+<p class="lede">SSH is the secure way to manage devices remotely. The exam expects you to configure it from scratch, including the management IP on a switch.</p>
+<div class="chips"><span class="chip">4.1 Configure local usernames and AAA client (TACACS+ and RADIUS) for management</span><span class="chip">Background: SSH is the transport for SCP and SFTP (4.2)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Telnet</dt><dd>remote access in plain text, TCP 23</dd><dt>SSH</dt><dd>encrypted remote access, TCP 22</dd><dt>VTY lines</dt><dd>virtual lines that remote sessions connect to</dd><dt>RSA keys</dt><dd>the key pair SSH uses to set up encryption</dd></dl></section>
+<main id="notes"><section><h2>Console, Telnet and SSH</h2><p>Console needs you at the device. Telnet works over the network but sends everything, password included, in clear text. SSH does the same job encrypted. Always use SSH version 2.</p>
+<div class="think"><p>Telnet is shouting your PIN across a crowded room. SSH is whispering it in a language only the bank teller knows.</p></div></section><section><h2>Management IP on a Layer 2 switch</h2><pre>SW1(config)# interface vlan 99
+SW1(config-if)# ip address 10.0.99.5 255.255.255.0
+SW1(config-if)# no shutdown
+SW1(config)# ip default-gateway 10.0.99.1</pre>
+<p>A Layer 2 switch does not route, so it uses <code>ip default-gateway</code>, not a default route, to reply to admins on other subnets.</p></section><section><h2>SSH setup, in order</h2><pre>SW1(config)# hostname SW1                              ! not the default "Switch"
+SW1(config)# ip domain name lab.local
+SW1(config)# crypto key generate rsa modulus 2048       ! enables SSH
+SW1(config)# ip ssh version 2
+SW1(config)# username admin secret StrongPass1
+SW1(config)# access-list 1 permit 10.0.10.0 0.0.0.255
+SW1(config)# line vty 0 15
+SW1(config-line)# login local
+SW1(config-line)# transport input ssh
+SW1(config-line)# access-class 1 in
+SW1(config-line)# exec-timeout 5 0</pre>
+<ul><li>The RSA key needs a non-default hostname and a domain name.</li><li>SSHv2 needs a modulus of at least 768 bits.</li>
+<li>login local uses the local username database. transport input ssh blocks Telnet. access-class limits who can try. exec-timeout logs out idle sessions.</li></ul></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>SSH prerequisites: hostname, ip domain name, crypto key generate rsa (768+ bits for v2), a local user, login local and transport input ssh on the vty lines.</li><li>Telnet TCP 23 is clear text. SSH TCP 22 is encrypted.</li><li>access-class applies an ACL to vty lines. ip access-group applies to interfaces.</li><li>A Layer 2 switch needs an SVI with an IP and ip default-gateway to be managed remotely.</li><li>show ip ssh confirms SSH is enabled and which version.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip domain name lab.local</code></td><td>needed before the RSA key</td></tr><tr><td><code>crypto key generate rsa modulus 2048</code></td><td>creates keys and enables SSH</td></tr><tr><td><code>ip ssh version 2</code></td><td>SSHv2 only</td></tr><tr><td><code>username admin secret PASS</code></td><td>local account</td></tr><tr><td><code>line vty 0 15</code></td><td>remote access lines</td></tr><tr><td><code>login local</code></td><td>use local usernames</td></tr><tr><td><code>transport input ssh</code></td><td>SSH only</td></tr><tr><td><code>access-class 1 in</code></td><td>ACL on vty lines</td></tr><tr><td><code>exec-timeout 5 0</code></td><td>idle timeout 5 minutes</td></tr><tr><td><code>ip default-gateway 10.0.99.1</code></td><td>gateway for a Layer 2 switch</td></tr><tr><td><code>show ip ssh</code></td><td>SSH status and version</td></tr><tr><td><code>show ssh</code></td><td>active SSH sessions</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Secure remote management for a switch</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app (also Dump Sim Q999)</span><span>About 30 minutes</span><span>CLI Lab app: lab d42</span></div>
+    <p class="goal">Give a switch a management address, enable SSHv2 only, restrict it to the admin subnet and prove Telnet is refused.</p>
+    <figure class="topo"><svg viewBox="0 43 501 88" style="max-width:501px" role="img" aria-label="Admin PC in VLAN 10, switch managed in VLAN 99"><line x1="60" y1="75" x2="240" y2="75" class="t-link"/><line x1="240" y1="75" x2="440" y2="75" class="t-link"/><rect x="44" y="60" width="32" height="22" rx="2" class="i-pc"/><path d="M51 88h18M60 82v6" class="i-dark"/><circle cx="240" cy="75" r="20" class="i-router"/><path d="M229 71h22M246 66l5 5-5 5M251 79h-22M234 74l-5 5 5 5" class="i-line"/><rect x="416" y="61" width="48" height="28" rx="4" class="i-switch"/><path d="M426 70h28M449 66l5 4-5 4M454 80h-28M431 76l-5 4 5 4" class="i-line"/><text x="194" y="70" class="t-port">G0/0</text><text x="286" y="70" class="t-port">G0/1</text><text x="394" y="70" class="t-port">F0/24</text><text x="60" y="109" class="t-name">Admin</text><text x="60" y="123" class="t-sub">10.0.10.10</text><text x="240" y="109" class="t-name">R1</text><text x="240" y="123" class="t-sub">.10.1 / .99.1</text><text x="440" y="109" class="t-name">SW1</text><text x="440" y="123" class="t-sub">SVI 99 10.0.99.5</text></svg><figcaption>Admin PC in VLAN 10, switch managed in VLAN 99</figcaption></figure>
+    <div class="setup"><p>R1 G0/0 is 10.0.10.1/24, G0/1 is 10.0.99.1/24. SW1 F0/24 is an access port in VLAN 99.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Give SW1 a management IP and default gateway.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>vlan 99
+interface f0/24
+ switchport mode access
+ switchport access vlan 99
+interface vlan 99
+ ip address 10.0.99.5 255.255.255.0
+ no shutdown
+ip default-gateway 10.0.99.1</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Try <code>crypto key generate rsa</code> before setting a domain name. What does IOS say?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>It refuses: you need a hostname (not the default) and a domain name first.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Finish the SSH configuration with user admin and a 2048 bit key, SSHv2 only, Telnet blocked.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>hostname SW1
+ip domain name lab.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+username admin secret StrongPass1
+line vty 0 15
+ login local
+ transport input ssh</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">From the Admin PC run <code>ssh -l admin 10.0.99.5</code>, then <code>telnet 10.0.99.5</code>.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>SSH logs in. Telnet is refused.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Allow logins only from 10.0.10.0/24 and set a 5 minute idle timeout.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>access-list 1 permit 10.0.10.0 0.0.0.255
+line vty 0 15
+ access-class 1 in
+ exec-timeout 5 0</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>show ip ssh shows "SSH Enabled - version 2.0" and the Admin PC can log in with SSH only.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which port does SSH use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>UDP 22</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TCP 22</span></button><button class="opt" data-i="2"><span class="key">C</span><span>TCP 23</span></button><button class="opt" data-i="3"><span class="key">D</span><span>TCP 443</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>SSH is TCP 22. Telnet is TCP 23.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which must be configured before generating RSA keys?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A VLAN 1 SVI</span></button><button class="opt" data-i="1"><span class="key">B</span><span>An enable secret</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A hostname and a domain name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A default gateway</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The key name is built from the hostname and domain name.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which command limits vty access to Telnet blocked, SSH allowed?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>login ssh</span></button><button class="opt" data-i="1"><span class="key">B</span><span>transport input ssh</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip ssh only</span></button><button class="opt" data-i="3"><span class="key">D</span><span>transport output ssh</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>transport input ssh only accepts SSH sessions.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> How does a Layer 2 switch reach admins on another subnet?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>default-router</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip routing</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip route 0.0.0.0 0.0.0.0</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip default-gateway</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Layer 2 switches use ip default-gateway for their management traffic.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which command applies ACL 10 to the vty lines?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>access-list 10 vty</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip access-class 10</span></button><button class="opt" data-i="2"><span class="key">C</span><span>access-class 10 in</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip access-group 10 in</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>access-class is the vty equivalent of ip access-group.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What does login local do on vty lines?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Uses usernames configured on the device</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Uses the line password</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Uses a RADIUS server</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disables login</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>It checks credentials against the local username database.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What is the minimum RSA modulus for SSH version 2?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>512</span></button><button class="opt" data-i="1"><span class="key">B</span><span>4096</span></button><button class="opt" data-i="2"><span class="key">C</span><span>360</span></button><button class="opt" data-i="3"><span class="key">D</span><span>768</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>SSHv2 needs at least 768 bits. 2048 is recommended.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Why is Telnet insecure?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It cannot use passwords</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It uses UDP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It only works on the console</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It sends data including passwords in clear text</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Anyone capturing the traffic can read it.</p></div></div></section>
+<nav class="pager"><a href="day-41-syslog.html">← Day 41: Syslog</a><a href="index.html">All days</a><a href="day-43-ftp-and-tftp.html">Day 43: FTP and TFTP →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 42 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

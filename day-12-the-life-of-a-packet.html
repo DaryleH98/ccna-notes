@@ -1,0 +1,260 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 12: The Life of a Packet | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="12"><div class="wrap">
+<nav class="pager"><a href="day-11-routing-fundamentals-and-static-routing.html">← Day 11: Routing Fundamentals and Static Routing</a><a href="index.html">All days</a><a href="day-13-subnetting-part-1.html">Day 13: Subnetting (part 1) →</a></nav>
+<header class="hero"><p class="kicker">Day 12 · 3.0 IP Routing</p><h1>The Life of a Packet</h1>
+<p class="lede">Follow one ping across two routers. The IP addresses stay the same end to end, while the MAC addresses are rebuilt at every hop. This is one of the most tested ideas in the CCNA.</p>
+<div class="chips"><span class="chip">3.1 Interpret a routing table to identify the next hop (protocol, prefix/mask, AD, metric, default route)</span><span class="chip">2.4 Troubleshoot basic Layer 2/Layer 3 connectivity using show commands, ping, traceroute, and packet capture</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Hop</dt><dd>one link a packet crosses from one device to the next</dd><dt>Strip a frame</dt><dd>remove the Ethernet header and trailer to get at the packet inside</dd></dl></section>
+<main id="notes"><section><h2>One ping, step by step</h2><p>PC A (192.168.1.10) pings PC B (192.168.3.10). R1 and R2 sit between them as in Day 11.</p>
+<ol><li>PC A compares PC B's address with its own mask. Different network, so the packet goes to the default gateway, R1.</li>
+<li>PC A builds the packet: source 192.168.1.10, destination 192.168.3.10. It needs R1's MAC for the frame, so it ARPs for 192.168.1.1 if the entry is not cached.</li>
+<li>The frame leaves with source MAC = PC A, destination MAC = R1 G0/0.</li>
+<li>R1 sees its own MAC, strips the frame, looks up 192.168.3.10 and finds next hop 10.0.0.2. It lowers TTL by 1.</li>
+<li>R1 builds a new frame: source MAC = R1 G0/1, destination MAC = R2 G0/1 (ARP if needed).</li>
+<li>R2 strips it, finds 192.168.3.0/24 is directly connected, ARPs for PC B and sends the final frame: source MAC = R2 G0/0, destination MAC = PC B.</li>
+<li>PC B replies and the whole process runs in reverse.</li></ol></section><section><h2>What changes and what does not</h2><table><thead><tr><th>Link</th><th>Source MAC</th><th>Dest MAC</th><th>Source IP</th><th>Dest IP</th></tr></thead><tbody>
+<tr><td>PC A to R1</td><td>PC A</td><td>R1 G0/0</td><td>192.168.1.10</td><td>192.168.3.10</td></tr>
+<tr><td>R1 to R2</td><td>R1 G0/1</td><td>R2 G0/1</td><td>192.168.1.10</td><td>192.168.3.10</td></tr>
+<tr><td>R2 to PC B</td><td>R2 G0/0</td><td>PC B</td><td>192.168.1.10</td><td>192.168.3.10</td></tr></tbody></table>
+<div class="think"><p>The address on the parcel (the IP) stays the same across the country. Each truck gets a new shipping label (the MAC) for the next depot, and the label is replaced at every depot.</p></div>
+<p>The only thing that rewrites IP addresses in transit is NAT (Day 44).</p></section><section><h2>Why the second ping is faster</h2><p>The ARP lookups happen once. After the first exchange every device has the MACs cached, so later packets go straight through. That is why a first ping from a router often shows <code>.!!!!</code>.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Across routers, source and destination IP stay the same. Source and destination MAC change at every Layer 3 hop.</li><li>When sending to a remote network, a host puts its default gateway's MAC as the destination MAC.</li><li>A switch does not change the MAC addresses in a frame. Only routers rebuild frames.</li><li>Each router decrements TTL by 1 and recalculates the header checksum.</li><li>Expect exhibit questions asking for the source and destination MAC and IP of a frame on a particular link.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show arp</code></td><td>the router's IP to MAC mappings</td></tr><tr><td><code>arp -a</code></td><td>the PC's ARP cache</td></tr><tr><td><code>show interfaces g0/0 | include address</code></td><td>the MAC address of a router interface</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Trace the MACs and IPs on every link</h2>
+    <div class="labmeta"><span>Packet Tracer simulation mode or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d12</span></div>
+    <p class="goal">Predict the addresses in each frame, then open the frames and check yourself.</p>
+    <figure class="topo"><svg viewBox="-20 48 720 88" style="max-width:720px" role="img" aria-label="Same network as Day 11 with a switch on each LAN"><line x1="40" y1="80" x2="150" y2="80" class="t-link"/><line x1="150" y1="80" x2="270" y2="80" class="t-link"/><line x1="270" y1="80" x2="420" y2="80" class="t-link"/><line x1="420" y1="80" x2="540" y2="80" class="t-link"/><line x1="540" y1="80" x2="640" y2="80" class="t-link"/><rect x="24" y="65" width="32" height="22" rx="2" class="i-pc"/><path d="M31 93h18M40 87v6" class="i-dark"/><rect x="126" y="66" width="48" height="28" rx="4" class="i-switch"/><path d="M136 75h28M159 71l5 4-5 4M164 85h-28M141 81l-5 4 5 4" class="i-line"/><circle cx="270" cy="80" r="20" class="i-router"/><path d="M259 76h22M276 71l5 5-5 5M281 84h-22M264 79l-5 5 5 5" class="i-line"/><circle cx="420" cy="80" r="20" class="i-router"/><path d="M409 76h22M426 71l5 5-5 5M431 84h-22M414 79l-5 5 5 5" class="i-line"/><rect x="516" y="66" width="48" height="28" rx="4" class="i-switch"/><path d="M526 75h28M549 71l5 4-5 4M554 85h-28M531 81l-5 4 5 4" class="i-line"/><rect x="624" y="65" width="32" height="22" rx="2" class="i-pc"/><path d="M631 93h18M640 87v6" class="i-dark"/><text x="232" y="75" class="t-port">G0/0</text><text x="316" y="75" class="t-port">G0/1</text><text x="374" y="75" class="t-port">G0/1</text><text x="458" y="75" class="t-port">G0/0</text><text x="40" y="114" class="t-name">PC-A</text><text x="40" y="128" class="t-sub">192.168.1.10</text><text x="150" y="114" class="t-name">SW1</text><text x="270" y="114" class="t-name">R1</text><text x="420" y="114" class="t-name">R2</text><text x="540" y="114" class="t-name">SW2</text><text x="640" y="114" class="t-name">PC-B</text><text x="640" y="128" class="t-sub">192.168.3.10</text></svg><figcaption>Same network as Day 11 with a switch on each LAN</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Write down the MAC of PC-A, PC-B and each router interface (PC Config tab, <code>show interfaces</code> on routers).</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Before you ping, fill in the source and destination MAC and IP for the echo request on each of the three links.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Link 1: PC-A MAC to R1 G0/0 MAC. Link 2: R1 G0/1 MAC to R2 G0/1 MAC. Link 3: R2 G0/0 MAC to PC-B MAC. On every link the IPs are 192.168.1.10 to 192.168.3.10.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Clear ARP everywhere (<code>arp -d</code> on PCs, <code>clear arp-cache</code> on routers). In Simulation mode with ARP and ICMP filters, ping PC-B from PC-A. Count the ARP exchanges before the first echo reaches PC-B.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Three: PC-A for R1, R1 for R2, R2 for PC-B.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Open the echo at each link and check your table. Did the switches change any address?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>No. Switches forward the frame as it is. Only the routers built new frames.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Ping again. How many ARP messages appear this time?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>None. Every device already has the MACs it needs.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Your predicted table matches the PDU details on all three links.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> PC A sends a packet to a host on another network. What is the destination MAC in the frame PC A sends?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>FFFF.FFFF.FFFF</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The switch MAC</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The default gateway's MAC</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The remote host's MAC</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The frame only has to reach the next hop, which is the default gateway.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> As a packet crosses two routers, which addresses stay the same (without NAT)?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Source and destination MAC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Source and destination IP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>All four</span></button><button class="opt" data-i="3"><span class="key">D</span><span>None of them</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>IP addresses are end to end. MAC addresses are rewritten at each router.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What does a router do with the frame it receives?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Strips it and builds a new frame for the next link</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Changes the destination IP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Forwards it unchanged</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Changes only the destination MAC</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The router removes the Layer 2 header and trailer and builds a new one for the outgoing interface.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> On the link between R1 and R2, what is the source MAC of PC A's packet?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>PC A's MAC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>R2's MAC</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The switch MAC</span></button><button class="opt" data-i="3"><span class="key">D</span><span>R1's outgoing interface MAC</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>R1 builds the new frame, so its outgoing interface is the source MAC.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which device rewrites the source IP address of a packet in transit?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A switch</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The destination host</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Any router</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A router doing NAT</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Normal routing leaves IPs alone. NAT changes them on purpose.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Why is the second ping faster than the first?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The router uses a shorter route</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ARP entries are already cached</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The switch learned the IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The TTL is higher</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The first ping triggered ARP on each link. The second reuses the cached MACs.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What does each router change in the IP header?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Source IP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TTL and checksum</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Destination IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Nothing</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>TTL is decremented, so the header checksum is recalculated.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> How many ARP exchanges are needed for the first ping across two routers with empty caches (one direction)?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>2</span></button><button class="opt" data-i="2"><span class="key">C</span><span>4</span></button><button class="opt" data-i="3"><span class="key">D</span><span>3</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>One per link: host to R1, R1 to R2, R2 to destination host.</p></div></div></section>
+<nav class="pager"><a href="day-11-routing-fundamentals-and-static-routing.html">← Day 11: Routing Fundamentals and Static Routing</a><a href="index.html">All days</a><a href="day-13-subnetting-part-1.html">Day 13: Subnetting (part 1) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 12 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 27: OSPF (part 2) | CCNA notes</title><meta name="claude:search" content="Day 27 of a 63 day CCNA 200-301 study guide: OSPF (part 2). Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="27"><div class="wrap">
+<nav class="pager"><a href="day-26-ospf-part-1.html">← Day 26: OSPF (part 1)</a><a href="index.html">All days</a><a href="day-28-ospf-part-3.html">Day 28: OSPF (part 3) →</a></nav>
+<header class="hero"><p class="kicker">Day 27 · 3.0 IP Routing</p><h1>OSPF (part 2)</h1>
+<p class="lede">How OSPF calculates cost, how it picks a router ID, the neighbor states on the way to FULL, and the cleaner way to enable OSPF per interface.</p>
+<div class="chips"><span class="chip">3.3 Configure single area OSPFv2 for IPv4 and OSPFv3 for IPv6</span><span class="chip">3.1 Interpret a routing table to identify the next hop (protocol, prefix/mask, AD, metric, default route)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Cost</dt><dd>OSPF's metric, based on interface bandwidth. Lower is better</dd><dt>Reference bandwidth</dt><dd>the number OSPF divides by. Default 100 Mbps</dd><dt>Router ID (RID)</dt><dd>a unique 32 bit name for each OSPF router, written like an IP address</dd></dl></section>
+<main id="notes"><section><h2>Cost</h2><p>Cost = reference bandwidth ÷ interface bandwidth, with a minimum of 1. With the default 100 Mbps reference:</p>
+<table><thead><tr><th>Interface</th><th>Default cost</th><th>Reference 100000 (100 Gbps)</th></tr></thead><tbody>
+<tr><td>10 Mbps</td><td>10</td><td>10000</td></tr><tr><td>100 Mbps</td><td>1</td><td>1000</td></tr><tr><td>1 Gbps</td><td>1</td><td>100</td></tr><tr><td>10 Gbps</td><td>1</td><td>10</td></tr></tbody></table>
+<p>Fix: <code>auto-cost reference-bandwidth 100000</code> (in Mbps) on every router. Or set a cost directly with <code>ip ospf cost 10</code>, or change the <code>bandwidth</code> value (which only changes the math, not the speed).</p>
+<p>A route's cost is the sum of the outgoing interface costs along the path, from this router to the destination.</p></section><section><h2>Router ID</h2><ol><li><code>router-id 1.1.1.1</code> configured manually</li><li>highest IP on an up loopback</li><li>highest IP on an up physical interface</li></ol>
+<p>A changed RID only takes effect after <code>clear ip ospf process</code> or a reload. Duplicate RIDs stop adjacencies.</p></section><section><h2>Neighbor states</h2><pre>Down → Init → 2-Way → ExStart → Exchange → Loading → Full</pre>
+<ul><li>Hellos go to 224.0.0.5 every 10 s on Ethernet. Dead timer is 40 s.</li><li>Init: I heard your hello. 2-Way: I saw my own RID in your hello.</li>
+<li>ExStart: decide who leads the exchange (higher RID). Exchange: swap DBD summaries. Loading: request missing LSAs. Full: databases match.</li></ul>
+<div class="think"><p>2-Way is two people at a party who have said hello. Full is after they have swapped business cards and caught up on all the news.</p></div></section><section><h2>Enabling OSPF per interface</h2><pre>R1(config)# interface g0/1
+R1(config-if)# ip ospf 1 area 0</pre>
+<p>Same effect as a network statement, and easier to read. It overrides a network command for that interface.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Default reference bandwidth is 100 Mbps, so 100 Mbps, 1 Gbps and 10 Gbps all cost 1. Change it on all routers with auto-cost reference-bandwidth.</li><li>RID order: manual, highest loopback, highest physical. Change needs clear ip ospf process.</li><li>Neighbor states in order: Down, Init, 2-Way, ExStart, Exchange, Loading, Full.</li><li>Hello 10 s, dead 40 s on broadcast and point to point networks.</li><li>Total route cost is the sum of outgoing interface costs. Exhibits ask which path OSPF picks: add them up.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>auto-cost reference-bandwidth 100000</code></td><td>raises the reference bandwidth (Mbps)</td></tr><tr><td><code>ip ospf cost 10</code></td><td>sets an interface cost directly</td></tr><tr><td><code>bandwidth 50000</code></td><td>changes the bandwidth used in cost math (kbps)</td></tr><tr><td><code>router-id 1.1.1.1</code></td><td>sets the router ID</td></tr><tr><td><code>clear ip ospf process</code></td><td>restarts OSPF so a new RID applies</td></tr><tr><td><code>ip ospf 1 area 0</code></td><td>enables OSPF on one interface</td></tr><tr><td><code>show ip ospf interface brief</code></td><td>per interface: area, cost, state, neighbors</td></tr><tr><td><code>show ip ospf neighbor</code></td><td>neighbor RID, state, dead time</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Steer traffic with OSPF cost</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d27</span></div>
+    <p class="goal">Set router IDs, enable OSPF per interface, then change costs and watch the chosen path move.</p>
+    <figure class="topo"><svg viewBox="20 13 560 238" style="max-width:560px" role="img" aria-label="Two paths from R1 to R4"><line x1="80" y1="120" x2="300" y2="45" class="t-link"/><line x1="300" y1="45" x2="520" y2="120" class="t-link"/><line x1="80" y1="120" x2="300" y2="195" class="t-link"/><line x1="300" y1="195" x2="520" y2="120" class="t-link"/><circle cx="80" cy="120" r="20" class="i-router"/><path d="M69 116h22M86 111l5 5-5 5M91 124h-22M74 119l-5 5 5 5" class="i-line"/><circle cx="300" cy="45" r="20" class="i-router"/><path d="M289 41h22M306 36l5 5-5 5M311 49h-22M294 44l-5 5 5 5" class="i-line"/><circle cx="300" cy="195" r="20" class="i-router"/><path d="M289 191h22M306 186l5 5-5 5M311 199h-22M294 194l-5 5 5 5" class="i-line"/><circle cx="520" cy="120" r="20" class="i-router"/><path d="M509 116h22M526 111l5 5-5 5M531 124h-22M514 119l-5 5 5 5" class="i-line"/><text x="121" y="101" class="t-port">G0/0</text><text x="254" y="55" class="t-port">G0/0</text><text x="346" y="55" class="t-port">G0/1</text><text x="479" y="101" class="t-port">G0/0</text><text x="126" y="130" class="t-port">G0/1</text><text x="259" y="176" class="t-port">G0/0</text><text x="341" y="176" class="t-port">G0/1</text><text x="474" y="130" class="t-port">G0/1</text><text x="80" y="154" class="t-name">R1</text><text x="80" y="168" class="t-sub">RID 1.1.1.1</text><text x="300" y="79" class="t-name">R2</text><text x="300" y="93" class="t-sub">RID 2.2.2.2</text><text x="300" y="229" class="t-name">R3</text><text x="300" y="243" class="t-sub">RID 3.3.3.3</text><text x="520" y="154" class="t-name">R4</text><text x="520" y="168" class="t-sub">LAN 10.4.4.0/24</text></svg><figcaption>Two paths from R1 to R4</figcaption></figure>
+    <div class="setup"><p>Use 10.0.12.0/30, 10.0.24.0/30, 10.0.13.0/30, 10.0.34.0/30 on the links. All Gigabit.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Set router IDs 1.1.1.1 to 4.4.4.4 and enable OSPF on every interface with <code>ip ospf 1 area 0</code>.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>router ospf 1
+ router-id 1.1.1.1
+interface g0/0
+ ip ospf 1 area 0
+interface g0/1
+ ip ospf 1 area 0</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On R1 run <code>show ip route 10.4.4.0</code>. How many paths and what cost?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Two equal paths (via R2 and via R3), cost 3 each (1 + 1 + 1 for the LAN). ECMP.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Set <code>ip ospf cost 10</code> on R1 G0/1 (toward R3). Which path is used now?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Only via R2, cost 3. The path via R3 now costs 12.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Remove the manual cost and instead set <code>auto-cost reference-bandwidth 100000</code> on R1 only. Read <code>show ip ospf interface brief</code>. Why is doing it on only one router a bad idea?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>R1's Gigabit links now cost 100 while the other routers still use 1, so each router calculates with different rules. Apply the same value on every router.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Run <code>show ip ospf neighbor</code> and identify each neighbor by RID.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>R1 lists 2.2.2.2 and 3.3.3.3, state FULL.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>show ip route on R1 shows the single path via R2 after the cost change, and equal paths when costs match.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> With the default reference bandwidth, what is the OSPF cost of a 1 Gbps interface?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>100</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>10</span></button><button class="opt" data-i="3"><span class="key">D</span><span>4</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>100 Mbps / 1000 Mbps = 0.1, rounded up to the minimum of 1.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which is checked first when OSPF chooses a router ID?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Manually configured router-id</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Lowest MAC</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Highest loopback IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Highest physical IP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Manual first, then highest loopback, then highest physical interface.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> An engineer changes the router-id but show ip protocols still shows the old one. What is needed?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A new area</span></button><button class="opt" data-i="1"><span class="key">B</span><span>copy run start</span></button><button class="opt" data-i="2"><span class="key">C</span><span>clear ip ospf process</span></button><button class="opt" data-i="3"><span class="key">D</span><span>no shutdown</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The new RID applies only after the OSPF process restarts.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which neighbor state comes directly after 2-Way when routers form a full adjacency?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Init</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ExStart</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Loading</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Full</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Down, Init, 2-Way, ExStart, Exchange, Loading, Full.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What is the default OSPF dead interval on Ethernet?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>30 s</span></button><button class="opt" data-i="1"><span class="key">B</span><span>120 s</span></button><button class="opt" data-i="2"><span class="key">C</span><span>10 s</span></button><button class="opt" data-i="3"><span class="key">D</span><span>40 s</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Four times the 10 second hello.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which command sets the reference bandwidth to 10 Gbps?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>bandwidth 10000000</span></button><button class="opt" data-i="1"><span class="key">B</span><span>auto-cost reference-bandwidth 10</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip ospf cost 10000</span></button><button class="opt" data-i="3"><span class="key">D</span><span>auto-cost reference-bandwidth 10000</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The value is in Mbps: 10000 Mbps = 10 Gbps.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Path A has outgoing costs 1, 1 and 10. Path B has 5 and 5. Which does OSPF choose?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The one with fewer hops</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Path A (12)</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Both</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Path B (10)</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Lowest total cost wins: 10 beats 12. Hop count does not matter.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which interface command enables OSPF process 1 in area 0?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip ospf 1 area 0</span></button><button class="opt" data-i="1"><span class="key">B</span><span>network area 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>router ospf 1 area 0</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ospf 1 area 0</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>ip ospf &lt;process-id&gt; area &lt;area-id&gt; in interface configuration.</p></div></div></section>
+<nav class="pager"><a href="day-26-ospf-part-1.html">← Day 26: OSPF (part 1)</a><a href="index.html">All days</a><a href="day-28-ospf-part-3.html">Day 28: OSPF (part 3) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 27 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

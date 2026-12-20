@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 55: Wireless Fundamentals | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="55"><div class="wrap">
+<nav class="pager"><a href="day-54-virtualization-and-cloud.html">← Day 54: Virtualization and Cloud</a><a href="index.html">All days</a><a href="day-56-wireless-architectures.html">Day 56: Wireless Architectures →</a></nav>
+<header class="hero"><p class="kicker">Day 55 · 1.0 Network Infrastructure and Connectivity</p><h1>Wireless Fundamentals</h1>
+<p class="lede">Wi-Fi is a shared radio medium with its own rules. Learn the bands, the non-overlapping channels, the standards and the service set terms.</p>
+<div class="chips"><span class="chip">1.5 Describe wireless principles: band and channel selection, RF characteristics, cause of interference</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>RF</dt><dd>radio frequency: the radio waves Wi-Fi uses</dd><dt>Band</dt><dd>a range of frequencies: 2.4, 5 or 6 GHz</dd><dt>Channel</dt><dd>a slice of a band</dd><dt>SSID</dt><dd>the network name</dd></dl></section>
+<main id="notes"><section><h2>A shared medium</h2><p>All clients of an AP share the air, so Wi-Fi is half duplex. Radios cannot detect collisions while transmitting, so they avoid them with CSMA/CA: listen, wait a random backoff, send, and expect an acknowledgment.</p>
+<p>Signal effects: absorption (walls, bodies soak it up), reflection (metal, glass), refraction (bending through materials like water), diffraction (bending around obstacles), scattering (spreading off rough surfaces).</p></section><section><h2>Bands and channels</h2><table><thead><tr><th></th><th>2.4 GHz</th><th>5 GHz</th><th>6 GHz (Wi-Fi 6E)</th></tr></thead><tbody><tr><td>Range</td><td>longest, best through walls</td><td>shorter</td><td>shortest</td></tr><tr><td>Interference</td><td>crowded (microwaves, Bluetooth)</td><td>less</td><td>least</td></tr><tr><td>Non-overlapping channels</td><td>3: 1, 6, 11</td><td>many (about 20+ at 20 MHz)</td><td>many</td></tr></tbody></table>
+<pre>2.4 GHz:  [ 1 ]        [ 6 ]        [ 11 ]   ← only these three do not overlap</pre></section><section><h2>Standards</h2><table><thead><tr><th>IEEE</th><th>Name</th><th>Max rate</th><th>Band</th></tr></thead><tbody>
+<tr><td>802.11b</td><td></td><td>11 Mbps</td><td>2.4</td></tr><tr><td>802.11a</td><td></td><td>54 Mbps</td><td>5</td></tr><tr><td>802.11g</td><td></td><td>54 Mbps</td><td>2.4</td></tr>
+<tr><td>802.11n</td><td>Wi-Fi 4</td><td>600 Mbps</td><td>2.4 and 5</td></tr><tr><td>802.11ac</td><td>Wi-Fi 5</td><td>~6.9 Gbps</td><td>5</td></tr><tr><td>802.11ax</td><td>Wi-Fi 6 / 6E</td><td>~9.6 Gbps</td><td>2.4, 5 (+6 for 6E)</td></tr></tbody></table></section><section><h2>Service sets</h2><ul><li>BSS: one AP and its clients, identified by the BSSID (the AP radio's MAC). BSA: its coverage area.</li>
+<li>ESS: several BSSs with the same SSID on one wired network, so clients roam. Neighbouring cells overlap 10 to 15% and use different channels.</li>
+<li>Distribution system: the wired network behind the APs.</li><li>IBSS: ad hoc, client to client with no AP. MBSS: mesh, APs connect wirelessly.</li></ul>
+<p>AP modes: repeater (extends another AP), workgroup bridge (connects a wired device over Wi-Fi), outdoor bridge (links buildings).</p>
+<div class="think"><p>An ESS is a chain of coffee shops with the same Wi-Fi name. Walk from one to the next and your phone keeps working.</p></div></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Non-overlapping 2.4 GHz channels: 1, 6, 11.</li><li>Wi-Fi uses CSMA/CA and is half duplex.</li><li>BSSID = AP radio MAC. SSID = network name. ESS = multiple APs, one SSID, roaming.</li><li>Know the standards table, especially n = Wi-Fi 4, ac = Wi-Fi 5 (5 GHz only), ax = Wi-Fi 6.</li><li>2.4 GHz has better range, 5 GHz has more channels and less interference.</li></ul></section>
+
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Plan channels and survey your own Wi-Fi</h2>
+    <div class="labmeta"><span>Your phone or laptop, plus Packet Tracer</span><span>About 25 minutes</span></div>
+    <p class="goal">See real BSSIDs, bands and channels around you, then plan channels for a small office.</p>
+    <figure class="topo"><svg viewBox="60 38 480 88" style="max-width:480px" role="img" aria-label="Three APs along a corridor, one SSID"><circle cx="120" cy="76" r="9" class="i-ap"/><path d="M106 64a20 20 0 0 1 28 0M100 57a28 28 0 0 1 40 0" class="i-wave"/><circle cx="300" cy="76" r="9" class="i-ap"/><path d="M286 64a20 20 0 0 1 28 0M280 57a28 28 0 0 1 40 0" class="i-wave"/><circle cx="480" cy="76" r="9" class="i-ap"/><path d="M466 64a20 20 0 0 1 28 0M460 57a28 28 0 0 1 40 0" class="i-wave"/><text x="120" y="104" class="t-name">AP1</text><text x="120" y="118" class="t-sub">ch ?</text><text x="300" y="104" class="t-name">AP2</text><text x="300" y="118" class="t-sub">ch ?</text><text x="480" y="104" class="t-name">AP3</text><text x="480" y="118" class="t-sub">ch ?</text></svg><figcaption>Three APs along a corridor, one SSID</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">On Windows run <code>netsh wlan show networks mode=bssid</code> (on a Mac hold Option and click the Wi-Fi icon). List each SSID, BSSID, channel and band you see.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Several BSSIDs can share one SSID (an ESS, or one AP with 2.4 and 5 GHz radios). 2.4 GHz networks show channels 1 to 13, 5 GHz show 36 and up.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">How many of the 2.4 GHz networks around you use channels other than 1, 6 or 11?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Any that do overlap with two of the standard channels and cause extra interference.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Assign 2.4 GHz channels to AP1 to AP3 in the corridor so neighbours never overlap.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>1, 6, 11 (any order where neighbours differ).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">A fourth AP goes next to AP3. Which channel?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>1 or 6, whichever is furthest from AP3's 11 and from any AP it can hear: reuse the pattern 1, 6, 11, 1.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">In Packet Tracer add two Access Points with the same SSID on channels 1 and 6 and walk a laptop between them. Does it stay connected?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Yes. Same SSID and security on both makes an ESS, so the laptop roams.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Your plan never puts two neighbouring APs on the same or overlapping 2.4 GHz channel.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which 2.4 GHz channels do not overlap?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>1, 6, 11</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1, 5, 9</span></button><button class="opt" data-i="2"><span class="key">C</span><span>2, 7, 12</span></button><button class="opt" data-i="3"><span class="key">D</span><span>1, 7, 13</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>1, 6 and 11 in most regions.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which media access method does Wi-Fi use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>CSMA/CA</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Full duplex</span></button><button class="opt" data-i="2"><span class="key">C</span><span>CSMA/CD</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Token passing</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Collision Avoidance, because radios cannot detect collisions while sending.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What identifies a BSS?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Channel</span></button><button class="opt" data-i="1"><span class="key">B</span><span>SSID</span></button><button class="opt" data-i="2"><span class="key">C</span><span>VLAN</span></button><button class="opt" data-i="3"><span class="key">D</span><span>BSSID (AP radio MAC)</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The BSSID is the MAC of the AP radio.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Several APs share one SSID so users can roam. This is a:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>MBSS</span></button><button class="opt" data-i="1"><span class="key">B</span><span>BSS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ESS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IBSS</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Extended Service Set.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which standard is Wi-Fi 6?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>802.11ac</span></button><button class="opt" data-i="1"><span class="key">B</span><span>802.11ax</span></button><button class="opt" data-i="2"><span class="key">C</span><span>802.11g</span></button><button class="opt" data-i="3"><span class="key">D</span><span>802.11n</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>n = Wi-Fi 4, ac = Wi-Fi 5, ax = Wi-Fi 6.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which band offers better range through walls?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>6 GHz</span></button><button class="opt" data-i="1"><span class="key">B</span><span>2.4 GHz</span></button><button class="opt" data-i="2"><span class="key">C</span><span>5 GHz</span></button><button class="opt" data-i="3"><span class="key">D</span><span>All equal</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Lower frequencies penetrate and travel further.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Signal bouncing off a metal surface is called:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Absorption</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Diffraction</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Reflection</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Refraction</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Reflection.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Clients communicating directly with no AP form a:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Mesh</span></button><button class="opt" data-i="1"><span class="key">B</span><span>BSS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>IBSS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ESS</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Independent BSS, ad hoc mode.</p></div></div></section>
+<nav class="pager"><a href="day-54-virtualization-and-cloud.html">← Day 54: Virtualization and Cloud</a><a href="index.html">All days</a><a href="day-56-wireless-architectures.html">Day 56: Wireless Architectures →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 55 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

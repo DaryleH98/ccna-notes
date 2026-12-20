@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 18: VLANs (part 3) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="18"><div class="wrap">
+<nav class="pager"><a href="day-17-vlans-part-2.html">← Day 17: VLANs (part 2)</a><a href="index.html">All days</a><a href="day-19-dtp-and-vtp.html">Day 19: DTP and VTP →</a></nav>
+<header class="hero"><p class="kicker">Day 18 · 2.0 Switching and Network Access</p><h1>VLANs (part 3)</h1>
+<p class="lede">A Layer 3 switch routes between VLANs internally using SVIs, which removes the router on a stick bottleneck. You also learn how a router handles the native VLAN and why an SVI can be down.</p>
+<div class="chips"><span class="chip">2.1.d Switch virtual interface (SVI)</span><span class="chip">2.1.a Layer 2/Layer 3 physical interfaces</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Multilayer (Layer 3) switch</dt><dd>a switch that can also route</dd><dt>SVI</dt><dd>switched virtual interface: interface vlan 10, the gateway for VLAN 10 inside the switch</dd><dt>Routed port</dt><dd>a switch port turned into a router style port with no switchport</dd></dl></section>
+<main id="notes"><section><h2>The native VLAN on a router</h2><p>Untagged frames on the trunk need a home on the router too. Two ways:</p>
+<ul><li><code>encapsulation dot1q 99 native</code> on that VLAN's subinterface.</li><li>Put that VLAN's IP on the physical interface itself, which accepts untagged frames.</li></ul>
+<p>Either way it must match the native VLAN on the switch trunk.</p></section><section><h2>Why a Layer 3 switch</h2><p>With ROAS every inter-VLAN packet goes up the trunk and back down the same link, which becomes a bottleneck. A multilayer switch routes between VLANs in hardware internally.</p>
+<pre>SW1(config)# ip routing
+SW1(config)# interface vlan 10
+SW1(config-if)# ip address 10.1.10.1 255.255.255.0
+SW1(config-if)# no shutdown
+SW1(config)# interface vlan 20
+SW1(config-if)# ip address 10.1.20.1 255.255.255.0
+SW1(config-if)# no shutdown</pre>
+<div class="trap"><p>Forgetting <code>ip routing</code> is the classic fault. Every SVI looks up/up, but nothing moves between VLANs.</p></div>
+<div class="think"><p>Router on a stick is a mail carrier driving every letter to the post office across town and back, even for the house next door. A Layer 3 switch is a mailroom inside the building.</p></div></section><section><h2>When an SVI is up</h2><p>All three must be true, otherwise the SVI is down/down:</p>
+<ol><li>The VLAN exists on the switch.</li><li>At least one port in that VLAN is up (an access port, or a trunk carrying it).</li><li>The SVI is not shut down (VLAN 1's SVI starts shut down).</li></ol></section><section><h2>Routed port to the router</h2><pre>SW1(config)# interface g1/0/1
+SW1(config-if)# no switchport
+SW1(config-if)# ip address 10.0.0.2 255.255.255.252
+SW1(config)# ip route 0.0.0.0 0.0.0.0 10.0.0.1
+R1(config)# ip route 10.1.10.0 255.255.255.0 10.0.0.2
+R1(config)# ip route 10.1.20.0 255.255.255.0 10.0.0.2</pre>
+<p>A switch port refuses an IP address until you type <code>no switchport</code>. It then shows "routed" in show interfaces status. Routes are needed both ways: a default on the switch, and routes back to the VLAN subnets on the router.</p>
+<p>To strip an old ROAS config fast: <code>default interface g0/0</code> resets the interface to factory settings.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Layer 3 switch checklist: ip routing, SVIs with IP and no shutdown, VLANs exist, a port in each VLAN is up, PCs use the SVI as gateway.</li><li>An SVI is down if its VLAN does not exist or has no up ports, or if it is shut down.</li><li>no switchport turns a switch port into a routed port that accepts an IP address.</li><li>Native VLAN on a router: encapsulation dot1q N native, or the IP on the physical interface.</li><li>Layer 3 switching scales better than ROAS because traffic between VLANs does not cross one trunk twice.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip routing</code></td><td>enables routing on a multilayer switch</td></tr><tr><td><code>interface vlan 10</code></td><td>creates the SVI for VLAN 10</td></tr><tr><td><code>no switchport</code></td><td>makes a switch port a routed port</td></tr><tr><td><code>encapsulation dot1q 99 native</code></td><td>subinterface for the native VLAN</td></tr><tr><td><code>default interface g0/0</code></td><td>resets an interface to defaults</td></tr><tr><td><code>show ip route</code></td><td>SVI subnets appear as connected routes</td></tr><tr><td><code>show interfaces status</code></td><td>routed ports show "routed"</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Move from ROAS to a Layer 3 switch</h2>
+    <div class="labmeta"><span>Packet Tracer (3650 switch) or the CLI Lab app</span><span>About 40 minutes</span><span>CLI Lab app: lab d18</span></div>
+    <p class="goal">Route between VLANs on a multilayer switch with SVIs, connect it to the router with a routed port, and route both ways.</p>
+    <figure class="topo"><svg viewBox="81 13 499 313" style="max-width:499px" role="img" aria-label="SW1 routes between VLANs, R1 leads to the internet"><line x1="300" y1="45" x2="520" y2="45" class="t-link"/><line x1="300" y1="45" x2="300" y2="175" class="t-link"/><line x1="300" y1="175" x2="150" y2="270" class="t-link"/><line x1="300" y1="175" x2="450" y2="270" class="t-link"/><path d="M490 57a14 14 0 0 1 2-26a18 18 0 0 1 32-6a14 14 0 0 1 26 10a12 12 0 0 1-4 22z" class="i-cloud"/><circle cx="300" cy="45" r="20" class="i-router"/><path d="M289 41h22M306 36l5 5-5 5M311 49h-22M294 44l-5 5 5 5" class="i-line"/><rect x="276" y="161" width="48" height="28" rx="4" class="i-l3"/><path d="M286 170h28M309 166l5 4-5 4M314 180h-28M291 176l-5 4 5 4" class="i-line"/><rect x="134" y="255" width="32" height="22" rx="2" class="i-pc"/><path d="M141 283h18M150 277v6" class="i-dark"/><rect x="434" y="255" width="32" height="22" rx="2" class="i-pc"/><path d="M441 283h18M450 277v6" class="i-dark"/><text x="346" y="40" class="t-port">G0/1</text><text x="291" y="91" class="t-port">G0/0 10.0.0.1</text><text x="309" y="137" class="t-port">G1/0/1 .2</text><text x="256" y="196" class="t-port">G1/0/2</text><text x="344" y="196" class="t-port">G1/0/3</text><text x="520" y="79" class="t-name">Internet</text><text x="300" y="79" class="t-name">R1</text><text x="300" y="209" class="t-name">SW1</text><text x="150" y="304" class="t-name">PC1</text><text x="150" y="318" class="t-sub">VLAN 10 10.1.10.10</text><text x="450" y="304" class="t-name">PC2</text><text x="450" y="318" class="t-sub">VLAN 20 10.1.20.10</text></svg><figcaption>SW1 routes between VLANs, R1 leads to the internet</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Create VLANs 10 and 20 on SW1 and set G1/0/2 and G1/0/3 as access ports in them.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>vlan 10
+vlan 20
+interface g1/0/2
+ switchport mode access
+ switchport access vlan 10
+interface g1/0/3
+ switchport mode access
+ switchport access vlan 20</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Create SVIs 10.1.10.1/24 and 10.1.20.1/24. Set the PC gateways to them. Ping PC2 from PC1 before typing ip routing, then after.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface vlan 10
+ ip address 10.1.10.1 255.255.255.0
+ no shutdown
+interface vlan 20
+ ip address 10.1.20.1 255.255.255.0
+ no shutdown
+! ping fails until:
+ip routing</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Make G1/0/1 a routed port with 10.0.0.2/30 and add a default route to R1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g1/0/1
+ no switchport
+ ip address 10.0.0.2 255.255.255.252
+ip route 0.0.0.0 0.0.0.0 10.0.0.1</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">On R1 configure G0/0 10.0.0.1/30 and add routes back to both VLAN subnets. Ping R1 from PC1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/0
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+ip route 10.1.10.0 255.255.255.0 10.0.0.2
+ip route 10.1.20.0 255.255.255.0 10.0.0.2</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Break it on purpose: create <code>interface vlan 30</code> with an IP. What state is it in and why?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>down/down. VLAN 30 has no up ports (and may not exist). Creating VLAN 30 and putting an up port in it brings the SVI up.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>PC1 and PC2 ping each other and R1. show ip route on SW1 lists both VLAN subnets as C routes and a gateway of last resort.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> SVIs on a multilayer switch are up/up, but PCs in different VLANs cannot ping each other. What is most likely missing?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A trunk</span></button><button class="opt" data-i="1"><span class="key">B</span><span>VTP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip routing</span></button><button class="opt" data-i="3"><span class="key">D</span><span>no shutdown on the SVIs</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Without ip routing the switch does not route between its SVIs.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which command creates the gateway for VLAN 30 on a Layer 3 switch?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>interface vlan 30</span></button><button class="opt" data-i="1"><span class="key">B</span><span>switchport access vlan 30</span></button><button class="opt" data-i="2"><span class="key">C</span><span>interface g0/0.30</span></button><button class="opt" data-i="3"><span class="key">D</span><span>vlan 30</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>interface vlan 30 creates the SVI that acts as the VLAN's gateway.</p></div></div><div class="q" data-a="0,1" data-multi="2">
+      <p class="qt"><span class="qn">3.</span> Which two conditions keep an SVI down/down? <em>(Choose 2.)</em></p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>No port in the VLAN is up</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The VLAN does not exist</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The SVI has a /30 mask</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip routing is disabled</span></button><button class="opt" data-i="4"><span class="key">E</span><span>VTP is in transparent mode</span></button></div>
+      <button class="check" disabled>Check my answer</button>
+      <div class="why" hidden><p class="verdict"></p><p>The VLAN must exist and have at least one up port. ip routing does not affect SVI state.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> An engineer cannot put an IP address on G1/0/1 of a Layer 3 switch. What is needed first?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip routing</span></button><button class="opt" data-i="1"><span class="key">B</span><span>no shutdown</span></button><button class="opt" data-i="2"><span class="key">C</span><span>no switchport</span></button><button class="opt" data-i="3"><span class="key">D</span><span>switchport mode trunk</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Physical switch ports are switchports by default. no switchport makes them routed ports.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> How can a router handle untagged native VLAN frames in router on a stick?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It cannot</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip routing native</span></button><button class="opt" data-i="2"><span class="key">C</span><span>switchport trunk native vlan N</span></button><button class="opt" data-i="3"><span class="key">D</span><span>encapsulation dot1q N native on a subinterface</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Mark the subinterface as native, or put the native VLAN IP on the physical interface.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Why does a Layer 3 switch scale better than router on a stick?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It does not need IP addresses</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Inter-VLAN traffic is routed internally instead of crossing one trunk twice</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It disables STP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It uses fewer VLANs</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The trunk to the router is the bottleneck in ROAS. A multilayer switch routes in hardware.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What does "routed" mean in show interfaces status?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The port is in VLAN 1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The port is err-disabled</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The port was converted with no switchport</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The port is a trunk</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Routed ports show "routed" where the VLAN number would be.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which default state does the VLAN 1 SVI have?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Up</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Administratively down</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Err-disabled</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Routed</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>interface vlan 1 exists by default but is shut down.</p></div></div></section>
+<nav class="pager"><a href="day-17-vlans-part-2.html">← Day 17: VLANs (part 2)</a><a href="index.html">All days</a><a href="day-19-dtp-and-vtp.html">Day 19: DTP and VTP →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 18 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

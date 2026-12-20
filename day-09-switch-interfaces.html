@@ -1,0 +1,270 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 9: Switch Interfaces | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="9"><div class="wrap">
+<nav class="pager"><a href="day-08-ipv4-addressing-part-2.html">← Day 8: IPv4 Addressing (part 2)</a><a href="index.html">All days</a><a href="day-10-the-ipv4-header.html">Day 10: The IPv4 Header →</a></nav>
+<header class="hero"><p class="kicker">Day 9 · 1.0 Network Infrastructure and Connectivity</p><h1>Switch Interfaces</h1>
+<p class="lede">Speed and duplex decide how a link behaves. A mismatch keeps the link up but makes it slow, and the exam wants you to spot it from the counters.</p>
+<div class="chips"><span class="chip">1.1 Diagnose interface and cable (copper and fiber) issues</span><span class="chip">2.1.a Layer 2/Layer 3 physical interfaces</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Speed</dt><dd>how fast a link runs, such as 100 Mbps or 1 Gbps</dd><dt>Duplex</dt><dd>whether both ends can send at the same time (full) or must take turns (half)</dd><dt>Collision</dt><dd>two devices sending at once on a shared, half duplex link</dd><dt>Collision domain</dt><dd>the set of devices whose transmissions can collide with each other</dd></dl></section>
+<main id="notes"><section><h2>Half and full duplex</h2><div class="grid2"><div class="box"><h3>Half duplex</h3><p>One side talks at a time, like a one-lane bridge. Collisions are possible, so devices use CSMA/CD: listen before sending, and after a collision wait a random time and resend.</p></div>
+<div class="box"><h3>Full duplex</h3><p>Both sides send at once on separate pairs, like a two-lane road. No collisions, so CSMA/CD is switched off.</p></div></div>
+<p>Hubs force everything into half duplex and one shared collision domain. A switch makes every port its own collision domain, and modern switch links run full duplex.</p></section><section><h2>Autonegotiation and mismatches</h2><p>Switch ports default to <code>speed auto</code> and <code>duplex auto</code>. Both ends advertise what they support and pick the best common option.</p>
+<p>If one side is set by hand and the other is on auto, the auto side cannot negotiate. It senses the speed, then guesses the duplex using the IEEE default: half at 10 or 100 Mbps, full at 1000 Mbps.</p>
+<div class="trap"><p>Classic exam scenario: SW1 is set to speed 100, duplex full. SW2 is on auto. SW2 detects 100 Mbps and falls back to half duplex. The link is up but slow, and SW2 (the half side) counts late collisions.</p></div></section><section><h2>Error counters in show interfaces</h2><table><thead><tr><th>Counter</th><th>Meaning</th><th>Usual cause</th></tr></thead><tbody>
+<tr><td>runts</td><td>frames under 64 bytes</td><td>collisions, faulty NIC</td></tr>
+<tr><td>giants</td><td>frames over 1518 bytes</td><td>MTU mismatch, faulty NIC</td></tr>
+<tr><td>CRC</td><td>frames that failed the FCS check</td><td>bad cable, interference</td></tr>
+<tr><td>input errors</td><td>total of runts, giants, CRC and others</td><td></td></tr>
+<tr><td>late collisions</td><td>collision after the first 64 bytes</td><td>duplex mismatch</td></tr></tbody></table></section><section><h2>Configuring several ports</h2><pre>SW1(config)# interface range f0/5 - 12
+SW1(config-if-range)# description unused
+SW1(config-if-range)# shutdown</pre>
+<p>Shutting down unused ports is a basic security practice: nobody can plug in and get access.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Late collisions on a link point to a duplex mismatch. CRC errors point to cabling or interference.</li><li>If autonegotiation is disabled on one side, the other side uses half duplex at 10 or 100 Mbps and full at 1 Gbps.</li><li>Each switch port is its own collision domain. A hub is one collision domain for all its ports.</li><li>In show interfaces status, a-full and a-100 mean the value was autonegotiated. full and 100 without the a- mean they were set by hand.</li><li>CSMA/CD only matters in half duplex.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>speed 100</code></td><td>sets the speed manually</td></tr><tr><td><code>duplex full</code></td><td>sets the duplex manually</td></tr><tr><td><code>interface range f0/5 - 12</code></td><td>configures several ports at once</td></tr><tr><td><code>show interfaces status</code></td><td>speed, duplex, VLAN and state of every port</td></tr><tr><td><code>show interfaces f0/1</code></td><td>counters: runts, giants, CRC, late collisions</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Create and fix a duplex mismatch</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 20 minutes</span><span>CLI Lab app: lab d09</span></div>
+    <p class="goal">Hard set one end of a link, watch the other end fall back to half duplex, fix it, then lock down unused ports.</p>
+    <figure class="topo"><svg viewBox="60 38 400 74" style="max-width:400px" role="img" aria-label="Two switches joined on Fa0/1"><line x1="120" y1="70" x2="400" y2="70" class="t-link"/><rect x="96" y="56" width="48" height="28" rx="4" class="i-switch"/><path d="M106 65h28M129 61l5 4-5 4M134 75h-28M111 71l-5 4 5 4" class="i-line"/><rect x="376" y="56" width="48" height="28" rx="4" class="i-switch"/><path d="M386 65h28M409 61l5 4-5 4M414 75h-28M391 71l-5 4 5 4" class="i-line"/><text x="166" y="65" class="t-port">Fa0/1</text><text x="354" y="65" class="t-port">Fa0/1</text><text x="120" y="104" class="t-name">SW1</text><text x="400" y="104" class="t-name">SW2</text></svg><figcaption>Two switches joined on Fa0/1</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">On both switches run <code>show interfaces status</code>. Note the duplex and speed on Fa0/1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>a-full and a-100 on both sides: autonegotiated.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On SW1 set Fa0/1 to speed 100 and duplex full. Check SW2 again.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>SW1(config)# interface f0/1
+SW1(config-if)# speed 100
+SW1(config-if)# duplex full
+! SW2 now shows a-half a-100: it could not negotiate and fell back to half duplex</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Which side will log late collisions under load, and why?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>SW2, the half duplex side. It thinks a collision happened when SW1 sends while SW2 is sending.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Fix the mismatch two ways: first set SW2 to match, then undo everything and put both back on auto.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>SW2(config-if)# speed 100
+SW2(config-if)# duplex full
+! or, on both switches:
+interface f0/1
+ speed auto
+ duplex auto</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">On SW1 shut down Fa0/10 to Fa0/24 in one go with a description of "unused".</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface range f0/10 - 24
+ description unused
+ shutdown</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Fa0/1 shows the same duplex on both ends, and Fa0/10 to Fa0/24 show "disabled" in show interfaces status.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> An interface shows a rising count of late collisions. What is the most likely cause?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>MTU too small</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Wrong VLAN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Duplex mismatch</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Bad cable</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Late collisions are the signature of a duplex mismatch. The half duplex side sees them.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> SW1 Fa0/1 is set to speed 100, duplex full. SW2 Fa0/1 is on auto. What duplex does SW2 use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Full</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Half</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Auto</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The link stays down</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Without negotiation, a 100 Mbps port defaults to half duplex.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What does CSMA/CD do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Handles collisions on half duplex links</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Prevents loops</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Encrypts frames</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Negotiates speed</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Carrier Sense Multiple Access with Collision Detection: listen first, and back off and resend after a collision.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> How many collision domains does a 24-port switch create?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>12</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>24</span></button><button class="opt" data-i="3"><span class="key">D</span><span>2</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Each switch port is its own collision domain.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which counter increases when frames fail the FCS check?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>CRC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>output drops</span></button><button class="opt" data-i="2"><span class="key">C</span><span>giants</span></button><button class="opt" data-i="3"><span class="key">D</span><span>runts</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>CRC errors are frames whose FCS did not match, usually from bad cabling or interference.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What does "a-full" mean in show interfaces status?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Autonegotiated full duplex</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Full with errors</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Full but administratively down</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Manually set to full</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The a- prefix means the value came from autonegotiation.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What is a runt?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A frame under 64 bytes</span></button><button class="opt" data-i="1"><span class="key">B</span><span>A frame with a bad FCS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A frame over 1518 bytes</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A frame with no VLAN tag</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Runts are undersized frames, below the 64 byte minimum.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which command configures ports 1 to 8 together?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>range interface f0/1 to 8</span></button><button class="opt" data-i="1"><span class="key">B</span><span>interface f0/1-8</span></button><button class="opt" data-i="2"><span class="key">C</span><span>interface range f0/1 - 8</span></button><button class="opt" data-i="3"><span class="key">D</span><span>interface group f0/1 8</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>interface range is the IOS syntax for configuring several ports at once.</p></div></div></section>
+<nav class="pager"><a href="day-08-ipv4-addressing-part-2.html">← Day 8: IPv4 Addressing (part 2)</a><a href="index.html">All days</a><a href="day-10-the-ipv4-header.html">Day 10: The IPv4 Header →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 9 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

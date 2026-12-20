@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 24: Dynamic Routing | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="24"><div class="wrap">
+<nav class="pager"><a href="day-23-etherchannel.html">← Day 23: EtherChannel</a><a href="index.html">All days</a><a href="day-25-rip-and-eigrp.html">Day 25: RIP and EIGRP →</a></nav>
+<header class="hero"><p class="kicker">Day 24 · 3.0 IP Routing</p><h1>Dynamic Routing</h1>
+<p class="lede">Routing protocols share routes automatically and react to failures. Today is about how a router chooses between routes: longest prefix first, then administrative distance, then metric.</p>
+<div class="chips"><span class="chip">3.1 Interpret a routing table to identify the next hop (protocol, prefix/mask, AD, metric, default route)</span><span class="chip">3.2 Troubleshoot IPv4 and IPv6 static routing: default, network, host, floating static</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Metric</dt><dd>the score a protocol gives a path. Lower is better</dd><dt>Administrative distance (AD)</dt><dd>how much a router trusts a source of routes. Lower is more trusted</dd><dt>AS</dt><dd>autonomous system: a network under one organisation's control</dd><dt>ECMP</dt><dd>equal cost multi-path: using several paths with the same metric at once</dd></dl></section>
+<main id="notes"><section><h2>Types of routing protocol</h2><table><tbody>
+<tr><td>IGP (inside one organisation)</td><td>RIP, EIGRP, OSPF, IS-IS</td></tr>
+<tr><td>EGP (between organisations)</td><td>BGP, the protocol of the internet</td></tr>
+<tr><td>Distance vector</td><td>RIP, EIGRP: share route lists with neighbors and trust them</td></tr>
+<tr><td>Link state</td><td>OSPF, IS-IS: share link details so every router builds the full map</td></tr></tbody></table>
+<div class="think"><p>Distance vector is asking a neighbor for directions: "that way, about 3 miles". Link state gives everyone the same map so each plans its own route.</p></div></section><section><h2>Metrics</h2><p>RIP counts hops. EIGRP uses the slowest bandwidth on the path plus the total delay. OSPF uses a cost based on bandwidth. If one protocol has two paths with an equal metric, both go in the table (ECMP).</p></section><section><h2>Administrative distance</h2><table><thead><tr><th>Source</th><th>AD</th></tr></thead><tbody>
+<tr><td>Connected</td><td>0</td></tr><tr><td>Static</td><td>1</td></tr><tr><td>eBGP</td><td>20</td></tr><tr><td>EIGRP</td><td>90</td></tr><tr><td>OSPF</td><td>110</td></tr><tr><td>IS-IS</td><td>115</td></tr><tr><td>RIP</td><td>120</td></tr><tr><td>EIGRP external</td><td>170</td></tr><tr><td>iBGP</td><td>200</td></tr><tr><td>Unusable</td><td>255</td></tr></tbody></table>
+<p>show ip route shows both numbers as [AD/metric]: <code>O 10.2.2.0/24 [110/2] via 10.0.0.2</code>.</p></section><section><h2>How a router picks a route</h2><ol><li>Longest prefix match. The most specific route wins, no matter where it came from.</li>
+<li>If several sources offer the exact same prefix: lowest AD goes into the table.</li>
+<li>Within one protocol: lowest metric. Equal metrics: load share.</li></ol>
+<div class="trap"><p>A RIP route for 10.1.1.0/24 beats an OSPF route for 10.1.0.0/16 for traffic to 10.1.1.5. AD is only compared between routes to the same prefix.</p></div></section><section><h2>Floating static routes</h2><pre>ip route 10.0.0.0 255.0.0.0 192.168.1.2 130</pre>
+<p>A static route with an AD higher than the dynamic protocol (130 above OSPF's 110) stays out of the routing table while the OSPF route exists. If the OSPF route disappears, the floating static appears as a backup.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Learn the AD table: connected 0, static 1, eBGP 20, EIGRP 90, OSPF 110, RIP 120, iBGP 200.</li><li>Order of decision: longest prefix, then AD (same prefix, different sources), then metric (same protocol).</li><li>Floating static: add an AD higher than the primary route's AD. It is invisible in show ip route until needed.</li><li>[110/2]: 110 is AD, 2 is metric. Exhibits ask you to name which route is used for a given destination.</li><li>OSPF and IS-IS are link state. RIP and EIGRP are distance vector (EIGRP is sometimes called advanced distance vector).</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip route 10.0.0.0 255.0.0.0 192.168.1.2 130</code></td><td>floating static route with AD 130</td></tr><tr><td><code>show ip route</code></td><td>routes with [AD/metric]</td></tr><tr><td><code>show ip route 10.1.1.5</code></td><td>which route a destination uses</td></tr><tr><td><code>show ip protocols</code></td><td>routing protocols running and their settings</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Floating static backup</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d24</span></div>
+    <p class="goal">Run OSPF on a primary link, add a floating static route over a backup link, and watch it take over when the primary fails.</p>
+    <figure class="topo"><svg viewBox="-10 46 650 145" style="max-width:650px" role="img" aria-label="R1 reaches R2's LAN by a primary and a backup link"><line x1="50" y1="110" x2="200" y2="110" class="t-link"/><line x1="200" y1="110" x2="440" y2="110" class="t-link"/><line x1="440" y1="110" x2="580" y2="110" class="t-link"/><rect x="34" y="95" width="32" height="22" rx="2" class="i-pc"/><path d="M41 123h18M50 117v6" class="i-dark"/><circle cx="200" cy="110" r="20" class="i-router"/><path d="M189 106h22M206 101l5 5-5 5M211 114h-22M194 109l-5 5 5 5" class="i-line"/><circle cx="440" cy="110" r="20" class="i-router"/><path d="M429 106h22M446 101l5 5-5 5M451 114h-22M434 109l-5 5 5 5" class="i-line"/><rect x="564" y="95" width="32" height="22" rx="2" class="i-pc"/><path d="M571 123h18M580 117v6" class="i-dark"/><text x="154" y="105" class="t-port">G0/0</text><text x="246" y="105" class="t-port">G0/1 10.0.12.1</text><text x="394" y="105" class="t-port">10.0.12.2 G0/1</text><text x="485" y="105" class="t-port">G0/0</text><text x="50" y="144" class="t-name">PC1</text><text x="50" y="158" class="t-sub">192.168.1.10</text><text x="200" y="144" class="t-name">R1</text><text x="440" y="144" class="t-name">R2</text><text x="580" y="144" class="t-name">PC2</text><text x="580" y="158" class="t-sub">192.168.2.10</text><text x="320" y="60" class="t-note">primary 10.0.12.0/30 (OSPF)</text><text x="320" y="185" class="t-note">backup 10.0.21.0/30 on G0/2 (floating static)</text></svg><figcaption>R1 reaches R2's LAN by a primary and a backup link</figcaption></figure>
+    <div class="setup"><p>Add a second cable R1 G0/2 (10.0.21.1/30) to R2 G0/2 (10.0.21.2/30). LANs are 192.168.1.0/24 and 192.168.2.0/24 with .1 gateways.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Address all interfaces. Run OSPF process 1 area 0 on the LANs and the primary link only.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# router ospf 1
+R1(config-router)# network 192.168.1.0 0.0.0.255 area 0
+R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
+R2(config)# router ospf 1
+R2(config-router)# network 192.168.2.0 0.0.0.255 area 0
+R2(config-router)# network 10.0.12.0 0.0.0.3 area 0</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On R1 add <code>ip route 192.168.2.0 255.255.255.0 10.0.21.2</code> with no AD. What does show ip route show for 192.168.2.0?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>S 192.168.2.0 [1/0] via 10.0.21.2. The static route (AD 1) beats OSPF (AD 110), so traffic uses the backup link. Not what we want.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Replace it with a floating static route with AD 130. Add the matching one on R2 for 192.168.1.0.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# no ip route 192.168.2.0 255.255.255.0 10.0.21.2
+R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.21.2 130
+R2(config)# ip route 192.168.1.0 255.255.255.0 10.0.21.1 130</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Check show ip route on R1. Then shut down R1 G0/1 and check again.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Before: O 192.168.2.0/24 [110/2]. After the shutdown: S 192.168.2.0/24 [130/0] via 10.0.21.2. The floating route appeared.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Bring G0/1 back up. What happens to the static route?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>OSPF reconverges and its AD 110 route replaces the AD 130 static, which disappears from the table again (still in the config).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>PC1 can ping PC2 with the primary link up or down.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> What is the AD of OSPF?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>120</span></button><button class="opt" data-i="1"><span class="key">B</span><span>90</span></button><button class="opt" data-i="2"><span class="key">C</span><span>110</span></button><button class="opt" data-i="3"><span class="key">D</span><span>100</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>EIGRP 90, OSPF 110, RIP 120.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> A router learns 10.1.0.0/16 from OSPF and 10.1.1.0/24 from RIP. Which route is used for 10.1.1.20?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>RIP, longer prefix</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Both, load shared</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Neither</span></button><button class="opt" data-i="3"><span class="key">D</span><span>OSPF, lower AD</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Longest prefix match is checked before AD.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> A router learns 172.16.0.0/24 from EIGRP and from OSPF. Which is installed?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Both</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The newest</span></button><button class="opt" data-i="2"><span class="key">C</span><span>OSPF</span></button><button class="opt" data-i="3"><span class="key">D</span><span>EIGRP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Same prefix, different sources: lowest AD wins. EIGRP 90 beats OSPF 110.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> In "O 10.2.2.0/24 [110/3] via 10.0.0.2", what is 3?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>AD</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Metric</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Hop count limit</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Process ID</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The format is [AD/metric].</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which command creates a static route that backs up an OSPF route?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip route 10.0.0.0 255.0.0.0 10.1.1.1 100</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip route 10.0.0.0 255.0.0.0 10.1.1.1 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip route 10.0.0.0 255.0.0.0 10.1.1.1 1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip route 10.0.0.0 255.0.0.0 10.1.1.1 115</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The AD must be higher than OSPF's 110 for the static to stay hidden while OSPF works.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which protocol is link state?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>RIP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>OSPF</span></button><button class="opt" data-i="2"><span class="key">C</span><span>BGP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>EIGRP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>OSPF and IS-IS are link state. RIP and EIGRP are distance vector. BGP is path vector.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What is the AD of a directly connected route?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>110</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>5</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Connected routes are the most trusted, AD 0. Static is 1.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which protocol is an EGP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>BGP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>EIGRP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>OSPF</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IS-IS</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>BGP runs between autonomous systems.</p></div></div></section>
+<nav class="pager"><a href="day-23-etherchannel.html">← Day 23: EtherChannel</a><a href="index.html">All days</a><a href="day-25-rip-and-eigrp.html">Day 25: RIP and EIGRP →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 24 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 20: Spanning Tree Protocol (part 1) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="20"><div class="wrap">
+<nav class="pager"><a href="day-19-dtp-and-vtp.html">← Day 19: DTP and VTP</a><a href="index.html">All days</a><a href="day-21-spanning-tree-protocol-part-2.html">Day 21: Spanning Tree Protocol (part 2) →</a></nav>
+<header class="hero"><p class="kicker">Day 20 · 2.0 Switching and Network Access</p><h1>Spanning Tree Protocol (part 1)</h1>
+<p class="lede">Redundant links between switches create loops, and Ethernet frames have no TTL to stop them. STP elects a root bridge and blocks just enough ports to break every loop.</p>
+<div class="chips"><span class="chip">2.5.a Rapid PVST+: root port, root bridge (primary/secondary), and other port names</span><span class="chip">2.5.b Rapid PVST+: port states and roles</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Loop</dt><dd>more than one path between switches, so frames can circle forever</dd><dt>STP</dt><dd>Spanning Tree Protocol (802.1D): blocks ports to remove loops while keeping backups ready</dd><dt>BPDU</dt><dd>bridge protocol data unit: the message switches exchange to run STP</dd><dt>Bridge ID</dt><dd>priority + VLAN number + MAC address. Lowest wins</dd></dl></section>
+<main id="notes"><section><h2>Why loops are so bad</h2><p>A broadcast enters a triangle of switches and gets flooded round and round. The Ethernet header has no TTL, so nothing stops it. Within seconds you get:</p>
+<ul><li>a broadcast storm that fills every link,</li><li>MAC address flapping, as the same MAC appears on different ports,</li><li>duplicate frames reaching hosts.</li></ul></section><section><h2>The election in three steps</h2><h3>1. Elect the root bridge</h3>
+<p>Lowest bridge ID wins. Compare priority first (default 32768 plus the VLAN number, so 32769 for VLAN 1), then the lowest MAC. Priority can only change in steps of 4096. Every port on the root is a designated port and forwards.</p>
+<h3>2. Each non-root switch picks one root port</h3>
+<p>The port with the lowest total cost to the root. Ties are broken by lowest neighbor bridge ID, then lowest neighbor port ID.</p>
+<table><thead><tr><th>Speed</th><th>STP cost (802.1D short)</th></tr></thead><tbody><tr><td>10 Mbps</td><td>100</td></tr><tr><td>100 Mbps</td><td>19</td></tr><tr><td>1 Gbps</td><td>4</td></tr><tr><td>10 Gbps</td><td>2</td></tr></tbody></table>
+<h3>3. One designated port per link</h3>
+<p>On every link, the end with the lower root cost is designated (tie: lower bridge ID). Any port that is neither root nor designated is blocked (non-designated).</p>
+<pre>              SW1  ROOT (lowest bridge ID)
+             D /      \ D
+            R /        \ R
+          SW2 ─D────────B─ SW3
+   D = designated, R = root port, B = blocked</pre>
+<div class="think"><p>Roads in a circle. STP is the council that puts a "road closed" sign on one stretch. If another road is damaged, they move the sign and open the closed road.</p></div></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Lowest bridge ID becomes root: lowest priority, then lowest MAC. All root bridge ports are designated.</li><li>Each non-root switch has exactly one root port. Each link has exactly one designated port. Everything else blocks.</li><li>Costs: 10 Mbps 100, 100 Mbps 19, 1 Gbps 4, 10 Gbps 2. Root cost is the total of the link costs along the path to the root.</li><li>Tie breakers for the root port: lowest root cost, then lowest neighbor bridge ID, then lowest neighbor port ID.</li><li>Priority must be a multiple of 4096. With the extended system ID the displayed priority is the configured value plus the VLAN number.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show spanning-tree</code></td><td>root ID, this bridge ID and every port's role, state and cost</td></tr><tr><td><code>show spanning-tree vlan 1</code></td><td>the same for one VLAN</td></tr><tr><td><code>show spanning-tree root</code></td><td>quick summary of the root for each VLAN</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Predict the spanning tree</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d20</span></div>
+    <p class="goal">Work out the root bridge and every port role on paper from the MAC addresses, then check with show spanning-tree.</p>
+    <figure class="topo"><svg viewBox="60 13 440 214" style="max-width:440px" role="img" aria-label="Three switches in a triangle, all Gigabit links"><line x1="280" y1="45" x2="120" y2="185" class="t-link"/><line x1="280" y1="45" x2="440" y2="185" class="t-link"/><line x1="120" y1="185" x2="440" y2="185" class="t-link"/><rect x="256" y="31" width="48" height="28" rx="4" class="i-switch"/><path d="M266 40h28M289 36l5 4-5 4M294 50h-28M271 46l-5 4 5 4" class="i-line"/><rect x="96" y="171" width="48" height="28" rx="4" class="i-switch"/><path d="M106 180h28M129 176l5 4-5 4M134 190h-28M111 186l-5 4 5 4" class="i-line"/><rect x="416" y="171" width="48" height="28" rx="4" class="i-switch"/><path d="M426 180h28M449 176l5 4-5 4M454 190h-28M431 186l-5 4 5 4" class="i-line"/><text x="239" y="73" class="t-port">G0/1</text><text x="149" y="152" class="t-port">G0/1</text><text x="321" y="73" class="t-port">G0/2</text><text x="411" y="152" class="t-port">G0/1</text><text x="166" y="180" class="t-port">G0/2</text><text x="394" y="180" class="t-port">G0/2</text><text x="280" y="79" class="t-name">SW1</text><text x="120" y="219" class="t-name">SW2</text><text x="440" y="219" class="t-name">SW3</text></svg><figcaption>Three switches in a triangle, all Gigabit links</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">On each switch run <code>show spanning-tree</code> and note only the "Bridge ID" priority and MAC. Do not look at the roles yet.</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Using the MACs, predict the root bridge.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>All priorities are 32769, so the switch with the lowest MAC address wins.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Predict each non-root switch's root port. Remember every link costs 4.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The port directly connected to the root (cost 4) beats the path through the other switch (cost 8).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Predict which port blocks on the link between the two non-root switches.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Both have root cost 4, so the tie goes to bridge ID. The switch with the lower bridge ID gets the designated port. The other switch's port on that link blocks.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Now read the roles with <code>show spanning-tree</code>. Were you right?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>Interface  Role Sts Cost  Prio.Nbr Type
+Gi0/1      Root FWD 4     128.25   P2p
+Gi0/2      Altn BLK 4     128.26   P2p
+! on the non-root switch with the higher bridge ID</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Shut down the root port on the switch with the blocked port. What happens to the blocked port?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>After the timers expire (up to 50 seconds in classic STP, much less with Rapid PVST+) it becomes the new root port and forwards. Redundancy at work.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Your paper prediction matches the role and state of all six ports.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which switch becomes the STP root bridge?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The one with the highest priority</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The one with the lowest bridge ID</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The one with the fastest links</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The one with the most ports</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Lowest bridge ID: priority first, then MAC address.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> All switches use the default priority. What decides the root?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Lowest IP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Uptime</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Highest MAC</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Lowest MAC</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>With equal priorities, the lowest MAC address wins.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the STP cost of a 1 Gbps link (802.1D short method)?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>100</span></button><button class="opt" data-i="1"><span class="key">B</span><span>19</span></button><button class="opt" data-i="2"><span class="key">C</span><span>4</span></button><button class="opt" data-i="3"><span class="key">D</span><span>2</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>10 Mbps 100, 100 Mbps 19, 1 Gbps 4, 10 Gbps 2.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> How many root ports does the root bridge have?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>One per link</span></button><button class="opt" data-i="1"><span class="key">B</span><span>One per VLAN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The root bridge has no root port. All its ports are designated.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which value is a valid STP priority?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>1000</span></button><button class="opt" data-i="1"><span class="key">B</span><span>8192</span></button><button class="opt" data-i="2"><span class="key">C</span><span>30000</span></button><button class="opt" data-i="3"><span class="key">D</span><span>32769</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Priority must be a multiple of 4096. 32769 is how VLAN 1 displays 32768, not a value you configure.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Why can a switching loop cause a broadcast storm?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Routers forward broadcasts</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Ethernet frames have no TTL</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Switches drop broadcasts</span></button><button class="opt" data-i="3"><span class="key">D</span><span>STP floods BPDUs</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Nothing in the Ethernet header limits how long a frame can circulate.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> On a link between two non-root switches with equal root cost, which port becomes designated?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The one on the switch with the higher bridge ID</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Both</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Neither</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The one on the switch with the lower bridge ID</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The tie is broken by the lower bridge ID. The other end blocks.</p></div></div><div class="q" data-a="1,4" data-multi="2">
+      <p class="qt"><span class="qn">8.</span> Which two symptoms point to a Layer 2 loop? <em>(Choose 2.)</em></p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>DHCP exhaustion</span></button><button class="opt" data-i="1"><span class="key">B</span><span>MAC address flapping</span></button><button class="opt" data-i="2"><span class="key">C</span><span>OSPF neighbor down</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Duplex mismatch</span></button><button class="opt" data-i="4"><span class="key">E</span><span>High CPU and link use from broadcasts</span></button></div>
+      <button class="check" disabled>Check my answer</button>
+      <div class="why" hidden><p class="verdict"></p><p>Loops cause broadcast storms and the same MAC appearing on different ports.</p></div></div></section>
+<nav class="pager"><a href="day-19-dtp-and-vtp.html">← Day 19: DTP and VTP</a><a href="index.html">All days</a><a href="day-21-spanning-tree-protocol-part-2.html">Day 21: Spanning Tree Protocol (part 2) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 20 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

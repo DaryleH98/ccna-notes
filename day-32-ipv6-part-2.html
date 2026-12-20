@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 32: IPv6 (part 2) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="32"><div class="wrap">
+<nav class="pager"><a href="day-31-ipv6-part-1.html">← Day 31: IPv6 (part 1)</a><a href="index.html">All days</a><a href="day-33-ipv6-part-3.html">Day 33: IPv6 (part 3) →</a></nav>
+<header class="hero"><p class="kicker">Day 32 · 1.0 Network Infrastructure and Connectivity</p><h1>IPv6 (part 2)</h1>
+<p class="lede">Today: building an interface ID with modified EUI-64, recognising each IPv6 address type by its first digits, and the multicast addresses that replace broadcast.</p>
+<div class="chips"><span class="chip">1.4 Troubleshoot IPv6 address configuration, assignment, and prefix sizing (unicast and modified EUI 64)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Interface ID</dt><dd>the host part of an IPv6 address, usually the last 64 bits</dd><dt>EUI-64</dt><dd>a way to build the interface ID from the MAC address</dd><dt>Anycast</dt><dd>one address on several devices. Traffic goes to the nearest one</dd></dl></section>
+<main id="notes"><section><h2>Modified EUI-64</h2><ol><li>Split the 48 bit MAC in half.</li><li>Insert FFFE in the middle to make 64 bits.</li><li>Flip the 7th bit of the first byte (the universal/local bit).</li></ol>
+<pre>MAC          0c1a.3f22.9b01
+split        0c1a3f | 229b01
+insert FFFE  0c1a:3fff:fe22:9b01
+flip bit 7   0e1a:3fff:fe22:9b01   (0c = 00001100 → 00001110 = 0e)</pre>
+<p>Shortcut for the flip: look at the second hex digit of the MAC and add or subtract 2. 0↔2, 4↔6, 8↔A, C↔E (and 1↔3, 5↔7, 9↔B, D↔F).</p>
+<pre>R1(config-if)# ipv6 address 2001:db8:1:1::/64 eui-64</pre></section><section><h2>Address types</h2><table><thead><tr><th>Type</th><th>Prefix</th><th>Starts with</th><th>Like in IPv4</th></tr></thead><tbody>
+<tr><td>Global unicast</td><td>2000::/3</td><td>2 or 3</td><td>public addresses</td></tr>
+<tr><td>Unique local</td><td>FC00::/7 (FD00::/8 in use)</td><td>FD</td><td>private RFC 1918</td></tr>
+<tr><td>Link-local</td><td>FE80::/10</td><td>FE80</td><td>169.254 (sort of), only this link</td></tr>
+<tr><td>Multicast</td><td>FF00::/8</td><td>FF</td><td>224.0.0.0/4</td></tr>
+<tr><td>Unspecified</td><td>::/128</td><td>::</td><td>0.0.0.0</td></tr><tr><td>Loopback</td><td>::1/128</td><td>::1</td><td>127.0.0.1</td></tr></tbody></table>
+<p>Every IPv6 interface automatically gets a link-local address (FE80 plus an EUI-64 or random ID). Routers use link-local addresses to talk to neighbors and as next hops in routes.</p>
+<div class="think"><p>A link-local address is a first name: fine in the same room, useless for mail from another city. A global address is the full postal address.</p></div></section><section><h2>Multicast replaces broadcast</h2><table><thead><tr><th>Address</th><th>Group</th></tr></thead><tbody>
+<tr><td>FF02::1</td><td>all nodes on the link</td></tr><tr><td>FF02::2</td><td>all routers on the link</td></tr><tr><td>FF02::5</td><td>all OSPFv3 routers</td></tr><tr><td>FF02::6</td><td>OSPFv3 DR and BDR</td></tr><tr><td>FF02::9</td><td>RIPng routers</td></tr><tr><td>FF02::A</td><td>EIGRP routers</td></tr></tbody></table>
+<p>The digit after FF0 is the scope: FF01 interface-local, FF02 link-local, FF05 site-local, FF08 organisation-local, FF0E global.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>EUI-64: split the MAC, insert FFFE, flip the 7th bit. Expect a "what is the resulting address" question with a given MAC.</li><li>Recognise by prefix: 2000::/3 global, FD unique local, FE80 link-local, FF multicast.</li><li>Link-local addresses are automatic on every IPv6 interface and are not routed.</li><li>FF02::1 all nodes, FF02::2 all routers. IPv6 has no broadcast.</li><li>Anycast: same address on several devices, delivered to the nearest. Configured with the anycast keyword.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ipv6 address 2001:db8:1:1::/64 eui-64</code></td><td>builds the address from the MAC</td></tr><tr><td><code>ipv6 enable</code></td><td>creates only a link-local address</td></tr><tr><td><code>ipv6 address fe80::1 link-local</code></td><td>sets the link-local address by hand</td></tr><tr><td><code>ipv6 address 2001:db8::99/128 anycast</code></td><td>configures an anycast address</td></tr><tr><td><code>show ipv6 interface g0/0</code></td><td>all addresses and joined multicast groups</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> EUI-64 and link-local addresses</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d32</span></div>
+    <p class="goal">Predict EUI-64 addresses from MACs, then configure them and check every address and multicast group on the interface.</p>
+    <figure class="topo"><svg viewBox="70 33 380 93" style="max-width:380px" role="img" aria-label="Two routers on one link"><line x1="130" y1="65" x2="390" y2="65" class="t-link"/><circle cx="130" cy="65" r="20" class="i-router"/><path d="M119 61h22M136 56l5 5-5 5M141 69h-22M124 64l-5 5 5 5" class="i-line"/><circle cx="390" cy="65" r="20" class="i-router"/><path d="M379 61h22M396 56l5 5-5 5M401 69h-22M384 64l-5 5 5 5" class="i-line"/><text x="176" y="60" class="t-port">G0/0</text><text x="344" y="60" class="t-port">G0/0</text><text x="130" y="99" class="t-name">R1</text><text x="390" y="99" class="t-name">R2</text><text x="260" y="120" class="t-note">2001:db8:12:1::/64</text></svg><figcaption>Two routers on one link</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">By hand, work out the EUI-64 interface ID for MAC 0050.56ab.cdef.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>0050:56ff:feab:cdef → flip bit 7 of 00 → 02. Interface ID 0250:56ff:feab:cdef, written 250:56ff:feab:cdef.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">And for MAC 1a2b.3c4d.5e6f.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>1a → 18 (a minus 2). Interface ID 182b:3cff:fe4d:5e6f.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">On R1 run <code>show interfaces g0/0 | include address</code> to get its MAC. Predict its EUI-64 address in 2001:db8:12:1::/64, then configure it.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>ipv6 unicast-routing
+interface g0/0
+ ipv6 address 2001:db8:12:1::/64 eui-64
+ no shutdown</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Run <code>show ipv6 interface g0/0</code>. Compare the global and link-local interface IDs. Which multicast groups has it joined?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Both end in the same EUI-64 interface ID. Joined groups include FF02::1, FF02::2 (because ipv6 unicast-routing is on) and FF02::1:FF plus the last 6 hex digits (solicited-node).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">On R2 set <code>ipv6 address fe80::2 link-local</code> and <code>ipv6 address 2001:db8:12:1::2/64</code>. From R1 ping fe80::2. What does IOS ask you?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>It asks for the output interface, because a link-local address could be on any link. Answer GigabitEthernet0/0.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Both routers ping each other's global and link-local addresses.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which prefix identifies an IPv6 link-local address?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>FF00::/8</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FE80::/10</span></button><button class="opt" data-i="2"><span class="key">C</span><span>FC00::/7</span></button><button class="opt" data-i="3"><span class="key">D</span><span>2000::/3</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Link-local addresses start with FE80.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What value is inserted in the middle of the MAC for EUI-64?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>FFFF</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FE80</span></button><button class="opt" data-i="2"><span class="key">C</span><span>FFFE</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0000</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>FFFE is inserted between the two 24 bit halves.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the EUI-64 interface ID for MAC 0c1a.3f22.9b01?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>0c1a:3fff:fe22:9b01</span></button><button class="opt" data-i="1"><span class="key">B</span><span>0e1a:3fff:fe22:9b01</span></button><button class="opt" data-i="2"><span class="key">C</span><span>0e1a:3ffe:ff22:9b01</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0c1a:3ffe:ff22:9b01</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Insert FFFE and flip the 7th bit: 0c becomes 0e.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which multicast address reaches all routers on the local link?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>FF02::5</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FF05::2</span></button><button class="opt" data-i="2"><span class="key">C</span><span>FF02::1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>FF02::2</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>FF02::1 is all nodes, FF02::2 all routers.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which address type is the IPv6 equivalent of private RFC 1918 space?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Anycast</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Link-local</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Unique local</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Global unicast</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Unique local addresses (FD00::/8 in practice) are not routed on the internet.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What is ::1?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Unspecified address</span></button><button class="opt" data-i="1"><span class="key">B</span><span>All nodes multicast</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Loopback address</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Default route</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>::1 is loopback. :: is unspecified. ::/0 is the default route.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> An address is assigned to several servers and packets go to the nearest. What type is it?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Multicast</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Anycast</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Link-local</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Broadcast</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Anycast delivers to the topologically closest device with that address.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which address is a global unicast address?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>FF02::1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FD12:3456::1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>FE80::1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>2001:db8:acad::1</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Global unicast falls in 2000::/3, starting with 2 or 3.</p></div></div></section>
+<nav class="pager"><a href="day-31-ipv6-part-1.html">← Day 31: IPv6 (part 1)</a><a href="index.html">All days</a><a href="day-33-ipv6-part-3.html">Day 33: IPv6 (part 3) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 32 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

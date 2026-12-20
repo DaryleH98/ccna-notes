@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 59: Network Automation | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="59"><div class="wrap">
+<nav class="pager"><a href="day-58-wireless-configuration.html">← Day 58: Wireless Configuration</a><a href="index.html">All days</a><a href="day-60-json-xml-and-yaml.html">Day 60: JSON, XML and YAML →</a></nav>
+<header class="hero"><p class="kicker">Day 59 · 5.0 AI, and Network Operations and Management</p><h1>Network Automation</h1>
+<p class="lede">Why automate, the three planes of a network device, what SDN moves to a controller, and how AI and machine learning are used in operations.</p>
+<div class="chips"><span class="chip">5.3 Describe network management approaches (device, cloud, controller, automation based, IaC)</span><span class="chip">5.1 Describe the role of agentic AI in network operations</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Automation</dt><dd>software doing network tasks instead of typing commands by hand</dd><dt>Controller</dt><dd>central software that manages many devices</dd><dt>API</dt><dd>a defined way for programs to talk to each other</dd><dt>Machine learning</dt><dd>AI that learns patterns from data</dd></dl></section>
+<main id="notes"><section><h2>Why automate</h2><p>Typing one change on 300 switches is slow and invites typos. Automation is faster, consistent and repeatable, reduces human error, and frees engineers for design work. It also makes configuration drift easy to detect.</p></section><section><h2>The three planes</h2><table><tbody><tr><td>Data plane</td><td>forwards packets and frames using the tables (also called forwarding plane)</td><td>switching, routing lookups, NAT, ACL checks, encapsulation</td></tr>
+<tr><td>Control plane</td><td>builds the tables</td><td>OSPF, STP, ARP, MAC learning</td></tr>
+<tr><td>Management plane</td><td>how people and tools manage the device</td><td>SSH, SNMP, syslog, NTP</td></tr></tbody></table>
+<div class="think"><p>In a delivery company, drivers are the data plane, the dispatch office planning routes is the control plane, and head office reviewing reports and setting policy is the management plane.</p></div></section><section><h2>SDN and controllers</h2><pre>Apps and scripts
+      │  NBI (REST API)
+SDN controller  (central control plane, network view)
+      │  SBI (NETCONF, RESTCONF, OpenFlow, OpFlex, SSH)
+Switches and routers (data plane)</pre>
+<p>Traditional networking: each device has its own control plane and is configured box by box. Controller based networking: a controller holds the policy and much of the control plane and pushes configuration to devices.</p></section><section><h2>AI and machine learning</h2><table><tbody><tr><td>Supervised learning</td><td>trained on labelled examples ("this is an attack")</td></tr><tr><td>Unsupervised learning</td><td>finds patterns in unlabelled data (clustering, anomalies)</td></tr><tr><td>Reinforcement learning</td><td>learns by trial and error with rewards</td></tr></tbody></table>
+<p>Predictive AI uses past data to forecast: unusual traffic, a link likely to fail, capacity needs. Generative AI creates content: draft configs, documentation, answers about the network. Its output must be checked by a person before use.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Data plane forwards. Control plane builds tables (routing protocols, STP, ARP). Management plane is SSH, SNMP, syslog.</li><li>SDN centralises the control plane in a controller.</li><li>NBI = controller to apps, usually REST. SBI = controller to devices: NETCONF, RESTCONF, OpenFlow, OpFlex.</li><li>Automation benefits: speed, consistency, fewer errors, scalability.</li><li>Predictive AI forecasts from data. Generative AI creates new content. Know the three machine learning types.</li></ul></section>
+
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Sort the planes and automate one change</h2>
+    <div class="labmeta"><span>Paper, then any text editor and the CLI Lab app (or Packet Tracer)</span><span>About 25 minutes</span></div>
+    <p class="goal">Classify device functions by plane, then generate the same config for many switches with a tiny script instead of typing it.</p>
+    
+    
+    <ol class="tasks"><li class="task"><div class="tq">Sort into data, control or management plane: OSPF hello, forwarding a frame by MAC, SSH session, STP BPDU, applying an ACL to a packet, SNMP Get, ARP reply, syslog message, NAT translation of a packet.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Data: forwarding a frame, applying an ACL, NAT translation. Control: OSPF hello, STP BPDU, ARP reply. Management: SSH, SNMP Get, syslog.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">You must add VLAN 30 named PRINTERS and an NTP server to 50 switches. Write the four lines you would type on one switch.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>vlan 30
+ name PRINTERS
+exit
+ntp server 10.0.0.1</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Write a short Python loop that prints those lines for SW01 to SW50 with a hostname line at the top of each (run it at an online Python prompt or on your PC).</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>for n in range(1, 51):
+    print(f&quot;! --- SW{n:02d} ---&quot;)
+    print(f&quot;hostname SW{n:02d}&quot;)
+    print(&quot;vlan 30\n name PRINTERS\nexit&quot;)
+    print(&quot;ntp server 10.0.0.1&quot;)</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Paste one switch's block into a switch in the CLI Lab app and verify with <code>show vlan brief</code> and <code>show running-config | include ntp</code>.</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Name one predictive and one generative AI use in network operations.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Predictive: forecasting that a link will saturate next week. Generative: drafting a change plan or config template that an engineer then reviews.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Your script produced 50 identical blocks with only the hostname changing, and one block worked on a real switch CLI.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which plane does OSPF belong to?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Data</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Control</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Application</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Management</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Routing protocols build the routing table: control plane.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which plane does SSH belong to?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Forwarding</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Management</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Data</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Control</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Device access and monitoring are management plane.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What does SDN centralise?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Cabling</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The data plane</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Power</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The control plane</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A controller takes over control plane functions.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which interface do applications use to talk to an SDN controller?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Console</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Northbound</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Eastbound</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Southbound</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The NBI, usually a REST API.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which is a southbound protocol?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>NETCONF</span></button><button class="opt" data-i="1"><span class="key">B</span><span>HTTP to a browser</span></button><button class="opt" data-i="2"><span class="key">C</span><span>REST to an app</span></button><button class="opt" data-i="3"><span class="key">D</span><span>SMTP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>NETCONF, RESTCONF, OpenFlow and OpFlex talk to devices.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> A model learns from traffic samples labelled "attack" or "normal". This is:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Generative</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Unsupervised</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Supervised</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Reinforcement</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Labelled training data means supervised learning.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> An AI tool forecasts that a WAN link will saturate next month. This is:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>SDN</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Generative AI</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Reinforcement learning only</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Predictive AI</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Forecasting from historical data is predictive.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which is a benefit of network automation?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Removes the data plane</span></button><button class="opt" data-i="1"><span class="key">B</span><span>No need for testing</span></button><button class="opt" data-i="2"><span class="key">C</span><span>More manual steps</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Consistent configurations with fewer human errors</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Scripts apply the same change the same way every time.</p></div></div></section>
+<nav class="pager"><a href="day-58-wireless-configuration.html">← Day 58: Wireless Configuration</a><a href="index.html">All days</a><a href="day-60-json-xml-and-yaml.html">Day 60: JSON, XML and YAML →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 59 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

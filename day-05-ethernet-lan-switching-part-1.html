@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 5: Ethernet LAN Switching (part 1) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="5"><div class="wrap">
+<nav class="pager"><a href="day-04-intro-to-the-cli.html">← Day 4: Intro to the CLI</a><a href="index.html">All days</a><a href="day-06-ethernet-lan-switching-part-2.html">Day 6: Ethernet LAN Switching (part 2) →</a></nav>
+<header class="hero"><p class="kicker">Day 5 · 2.0 Switching and Network Access</p><h1>Ethernet LAN Switching (part 1)</h1>
+<p class="lede">A switch learns where every device is by reading frames as they arrive. Two rules explain almost every switching question: learn from the source, forward by the destination.</p>
+<div class="chips"><span class="chip">2.4 Troubleshoot basic Layer 2/Layer 3 connectivity using show commands, ping, traceroute, and packet capture</span><span class="chip">Background: MAC learning, flooding and the MAC table</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Frame</dt><dd>the Layer 2 package a switch reads: Ethernet header, the packet, and a trailer</dd><dt>MAC address</dt><dd>the 48 bit hardware address of a network card, written as 12 hex digits such as 0c1a.3f22.9b01</dd><dt>Hexadecimal</dt><dd>counting with 0 to 9 and A to F, so one digit stands for 0 to 15 (4 bits)</dd><dt>OUI</dt><dd>the first 24 bits of a MAC address, identifying the manufacturer</dd></dl></section>
+<main id="notes"><section><h2>Inside an Ethernet frame</h2><table><thead><tr><th>Field</th><th>Size</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Preamble + SFD</td><td>7 + 1 bytes</td><td>wake the receiver and mark where the frame starts</td></tr>
+<tr><td>Destination MAC</td><td>6 bytes</td><td>who the frame is for</td></tr>
+<tr><td>Source MAC</td><td>6 bytes</td><td>who sent it</td></tr>
+<tr><td>Type</td><td>2 bytes</td><td>what is inside: 0x0800 IPv4, 0x86DD IPv6, 0x0806 ARP</td></tr>
+<tr><td>Data</td><td>46 to 1500 bytes</td><td>the packet (padded with zeros if too short)</td></tr>
+<tr><td>FCS</td><td>4 bytes</td><td>CRC check: the receiver recalculates it and drops the frame if it does not match</td></tr></tbody></table>
+<p>The minimum frame is 64 bytes (from destination MAC to FCS). The preamble and SFD are not counted. The FCS only detects errors, it never repairs them.</p></section><section><h2>How a switch learns and forwards</h2><ol><li>A frame arrives. The switch writes the <em>source</em> MAC and the incoming port into its MAC address table.</li>
+<li>The switch then reads the <em>destination</em> MAC.</li>
+<li>If the destination is in the table, it forwards out that one port (known unicast).</li>
+<li>If it is not, it floods a copy out every port except the one it came in on (unknown unicast flooding).</li>
+<li>Broadcasts (FFFF.FFFF.FFFF) are always flooded the same way.</li></ol>
+<div class="think"><p>A new mail clerk does not know where anyone sits. Every time someone hands in a letter, the clerk notes which room they came from. A letter for someone unknown gets shouted down every hallway. After a day the clerk delivers straight to the right room.</p></div>
+<p>Dynamic entries age out after 300 seconds (5 minutes) without traffic. If the same MAC appears on a different port, the switch simply updates the entry.</p></section><section><h2>Worked example</h2><p>Four PCs on ports G0/1 to G0/4, empty table. PC A (G0/1) sends to PC C.</p>
+<ul><li>Switch learns aaaa on G0/1, does not know cccc, floods out G0/2, G0/3, G0/4.</li>
+<li>PC C replies. Switch learns cccc on G0/3, already knows aaaa, so it forwards only out G0/1.</li>
+<li>From now on, traffic between A and C goes only between G0/1 and G0/3. PC B and PC D see nothing.</li></ul></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Learning uses the source MAC. Forwarding decisions use the destination MAC. This single fact answers many questions.</li><li>Unknown unicast and broadcast frames are flooded out all ports in the VLAN except the one they arrived on.</li><li>Default MAC aging time is 300 seconds.</li><li>Minimum Ethernet frame is 64 bytes, maximum standard payload (MTU) is 1500 bytes.</li><li>The FCS detects corrupted frames, which are dropped. Rising CRC or input errors in show interfaces point to a cabling or duplex problem.</li><li>Exhibit questions show a MAC table and ask where a frame goes. Find the destination MAC in the table. If it is missing, the answer is flood.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show mac address-table</code></td><td>learned MACs with VLAN, type (DYNAMIC or STATIC) and port</td></tr><tr><td><code>show mac address-table dynamic</code></td><td>only learned entries</td></tr><tr><td><code>show mac address-table aging-time</code></td><td>the aging timer (300 seconds default)</td></tr><tr><td><code>clear mac address-table dynamic</code></td><td>empties the learned entries</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Watch a switch learn</h2>
+    <div class="labmeta"><span>Packet Tracer</span><span>About 20 minutes</span><span>CLI Lab app: lab d06</span></div>
+    <p class="goal">Start with an empty MAC table, send one ping at a time and predict each table entry before you look.</p>
+    <figure class="topo"><svg viewBox="30 13 540 203" style="max-width:540px" role="img" aria-label="Four PCs on one switch"><line x1="90" y1="45" x2="300" y2="100" class="t-link"/><line x1="90" y1="160" x2="300" y2="100" class="t-link"/><line x1="510" y1="45" x2="300" y2="100" class="t-link"/><line x1="510" y1="160" x2="300" y2="100" class="t-link"/><rect x="74" y="30" width="32" height="22" rx="2" class="i-pc"/><path d="M81 58h18M90 52v6" class="i-dark"/><rect x="74" y="145" width="32" height="22" rx="2" class="i-pc"/><path d="M81 173h18M90 167v6" class="i-dark"/><rect x="276" y="86" width="48" height="28" rx="4" class="i-switch"/><path d="M286 95h28M309 91l5 4-5 4M314 105h-28M291 101l-5 4 5 4" class="i-line"/><rect x="494" y="30" width="32" height="22" rx="2" class="i-pc"/><path d="M501 58h18M510 52v6" class="i-dark"/><rect x="494" y="145" width="32" height="22" rx="2" class="i-pc"/><path d="M501 173h18M510 167v6" class="i-dark"/><text x="258" y="84" class="t-port">Fa0/1</text><text x="253" y="108" class="t-port">Fa0/2</text><text x="342" y="84" class="t-port">Fa0/3</text><text x="347" y="108" class="t-port">Fa0/4</text><text x="90" y="79" class="t-name">PC-A</text><text x="90" y="93" class="t-sub">10.1.1.1</text><text x="90" y="194" class="t-name">PC-B</text><text x="90" y="208" class="t-sub">10.1.1.2</text><text x="300" y="134" class="t-name">SW1</text><text x="510" y="79" class="t-name">PC-C</text><text x="510" y="93" class="t-sub">10.1.1.3</text><text x="510" y="194" class="t-name">PC-D</text><text x="510" y="208" class="t-sub">10.1.1.4</text></svg><figcaption>Four PCs on one switch</figcaption></figure>
+    <div class="setup"><p>Addresses 10.1.1.1 to 10.1.1.4, mask 255.255.255.0. Note each PC's MAC (Config tab, FastEthernet0).</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">On SW1 run <code>clear mac address-table dynamic</code> then <code>show mac address-table</code>. What is in it?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Nothing learned yet (an empty table, or only the CPU entries on a real switch).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Predict, then check: PC-A pings PC-C. Which MACs does SW1 learn and on which ports?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>PC-A on Fa0/1 and PC-C on Fa0/3. PC-B and PC-D are not learned because they never sent anything.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">In Simulation mode, clear the table again and send one ping from PC-A to PC-C. Which PCs receive the first ARP frame? Which receive the ICMP echo?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The ARP request is a broadcast, so B, C and D all get it. By the time the ICMP echo goes, SW1 has learned C, so only C receives it.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Run <code>show mac address-table aging-time</code>. What happens to PC-A's entry if it stays silent for 6 minutes?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The aging time is 300 seconds, so the entry is removed after 5 minutes of silence and the next frame to PC-A is flooded again.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Move PC-A's cable to Fa0/5 and ping again. What does the table show now?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>PC-A's MAC now points to Fa0/5. A switch updates an entry as soon as the source MAC shows up on a new port.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p><code>show mac address-table</code> lists each PC's MAC on the port you predicted, all as DYNAMIC in VLAN 1.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which field does a switch use to build its MAC address table?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Source MAC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Destination IP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Type field</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Destination MAC</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Learning always uses the source MAC and the port the frame arrived on.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> A frame arrives for a destination MAC that is not in the table. What does the switch do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Sends it to the router</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Sends it back to the sender</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Floods it out all ports except the incoming port</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Drops it</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Unknown unicast frames are flooded in the VLAN, never back out the incoming port.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the default MAC address table aging time on a Cisco switch?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>120 seconds</span></button><button class="opt" data-i="1"><span class="key">B</span><span>60 seconds</span></button><button class="opt" data-i="2"><span class="key">C</span><span>300 seconds</span></button><button class="opt" data-i="3"><span class="key">D</span><span>4 hours</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Dynamic entries are removed after 300 seconds of inactivity. (4 hours is the default ARP timeout on routers.)</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What does the FCS field do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Detects errors so damaged frames can be dropped</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Identifies the VLAN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Encrypts the frame</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Retransmits lost frames</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The FCS is a CRC. A mismatch means the frame is corrupt and is discarded. Nothing is retransmitted at Layer 2.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which EtherType value means the payload is an IPv4 packet?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>0x0806</span></button><button class="opt" data-i="1"><span class="key">B</span><span>0x0800</span></button><button class="opt" data-i="2"><span class="key">C</span><span>0x8100</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0x86DD</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>0x0800 is IPv4. 0x86DD is IPv6, 0x0806 is ARP, 0x8100 marks an 802.1Q tag.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What is the minimum size of an Ethernet frame?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>64 bytes</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1518 bytes</span></button><button class="opt" data-i="2"><span class="key">C</span><span>1500 bytes</span></button><button class="opt" data-i="3"><span class="key">D</span><span>46 bytes</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>64 bytes from destination MAC through FCS. Payloads under 46 bytes are padded.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> How many bits are in a MAC address?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>64</span></button><button class="opt" data-i="1"><span class="key">B</span><span>48</span></button><button class="opt" data-i="2"><span class="key">C</span><span>128</span></button><button class="opt" data-i="3"><span class="key">D</span><span>32</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>48 bits, written as 12 hexadecimal digits. The first 24 bits are the OUI.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> SW1 knows that MAC bbbb is on Fa0/2. A frame for bbbb arrives on Fa0/1. Where does it go?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Out every port</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Out Fa0/1 and Fa0/2</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Only out Fa0/2</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Nowhere, it is dropped</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A known unicast goes out only the port listed in the MAC table.</p></div></div></section>
+<nav class="pager"><a href="day-04-intro-to-the-cli.html">← Day 4: Intro to the CLI</a><a href="index.html">All days</a><a href="day-06-ethernet-lan-switching-part-2.html">Day 6: Ethernet LAN Switching (part 2) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 5 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

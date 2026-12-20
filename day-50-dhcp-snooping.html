@@ -1,0 +1,265 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 50: DHCP Snooping | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="50"><div class="wrap">
+<nav class="pager"><a href="day-49-port-security.html">← Day 49: Port Security</a><a href="index.html">All days</a><a href="day-51-dynamic-arp-inspection.html">Day 51: Dynamic ARP Inspection →</a></nav>
+<header class="hero"><p class="kicker">Day 50 · 4.0 Network Services and Security</p><h1>DHCP Snooping</h1>
+<p class="lede">DHCP snooping stops rogue DHCP servers and starvation attacks by trusting only the ports that lead to the real server. It also builds the binding table DAI uses tomorrow.</p>
+<div class="chips"><span class="chip">4.7.a DHCP snooping</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Trusted port</dt><dd>a port where all DHCP messages are accepted, toward the real server</dd><dt>Untrusted port</dt><dd>every other port. Server messages are dropped here</dd><dt>Rogue DHCP server</dt><dd>an unauthorised server, often an attacker</dd></dl></section>
+<main id="notes"><section><h2>The attacks</h2><p>A rogue server answers faster than the real one and gives out itself as the default gateway, so all traffic passes through the attacker (man in the middle). DHCP starvation empties the real pool first so the rogue server is the only one left answering.</p></section><section><h2>How snooping works</h2><ul><li>Every port is untrusted by default. Trust the ports toward the real server and the uplinks to other switches.</li>
+<li>On untrusted ports, server messages (OFFER, ACK, NAK) are dropped.</li><li>Client messages are checked: the frame's source MAC must match the client MAC (chaddr) inside the DHCP message.</li>
+<li>Each successful lease is recorded in the binding table: MAC, IP, lease, VLAN, port.</li></ul>
+<div class="think"><p>A hotel where only the front desk hands out room keys. If a stranger in the lobby starts giving out keys, staff take them away.</p></div>
+<pre>SW1(config)# ip dhcp snooping
+SW1(config)# ip dhcp snooping vlan 10
+SW1(config)# no ip dhcp snooping information option
+SW1(config)# interface g0/1
+SW1(config-if)# ip dhcp snooping trust
+SW1(config)# interface range f0/1 - 24
+SW1(config-if-range)# ip dhcp snooping limit rate 10</pre></section><section><h2>Rate limiting and option 82</h2><p>A rate limit (messages per second) on untrusted ports err-disables a port that floods DHCP, which stops starvation.</p>
+<p>The switch inserts option 82 (relay information) by default. A server that is not expecting it may refuse the requests, so labs often need <code>no ip dhcp snooping information option</code>.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Enable globally (ip dhcp snooping) and per VLAN (ip dhcp snooping vlan X). Both are required.</li><li>All ports are untrusted by default. Trust the port toward the legitimate server and uplinks.</li><li>DHCP OFFER and ACK arriving on an untrusted port are dropped.</li><li>The binding table feeds DAI and IP Source Guard.</li><li>Rate limit violations err-disable the port.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip dhcp snooping</code></td><td>enables snooping globally</td></tr><tr><td><code>ip dhcp snooping vlan 10</code></td><td>enables it for VLAN 10</td></tr><tr><td><code>ip dhcp snooping trust</code></td><td>trust this port</td></tr><tr><td><code>ip dhcp snooping limit rate 10</code></td><td>max 10 DHCP messages per second</td></tr><tr><td><code>no ip dhcp snooping information option</code></td><td>stop inserting option 82</td></tr><tr><td><code>show ip dhcp snooping</code></td><td>settings and trusted ports</td></tr><tr><td><code>show ip dhcp snooping binding</code></td><td>the binding table</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Stop a rogue DHCP server</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d50</span></div>
+    <p class="goal">Watch a rogue server hand out a bad gateway, then enable DHCP snooping so only the real server is heard.</p>
+    <figure class="topo"><svg viewBox="80 8 440 203" style="max-width:440px" role="img" aria-label="Real server upstream, rogue server on an access port"><line x1="300" y1="40" x2="300" y2="115" class="t-link"/><line x1="300" y1="115" x2="140" y2="160" class="t-link"/><line x1="300" y1="115" x2="460" y2="155" class="t-link"/><circle cx="300" cy="40" r="20" class="i-router"/><path d="M289 36h22M306 31l5 5-5 5M311 44h-22M294 39l-5 5 5 5" class="i-line"/><rect x="276" y="101" width="48" height="28" rx="4" class="i-switch"/><path d="M286 110h28M309 106l5 4-5 4M314 120h-28M291 116l-5 4 5 4" class="i-line"/><rect x="124" y="145" width="32" height="22" rx="2" class="i-pc"/><path d="M131 173h18M140 167v6" class="i-dark"/><rect x="446" y="135" width="28" height="40" rx="3" class="i-pc"/><path d="M452 145h16M452 153h16M452 161h16" class="i-dark"/><text x="291" y="68" class="t-port">G0/0</text><text x="309" y="95" class="t-port">G0/1</text><text x="253" y="123" class="t-port">F0/1</text><text x="347" y="121" class="t-port">F0/2</text><text x="300" y="74" class="t-name">R1</text><text x="300" y="88" class="t-sub">real DHCP</text><text x="300" y="149" class="t-name">SW1</text><text x="140" y="194" class="t-name">PC1</text><text x="460" y="191" class="t-name">Rogue</text><text x="460" y="205" class="t-sub">rogue DHCP</text></svg><figcaption>Real server upstream, rogue server on an access port</figcaption></figure>
+    <div class="setup"><p>R1 serves 192.168.10.0/24 with gateway .1. The rogue server serves the same subnet with gateway 192.168.10.66 (itself).</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Renew PC1 a few times. Which gateway does it get?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Sometimes the rogue's .66, whichever server answers first.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Enable DHCP snooping for VLAN 1 (or the PCs' VLAN) and trust G0/1 only.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>ip dhcp snooping
+ip dhcp snooping vlan 1
+no ip dhcp snooping information option
+interface g0/1
+ ip dhcp snooping trust</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Renew PC1 again several times. Which gateway now?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Always 192.168.10.1. The rogue's OFFERs arrive on untrusted F0/2 and are dropped.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">View the binding table. Which fields does it hold?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>MAC address, IP address, lease time, type (dhcp-snooping), VLAN and interface F0/1.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Add a rate limit of 10 on the access ports. What would happen to a port running a starvation tool?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface range f0/1 - 24
+ ip dhcp snooping limit rate 10
+! a flood above 10 messages per second err-disables the port</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>PC1 always receives the real gateway and show ip dhcp snooping binding lists its lease on F0/1.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which DHCP messages are dropped on an untrusted port?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Discover and Request</span></button><button class="opt" data-i="1"><span class="key">B</span><span>All DHCP messages</span></button><button class="opt" data-i="2"><span class="key">C</span><span>None</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Offer and Ack</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Server messages should never come from a client port.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What is the default trust state of switch ports when DHCP snooping is enabled?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Disabled</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Untrusted</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Trusted on trunks only</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Trusted</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Everything starts untrusted.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which port should be trusted?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The port toward the legitimate DHCP server</span></button><button class="opt" data-i="1"><span class="key">B</span><span>All access ports</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Unused ports</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Ports to PCs</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Trust the path to the real server and switch uplinks.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What two commands are needed to activate snooping for VLAN 20?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip dhcp snooping and ip dhcp snooping vlan 20</span></button><button class="opt" data-i="1"><span class="key">B</span><span>dhcp snooping enable 20</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip dhcp snooping trust and vlan 20</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip dhcp pool 20 snooping</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Global and per VLAN.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What does the DHCP snooping binding table record?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>VLAN names</span></button><button class="opt" data-i="1"><span class="key">B</span><span>MAC, IP, lease, VLAN and port of each client</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ARP replies</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Server addresses</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>DAI and IP Source Guard use it.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which attack does a DHCP rate limit help stop?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>VLAN hopping</span></button><button class="opt" data-i="1"><span class="key">B</span><span>SYN flood</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ARP spoofing</span></button><button class="opt" data-i="3"><span class="key">D</span><span>DHCP starvation</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Floods of DHCP requests err-disable the port.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Why might a lab need no ip dhcp snooping information option?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>To allow rogue servers</span></button><button class="opt" data-i="1"><span class="key">B</span><span>To enable the binding table</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Some servers reject requests containing option 82 inserted by the switch</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To trust ports</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Option 82 can cause the server to drop requests.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> A rogue DHCP server gives clients its own address as the gateway. What type of attack is this?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Brute force</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Man in the middle</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Reconnaissance</span></button><button class="opt" data-i="3"><span class="key">D</span><span>DoS</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Traffic flows through the attacker.</p></div></div></section>
+<nav class="pager"><a href="day-49-port-security.html">← Day 49: Port Security</a><a href="index.html">All days</a><a href="day-51-dynamic-arp-inspection.html">Day 51: Dynamic ARP Inspection →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 50 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

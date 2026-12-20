@@ -1,0 +1,295 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 8: IPv4 Addressing (part 2) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="8"><div class="wrap">
+<nav class="pager"><a href="day-07-ipv4-addressing-part-1.html">← Day 7: IPv4 Addressing (part 1)</a><a href="index.html">All days</a><a href="day-09-switch-interfaces.html">Day 9: Switch Interfaces →</a></nav>
+<header class="hero"><p class="kicker">Day 8 · 1.0 Network Infrastructure and Connectivity</p><h1>IPv4 Addressing (part 2)</h1>
+<p class="lede">Today you put addresses on router interfaces, turn them on and read show ip interface brief, the command you will type more than any other.</p>
+<div class="chips"><span class="chip">1.3 Troubleshoot IPv4 address configuration, assignment, and subnetting</span><span class="chip">1.1 Diagnose interface and cable (copper and fiber) issues</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Subnet mask</dt><dd>the prefix length written in dotted form: /24 is 255.255.255.0</dd><dt>Shutdown</dt><dd>an interface turned off on purpose by an administrator</dd><dt>Description</dt><dd>a text label on an interface. It has no technical effect</dd></dl></section>
+<main id="notes"><section><h2>Addressing a router interface</h2><pre>R1(config)# interface g0/0
+R1(config-if)# ip address 192.168.1.1 255.255.255.0
+R1(config-if)# description Link to office LAN
+R1(config-if)# no shutdown</pre>
+<p>Router interfaces start shut down, so <code>no shutdown</code> is always part of the job. Switch ports start enabled. The mask must be in dotted form in this command; <code>/24</code> is not accepted.</p></section><section><h2>Reading show ip interface brief</h2><pre>Interface   IP-Address  OK? Method Status                Protocol
+G0/0        10.0.0.1    YES manual up                    up
+G0/1        unassigned  YES unset  administratively down down</pre>
+<p>Status is Layer 1 (cable and power). Protocol is Layer 2 (are the two ends really talking).</p>
+<table><thead><tr><th>Status / Protocol</th><th>Meaning</th><th>Fix</th></tr></thead><tbody>
+<tr><td>up / up</td><td>working</td><td></td></tr>
+<tr><td>administratively down / down</td><td>shut down by command, or never enabled</td><td><code>no shutdown</code></td></tr>
+<tr><td>down / down</td><td>enabled but no signal: cable unplugged or bad, far end off or shut down</td><td>check cable and far end</td></tr>
+<tr><td>up / down</td><td>signal is fine, Layer 2 disagrees: encapsulation, keepalives, mismatched settings</td><td>compare both ends</td></tr></tbody></table>
+<div class="think"><p>Status is "is the phone plugged into the wall". Protocol is "is someone talking on the other end".</p></div></section><section><h2>Other useful views</h2><p><code>show interfaces g0/0</code> gives everything: MAC address, IP, MTU, bandwidth, duplex and speed, and error counters (input errors, CRC, collisions). <code>show interfaces description</code> shows each label with its status, which is quick for finding the right port.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Router interfaces are administratively down until you type no shutdown. Switch ports are up by default.</li><li>administratively down means shutdown. down/down means a physical problem or the far end is off. up/down means a Layer 2 mismatch.</li><li>The ip address command takes a dotted mask, not a prefix.</li><li>Status is Layer 1, Protocol is Layer 2. Exhibits often show one interface in each state and ask which one has a cable problem.</li><li>show interfaces counters: CRC errors point to bad cabling or interference, late collisions point to a duplex mismatch (Day 9).</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>interface g0/0</code></td><td>enters interface configuration</td></tr><tr><td><code>ip address 192.168.1.1 255.255.255.0</code></td><td>sets the IP and mask</td></tr><tr><td><code>no shutdown</code></td><td>enables the interface</td></tr><tr><td><code>description Link to LAN</code></td><td>adds a label</td></tr><tr><td><code>show ip interface brief</code></td><td>one line per interface: IP, Status, Protocol</td></tr><tr><td><code>show interfaces g0/0</code></td><td>full detail and error counters</td></tr><tr><td><code>show interfaces description</code></td><td>labels and status of each interface</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Address a router and read its status</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d08</span></div>
+    <p class="goal">Configure three router interfaces, then create each interface state on purpose and recognise it in show ip interface brief.</p>
+    <figure class="topo"><svg viewBox="0 28 580 193" style="max-width:580px" role="img" aria-label="R1 connects two LANs and a link to R2"><line x1="60" y1="60" x2="190" y2="60" class="t-link"/><line x1="190" y1="60" x2="330" y2="110" class="t-link"/><line x1="190" y1="165" x2="330" y2="110" class="t-link"/><line x1="60" y1="165" x2="190" y2="165" class="t-link"/><line x1="330" y1="110" x2="520" y2="110" class="t-link"/><rect x="44" y="45" width="32" height="22" rx="2" class="i-pc"/><path d="M51 73h18M60 67v6" class="i-dark"/><rect x="166" y="46" width="48" height="28" rx="4" class="i-switch"/><path d="M176 55h28M199 51l5 4-5 4M204 65h-28M181 61l-5 4 5 4" class="i-line"/><circle cx="330" cy="110" r="20" class="i-router"/><path d="M319 106h22M336 101l5 5-5 5M341 114h-22M324 109l-5 5 5 5" class="i-line"/><rect x="166" y="151" width="48" height="28" rx="4" class="i-switch"/><path d="M176 160h28M199 156l5 4-5 4M204 170h-28M181 166l-5 4 5 4" class="i-line"/><rect x="44" y="150" width="32" height="22" rx="2" class="i-pc"/><path d="M51 178h18M60 172v6" class="i-dark"/><circle cx="520" cy="110" r="20" class="i-router"/><path d="M509 106h22M526 101l5 5-5 5M531 114h-22M514 109l-5 5 5 5" class="i-line"/><text x="290" y="90" class="t-port">G0/0</text><text x="284" y="122" class="t-port">G0/1</text><text x="376" y="105" class="t-port">G0/2</text><text x="474" y="105" class="t-port">G0/0</text><text x="60" y="94" class="t-name">PC1</text><text x="60" y="108" class="t-sub">192.168.1.10</text><text x="190" y="94" class="t-name">SW1</text><text x="330" y="144" class="t-name">R1</text><text x="190" y="199" class="t-name">SW2</text><text x="60" y="199" class="t-name">PC2</text><text x="60" y="213" class="t-sub">192.168.2.10</text><text x="520" y="144" class="t-name">R2</text><text x="520" y="158" class="t-sub">10.0.0.2</text></svg><figcaption>R1 connects two LANs and a link to R2</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Configure R1: G0/0 192.168.1.1/24 with description "LAN A", G0/1 192.168.2.1/24 with description "LAN B", G0/2 10.0.0.1/30 with description "to R2". Enable all three.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/0
+ description LAN A
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ description LAN B
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+interface g0/2
+ description to R2
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Leave R2 unconfigured. Run <code>show ip interface brief</code> on R1. What does G0/2 show and why?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>down / down. R1's side is enabled, but R2's interface is still shut down so there is no signal on the link.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">On R2 configure G0/0 10.0.0.2/30 and no shutdown. Check R1 again and ping 10.0.0.2.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>G0/2 is now up / up and the ping succeeds (probably .!!!! the first time because of ARP).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Shut down G0/1 on R1 and read its line.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>administratively down / down. Fix it with no shutdown.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Try <code>ip address 192.168.3.1 /24</code> on an interface. What happens?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>IOS rejects it. The ip address command needs a dotted decimal mask.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Use <code>show interfaces description</code> to find the port that goes to R2.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>Interface  Status  Protocol Description
+Gi0/0      up      up       LAN A
+Gi0/1      up      up       LAN B
+Gi0/2      up      up       to R2</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>All three R1 interfaces up / up, PCs can ping their own gateway, and R1 can ping 10.0.0.2.</p></div>
+    <details class="sol full"><summary>Show the full solution config</summary><pre>R1
+interface g0/0
+ description LAN A
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ description LAN B
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+interface g0/2
+ description to R2
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+
+R2
+interface g0/0
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown</pre></details>
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> An interface shows "administratively down / down". What is the cause?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Bad cable</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Encapsulation mismatch</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Duplex mismatch</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It is shut down by configuration</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Administratively down means the shutdown command is in effect, or no shutdown was never entered.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> An interface shows "up / down". Which layer has the problem?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Layer 3</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Layer 4</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Layer 2</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Layer 1</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Status (Layer 1) is up, Protocol (Layer 2) is down, so the two ends disagree at Layer 2.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> An interface shows "down / down" and is not shut down. What is most likely?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The cable is unplugged or the far end is off</span></button><button class="opt" data-i="1"><span class="key">B</span><span>An ACL is applied</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Wrong IP address</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Wrong subnet mask</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>down/down with no shutdown points to a physical problem or a far end that is off or shut down.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What is the default state of a router Gigabit interface?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Testing</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Administratively down</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Up</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Err-disabled</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Router interfaces are shut down until you enable them. Switch ports are enabled by default.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which command correctly assigns an address?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip address 10.1.1.1/24</span></button><button class="opt" data-i="1"><span class="key">B</span><span>address 10.1.1.1 255.255.255.0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip address 10.1.1.1 255.255.255.0</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip 10.1.1.1 mask 24</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The IOS syntax needs the dotted decimal mask after the address.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What does the description command change?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The interface bandwidth</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The routing metric</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The interface MAC address</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Only a text label for administrators</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A description is documentation only.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which command shows input errors and CRC counters?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>show running-config</span></button><button class="opt" data-i="1"><span class="key">B</span><span>show interfaces g0/0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>show interfaces description</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show ip interface brief</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>show interfaces includes the full counters. The brief version only shows address and status.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> What mask matches a /30 prefix?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>255.255.255.248</span></button><button class="opt" data-i="1"><span class="key">B</span><span>255.255.255.254</span></button><button class="opt" data-i="2"><span class="key">C</span><span>255.255.255.252</span></button><button class="opt" data-i="3"><span class="key">D</span><span>255.255.255.240</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>30 bits of 1s ends in 11111100, which is 252.</p></div></div></section>
+<nav class="pager"><a href="day-07-ipv4-addressing-part-1.html">← Day 7: IPv4 Addressing (part 1)</a><a href="index.html">All days</a><a href="day-09-switch-interfaces.html">Day 9: Switch Interfaces →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 8 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

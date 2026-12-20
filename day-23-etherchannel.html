@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 23: EtherChannel | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="23"><div class="wrap">
+<nav class="pager"><a href="day-22-rapid-spanning-tree-protocol.html">← Day 22: Rapid Spanning Tree Protocol</a><a href="index.html">All days</a><a href="day-24-dynamic-routing.html">Day 24: Dynamic Routing →</a></nav>
+<header class="hero"><p class="kicker">Day 23 · 2.0 Switching and Network Access</p><h1>EtherChannel</h1>
+<p class="lede">EtherChannel bundles several physical links into one logical link, so STP stops blocking the extras and every cable carries traffic. The exam names LACP, so know its modes cold.</p>
+<div class="chips"><span class="chip">2.1.c Layer 2/Layer 3 LACP port channel/EtherChannel</span><span class="chip">2.2 Configure Layer 2 switch port attributes for edge host connectivity (VLAN, PoE, port channel, LACP)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>EtherChannel</dt><dd>several physical links bundled into one logical link</dd><dt>Port-channel</dt><dd>the logical interface that represents the bundle</dd><dt>LACP</dt><dd>Link Aggregation Control Protocol, IEEE 802.3ad (now 802.1AX), open standard</dd><dt>PAgP</dt><dd>Port Aggregation Protocol, Cisco proprietary</dd></dl></section>
+<main id="notes"><section><h2>The problem it solves</h2><p>Adding a second uplink between two switches does not double the bandwidth, because STP sees a loop and blocks one. EtherChannel groups 2 to 8 active links into a port-channel. STP treats the bundle as one link, so nothing blocks, and if one cable fails the rest keep working.</p>
+<div class="think"><p>Four drinking straws taped together. To you it is one big straw, and if one gets pinched the other three still work.</p></div></section><section><h2>How traffic is spread</h2><p>A single flow always uses one member link, so packets never arrive out of order. The switch hashes fields such as source and destination MAC or IP to pick the link for each flow. Different flows land on different links. Change the fields with <code>port-channel load-balance src-dst-ip</code>.</p></section><section><h2>Negotiation modes</h2><table><thead><tr><th>LACP (open standard)</th><th>PAgP (Cisco)</th><th>Static</th></tr></thead><tbody>
+<tr><td>active + active: forms</td><td>desirable + desirable: forms</td><td>on + on: forms</td></tr>
+<tr><td>active + passive: forms</td><td>desirable + auto: forms</td><td>on + anything else: does not form</td></tr>
+<tr><td>passive + passive: no</td><td>auto + auto: no</td><td></td></tr></tbody></table>
+<p>LACP allows up to 16 ports per group: 8 active and 8 standby. Do not mix protocols: LACP on one side and PAgP on the other never forms.</p></section><section><h2>Configuration</h2><pre>SW1(config)# interface range g0/1 - 2
+SW1(config-if-range)# switchport mode trunk
+SW1(config-if-range)# channel-group 1 mode active
+SW1(config)# interface port-channel 1
+SW1(config-if)# switchport trunk allowed vlan 10,20</pre>
+<p>All members must match: speed, duplex, access or trunk mode, access VLAN, native VLAN and allowed VLANs. A member that does not match is suspended (<code>s</code> in the summary).</p>
+<p>Layer 3 EtherChannel between multilayer switches: <code>no switchport</code> on the members, then put the IP address on <code>interface port-channel 1</code>.</p>
+<pre>SW1# show etherchannel summary
+Group  Port-channel  Protocol    Ports
+1      Po1(SU)       LACP        Gi0/1(P)   Gi0/2(P)
+! S = Layer 2, R = Layer 3, U = in use, P = bundled, s = suspended, D = down</pre></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>LACP modes: active and passive. PAgP modes: desirable and auto. Static: on.</li><li>passive + passive, auto + auto, and on + active/desirable do not form a bundle.</li><li>Members must match speed, duplex, mode and VLAN settings, or they are suspended.</li><li>Read show etherchannel summary: SU for a working Layer 2 bundle, RU for Layer 3, P for bundled member ports.</li><li>Load balancing is per flow, chosen by a hash. One flow never uses more than one link.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>interface range g0/1 - 2</code></td><td>selects the members</td></tr><tr><td><code>channel-group 1 mode active</code></td><td>joins bundle 1 with LACP</td></tr><tr><td><code>channel-group 1 mode desirable</code></td><td>joins bundle 1 with PAgP</td></tr><tr><td><code>channel-group 1 mode on</code></td><td>static bundle, no negotiation</td></tr><tr><td><code>interface port-channel 1</code></td><td>configures the logical bundle</td></tr><tr><td><code>port-channel load-balance src-dst-ip</code></td><td>chooses the hash inputs</td></tr><tr><td><code>show etherchannel summary</code></td><td>bundle state and members</td></tr><tr><td><code>show etherchannel port-channel</code></td><td>details of each bundle</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Build an LACP trunk bundle</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d23</span></div>
+    <p class="goal">Bundle two links with LACP, see STP treat them as one, then break a member on purpose and repair it.</p>
+    <figure class="topo"><svg viewBox="70 48 420 98" style="max-width:420px" role="img" aria-label="Two Gigabit links between SW1 and SW2"><line x1="130" y1="80" x2="430" y2="80" class="t-link"/><line x1="130" y1="80" x2="430" y2="80" class="t-link"/><rect x="106" y="66" width="48" height="28" rx="4" class="i-switch"/><path d="M116 75h28M139 71l5 4-5 4M144 85h-28M121 81l-5 4 5 4" class="i-line"/><rect x="406" y="66" width="48" height="28" rx="4" class="i-switch"/><path d="M416 75h28M439 71l5 4-5 4M444 85h-28M421 81l-5 4 5 4" class="i-line"/><text x="176" y="75" class="t-port">G0/1</text><text x="384" y="75" class="t-port">G0/1</text><text x="176" y="75" class="t-port">G0/2</text><text x="384" y="75" class="t-port">G0/2</text><text x="130" y="114" class="t-name">SW1</text><text x="430" y="114" class="t-name">SW2</text><text x="280" y="140" class="t-note">Port-channel 1</text></svg><figcaption>Two Gigabit links between SW1 and SW2</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Before bundling, run <code>show spanning-tree</code> on the non-root switch. What state is one of the two links in?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>One link is blocking (Altn BLK). STP sees the second link as a loop.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On both switches put G0/1 and G0/2 into channel group 1 with LACP, as trunks.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface range g0/1 - 2
+ switchport mode trunk
+ channel-group 1 mode active</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Check <code>show etherchannel summary</code> and <code>show spanning-tree</code>.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Po1(SU) with Gi0/1(P) and Gi0/2(P). STP now lists only Po1, and nothing is blocking.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Change SW2 to <code>channel-group 1 mode passive</code>. Does it still form? Now set SW1 to passive as well.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>active + passive forms. passive + passive does not: neither side starts negotiation.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Put both back to active. On SW1 G0/2 only, set <code>switchport trunk native vlan 99</code>. What happens to that member?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>G0/2 no longer matches the bundle and shows as suspended (s) or the channel complains about mismatched parameters. Configure settings on interface port-channel 1 instead so all members inherit them.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Po1(SU) on both switches, both members (P), and STP shows a single Po1 interface in forwarding.</p></div>
+    <details class="sol full"><summary>Show the full solution config</summary><pre>SW1 and SW2
+interface range g0/1 - 2
+ switchport mode trunk
+ channel-group 1 mode active</pre></details>
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which EtherChannel protocol is an open standard?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>LACP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PAgP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>VTP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>DTP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>LACP is IEEE 802.3ad / 802.1AX. PAgP is Cisco only.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which LACP mode pair forms a bundle?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>active and passive</span></button><button class="opt" data-i="1"><span class="key">B</span><span>desirable and passive</span></button><button class="opt" data-i="2"><span class="key">C</span><span>passive and passive</span></button><button class="opt" data-i="3"><span class="key">D</span><span>auto and active</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>At least one side must be active. Auto and desirable are PAgP modes.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Both sides use channel-group 1 mode auto. What is the result?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>LACP bundle forms</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PAgP bundle forms</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Static bundle forms</span></button><button class="opt" data-i="3"><span class="key">D</span><span>No bundle forms</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>auto waits for the other side to ask. Two waiting sides never form a bundle.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What does (P) mean next to a port in show etherchannel summary?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Port is PAgP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Port is bundled in the port-channel</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Port is suspended</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Port is passive</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>P means bundled. s means suspended, D down, I stand-alone.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Why does STP not block EtherChannel member links?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>STP sees the bundle as one logical link</span></button><button class="opt" data-i="1"><span class="key">B</span><span>LACP blocks loops itself</span></button><button class="opt" data-i="2"><span class="key">C</span><span>STP is disabled on trunks</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Members are in different VLANs</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>STP runs on the port-channel, not the individual members.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which settings must match on every member port?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Port number</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Description only</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Speed, duplex, switchport mode and VLAN settings</span></button><button class="opt" data-i="3"><span class="key">D</span><span>MAC address</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Mismatched members are suspended from the bundle.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> How many active links can an LACP EtherChannel have?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>4</span></button><button class="opt" data-i="1"><span class="key">B</span><span>2</span></button><button class="opt" data-i="2"><span class="key">C</span><span>16</span></button><button class="opt" data-i="3"><span class="key">D</span><span>8</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Up to 16 can be configured, 8 active and 8 standby.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which mode creates a bundle with no negotiation protocol?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>passive</span></button><button class="opt" data-i="1"><span class="key">B</span><span>on</span></button><button class="opt" data-i="2"><span class="key">C</span><span>active</span></button><button class="opt" data-i="3"><span class="key">D</span><span>desirable</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>mode on is static and only works with on at the other end.</p></div></div></section>
+<nav class="pager"><a href="day-22-rapid-spanning-tree-protocol.html">← Day 22: Rapid Spanning Tree Protocol</a><a href="index.html">All days</a><a href="day-24-dynamic-routing.html">Day 24: Dynamic Routing →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 23 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

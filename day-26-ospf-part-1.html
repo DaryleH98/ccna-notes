@@ -1,0 +1,275 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 26: OSPF (part 1) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="26"><div class="wrap">
+<nav class="pager"><a href="day-25-rip-and-eigrp.html">← Day 25: RIP and EIGRP</a><a href="index.html">All days</a><a href="day-27-ospf-part-2.html">Day 27: OSPF (part 2) →</a></nav>
+<header class="hero"><p class="kicker">Day 26 · 3.0 IP Routing</p><h1>OSPF (part 1)</h1>
+<p class="lede">OSPF is the routing protocol the exam actually configures. Today: how link state works, what areas are, and how to turn OSPF on with network commands.</p>
+<div class="chips"><span class="chip">3.3 Configure single area OSPFv2 for IPv4 and OSPFv3 for IPv6</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>OSPF</dt><dd>Open Shortest Path First: open standard, link state, AD 110</dd><dt>LSA</dt><dd>link state advertisement: a message describing a router and its links</dd><dt>LSDB</dt><dd>link state database: the map every router builds from LSAs</dd><dt>SPF</dt><dd>Dijkstra's shortest path first algorithm, run on the LSDB</dd></dl></section>
+<main id="notes"><section><h2>How OSPF works</h2><ol><li>Routers send hellos to find neighbors on OSPF-enabled interfaces.</li><li>Neighbors exchange LSAs until every router in the area has an identical LSDB.</li><li>Each router runs SPF with itself as the root and installs the best paths.</li></ol>
+<p>LSAs are refreshed every 30 minutes and flooded immediately when something changes.</p>
+<div class="think"><p>Everyone gets the same map of the town and plans their own shortest route. When a road closes, a message goes to everyone, they update the map, and each re-plans.</p></div></section><section><h2>Areas</h2><pre>        Area 0 (backbone)
+     ABR ─────┴───── ABR        ASBR ── internet
+      │                │
+   Area 1           Area 2</pre>
+<ul><li>Area 0 is the backbone. Every other area must connect to it. Areas must be contiguous.</li>
+<li>Internal router: all interfaces in one area. Backbone router: at least one interface in area 0.</li>
+<li>ABR: interfaces in area 0 and another area. ASBR: connects OSPF to an outside network or protocol.</li></ul>
+<p>Smaller areas mean smaller LSDBs and less SPF work. The CCNA tests single area OSPF (area 0) for configuration, but multi-area terms appear in questions.</p></section><section><h2>Turning it on</h2><pre>R1(config)# router ospf 1
+R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
+R1(config-router)# network 192.168.1.0 0.0.0.255 area 0
+R1(config-router)# passive-interface g0/1
+R1(config-router)# default-information originate</pre>
+<ul><li>The process ID (1) is local. Neighbors can use different process IDs.</li><li>The area must match on both ends of a link.</li>
+<li>The network command uses a wildcard and enables OSPF on every interface whose IP matches. <code>network 0.0.0.0 255.255.255.255 area 0</code> enables it everywhere.</li>
+<li>passive-interface: advertise the LAN, but send no hellos to PCs.</li>
+<li>default-information originate: share this router's default route with OSPF. That makes it an ASBR.</li></ul></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>OSPF: link state, open standard, AD 110, metric cost, multicast 224.0.0.5 (all OSPF routers) and 224.0.0.6 (DR and BDR).</li><li>Process IDs do not need to match. Area IDs do.</li><li>All areas connect to area 0. ABR sits between area 0 and another area. ASBR connects to outside routing.</li><li>default-information originate needs a default route on the router itself and makes it an ASBR. Other routers see it as O*E2.</li><li>The network command matches interfaces with a wildcard. It is not a list of prefixes to advertise.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>router ospf 1</code></td><td>starts OSPF process 1</td></tr><tr><td><code>network 10.0.0.0 0.0.0.255 area 0</code></td><td>enables OSPF on matching interfaces</td></tr><tr><td><code>passive-interface g0/1</code></td><td>no hellos out that port</td></tr><tr><td><code>default-information originate</code></td><td>advertises the default route into OSPF</td></tr><tr><td><code>show ip ospf neighbor</code></td><td>neighbors and states</td></tr><tr><td><code>show ip route ospf</code></td><td>OSPF routes only</td></tr><tr><td><code>show ip protocols</code></td><td>process ID, router ID, networks, passive interfaces</td></tr><tr><td><code>show ip ospf database</code></td><td>the LSDB</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Single area OSPF with network commands</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 35 minutes</span><span>CLI Lab app: lab d26</span></div>
+    <p class="goal">Replace static routes with OSPF in area 0, make LAN ports passive and share a default route to the internet.</p>
+    <figure class="topo"><svg viewBox="151 18 469 208" style="max-width:469px" role="img" aria-label="R1 is the edge router with a default route to the ISP"><line x1="380" y1="50" x2="560" y2="50" class="t-link"/><line x1="380" y1="50" x2="220" y2="170" class="t-link"/><line x1="380" y1="50" x2="500" y2="170" class="t-link"/><line x1="220" y1="170" x2="500" y2="170" class="t-link"/><path d="M530 62a14 14 0 0 1 2-26a18 18 0 0 1 32-6a14 14 0 0 1 26 10a12 12 0 0 1-4 22z" class="i-cloud"/><circle cx="380" cy="50" r="20" class="i-router"/><path d="M369 46h22M386 41l5 5-5 5M391 54h-22M374 49l-5 5 5 5" class="i-line"/><circle cx="220" cy="170" r="20" class="i-router"/><path d="M209 166h22M226 161l5 5-5 5M231 174h-22M214 169l-5 5 5 5" class="i-line"/><circle cx="500" cy="170" r="20" class="i-router"/><path d="M489 166h22M506 161l5 5-5 5M511 174h-22M494 169l-5 5 5 5" class="i-line"/><text x="426" y="45" class="t-port">G0/0 .2</text><text x="338" y="74" class="t-port">G0/1</text><text x="251" y="139" class="t-port">G0/0</text><text x="419" y="80" class="t-port">G0/2</text><text x="474" y="135" class="t-port">G0/0</text><text x="266" y="165" class="t-port">G0/1</text><text x="454" y="165" class="t-port">G0/1</text><text x="560" y="84" class="t-name">ISP 203.0.113.1</text><text x="380" y="84" class="t-name">R1</text><text x="380" y="98" class="t-sub">Lo1 192.168.1.0/24</text><text x="220" y="204" class="t-name">R2</text><text x="220" y="218" class="t-sub">LAN 192.168.2.0/24</text><text x="500" y="204" class="t-name">R3</text><text x="500" y="218" class="t-sub">LAN 192.168.3.0/24</text><text x="240" y="115" class="t-note">10.0.12.0/30</text><text x="505" y="115" class="t-note">10.0.13.0/30</text><text x="360" y="205" class="t-note">10.0.23.0/30</text></svg><figcaption>R1 is the edge router with a default route to the ISP</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Address all links (lower router number gets .1). R2 and R3 use G0/2 for their LAN (.1). R1 has no spare port, so give its LAN to <code>interface loopback1</code> with 192.168.1.1/24. On R1 add <code>ip route 0.0.0.0 0.0.0.0 203.0.113.1</code>.</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Enable OSPF process 1, area 0, on all router links and LANs with network commands. Leave the ISP link out.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# router ospf 1
+R1(config-router)# network 10.0.12.0 0.0.0.3 area 0
+R1(config-router)# network 10.0.13.0 0.0.0.3 area 0
+R1(config-router)# network 192.168.1.0 0.0.0.255 area 0
+! R2 and R3 the same idea with their own links and LAN</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">On R2 and R3 make the LAN interface (G0/2) passive. Check <code>show ip protocols</code>. Why does R1's loopback not need it?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>router ospf 1
+ passive-interface g0/2
+! show ip protocols lists G0/2 under &quot;Passive Interface(s)&quot;. A loopback never sends hellos out of the router, so it needs no passive command.</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">On R1 add <code>default-information originate</code>. What does R2 show for 0.0.0.0?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R2# show ip route ospf
+O*E2  0.0.0.0/0 [110/1] via 10.0.12.1, GigabitEthernet0/0</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Run <code>show ip ospf neighbor</code> on R1. How many neighbors and in which state?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Two neighbors, R2 and R3, both FULL.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Change R3's process to <code>router ospf 99</code> with the same networks. Do the neighbors come back?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Yes. The process ID is local and does not need to match.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Every router has O routes to the other two LANs and an O*E2 default (except R1, which has S*).</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> What must match between two OSPF neighbors?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Process ID</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Area ID</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Hostname</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Router ID</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The area must match on the shared link. Process IDs are local and router IDs must be different.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What is OSPF's administrative distance?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>120</span></button><button class="opt" data-i="1"><span class="key">B</span><span>100</span></button><button class="opt" data-i="2"><span class="key">C</span><span>90</span></button><button class="opt" data-i="3"><span class="key">D</span><span>110</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>OSPF AD is 110.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which router type connects area 0 to another area?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ASBR</span></button><button class="opt" data-i="1"><span class="key">B</span><span>DR</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Internal router</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ABR</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Area Border Routers have interfaces in the backbone and another area.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What does default-information originate do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Disables passive interfaces</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Advertises the router's existing default route into OSPF</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Sets the default cost</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Creates a default route</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>It shares an existing default route, and the router becomes an ASBR.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What does passive-interface g0/1 do under router ospf?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Shuts g0/1 down</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Stops hellos on g0/1 but still advertises its network</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Removes g0/1's network from OSPF</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Makes g0/1 the DR</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>No neighbors form on a passive interface, but its subnet is still advertised.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which algorithm does OSPF use to calculate best paths?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Bellman-Ford</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Dijkstra SPF</span></button><button class="opt" data-i="2"><span class="key">C</span><span>DUAL</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Hash based</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>OSPF runs Dijkstra's shortest path first algorithm.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which command enables OSPF on an interface with address 10.5.5.1/24?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>network 10.5.5.0 255.255.255.0 area 0</span></button><button class="opt" data-i="1"><span class="key">B</span><span>network 10.5.5.0 0.0.0.255 area 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ospf network 10.5.5.0/24</span></button><button class="opt" data-i="3"><span class="key">D</span><span>network 10.5.5.1 area 0</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>OSPF network statements use a wildcard mask and an area.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which multicast address do all OSPF routers listen on?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>224.0.0.9</span></button><button class="opt" data-i="1"><span class="key">B</span><span>224.0.0.10</span></button><button class="opt" data-i="2"><span class="key">C</span><span>224.0.0.5</span></button><button class="opt" data-i="3"><span class="key">D</span><span>224.0.0.6</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>224.0.0.5 is all OSPF routers. 224.0.0.6 is DR and BDR.</p></div></div></section>
+<nav class="pager"><a href="day-25-rip-and-eigrp.html">← Day 25: RIP and EIGRP</a><a href="index.html">All days</a><a href="day-27-ospf-part-2.html">Day 27: OSPF (part 2) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 26 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

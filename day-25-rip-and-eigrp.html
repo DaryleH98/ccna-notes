@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 25: RIP and EIGRP | CCNA notes</title><meta name="claude:search" content="Day 25 of a 63 day CCNA 200-301 study guide: RIP and EIGRP. Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="25"><div class="wrap">
+<nav class="pager"><a href="day-24-dynamic-routing.html">← Day 24: Dynamic Routing</a><a href="index.html">All days</a><a href="day-26-ospf-part-1.html">Day 26: OSPF (part 1) →</a></nav>
+<header class="hero"><p class="kicker">Day 25 · Background (not a v2.0 topic)</p><h1>RIP and EIGRP</h1>
+<p class="lede">RIP and EIGRP are no longer configuration topics on the exam, but they teach ideas you need for OSPF: the network command, wildcard masks, passive interfaces and loop-free backup routes.</p>
+<div class="chips"><span class="chip">Background: RIP and EIGRP are not v2.0 topics, but AD and metrics in 3.1 are</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Wildcard mask</dt><dd>an inverted mask: 0 bits must match, 1 bits can be anything. 255.255.255.0 becomes 0.0.0.255</dd><dt>Passive interface</dt><dd>advertise the network on this port but send no routing messages out of it</dd><dt>Successor</dt><dd>EIGRP's best route</dd><dt>Feasible successor</dt><dd>EIGRP's pre-checked loop-free backup route</dd></dl></section>
+<main id="notes"><section><h2>RIP</h2><ul><li>Metric: hop count. 16 hops = unreachable, so 15 is the maximum.</li><li>Full table sent every 30 seconds. AD 120.</li>
+<li>RIPv1 is classful and broadcasts. RIPv2 supports VLSM and uses multicast 224.0.0.9. RIPng is for IPv6.</li></ul>
+<pre>router rip
+ version 2
+ no auto-summary
+ network 10.0.0.0
+ passive-interface g0/0
+ default-information originate</pre></section><section><h2>What the network command really does</h2><p>In RIP, EIGRP and OSPF, <code>network</code> finds every interface whose IP falls in the range, enables the protocol on it (sends hellos or updates, forms neighbors) and advertises that interface's subnet. It does not mean "advertise exactly this prefix". RIP's network command is classful.</p>
+<p>Use passive-interface on ports that only face PCs: the subnet is still advertised but no updates go out where no router lives.</p></section><section><h2>EIGRP</h2><ul><li>Cisco created it (now published as an informational RFC). Advanced distance vector.</li><li>Neighbors need the same AS number. Updates only when something changes, to multicast 224.0.0.10. AD 90 (external 170).</li>
+<li>Metric: slowest bandwidth on the path plus total delay.</li><li>The network command takes a wildcard mask: <code>network 10.1.1.0 0.0.0.255</code>.</li><li>The only IGP here that can load share over unequal cost paths, with <code>variance</code>.</li></ul></section><section><h2>Successors and feasible successors</h2><p>Feasible distance (FD) is this router's total metric to the destination. Reported distance (RD) is the neighbor's own metric to it.</p>
+<p>A backup path is a feasible successor if its RD is lower than the successor's FD. That guarantees the backup does not loop back through you.</p>
+<pre>R1 to destination via R2: FD 20                -> successor
+R1 to destination via R3: FD 30, R3 reports 15 -> 15 &lt; 20, feasible successor</pre>
+<div class="think"><p>If a friend is already closer to the restaurant than you are, going through them cannot send you in a circle.</p></div>
+<p>Router ID order for EIGRP and OSPF: manually set, then highest loopback IP, then highest physical interface IP.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Wildcard mask = 255.255.255.255 minus the subnet mask. /24 is 0.0.0.255, /30 is 0.0.0.3.</li><li>RIP: hop count, max 15, AD 120, multicast 224.0.0.9 (v2). EIGRP: AD 90, multicast 224.0.0.10, same AS required.</li><li>Feasibility condition: RD of the backup &lt; FD of the successor.</li><li>passive-interface stops hellos and updates on a port but keeps its network advertised.</li><li>The router ID selection order is the same idea you will reuse for OSPF tomorrow.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>router rip / version 2 / no auto-summary</code></td><td>starts RIPv2 without classful summaries</td></tr><tr><td><code>network 10.0.0.0</code></td><td>RIP on matching interfaces</td></tr><tr><td><code>router eigrp 100</code></td><td>starts EIGRP in AS 100</td></tr><tr><td><code>network 10.1.1.0 0.0.0.255</code></td><td>EIGRP on matching interfaces (wildcard)</td></tr><tr><td><code>passive-interface g0/0</code></td><td>no routing messages out that port</td></tr><tr><td><code>show ip protocols</code></td><td>protocol settings and networks</td></tr><tr><td><code>show ip eigrp neighbors</code></td><td>EIGRP neighbors</td></tr><tr><td><code>show ip eigrp topology</code></td><td>successors and feasible successors</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> RIPv2, then EIGRP, on the same network</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 35 minutes</span><span>CLI Lab app: lab d25a, d25b</span></div>
+    <p class="goal">Route three LANs with RIPv2, replace it with EIGRP, and compare AD and metrics in the routing table.</p>
+    <figure class="topo"><svg viewBox="70 13 480 218" style="max-width:480px" role="img" aria-label="Three routers in a triangle, each with a LAN"><line x1="310" y1="45" x2="130" y2="175" class="t-link"/><line x1="310" y1="45" x2="490" y2="175" class="t-link"/><line x1="130" y1="175" x2="490" y2="175" class="t-link"/><circle cx="310" cy="45" r="20" class="i-router"/><path d="M299 41h22M316 36l5 5-5 5M321 49h-22M304 44l-5 5 5 5" class="i-line"/><circle cx="130" cy="175" r="20" class="i-router"/><path d="M119 171h22M136 166l5 5-5 5M141 179h-22M124 174l-5 5 5 5" class="i-line"/><circle cx="490" cy="175" r="20" class="i-router"/><path d="M479 171h22M496 166l5 5-5 5M501 179h-22M484 174l-5 5 5 5" class="i-line"/><text x="267" y="69" class="t-port">.1</text><text x="162" y="145" class="t-port">.2</text><text x="353" y="69" class="t-port">.1</text><text x="458" y="145" class="t-port">.2</text><text x="176" y="170" class="t-port">.1</text><text x="444" y="170" class="t-port">.2</text><text x="310" y="79" class="t-name">R1</text><text x="310" y="93" class="t-sub">LAN 10.1.1.0/24</text><text x="130" y="209" class="t-name">R2</text><text x="130" y="223" class="t-sub">LAN 10.2.2.0/24</text><text x="490" y="209" class="t-name">R3</text><text x="490" y="223" class="t-sub">LAN 10.3.3.0/24</text><text x="200" y="100" class="t-note">10.0.12.0/30</text><text x="420" y="100" class="t-note">10.0.13.0/30</text><text x="310" y="200" class="t-note">10.0.23.0/30</text></svg><figcaption>Three routers in a triangle, each with a LAN</figcaption></figure>
+    <div class="setup"><p>Use loopback interfaces for the LANs if you prefer (interface loopback1 with the .1 address).</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Run RIPv2 on all three routers with no auto-summary. Make the LAN interfaces passive.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>router rip
+ version 2
+ no auto-summary
+ network 10.0.0.0
+ passive-interface g0/0</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On R1 run <code>show ip route rip</code>. What AD and metric do the remote LANs show?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>R 10.2.2.0/24 [120/1] and R 10.3.3.0/24 [120/1]: AD 120, one hop.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Now add EIGRP AS 100 on all routers, covering 10.0.0.0/8 with a wildcard. Do not remove RIP. What happens to the R routes?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>router eigrp 100
+ network 10.0.0.0 0.255.255.255
+ no auto-summary
+! The routes become D with AD 90. RIP (120) is still running but loses on AD.</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Run <code>show ip eigrp neighbors</code> and <code>show ip eigrp topology</code> on R1. Is there a feasible successor for 10.2.2.0/24?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>No. R3's reported distance to 10.2.2.0 is one link plus the LAN, which equals R1's own feasible distance via R2. The rule needs RD to be lower than FD, and equal is not lower, so R3 is not a feasible successor in this triangle of equal links. Raise the delay on the R1 to R2 link and check again: R3 then qualifies.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Remove RIP with <code>no router rip</code> and confirm everything still pings.</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>All three LANs reachable, routes shown as D [90/...] on every router.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> What is the wildcard mask for 255.255.255.252?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>0.0.0.4</span></button><button class="opt" data-i="1"><span class="key">B</span><span>0.0.0.252</span></button><button class="opt" data-i="2"><span class="key">C</span><span>255.255.255.3</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0.0.0.3</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>255 − 252 = 3, so 0.0.0.3.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What is the maximum hop count for a reachable RIP route?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>16</span></button><button class="opt" data-i="1"><span class="key">B</span><span>100</span></button><button class="opt" data-i="2"><span class="key">C</span><span>15</span></button><button class="opt" data-i="3"><span class="key">D</span><span>255</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>16 means unreachable, so 15 is the limit.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the AD of internal EIGRP routes?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>90</span></button><button class="opt" data-i="1"><span class="key">B</span><span>170</span></button><button class="opt" data-i="2"><span class="key">C</span><span>110</span></button><button class="opt" data-i="3"><span class="key">D</span><span>120</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Internal EIGRP 90, external EIGRP 170.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> An EIGRP backup route is a feasible successor when:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It has fewer hops</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Its FD equals the successor FD</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Its RD is higher than the successor FD</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Its RD is lower than the successor FD</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The feasibility condition guarantees a loop-free backup.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What does passive-interface do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Removes the network from the routing table</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Sets the cost to 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Shuts the interface down</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Stops routing messages out of the interface but keeps advertising its network</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Passive interfaces stay advertised but form no neighbors.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which multicast address does RIPv2 use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>255.255.255.255</span></button><button class="opt" data-i="1"><span class="key">B</span><span>224.0.0.10</span></button><button class="opt" data-i="2"><span class="key">C</span><span>224.0.0.9</span></button><button class="opt" data-i="3"><span class="key">D</span><span>224.0.0.5</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>RIPv2 224.0.0.9, EIGRP 224.0.0.10, OSPF 224.0.0.5 and .6.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What must match for two routers to become EIGRP neighbors?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Router ID</span></button><button class="opt" data-i="1"><span class="key">B</span><span>AS number</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Hostname</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Process ID only locally</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The EIGRP AS number must match on both routers.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which IGP can load balance across unequal cost paths?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>IS-IS</span></button><button class="opt" data-i="1"><span class="key">B</span><span>OSPF</span></button><button class="opt" data-i="2"><span class="key">C</span><span>RIP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>EIGRP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>EIGRP with the variance command.</p></div></div></section>
+<nav class="pager"><a href="day-24-dynamic-routing.html">← Day 24: Dynamic Routing</a><a href="index.html">All days</a><a href="day-26-ospf-part-1.html">Day 26: OSPF (part 1) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 25 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

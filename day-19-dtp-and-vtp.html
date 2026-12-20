@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 19: DTP and VTP | CCNA notes</title><meta name="claude:search" content="Day 19 of a 63 day CCNA 200-301 study guide: DTP and VTP. Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="19"><div class="wrap">
+<nav class="pager"><a href="day-18-vlans-part-3.html">← Day 18: VLANs (part 3)</a><a href="index.html">All days</a><a href="day-20-spanning-tree-protocol-part-1.html">Day 20: Spanning Tree Protocol (part 1) →</a></nav>
+<header class="hero"><p class="kicker">Day 19 · Background (not a v2.0 topic)</p><h1>DTP and VTP</h1>
+<p class="lede">DTP lets switches negotiate trunks on their own, and VTP copies VLAN lists between switches. Both are convenient and both are risky, which is exactly what the exam asks about.</p>
+<div class="chips"><span class="chip">Background: DTP and VTP are not named in v2.0, but they explain trunk faults under 2.1.b</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>DTP</dt><dd>Dynamic Trunking Protocol: Cisco protocol that negotiates whether a link becomes a trunk</dd><dt>VTP</dt><dd>VLAN Trunking Protocol: Cisco protocol that copies the VLAN list to other switches</dd><dt>Revision number</dt><dd>a counter that rises every time the VTP VLAN list changes</dd></dl></section>
+<main id="notes"><section><h2>DTP modes</h2><p>Dynamic desirable actively asks to form a trunk. Dynamic auto waits to be asked. On most current Catalyst switches the default is dynamic auto (older ones used desirable).</p>
+<table><thead><tr><th></th><th>trunk</th><th>desirable</th><th>auto</th><th>access</th></tr></thead><tbody>
+<tr><th>trunk</th><td>Trunk</td><td>Trunk</td><td>Trunk</td><td>Mismatch</td></tr>
+<tr><th>desirable</th><td>Trunk</td><td>Trunk</td><td>Trunk</td><td>Access</td></tr>
+<tr><th>auto</th><td>Trunk</td><td>Trunk</td><td>Access</td><td>Access</td></tr>
+<tr><th>access</th><td>Mismatch</td><td>Access</td><td>Access</td><td>Access</td></tr></tbody></table>
+<div class="trap"><p>auto + auto stays access. Both sides wait and nobody asks.</p></div>
+<p>DTP is a security risk: an attacker can pretend to be a switch, negotiate a trunk and see every VLAN (VLAN hopping). Best practice: set every port by hand, access or trunk, and add <code>switchport nonegotiate</code> on trunks to stop DTP frames. DTP also checks the VTP domain: if the two switches have different VTP domain names, a negotiated trunk will not form (a hard-set trunk still works).</p></section><section><h2>VTP modes</h2><table><thead><tr><th>Mode</th><th>Creates VLANs?</th><th>Syncs from updates?</th><th>Forwards updates?</th></tr></thead><tbody>
+<tr><td>Server (default)</td><td>yes</td><td>yes</td><td>yes</td></tr><tr><td>Client</td><td>no</td><td>yes</td><td>yes</td></tr><tr><td>Transparent</td><td>yes, locally only</td><td>no</td><td>yes (v1 only if the domain matches, v2 whatever the domain)</td></tr></tbody></table>
+<p>Switches must share the same domain name for VTP to sync. Versions 1, 2 and 3 exist; v3 supports extended VLANs and adds protection against accidental overwrites. VTP only travels over trunks.</p></section><section><h2>The VTP danger</h2><p>Switches accept the update with the highest revision number. Plug a lab switch with revision 50 into production at revision 12 and the whole domain copies the lab VLAN list. Missing VLANs vanish and users lose connectivity at once. A client with a higher revision can do this too, not just a server.</p>
+<div class="think"><p>A shared group calendar where the newest version wins. Plug in someone's stale calendar with a higher version number and everyone's real appointments disappear.</p></div>
+<p>Reset a switch's revision to 0 before adding it: change to transparent mode and back, or change the domain name. Many networks simply run transparent mode everywhere.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>auto + auto = access. A trunk forms if at least one side is trunk or desirable and neither side is access.</li><li>Disable DTP with switchport nonegotiate (on trunk ports) and hard-set access ports with switchport mode access.</li><li>VTP server is the default mode. Clients cannot create VLANs. Transparent keeps its own list but passes updates on.</li><li>Highest revision number wins in VTP, from a server or a client. Reset it by going transparent and back, or changing the domain.</li><li>DTP will not negotiate a trunk between switches in different VTP domains.</li><li>show interfaces g0/1 switchport shows Administrative Mode and Operational Mode, which is how you spot a negotiation problem.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>switchport mode dynamic desirable</code></td><td>actively negotiate a trunk</td></tr><tr><td><code>switchport mode dynamic auto</code></td><td>trunk only if asked</td></tr><tr><td><code>switchport nonegotiate</code></td><td>stops DTP frames</td></tr><tr><td><code>show interfaces g0/1 switchport</code></td><td>administrative and operational mode</td></tr><tr><td><code>vtp domain LAB</code></td><td>sets the VTP domain name</td></tr><tr><td><code>vtp mode transparent</code></td><td>sets the VTP mode</td></tr><tr><td><code>show vtp status</code></td><td>mode, domain, revision number</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Negotiate trunks and watch VTP sync</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d19</span></div>
+    <p class="goal">Test DTP combinations, then let a VTP server push VLANs to a client and see what transparent mode does.</p>
+    <figure class="topo"><svg viewBox="40 38 540 88" style="max-width:540px" role="img" aria-label="Three switches in a line"><line x1="100" y1="70" x2="310" y2="70" class="t-link"/><line x1="310" y1="70" x2="520" y2="70" class="t-link"/><rect x="76" y="56" width="48" height="28" rx="4" class="i-switch"/><path d="M86 65h28M109 61l5 4-5 4M114 75h-28M91 71l-5 4 5 4" class="i-line"/><rect x="286" y="56" width="48" height="28" rx="4" class="i-switch"/><path d="M296 65h28M319 61l5 4-5 4M324 75h-28M301 71l-5 4 5 4" class="i-line"/><rect x="496" y="56" width="48" height="28" rx="4" class="i-switch"/><path d="M506 65h28M529 61l5 4-5 4M534 75h-28M511 71l-5 4 5 4" class="i-line"/><text x="146" y="65" class="t-port">G0/1</text><text x="264" y="65" class="t-port">G0/1</text><text x="356" y="65" class="t-port">G0/2</text><text x="474" y="65" class="t-port">G0/1</text><text x="100" y="104" class="t-name">SW1</text><text x="100" y="118" class="t-sub">VTP server</text><text x="310" y="104" class="t-name">SW2</text><text x="310" y="118" class="t-sub">transparent</text><text x="520" y="104" class="t-name">SW3</text><text x="520" y="118" class="t-sub">VTP client</text></svg><figcaption>Three switches in a line</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Set SW1 G0/1 and SW2 G0/1 both to dynamic auto. Check <code>show interfaces g0/1 switchport</code>.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Operational Mode: static access. auto + auto does not form a trunk.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Change SW1 G0/1 to dynamic desirable and check again.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Operational Mode: trunk. Desirable asks, auto agrees.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Now set both ends properly: switchport mode trunk and switchport nonegotiate. Do the same on the SW2 to SW3 link.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/1
+ switchport mode trunk
+ switchport nonegotiate</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Configure VTP domain LAB on all three. SW1 server, SW2 transparent, SW3 client. Create VLANs 10, 20, 30 on SW1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>SW1: vtp domain LAB / vtp mode server / vlan 10 / vlan 20 / vlan 30
+SW2: vtp domain LAB / vtp mode transparent
+SW3: vtp domain LAB / vtp mode client</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Run <code>show vlan brief</code> on SW2 and SW3. Which switch has the new VLANs?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>SW3 (client) has 10, 20 and 30. SW2 (transparent) does not add them to its own list, but it forwarded the update to SW3.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">On SW3 try <code>vlan 40</code>. What happens? Compare the revision numbers with show vtp status.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Rejected: a VTP client cannot create VLANs. SW1 and SW3 show the same revision number, SW2 shows 0.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Both links show Operational Mode trunk with negotiation off, and SW3 lists the VLANs created on SW1.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Both ends of a link are set to dynamic auto. What happens?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Trunk</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Err-disabled</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Access</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Mismatch</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Both sides wait to be asked, so no trunk forms.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which combination forms a trunk?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>auto and auto</span></button><button class="opt" data-i="1"><span class="key">B</span><span>desirable and auto</span></button><button class="opt" data-i="2"><span class="key">C</span><span>access and trunk</span></button><button class="opt" data-i="3"><span class="key">D</span><span>access and desirable</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Desirable actively asks and auto agrees.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which command stops a port sending DTP frames?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>spanning-tree portfast</span></button><button class="opt" data-i="1"><span class="key">B</span><span>switchport nonegotiate</span></button><button class="opt" data-i="2"><span class="key">C</span><span>no dtp</span></button><button class="opt" data-i="3"><span class="key">D</span><span>switchport mode access dtp off</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>switchport nonegotiate disables DTP on the port.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What is the default VTP mode?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Client</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Transparent</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Off</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Server</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Switches start as VTP servers.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which VTP mode keeps its own VLAN list but still forwards VTP updates?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Off</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Client</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Transparent</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Server</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Transparent switches do not sync but relay advertisements.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> A switch with a higher VTP revision number joins the domain. What can happen?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Its VLAN list overwrites the others</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It becomes a client automatically</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Nothing, the server always wins</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It is err-disabled</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The highest revision number wins, so an old lab switch can wipe production VLANs.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Why is DTP considered a security risk?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It disables STP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It floods ARP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>An attacker can negotiate a trunk and access all VLANs</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It sends passwords in clear text</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Negotiated trunks enable VLAN hopping. Hard-set modes and nonegotiate prevent it.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which command shows whether a port is operationally a trunk?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>show vlan brief</span></button><button class="opt" data-i="1"><span class="key">B</span><span>show interfaces g0/1 switchport</span></button><button class="opt" data-i="2"><span class="key">C</span><span>show spanning-tree</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show vtp status</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>It lists Administrative Mode and Operational Mode.</p></div></div></section>
+<nav class="pager"><a href="day-18-vlans-part-3.html">← Day 18: VLANs (part 3)</a><a href="index.html">All days</a><a href="day-20-spanning-tree-protocol-part-1.html">Day 20: Spanning Tree Protocol (part 1) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 19 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

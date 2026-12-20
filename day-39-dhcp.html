@@ -1,0 +1,275 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 39: DHCP | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="39"><div class="wrap">
+<nav class="pager"><a href="day-38-dns.html">← Day 38: DNS</a><a href="index.html">All days</a><a href="day-40-snmp.html">Day 40: SNMP →</a></nav>
+<header class="hero"><p class="kicker">Day 39 · 1.0 Network Infrastructure and Connectivity</p><h1>DHCP</h1>
+<p class="lede">DHCP hands out IP settings automatically. Learn the four DORA messages, how a relay carries them across routers, and how to make a router a server or a client.</p>
+<div class="chips"><span class="chip">1.7 Troubleshoot DHCPv4 client, server, and relay on IOS devices</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Lease</dt><dd>how long a client may keep its address</dd><dt>Pool</dt><dd>the range of addresses a server hands out</dd><dt>Relay agent</dt><dd>a router that forwards DHCP broadcasts to a server on another network</dd></dl></section>
+<main id="notes"><section><h2>What DHCP gives a client</h2><p>IP address, subnet mask, default gateway, DNS server, and often a domain name and lease time. Server port UDP 67, client port UDP 68.</p></section><section><h2>DORA</h2><table><thead><tr><th>Message</th><th>From → to</th><th>Sent as</th></tr></thead><tbody>
+<tr><td>Discover</td><td>client 0.0.0.0 → 255.255.255.255</td><td>broadcast</td></tr>
+<tr><td>Offer</td><td>server → client</td><td>broadcast or unicast (depends on the client's broadcast flag)</td></tr>
+<tr><td>Request</td><td>client → 255.255.255.255</td><td>broadcast, so every server hears which offer was chosen</td></tr>
+<tr><td>Ack</td><td>server → client</td><td>broadcast or unicast</td></tr></tbody></table>
+<p>Release gives the address back. A client renews at half the lease time.</p>
+<div class="think"><p>Checking into a hotel: "any rooms?" (Discover), "room 20" (Offer), "I'll take it" (Request), "here is your key for one night" (Ack).</p></div></section><section><h2>Relay across routers</h2><p>Routers do not forward broadcasts, so a Discover from VLAN 10 never reaches a central server. Configure the router interface facing the clients as a relay agent:</p>
+<pre>R1(config)# interface g0/0.10
+R1(config-subif)# ip helper-address 10.9.9.9</pre>
+<p>The router turns the broadcast into a unicast to 10.9.9.9 and fills in its own interface address (giaddr) so the server picks the right pool.</p></section><section><h2>A router as server or client</h2><pre>R1(config)# ip dhcp excluded-address 192.168.1.1 192.168.1.10
+R1(config)# ip dhcp pool LAN
+R1(dhcp-config)# network 192.168.1.0 255.255.255.0
+R1(dhcp-config)# default-router 192.168.1.1
+R1(dhcp-config)# dns-server 8.8.8.8
+R1(dhcp-config)# domain-name lab.local
+R1(dhcp-config)# lease 0 5 30            ! days hours minutes
+
+R2(config)# interface g0/0
+R2(config-if)# ip address dhcp           ! DHCP client, common toward an ISP</pre></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>DORA in order: Discover, Offer, Request, Ack. Discover and Request are broadcasts.</li><li>Server UDP 67, client UDP 68.</li><li>ip helper-address goes on the interface facing the clients, not the server.</li><li>Exclude addresses before clients connect so the gateway and fixed devices are not handed out.</li><li>ip address dhcp makes a router interface a DHCP client. A PC that gets no answer self-assigns 169.254.x.x.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip dhcp excluded-address 192.168.1.1 192.168.1.10</code></td><td>keeps addresses out of the pool</td></tr><tr><td><code>ip dhcp pool LAN</code></td><td>creates a pool</td></tr><tr><td><code>network / default-router / dns-server / lease</code></td><td>pool settings</td></tr><tr><td><code>ip helper-address 10.9.9.9</code></td><td>DHCP relay to a remote server</td></tr><tr><td><code>ip address dhcp</code></td><td>router interface gets its IP by DHCP</td></tr><tr><td><code>show ip dhcp binding</code></td><td>addresses handed out</td></tr><tr><td><code>show ip dhcp pool</code></td><td>pool usage</td></tr><tr><td><code>ipconfig /release, ipconfig /renew</code></td><td>Windows: give up and request an address</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Local DHCP server and a relay</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 35 minutes</span><span>CLI Lab app: lab d39</span></div>
+    <p class="goal">Serve one LAN from the router itself, serve a second LAN from a central server through a relay, and make another router's interface a DHCP client.</p>
+    <figure class="topo"><svg viewBox="-46 18 646 248" style="max-width:646px" role="img" aria-label="R1 serves LAN A itself and relays LAN B to the server"><line x1="30" y1="120" x2="120" y2="50" class="t-link"/><line x1="120" y1="150" x2="120" y2="50" class="t-link"/><line x1="120" y1="50" x2="330" y2="110" class="t-link"/><line x1="260" y1="210" x2="330" y2="110" class="t-link"/><line x1="330" y1="110" x2="540" y2="110" class="t-link"/><rect x="96" y="36" width="48" height="28" rx="4" class="i-switch"/><path d="M106 45h28M129 41l5 4-5 4M134 55h-28M111 51l-5 4 5 4" class="i-line"/><rect x="14" y="105" width="32" height="22" rx="2" class="i-pc"/><path d="M21 133h18M30 127v6" class="i-dark"/><circle cx="120" cy="150" r="20" class="i-router"/><path d="M109 146h22M126 141l5 5-5 5M131 154h-22M114 149l-5 5 5 5" class="i-line"/><rect x="244" y="195" width="32" height="22" rx="2" class="i-pc"/><path d="M251 223h18M260 217v6" class="i-dark"/><circle cx="330" cy="110" r="20" class="i-router"/><path d="M319 106h22M336 101l5 5-5 5M341 114h-22M324 109l-5 5 5 5" class="i-line"/><rect x="526" y="90" width="28" height="40" rx="3" class="i-pc"/><path d="M532 100h16M532 108h16M532 116h16" class="i-dark"/><text x="129" y="122" class="t-port">G0/0</text><text x="288" y="93" class="t-port">G0/0</text><text x="300" y="141" class="t-port">G0/1</text><text x="376" y="105" class="t-port">G0/2</text><text x="120" y="84" class="t-name">SW-A</text><text x="30" y="154" class="t-name">PC-A</text><text x="30" y="168" class="t-sub">LAN A 192.168.1.0/24</text><text x="120" y="184" class="t-name">R2</text><text x="120" y="198" class="t-sub">DHCP client</text><text x="260" y="244" class="t-name">PC-B</text><text x="260" y="258" class="t-sub">LAN B 192.168.2.0/24</text><text x="330" y="144" class="t-name">R1</text><text x="540" y="146" class="t-name">SRV</text><text x="540" y="160" class="t-sub">DHCP 10.9.9.9</text></svg><figcaption>R1 serves LAN A itself and relays LAN B to the server</figcaption></figure>
+    <div class="setup"><p>R1 G0/0 is 192.168.1.1/24, G0/1 is 192.168.2.1/24, G0/2 is 10.9.9.1/24. On the server, enable DHCP with a pool for 192.168.2.0/24, gateway 192.168.2.1, starting at .11, and give the server the gateway 10.9.9.1.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Configure R1 as the DHCP server for LAN A, excluding .1 to .10.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>ip dhcp excluded-address 192.168.1.1 192.168.1.10
+ip dhcp pool LAN-A
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1
+ dns-server 8.8.8.8</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Set PC-A to DHCP. What address does it get? Check <code>show ip dhcp binding</code>.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>192.168.1.11, the first address after the excluded range.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Set PC-B to DHCP. Why does it fail? Fix it on R1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/1
+ ip helper-address 10.9.9.9
+! The Discover is a broadcast and R1 does not forward broadcasts without a helper</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">In simulation mode, renew PC-B. What are the source and destination of the Discover before and after R1?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Before: 0.0.0.0 to 255.255.255.255. After R1: 192.168.2.1 to 10.9.9.9 (unicast).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Make R2 G0/0 (plugged into LAN A) a DHCP client of R1. Which address does it get?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/0
+ ip address dhcp
+ no shutdown
+! the next free address in LAN A, such as 192.168.1.12; show ip interface brief shows Method DHCP</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>PC-A and PC-B both get correct addresses and gateways, and R2 G0/0 shows a DHCP-learned address with Method DHCP in show ip interface brief.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> What is the correct order of DHCP messages?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Request, Offer, Discover, Ack</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Discover, Offer, Request, Ack</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Discover, Request, Offer, Ack</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Offer, Discover, Ack, Request</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>DORA: Discover, Offer, Request, Ack.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which DHCP message does the client send as a broadcast to say which offer it accepts?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Discover</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Ack</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Offer</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Request</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The Request is broadcast so every server knows which offer was chosen.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which port does a DHCP server listen on?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>UDP 67</span></button><button class="opt" data-i="1"><span class="key">B</span><span>UDP 69</span></button><button class="opt" data-i="2"><span class="key">C</span><span>TCP 67</span></button><button class="opt" data-i="3"><span class="key">D</span><span>UDP 68</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Server 67, client 68. TFTP is 69.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Where is ip helper-address configured?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>On the router interface facing the server</span></button><button class="opt" data-i="1"><span class="key">B</span><span>On the router interface facing the clients</span></button><button class="opt" data-i="2"><span class="key">C</span><span>On the switch</span></button><button class="opt" data-i="3"><span class="key">D</span><span>On the DHCP server</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>It converts client broadcasts arriving on that interface into unicasts.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What source IP does a client use in its Discover?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>169.254.0.1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>255.255.255.255</span></button><button class="opt" data-i="2"><span class="key">C</span><span>0.0.0.0</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Its last address</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>It has no address yet.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which command keeps the gateway address from being handed out?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip dhcp pool exclude</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip dhcp excluded-address</span></button><button class="opt" data-i="2"><span class="key">C</span><span>no network</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip dhcp reserve</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Excluded addresses are never offered.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which command makes a router interface get its address from DHCP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>dhcp enable</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip address dhcp</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip address auto</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip dhcp client</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>ip address dhcp on the interface.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which command lists the addresses a router's DHCP server has leased?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>show ip dhcp pool</span></button><button class="opt" data-i="1"><span class="key">B</span><span>show dhcp lease</span></button><button class="opt" data-i="2"><span class="key">C</span><span>show ip interface brief</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show ip dhcp binding</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>show ip dhcp binding lists each client and its address.</p></div></div></section>
+<nav class="pager"><a href="day-38-dns.html">← Day 38: DNS</a><a href="index.html">All days</a><a href="day-40-snmp.html">Day 40: SNMP →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 39 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

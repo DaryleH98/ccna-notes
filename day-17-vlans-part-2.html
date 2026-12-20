@@ -1,0 +1,287 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 17: VLANs (part 2) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="17"><div class="wrap">
+<nav class="pager"><a href="day-16-vlans-part-1.html">← Day 16: VLANs (part 1)</a><a href="index.html">All days</a><a href="day-18-vlans-part-3.html">Day 18: VLANs (part 3) →</a></nav>
+<header class="hero"><p class="kicker">Day 17 · 2.0 Switching and Network Access</p><h1>VLANs (part 2)</h1>
+<p class="lede">A trunk carries many VLANs over one cable by tagging each frame. Router on a stick uses a trunk and subinterfaces to route between VLANs through one router port.</p>
+<div class="chips"><span class="chip">2.1.b Layer 2 802.1Q trunk interfaces</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Trunk port</dt><dd>a switch port that carries traffic for many VLANs over one link</dd><dt>Tag</dt><dd>a 4 byte label added to a frame naming its VLAN. Standard: IEEE 802.1Q ("dot1q")</dd><dt>Native VLAN</dt><dd>the one VLAN on a trunk whose frames are sent untagged. Default VLAN 1</dd><dt>Subinterface</dt><dd>a virtual slice of a physical router interface, such as G0/0.10</dd></dl></section>
+<main id="notes"><section><h2>Why trunks</h2><p>With access ports, two switches sharing 20 VLANs would need 20 cables. A trunk carries all of them on one link. Each frame crossing the trunk gets a tag so the far switch knows which VLAN it belongs to, then removes the tag and delivers the frame only to ports in that VLAN.</p>
+<div class="think"><p>One highway carries cars from several companies, each with its logo on the door (the tag). At the end, each car takes its company's exit. The native VLAN is the one company whose cars have no logo.</p></div></section><section><h2>The 802.1Q tag</h2><pre>| Dest MAC | Src MAC | 802.1Q tag (4 bytes) | Type | Data | FCS |
+                      TPID 0x8100 | PCP 3 bits | DEI 1 bit | VLAN ID 12 bits</pre>
+<ul><li>12 bit VLAN ID: 4096 values, 0 and 4095 reserved, so VLANs 1 to 4094.</li><li>PCP carries the Layer 2 QoS priority (CoS, Day 47).</li><li>ISL was Cisco's old trunking protocol. It is obsolete; 802.1Q is the standard.</li></ul></section><section><h2>Configuring a trunk</h2><pre>SW1(config)# interface g0/1
+SW1(config-if)# switchport trunk encapsulation dot1q   ! only on switches that also support ISL
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport trunk allowed vlan 10,20
+SW1(config-if)# switchport trunk native vlan 99</pre>
+<div class="trap"><p><code>switchport trunk allowed vlan 30</code> replaces the whole list, so VLANs 10 and 20 are cut off. To add one, use <code>switchport trunk allowed vlan add 30</code>.</p></div>
+<p>Both ends must agree on the native VLAN. A mismatch makes untagged frames land in the wrong VLAN on the other side, and CDP logs a "native VLAN mismatch". Best practice is to set the native VLAN to an unused VLAN.</p></section><section><h2>Router on a stick (ROAS)</h2><pre>R1(config)# interface g0/0
+R1(config-if)# no shutdown
+R1(config)# interface g0/0.10
+R1(config-subif)# encapsulation dot1q 10
+R1(config-subif)# ip address 192.168.10.1 255.255.255.0
+R1(config)# interface g0/0.20
+R1(config-subif)# encapsulation dot1q 20
+R1(config-subif)# ip address 192.168.20.1 255.255.255.0</pre>
+<p>The switch port facing the router is a trunk. Each subinterface is the default gateway for its VLAN. Traffic from VLAN 10 to VLAN 20 goes up the trunk to the router and back down tagged for VLAN 20. The subinterface number does not have to match the VLAN, but matching it keeps things readable. The encapsulation line is what links it to the VLAN.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>802.1Q inserts a 4 byte tag. The native VLAN is untagged. Default native VLAN is 1.</li><li>Native VLAN must match on both ends. A mismatch leaks traffic between VLANs.</li><li>allowed vlan without add replaces the list. allowed vlan add appends. allowed vlan remove takes one out.</li><li>show interfaces trunk shows mode, encapsulation, native VLAN, allowed VLANs and VLANs actually forwarding.</li><li>ROAS: physical interface no shutdown, one subinterface per VLAN with encapsulation dot1q N and the gateway IP. The switch side must be a trunk.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>switchport trunk encapsulation dot1q</code></td><td>chooses 802.1Q (needed first on ISL capable switches)</td></tr><tr><td><code>switchport mode trunk</code></td><td>makes the port a trunk</td></tr><tr><td><code>switchport trunk allowed vlan 10,20</code></td><td>sets the allowed list (replaces it)</td></tr><tr><td><code>switchport trunk allowed vlan add 30</code></td><td>adds a VLAN to the list</td></tr><tr><td><code>switchport trunk native vlan 99</code></td><td>changes the native VLAN</td></tr><tr><td><code>show interfaces trunk</code></td><td>trunks, native VLAN, allowed and active VLANs</td></tr><tr><td><code>interface g0/0.10</code></td><td>creates a router subinterface</td></tr><tr><td><code>encapsulation dot1q 10</code></td><td>ties the subinterface to VLAN 10</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Trunks and router on a stick</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 35 minutes</span><span>CLI Lab app: lab d17</span></div>
+    <p class="goal">Stretch two VLANs across two switches with a trunk, then route between them using one router port.</p>
+    <figure class="topo"><svg viewBox="40 8 560 243" style="max-width:560px" role="img" aria-label="Trunks between SW1, SW2 and R1"><line x1="320" y1="40" x2="190" y2="120" class="t-link"/><line x1="190" y1="120" x2="450" y2="120" class="t-link"/><line x1="190" y1="120" x2="100" y2="195" class="t-link"/><line x1="190" y1="120" x2="260" y2="195" class="t-link"/><line x1="450" y1="120" x2="390" y2="195" class="t-link"/><line x1="450" y1="120" x2="540" y2="195" class="t-link"/><circle cx="320" cy="40" r="20" class="i-router"/><path d="M309 36h22M326 31l5 5-5 5M331 44h-22M314 39l-5 5 5 5" class="i-line"/><rect x="166" y="106" width="48" height="28" rx="4" class="i-switch"/><path d="M176 115h28M199 111l5 4-5 4M204 125h-28M181 121l-5 4 5 4" class="i-line"/><rect x="426" y="106" width="48" height="28" rx="4" class="i-switch"/><path d="M436 115h28M459 111l5 4-5 4M464 125h-28M441 121l-5 4 5 4" class="i-line"/><rect x="84" y="180" width="32" height="22" rx="2" class="i-pc"/><path d="M91 208h18M100 202v6" class="i-dark"/><rect x="244" y="180" width="32" height="22" rx="2" class="i-pc"/><path d="M251 208h18M260 202v6" class="i-dark"/><rect x="374" y="180" width="32" height="22" rx="2" class="i-pc"/><path d="M381 208h18M390 202v6" class="i-dark"/><rect x="524" y="180" width="32" height="22" rx="2" class="i-pc"/><path d="M531 208h18M540 202v6" class="i-dark"/><text x="276" y="60" class="t-port">G0/0</text><text x="224" y="92" class="t-port">G0/2</text><text x="236" y="115" class="t-port">G0/1</text><text x="404" y="115" class="t-port">G0/1</text><text x="155" y="141" class="t-port">F0/1</text><text x="219" y="142" class="t-port">F0/2</text><text x="424" y="142" class="t-port">F0/1</text><text x="485" y="141" class="t-port">F0/2</text><text x="320" y="74" class="t-name">R1</text><text x="190" y="154" class="t-name">SW1</text><text x="450" y="154" class="t-name">SW2</text><text x="100" y="229" class="t-name">PC1</text><text x="100" y="243" class="t-sub">VLAN 10</text><text x="260" y="229" class="t-name">PC2</text><text x="260" y="243" class="t-sub">VLAN 20</text><text x="390" y="229" class="t-name">PC3</text><text x="390" y="243" class="t-sub">VLAN 10</text><text x="540" y="229" class="t-name">PC4</text><text x="540" y="243" class="t-sub">VLAN 20</text></svg><figcaption>Trunks between SW1, SW2 and R1</figcaption></figure>
+    <div class="setup"><p>VLAN 10 is 192.168.10.0/24 (gateway .1), VLAN 20 is 192.168.20.0/24 (gateway .1). PC1 .10.10, PC2 .20.10, PC3 .10.11, PC4 .20.11.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">On both switches create VLANs 10 and 20 and set the PC ports as access ports.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>vlan 10
+vlan 20
+interface f0/1
+ switchport mode access
+ switchport access vlan 10
+interface f0/2
+ switchport mode access
+ switchport access vlan 20</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Make SW1 G0/1 and SW2 G0/1 a trunk allowing only VLANs 10 and 20. Ping PC3 from PC1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20
+! PC1 reaches PC3: same VLAN across the trunk</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Make SW1 G0/2 (to R1) a trunk. Configure R1 router on a stick.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>SW1(config)# interface g0/2
+SW1(config-if)# switchport mode trunk
+R1(config)# interface g0/0
+R1(config-if)# no shutdown
+R1(config)# interface g0/0.10
+R1(config-subif)# encapsulation dot1q 10
+R1(config-subif)# ip address 192.168.10.1 255.255.255.0
+R1(config)# interface g0/0.20
+R1(config-subif)# encapsulation dot1q 20
+R1(config-subif)# ip address 192.168.20.1 255.255.255.0</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Ping PC4 from PC1. Then run <code>show interfaces trunk</code> on SW1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The ping works through R1. show interfaces trunk lists G0/1 and G0/2, native VLAN 1, and the allowed VLANs.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">On SW1 G0/1 type <code>switchport trunk allowed vlan 30</code>. Ping PC3 from PC1. What broke and how do you fix it?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The list was replaced with only VLAN 30, so VLAN 10 no longer crosses the trunk. Fix: <code>switchport trunk allowed vlan 10,20,30</code> (or add 10,20).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Change the native VLAN to 99 on SW1 G0/1 only. What message appears?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>CDP reports a native VLAN mismatch on G0/1. Set native VLAN 99 on SW2 G0/1 as well to clear it.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>All four PCs ping each other. show interfaces trunk shows the same native VLAN on both ends of the SW1 to SW2 trunk.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> How long is an 802.1Q tag?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>12 bits</span></button><button class="opt" data-i="1"><span class="key">B</span><span>2 bytes</span></button><button class="opt" data-i="2"><span class="key">C</span><span>4 bytes</span></button><button class="opt" data-i="3"><span class="key">D</span><span>8 bytes</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The tag is 4 bytes, containing a 12 bit VLAN ID.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Frames in which VLAN cross an 802.1Q trunk without a tag?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The voice VLAN</span></button><button class="opt" data-i="1"><span class="key">B</span><span>VLAN 1 always</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The management VLAN</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The native VLAN</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Only the native VLAN is untagged. It is VLAN 1 unless changed.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> A trunk allows VLANs 10 and 20. An engineer types switchport trunk allowed vlan 30. What is allowed now?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Only 30</span></button><button class="opt" data-i="1"><span class="key">B</span><span>10 and 20</span></button><button class="opt" data-i="2"><span class="key">C</span><span>All VLANs</span></button><button class="opt" data-i="3"><span class="key">D</span><span>10, 20 and 30</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Without add, the command replaces the list.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What is the result of a native VLAN mismatch?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>All tagged frames are dropped</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The trunk goes down</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Untagged traffic leaks into the wrong VLAN</span></button><button class="opt" data-i="3"><span class="key">D</span><span>STP blocks the link</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Untagged frames are placed in each side's own native VLAN, mixing two VLANs. CDP warns about it.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which command ties router subinterface G0/0.20 to VLAN 20?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>encapsulation dot1q 20</span></button><button class="opt" data-i="1"><span class="key">B</span><span>switchport access vlan 20</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip address dot1q 20</span></button><button class="opt" data-i="3"><span class="key">D</span><span>vlan 20</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>encapsulation dot1q sets which VLAN tag the subinterface handles.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which command shows the native VLAN and allowed VLANs on trunk ports?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>show interfaces trunk</span></button><button class="opt" data-i="1"><span class="key">B</span><span>show cdp neighbors</span></button><button class="opt" data-i="2"><span class="key">C</span><span>show vlan brief</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show ip interface brief</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>show interfaces trunk. Trunk ports do not appear in show vlan brief.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> How many usable VLAN IDs does 802.1Q allow?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>4096</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1005</span></button><button class="opt" data-i="2"><span class="key">C</span><span>65535</span></button><button class="opt" data-i="3"><span class="key">D</span><span>4094</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>12 bits give 4096 values, and 0 and 4095 are reserved.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> In router on a stick, how must the switch port facing the router be configured?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Trunk port</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Shut down</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Routed port</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Access port in VLAN 1</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The router needs tagged frames from every VLAN, so the link is a trunk.</p></div></div></section>
+<nav class="pager"><a href="day-16-vlans-part-1.html">← Day 16: VLANs (part 1)</a><a href="index.html">All days</a><a href="day-18-vlans-part-3.html">Day 18: VLANs (part 3) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 17 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

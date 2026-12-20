@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 21: Spanning Tree Protocol (part 2) | CCNA notes</title><meta name="claude:search" content="Day 21 of a 63 day CCNA 200-301 study guide: Spanning Tree Protocol (part 2). Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="21"><div class="wrap">
+<nav class="pager"><a href="day-20-spanning-tree-protocol-part-1.html">← Day 20: Spanning Tree Protocol (part 1)</a><a href="index.html">All days</a><a href="day-22-rapid-spanning-tree-protocol.html">Day 22: Rapid Spanning Tree Protocol →</a></nav>
+<header class="hero"><p class="kicker">Day 21 · 2.0 Switching and Network Access</p><h1>Spanning Tree Protocol (part 2)</h1>
+<p class="lede">Today covers the STP port states and timers, how to pick the root on purpose, and the protection features the exam lists by name: PortFast, BPDU Guard, Root Guard, Loop Guard and BPDU Filter.</p>
+<div class="chips"><span class="chip">2.5.b Rapid PVST+: port states and roles</span><span class="chip">2.5.c/d PortFast, root guard, loop guard, and BPDU guard</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Port state</dt><dd>what a port may do right now: forward data, learn MACs or neither</dd><dt>Err-disabled</dt><dd>a port the switch shut down by itself after detecting a problem</dd><dt>PVST+</dt><dd>Cisco's per-VLAN spanning tree: a separate tree for every VLAN</dd></dl></section>
+<main id="notes"><section><h2>Port states and timers (802.1D)</h2><table><thead><tr><th>State</th><th>Sends data?</th><th>Learns MACs?</th><th>Time</th></tr></thead><tbody>
+<tr><td>Blocking</td><td>no</td><td>no</td><td>up to max age, 20 s</td></tr><tr><td>Listening</td><td>no</td><td>no</td><td>forward delay, 15 s</td></tr>
+<tr><td>Learning</td><td>no</td><td>yes</td><td>forward delay, 15 s</td></tr><tr><td>Forwarding</td><td>yes</td><td>yes</td><td></td></tr></tbody></table>
+<p>Timers come from the root: hello 2 s, forward delay 15 s, max age 20 s. Worst case from blocking to forwarding is 20 + 15 + 15 = 50 seconds. A newly connected port takes 30 seconds (listening + learning).</p></section><section><h2>Choosing the root</h2><pre>SW1(config)# spanning-tree vlan 10 root primary     ! priority 24576, or lower if needed
+SW2(config)# spanning-tree vlan 10 root secondary   ! priority 28672
+SW1(config)# spanning-tree vlan 20 priority 4096    ! set by hand, multiple of 4096</pre>
+<p>Because PVST+ runs a tree per VLAN, you can make SW1 root for VLAN 10 and SW2 root for VLAN 20 so both uplinks carry traffic (load balancing).</p>
+<p>root primary and root secondary are macros that run once when you type them. They pick a priority from the current root and write a fixed number into the config. If another switch is later set to a lower priority, your switch will not react and loses the root role. Setting the priority by hand avoids this surprise.</p></section><section><h2>The protection features</h2><table><thead><tr><th>Feature</th><th>Where</th><th>What it does</th><th>Result</th></tr></thead><tbody>
+<tr><td>PortFast</td><td>ports to end devices</td><td>skips listening and learning</td><td>port forwards immediately</td></tr>
+<tr><td>BPDU Guard</td><td>PortFast ports (or any port with <code>bpduguard enable</code>)</td><td>a BPDU arrives, so someone plugged in a switch</td><td>err-disabled</td></tr>
+<tr><td>Root Guard</td><td>ports where a root must never appear</td><td>a superior BPDU arrives</td><td>root-inconsistent (blocked, recovers by itself when the superior BPDUs stop)</td></tr>
+<tr><td>Loop Guard</td><td>root and alternate (blocked) ports, the ports that should keep hearing BPDUs</td><td>BPDUs stop arriving, for example a one-way link</td><td>loop-inconsistent (blocked, recovers by itself when BPDUs return)</td></tr>
+<tr><td>BPDU Filter</td><td>global: PortFast ports. Per port: that port</td><td>stops sending (and per port, processing) BPDUs</td><td>per port it disables STP there, risky</td></tr></tbody></table>
+<div class="think"><p>PortFast is a fast lane for cars you know are safe. BPDU Guard is the gate that slams shut if a truck tries to use it.</p></div>
+<p>Recover an err-disabled port: fix the cause, then <code>shutdown</code> and <code>no shutdown</code>. Or enable automatic recovery with <code>errdisable recovery cause bpduguard</code>. The default recovery interval is 300 seconds (<code>errdisable recovery interval</code> changes it).</p><p>Plain <code>spanning-tree portfast</code> only works on access ports. A trunk to a server or hypervisor needs <code>spanning-tree portfast trunk</code>. Newer IOS writes PortFast as <code>spanning-tree portfast edge</code>; both forms mean the same thing.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>States: blocking, listening, learning, forwarding. Timers: hello 2, forward delay 15, max age 20. Up to 50 s to converge.</li><li>root primary sets 24576 (or 4096 below the current root if that is lower), root secondary sets 28672. Both are one-time calculations.</li><li>PortFast only on ports to end hosts. BPDU Guard err-disables a PortFast port that receives a BPDU.</li><li>Root Guard and Loop Guard both recover automatically. Only BPDU Guard needs shutdown and no shutdown (or errdisable recovery).</li><li>Root Guard result: root-inconsistent. Loop Guard result: loop-inconsistent. BPDU Guard result: err-disabled.</li><li>BPDU Filter configured globally affects only PortFast ports and turns itself off if a BPDU arrives. Per interface it disables STP on that port.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>spanning-tree vlan 10 root primary</code></td><td>makes this switch root for VLAN 10</td></tr><tr><td><code>spanning-tree vlan 10 priority 4096</code></td><td>sets priority manually</td></tr><tr><td><code>spanning-tree portfast</code></td><td>PortFast on one port</td></tr><tr><td><code>spanning-tree portfast default</code></td><td>PortFast on all access ports</td></tr><tr><td><code>spanning-tree bpduguard enable</code></td><td>BPDU Guard on one port</td></tr><tr><td><code>spanning-tree portfast bpduguard default</code></td><td>BPDU Guard on all PortFast ports</td></tr><tr><td><code>spanning-tree guard root</code></td><td>Root Guard</td></tr><tr><td><code>spanning-tree guard loop</code></td><td>Loop Guard</td></tr><tr><td><code>spanning-tree bpdufilter enable</code></td><td>BPDU Filter on one port (disables STP there)</td></tr><tr><td><code>spanning-tree portfast bpdufilter default</code></td><td>BPDU Filter on all PortFast ports</td></tr><tr><td><code>errdisable recovery cause bpduguard</code></td><td>automatic recovery from BPDU Guard</td></tr><tr><td><code>errdisable recovery interval 300</code></td><td>recovery timer in seconds (300 is the default)</td></tr><tr><td><code>show interfaces status err-disabled</code></td><td>lists err-disabled ports</td></tr><tr><td><code>show spanning-tree summary</code></td><td>STP mode and which protection features are on</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Pick the root and protect the edge</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d21</span></div>
+    <p class="goal">Make the distribution switches the roots for different VLANs, enable PortFast and BPDU Guard on PC ports, and trigger BPDU Guard on purpose.</p>
+    <figure class="topo"><svg viewBox="90 18 420 243" style="max-width:420px" role="img" aria-label="Two distribution switches and one access switch"><line x1="150" y1="50" x2="450" y2="50" class="t-link"/><line x1="150" y1="50" x2="300" y2="140" class="t-link"/><line x1="450" y1="50" x2="300" y2="140" class="t-link"/><line x1="300" y1="140" x2="220" y2="205" class="t-link"/><line x1="300" y1="140" x2="400" y2="205" class="t-link"/><rect x="126" y="36" width="48" height="28" rx="4" class="i-switch"/><path d="M136 45h28M159 41l5 4-5 4M164 55h-28M141 51l-5 4 5 4" class="i-line"/><rect x="426" y="36" width="48" height="28" rx="4" class="i-switch"/><path d="M436 45h28M459 41l5 4-5 4M464 55h-28M441 51l-5 4 5 4" class="i-line"/><rect x="276" y="126" width="48" height="28" rx="4" class="i-switch"/><path d="M286 135h28M309 131l5 4-5 4M314 145h-28M291 141l-5 4 5 4" class="i-line"/><rect x="204" y="190" width="32" height="22" rx="2" class="i-pc"/><path d="M211 218h18M220 212v6" class="i-dark"/><rect x="376" y="191" width="48" height="28" rx="4" class="i-switch"/><path d="M386 200h28M409 196l5 4-5 4M414 210h-28M391 206l-5 4 5 4" class="i-line"/><text x="196" y="45" class="t-port">G0/2</text><text x="404" y="45" class="t-port">G0/2</text><text x="194" y="70" class="t-port">G0/1</text><text x="265" y="113" class="t-port">G0/1</text><text x="406" y="70" class="t-port">G0/1</text><text x="335" y="113" class="t-port">G0/2</text><text x="269" y="158" class="t-port">F0/1</text><text x="337" y="157" class="t-port">F0/2</text><text x="150" y="84" class="t-name">DSW1</text><text x="450" y="84" class="t-name">DSW2</text><text x="300" y="174" class="t-name">ASW1</text><text x="220" y="239" class="t-name">PC1</text><text x="220" y="253" class="t-sub">VLAN 10</text><text x="400" y="239" class="t-name">Rogue</text></svg><figcaption>Two distribution switches and one access switch</figcaption></figure>
+    <div class="setup"><p>Trunk all switch to switch links and create VLANs 10 and 20 on all three. Leave the rogue switch unplugged at first.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Make DSW1 root primary for VLAN 10 and secondary for VLAN 20. Make DSW2 the opposite.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>DSW1(config)# spanning-tree vlan 10 root primary
+DSW1(config)# spanning-tree vlan 20 root secondary
+DSW2(config)# spanning-tree vlan 20 root primary
+DSW2(config)# spanning-tree vlan 10 root secondary</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On ASW1 run <code>show spanning-tree vlan 10</code> and <code>vlan 20</code>. Which uplink is the root port in each?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>VLAN 10 uses G0/1 (to DSW1) as root port. VLAN 20 uses G0/2 (to DSW2). Both uplinks carry traffic.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">On ASW1 enable PortFast and BPDU Guard on F0/1 and F0/2. Plug PC1 in and watch how fast the light goes green.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface range f0/1 - 2
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Connect the rogue switch to F0/2. What happens?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The rogue switch sends a BPDU, BPDU Guard err-disables F0/2, and a %SPANTREE-2-BLOCK_BPDUGUARD message is logged. show interfaces status shows err-disabled.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Remove the rogue switch and recover the port.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface f0/2
+ shutdown
+ no shutdown</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>show spanning-tree root on ASW1 lists DSW1 for VLAN 10 and DSW2 for VLAN 20, and F0/1 shows "Edge" type.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> In classic STP, how long can a blocked port take to start forwarding?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>2 s</span></button><button class="opt" data-i="1"><span class="key">B</span><span>50 s</span></button><button class="opt" data-i="2"><span class="key">C</span><span>30 s</span></button><button class="opt" data-i="3"><span class="key">D</span><span>15 s</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Max age 20 s + listening 15 s + learning 15 s = 50 s.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which STP state learns MAC addresses but does not forward data?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Learning</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Listening</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Forwarding</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Blocking</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Learning fills the MAC table before forwarding starts.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What happens when a BPDU arrives on a port with BPDU Guard?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The BPDU is ignored</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The port becomes root-inconsistent</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The port is err-disabled</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The port becomes designated</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>BPDU Guard shuts the port into err-disabled.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which feature stops a switch on an access port from becoming the root bridge, by blocking that port?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>PortFast</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Root Guard</span></button><button class="opt" data-i="2"><span class="key">C</span><span>BPDU Filter</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Loop Guard</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Root Guard puts the port in root-inconsistent state when a superior BPDU arrives.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What priority does spanning-tree vlan 1 root primary usually set?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>24576</span></button><button class="opt" data-i="1"><span class="key">B</span><span>32768</span></button><button class="opt" data-i="2"><span class="key">C</span><span>4096</span></button><button class="opt" data-i="3"><span class="key">D</span><span>28672</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>24576, or lower if needed to beat the current root. Secondary sets 28672.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Where should PortFast be enabled?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>On the root bridge only</span></button><button class="opt" data-i="1"><span class="key">B</span><span>On trunk links between switches</span></button><button class="opt" data-i="2"><span class="key">C</span><span>On every port</span></button><button class="opt" data-i="3"><span class="key">D</span><span>On ports connected to end hosts</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>PortFast skips loop checks, so only use it where loops cannot form.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> A blocked port stops receiving BPDUs because of a one-way fiber fault. Which feature keeps it from forwarding?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Loop Guard</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PortFast</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Root Guard</span></button><button class="opt" data-i="3"><span class="key">D</span><span>BPDU Guard</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Loop Guard puts the port in loop-inconsistent state instead of moving it to forwarding.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> What is the default STP hello time?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>2 s</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1 s</span></button><button class="opt" data-i="2"><span class="key">C</span><span>10 s</span></button><button class="opt" data-i="3"><span class="key">D</span><span>15 s</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Hello 2 s, forward delay 15 s, max age 20 s.</p></div></div></section>
+<nav class="pager"><a href="day-20-spanning-tree-protocol-part-1.html">← Day 20: Spanning Tree Protocol (part 1)</a><a href="index.html">All days</a><a href="day-22-rapid-spanning-tree-protocol.html">Day 22: Rapid Spanning Tree Protocol →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 21 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

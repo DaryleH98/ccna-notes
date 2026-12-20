@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 56: Wireless Architectures | CCNA notes</title><meta name="claude:search" content="Day 56 of a 63 day CCNA 200-301 study guide: Wireless Architectures. Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="56"><div class="wrap">
+<nav class="pager"><a href="day-55-wireless-fundamentals.html">← Day 55: Wireless Fundamentals</a><a href="index.html">All days</a><a href="day-57-wireless-security.html">Day 57: Wireless Security →</a></nav>
+<header class="hero"><p class="kicker">Day 56 · 2.0 Switching and Network Access</p><h1>Wireless Architectures</h1>
+<p class="lede">Autonomous APs work alone, lightweight APs depend on a controller. Learn split-MAC, CAPWAP, the AP modes and where a WLC can live.</p>
+<div class="chips"><span class="chip">2.2.b Wireless access points (standalone and controller based)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Autonomous AP</dt><dd>configured and run on its own</dd><dt>Lightweight AP</dt><dd>depends on a WLC</dd><dt>WLC</dt><dd>wireless LAN controller: manages many lightweight APs</dd><dt>CAPWAP</dt><dd>tunnel protocol between lightweight APs and the WLC</dd></dl></section>
+<main id="notes"><section><h2>802.11 frames</h2><p>Up to four address fields, because frames can pass through an AP between source and destination. Three frame types: management (beacons, probes, authentication, association), control (RTS, CTS, ACK) and data.</p>
+<p>Joining a network: probe (which APs are here?), authenticate, associate.</p></section><section><h2>Autonomous versus lightweight</h2><table><thead><tr><th></th><th>Autonomous AP</th><th>Lightweight AP + WLC</th></tr></thead><tbody><tr><td>Configuration</td><td>each AP separately</td><td>centrally on the WLC</td></tr><tr><td>Switch port</td><td>trunk (each SSID on its own VLAN)</td><td>access port (traffic tunnelled in CAPWAP); the WLC itself uses trunk ports, often bundled in a static LAG (Day 58)</td></tr><tr><td>Scale</td><td>a few APs</td><td>hundreds or thousands</td></tr></tbody></table>
+<p>Split-MAC: the lightweight AP does the real time radio work (transmitting, receiving, beacons, encryption). The WLC does the rest: configuration, authentication, RF management (channels and power), roaming, QoS.</p>
+<p>CAPWAP: UDP 5246 for control (encrypted with DTLS) and UDP 5247 for data (encryption optional).</p>
+<div class="think"><p>Lightweight APs are waiters taking orders; the WLC is the kitchen manager making every decision. Autonomous APs are food trucks doing everything themselves.</p></div></section><section><h2>Lightweight AP modes</h2><table><tbody><tr><td>Local (default)</td><td>serves clients, tunnels traffic to the WLC</td></tr><tr><td>FlexConnect</td><td>branch AP switches traffic locally and keeps working if the WLC link fails</td></tr><tr><td>Sniffer</td><td>captures 802.11 traffic for analysis</td></tr><tr><td>Monitor</td><td>scans for problems and rogue APs, serves no clients</td></tr><tr><td>Rogue detector</td><td>listens on the wired side for rogue devices</td></tr><tr><td>SE-Connect</td><td>spectrum analysis</td></tr><tr><td>Bridge / mesh</td><td>links APs wirelessly</td></tr></tbody></table></section><section><h2>WLC deployments</h2><table><tbody><tr><td>Unified</td><td>dedicated hardware WLC, large sites</td></tr><tr><td>Cloud based</td><td>WLC as a VM in a data center or cloud</td></tr><tr><td>Embedded</td><td>WLC inside a switch</td></tr><tr><td>Mobility Express / EWC</td><td>WLC running inside an AP, small sites</td></tr><tr><td>Cloud managed (Meraki)</td><td>no WLC; APs managed from a web dashboard</td></tr></tbody></table></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>CAPWAP: UDP 5246 control, UDP 5247 data.</li><li>Lightweight AP connects to an access port. Autonomous AP with several SSIDs/VLANs connects to a trunk.</li><li>Split-MAC: real time functions on the AP, management functions on the WLC.</li><li>FlexConnect keeps a branch working if the WLC is unreachable. Monitor and sniffer modes do not serve clients.</li><li>Know the deployment types and that Meraki is cloud managed.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show ap summary</code></td><td>WLC CLI: joined APs</td></tr><tr><td><code>show wlan summary</code></td><td>WLC CLI: configured WLANs</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Join lightweight APs to a WLC</h2>
+    <div class="labmeta"><span>Packet Tracer (WLC-2504 and LAP-PT) or the CLI Lab app Blueprint exercises</span><span>About 35 minutes</span></div>
+    <p class="goal">Connect two lightweight APs to a WLC on access ports, see them join over CAPWAP, and compare with an autonomous AP's port configuration.</p>
+    <figure class="topo"><svg viewBox="90 8 420 209" style="max-width:420px" role="img" aria-label="WLC and two lightweight APs on one switch"><line x1="300" y1="40" x2="300" y2="115" class="t-link"/><line x1="300" y1="115" x2="150" y2="175" class="t-link"/><line x1="300" y1="115" x2="450" y2="175" class="t-link"/><rect x="276" y="26" width="48" height="28" rx="4" class="i-ap"/><text x="300" y="45" class="i-txt">WLC</text><rect x="276" y="101" width="48" height="28" rx="4" class="i-switch"/><path d="M286 110h28M309 106l5 4-5 4M314 120h-28M291 116l-5 4 5 4" class="i-line"/><circle cx="150" cy="181" r="9" class="i-ap"/><path d="M136 169a20 20 0 0 1 28 0M130 162a28 28 0 0 1 40 0" class="i-wave"/><circle cx="450" cy="181" r="9" class="i-ap"/><path d="M436 169a20 20 0 0 1 28 0M430 162a28 28 0 0 1 40 0" class="i-wave"/><text x="309" y="95" class="t-port">G0/1 trunk</text><text x="254" y="128" class="t-port">F0/1 access</text><text x="346" y="128" class="t-port">F0/2 access</text><text x="300" y="74" class="t-name">WLC</text><text x="300" y="88" class="t-sub">10.0.99.10</text><text x="300" y="149" class="t-name">SW1</text><text x="150" y="209" class="t-name">LAP1</text><text x="450" y="209" class="t-name">LAP2</text></svg><figcaption>WLC and two lightweight APs on one switch</figcaption></figure>
+    <div class="setup"><p>Give the APs addresses by DHCP in the management VLAN, with DHCP option 43 or a DNS entry for the WLC, or put them in the same subnet as the WLC management interface so they find it by broadcast.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Configure SW1 F0/1 and F0/2 as access ports in the AP management VLAN. Why not trunks?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>All client traffic is tunnelled inside CAPWAP to the WLC, so the AP only needs one VLAN.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Power the APs (PoE or adapter) and check the WLC GUI (Monitor, Access Points) or <code>show ap summary</code>. Do both appear?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Yes, once they discover the WLC and build CAPWAP tunnels.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">What two UDP ports would a firewall between the APs and WLC need to allow?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>5246 (control) and 5247 (data).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Change LAP2 to Monitor mode. What changes for clients?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>LAP2 stops serving clients and only scans the air.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">If LAP1 were an autonomous AP with SSIDs on VLANs 10 and 20, how would F0/1 be configured?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>As a trunk allowing VLANs 10 and 20 (plus the management VLAN).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Both APs listed as joined on the WLC, using access ports on SW1.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which UDP port carries CAPWAP control traffic?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>5246</span></button><button class="opt" data-i="1"><span class="key">B</span><span>5247</span></button><button class="opt" data-i="2"><span class="key">C</span><span>161</span></button><button class="opt" data-i="3"><span class="key">D</span><span>1812</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>5246 control, 5247 data.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What type of switch port does a lightweight AP in local mode usually use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Routed</span></button><button class="opt" data-i="1"><span class="key">B</span><span>EtherChannel</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Trunk</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Access</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Client traffic is tunnelled to the WLC, so one VLAN is enough.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which AP mode keeps a branch AP switching traffic locally if the WLC link fails?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Sniffer</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FlexConnect</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Monitor</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Local</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>FlexConnect is designed for branches.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> In split-MAC, which function stays on the AP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Client authentication</span></button><button class="opt" data-i="1"><span class="key">B</span><span>RF management</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Transmitting beacons</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Roaming decisions</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Real time radio work stays on the AP.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which deployment runs the WLC inside an access point?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Mobility Express</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Embedded</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Unified</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Cloud based</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Mobility Express (now EWC) runs the controller on an AP. Embedded runs it on a switch.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which AP mode only captures traffic for analysis?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Sniffer</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FlexConnect</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Local</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Bridge</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Sniffer forwards captured frames to an analyser.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> An autonomous AP serves SSIDs on VLANs 10 and 20. How is its switch port configured?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Access VLAN 10</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Shut down</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Routed</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Trunk</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>It needs to carry several VLANs.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which frame type includes beacons and probes?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Management</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Data</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Extension</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Control</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Management frames handle discovery and joining.</p></div></div></section>
+<nav class="pager"><a href="day-55-wireless-fundamentals.html">← Day 55: Wireless Fundamentals</a><a href="index.html">All days</a><a href="day-57-wireless-security.html">Day 57: Wireless Security →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 56 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 10: The IPv4 Header | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="10"><div class="wrap">
+<nav class="pager"><a href="day-09-switch-interfaces.html">← Day 9: Switch Interfaces</a><a href="index.html">All days</a><a href="day-11-routing-fundamentals-and-static-routing.html">Day 11: Routing Fundamentals and Static Routing →</a></nav>
+<header class="hero"><p class="kicker">Day 10 · Background (not a v2.0 topic)</p><h1>The IPv4 Header</h1>
+<p class="lede">Routers read the IPv4 header on every packet. You do not need the bit layout, but you do need to know what each field is for, the TTL behaviour and four protocol numbers.</p>
+<div class="chips"><span class="chip">Background: header fields used by routing and ACLs</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Field</dt><dd>one labelled section of a header holding one piece of information</dd><dt>Fragmentation</dt><dd>splitting a packet into smaller pieces when it is too big for the next link</dd><dt>MTU</dt><dd>maximum transmission unit: the largest packet a link carries, 1500 bytes on Ethernet</dd></dl></section>
+<main id="notes"><section><h2>The fields</h2><pre> 0        4        8               16      19                31
++--------+--------+---------------+-------+-------------------+
+|Version |  IHL   |  DSCP  | ECN  |        Total Length       |
++--------+--------+---------------+-------+-------------------+
+|        Identification           | Flags |  Fragment Offset  |
++-----------------+---------------+-------+-------------------+
+|       TTL       |   Protocol    |      Header Checksum      |
++-----------------+---------------+---------------------------+
+|                    Source IP address (32 bits)              |
+|                 Destination IP address (32 bits)            |
++-------------------------------------------------------------+</pre>
+<table><tbody>
+<tr><td>Version</td><td>4 for IPv4</td></tr>
+<tr><td>IHL</td><td>header length in 4 byte units. Minimum 5 (20 bytes), maximum 15 (60 bytes)</td></tr>
+<tr><td>DSCP / ECN</td><td>QoS marking (Day 47) and congestion signalling</td></tr>
+<tr><td>Total Length</td><td>header plus data, in bytes</td></tr>
+<tr><td>Identification, Flags, Fragment Offset</td><td>used to rebuild fragments. DF = do not fragment, MF = more fragments follow</td></tr>
+<tr><td>TTL</td><td>decreased by 1 at every router. At 0 the packet is dropped</td></tr>
+<tr><td>Protocol</td><td>what is inside: 1 ICMP, 6 TCP, 17 UDP, 89 OSPF</td></tr>
+<tr><td>Header Checksum</td><td>error check on the header only, recalculated at every hop because TTL changes</td></tr>
+<tr><td>Source / Destination</td><td>the two 32 bit addresses</td></tr></tbody></table></section><section><h2>TTL</h2><p>Every router lowers TTL by 1 before forwarding. If it hits 0, the router drops the packet and sends an ICMP Time Exceeded message back to the source. This stops packets looping forever. Windows starts at 128, Linux at 64, Cisco IOS at 255.</p>
+<p>Traceroute uses this on purpose: it sends packets with TTL 1, then 2, then 3, and each router that drops one reveals itself with a Time Exceeded message.</p>
+<div class="think"><p>TTL is a "can be passed along 64 more times" stamp on a parcel. Each post office lowers it by one. At zero the parcel is destroyed instead of travelling forever.</p></div></section><section><h2>Protocol numbers to memorise</h2><table><thead><tr><th>Number</th><th>Protocol</th></tr></thead><tbody><tr><td>1</td><td>ICMP</td></tr><tr><td>6</td><td>TCP</td></tr><tr><td>17</td><td>UDP</td></tr><tr><td>89</td><td>OSPF</td></tr><tr><td>88</td><td>EIGRP</td></tr><tr><td>50 / 51</td><td>ESP / AH (IPsec)</td></tr></tbody></table>
+<p>Do not confuse protocol numbers (Layer 3 field) with port numbers (Layer 4, Day 30). TCP is protocol 6. HTTP is TCP port 80.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Minimum IPv4 header is 20 bytes (IHL 5). Maximum is 60 bytes.</li><li>TTL decreases by 1 per router hop. At 0 the packet is dropped and ICMP Time Exceeded is sent. Traceroute relies on this.</li><li>Protocol field values: 1 ICMP, 6 TCP, 17 UDP, 89 OSPF.</li><li>DSCP lives in the IPv4 header and is used for QoS marking.</li><li>The DF bit stops fragmentation. A packet too big with DF set is dropped with an ICMP message.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>traceroute 192.168.3.10</code></td><td>lists every router hop using rising TTL values</td></tr><tr><td><code>ping 10.0.0.2 size 1500 df-bit</code></td><td>IOS: sends a full size packet that must not be fragmented</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Watch TTL drop hop by hop</h2>
+    <div class="labmeta"><span>Packet Tracer simulation mode</span><span>About 20 minutes</span></div>
+    <p class="goal">Follow one ping across three routers and read the TTL and protocol fields at each hop.</p>
+    <figure class="topo"><svg viewBox="-10 38 690 88" style="max-width:690px" role="img" aria-label="Three routers in a line"><line x1="50" y1="70" x2="200" y2="70" class="t-link"/><line x1="200" y1="70" x2="350" y2="70" class="t-link"/><line x1="350" y1="70" x2="500" y2="70" class="t-link"/><line x1="500" y1="70" x2="620" y2="70" class="t-link"/><rect x="34" y="55" width="32" height="22" rx="2" class="i-pc"/><path d="M41 83h18M50 77v6" class="i-dark"/><circle cx="200" cy="70" r="20" class="i-router"/><path d="M189 66h22M206 61l5 5-5 5M211 74h-22M194 69l-5 5 5 5" class="i-line"/><circle cx="350" cy="70" r="20" class="i-router"/><path d="M339 66h22M356 61l5 5-5 5M361 74h-22M344 69l-5 5 5 5" class="i-line"/><circle cx="500" cy="70" r="20" class="i-router"/><path d="M489 66h22M506 61l5 5-5 5M511 74h-22M494 69l-5 5 5 5" class="i-line"/><rect x="604" y="55" width="32" height="22" rx="2" class="i-pc"/><path d="M611 83h18M620 77v6" class="i-dark"/><text x="154" y="65" class="t-port">G0/0</text><text x="246" y="65" class="t-port">G0/1</text><text x="304" y="65" class="t-port">G0/0</text><text x="396" y="65" class="t-port">G0/1</text><text x="454" y="65" class="t-port">G0/0</text><text x="538" y="65" class="t-port">G0/1</text><text x="50" y="104" class="t-name">PC1</text><text x="50" y="118" class="t-sub">10.1.1.10</text><text x="200" y="104" class="t-name">R1</text><text x="350" y="104" class="t-name">R2</text><text x="500" y="104" class="t-name">R3</text><text x="620" y="104" class="t-name">PC2</text><text x="620" y="118" class="t-sub">10.3.3.10</text></svg><figcaption>Three routers in a line</figcaption></figure>
+    <div class="setup"><p>Use the Day 11 lab network, or build it quickly with these addresses: 10.1.1.0/24 PC1 side, 10.0.12.0/30 R1 to R2, 10.0.23.0/30 R2 to R3, 10.3.3.0/24 PC2 side, with static routes both ways.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">In Simulation mode with the ICMP filter, ping PC2 from PC1. Open the packet as it leaves PC1. What are the TTL and Protocol values?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>TTL 128 (Windows style host in Packet Tracer) and Protocol 0x01, ICMP.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Step forward and open the packet as it leaves R1, R2 and R3. Record the TTL each time.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>127, 126, 125. One less at each router. Source and destination IP never change.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">From PC1 run <code>tracert 10.3.3.10</code>. How many hops are listed and why?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Four lines: the three routers and then PC2. Each router answered with ICMP Time Exceeded when TTL ran out.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">On R1 send a 1600 byte ping with the DF bit set. Type <code>ping</code> on its own and answer the extended ping questions (datagram size 1600, extended commands yes, set DF bit yes). On a real router the one-line form is <code>ping 10.3.3.10 size 1600 df-bit</code>. What happens and why?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>It fails. 1600 bytes is bigger than the 1500 byte Ethernet MTU and the DF bit forbids fragmenting it. Without df-bit it would be fragmented and succeed.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Write the protocol number you would expect inside a packet carrying: a ping, a web page, a DNS query, an OSPF hello.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>1, 6, 17, 89.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>You saw the TTL fall by one per router while the IP addresses stayed the same.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> What happens when a router receives a packet with TTL 1?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Fragments it</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Forwards it with TTL 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Drops it and may send ICMP Time Exceeded</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Resets TTL to 64</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The router decrements TTL to 0, drops the packet and reports Time Exceeded to the source.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which protocol number identifies TCP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>6</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>89</span></button><button class="opt" data-i="3"><span class="key">D</span><span>17</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>1 ICMP, 6 TCP, 17 UDP, 89 OSPF.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which protocol number identifies OSPF?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>89</span></button><button class="opt" data-i="1"><span class="key">B</span><span>88</span></button><button class="opt" data-i="2"><span class="key">C</span><span>6</span></button><button class="opt" data-i="3"><span class="key">D</span><span>17</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>OSPF runs directly over IP as protocol 89. EIGRP is 88.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What is the minimum size of an IPv4 header?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>40 bytes</span></button><button class="opt" data-i="1"><span class="key">B</span><span>60 bytes</span></button><button class="opt" data-i="2"><span class="key">C</span><span>20 bytes</span></button><button class="opt" data-i="3"><span class="key">D</span><span>8 bytes</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>IHL 5 × 4 bytes = 20 bytes. Options can extend it to 60.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which field is used for QoS marking?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>DSCP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TTL</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Identification</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Protocol</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The DSCP bits in the old ToS byte carry the QoS marking.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which tool depends on TTL expiring to discover the path?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>traceroute</span></button><button class="opt" data-i="1"><span class="key">B</span><span>telnet</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ping</span></button><button class="opt" data-i="3"><span class="key">D</span><span>arp</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Traceroute sends packets with increasing TTL values and lists each router that reports Time Exceeded.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> A packet larger than the link MTU has the DF bit set. What does the router do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Clears the DF bit</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Fragments it anyway</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Sends it on a different interface</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Drops it</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>DF forbids fragmentation, so the router drops it and signals the sender with ICMP.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which field changes at every router hop?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TTL</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Source IP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Version</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Destination IP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>TTL is decremented at each hop (and so the header checksum is recalculated). The addresses stay the same.</p></div></div></section>
+<nav class="pager"><a href="day-09-switch-interfaces.html">← Day 9: Switch Interfaces</a><a href="index.html">All days</a><a href="day-11-routing-fundamentals-and-static-routing.html">Day 11: Routing Fundamentals and Static Routing →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 10 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

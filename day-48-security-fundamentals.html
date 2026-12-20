@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 48: Security Fundamentals | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="48"><div class="wrap">
+<nav class="pager"><a href="day-47-qos-part-2.html">← Day 47: QoS (part 2)</a><a href="index.html">All days</a><a href="day-49-port-security.html">Day 49: Port Security →</a></nav>
+<header class="hero"><p class="kicker">Day 48 · 4.0 Network Services and Security</p><h1>Security Fundamentals</h1>
+<p class="lede">A vocabulary day. The exam asks you to match attacks to descriptions, compare RADIUS and TACACS+, and explain AAA and MFA.</p>
+<div class="chips"><span class="chip">4.1 Configure local usernames and AAA client (TACACS+ and RADIUS) for management</span><span class="chip">Background: threats, MFA and password policy vocabulary</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Vulnerability</dt><dd>a weakness</dd><dt>Exploit</dt><dd>a way to take advantage of a weakness</dd><dt>Threat</dt><dd>the possibility that someone uses an exploit against you</dd><dt>Mitigation</dt><dd>something that reduces a threat</dd></dl></section>
+<main id="notes"><section><h2>The CIA triad</h2><table><tbody><tr><td>Confidentiality</td><td>only authorised people can read it</td><td>encryption</td></tr><tr><td>Integrity</td><td>nobody changed it</td><td>hashes, signatures</td></tr><tr><td>Availability</td><td>it works when needed</td><td>redundancy, DoS protection</td></tr></tbody></table></section><section><h2>Common attacks</h2><table><tbody>
+<tr><td>DoS / DDoS</td><td>flood a target so real users cannot reach it. DDoS uses many infected devices (a botnet)</td></tr>
+<tr><td>TCP SYN flood</td><td>many SYNs, never finishing the handshake, exhausting server resources</td></tr>
+<tr><td>Spoofing</td><td>faking a source address (IP, MAC)</td></tr>
+<tr><td>DHCP starvation</td><td>fake requests with invented MACs until the pool is empty</td></tr>
+<tr><td>ARP spoofing</td><td>fake ARP replies redirect traffic to the attacker</td></tr>
+<tr><td>Reflection / amplification</td><td>small spoofed requests make servers send large replies to the victim</td></tr>
+<tr><td>Man in the middle</td><td>attacker sits between two hosts to read or change traffic</td></tr>
+<tr><td>Reconnaissance</td><td>gathering information first: scans, public records</td></tr>
+<tr><td>Virus / worm / trojan</td><td>needs a host program and a user / spreads by itself / disguised as useful software</td></tr></tbody></table></section><section><h2>Social engineering</h2><p>Phishing (fake email), spear phishing (targeted), whaling (executives), vishing (voice calls), smishing (SMS), watering hole (infecting a site the targets visit), tailgating (following someone through a secure door).</p>
+<div class="think"><p>A con artist who does not pick the lock, just talks the receptionist into opening the door.</p></div></section><section><h2>Passwords, MFA and certificates</h2><p>Dictionary attacks try common words. Brute force tries every combination. Long unique passwords help. MFA is much stronger: two or more different factor types.</p>
+<ul><li>Something you know: password, PIN</li><li>Something you have: phone app, token, smart card</li><li>Something you are: fingerprint, face</li></ul>
+<p>Two passwords is not MFA (same factor type). Digital certificates, issued by a trusted Certificate Authority, prove identity.</p></section><section><h2>AAA, RADIUS and TACACS+</h2><p>Authentication: who are you? Authorization: what may you do? Accounting: what did you do?</p>
+<table><thead><tr><th></th><th>RADIUS</th><th>TACACS+</th></tr></thead><tbody><tr><td>Origin</td><td>open standard</td><td>Cisco</td></tr><tr><td>Transport</td><td>UDP 1812 (auth), 1813 (accounting)</td><td>TCP 49</td></tr><tr><td>Encrypts</td><td>password only</td><td>the whole payload</td></tr><tr><td>AAA functions</td><td>authentication and authorization combined</td><td>all three separate</td></tr><tr><td>Typical use</td><td>network access: 802.1X, Wi-Fi, VPN</td><td>device administration logins and command authorisation</td></tr></tbody></table></section><section><h2>Security program elements</h2><p>User awareness (reminders, simulated phishing), user training (formal lessons), physical access control (badges, locked rooms, cameras).</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Match terms: vulnerability = weakness, exploit = method, threat = potential, mitigation = reduction.</li><li>TACACS+: TCP 49, encrypts everything, separates AAA, used for device admin. RADIUS: UDP 1812/1813, encrypts only the password, used for network access.</li><li>MFA needs factors of different types.</li><li>Know each attack and social engineering term by its definition. These are drag and drop favourites.</li><li>Program elements: user awareness, user training, physical access control.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>aaa new-model</code></td><td>enables AAA on a device</td></tr><tr><td><code>radius server NAME / address ipv4 10.0.0.9</code></td><td>defines a RADIUS server</td></tr><tr><td><code>tacacs server NAME / address ipv4 10.0.0.9</code></td><td>defines a TACACS+ server</td></tr><tr><td><code>aaa authentication login default group tacacs+ local</code></td><td>TACACS+ first, local accounts as fallback</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Harden a router and use AAA</h2>
+    <div class="labmeta"><span>Packet Tracer (AAA server service) or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d48</span></div>
+    <p class="goal">Apply basic device hardening, then send logins to a central AAA server with a local fallback.</p>
+    <figure class="topo"><svg viewBox="70 33 400 88" style="max-width:400px" role="img" aria-label="Router and a TACACS+ / RADIUS server"><line x1="130" y1="65" x2="410" y2="65" class="t-link"/><circle cx="130" cy="65" r="20" class="i-router"/><path d="M119 61h22M136 56l5 5-5 5M141 69h-22M124 64l-5 5 5 5" class="i-line"/><rect x="396" y="45" width="28" height="40" rx="3" class="i-pc"/><path d="M402 55h16M402 63h16M402 71h16" class="i-dark"/><text x="176" y="60" class="t-port">G0/0</text><text x="130" y="99" class="t-name">R1</text><text x="130" y="113" class="t-sub">10.0.0.1</text><text x="410" y="101" class="t-name">AAA</text><text x="410" y="115" class="t-sub">10.0.0.9</text></svg><figcaption>Router and a TACACS+ / RADIUS server</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Harden R1: enable secret, a local admin user with secret, service password-encryption, a login banner, minimum password length 10.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>enable secret Str0ngEnable!
+username admin secret Str0ngAdmin!
+service password-encryption
+security passwords min-length 10
+banner motd # Authorised access only #</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On the server enable the AAA service, add client R1 (10.0.0.1, key LabKey, type TACACS) and user netops / netops123.</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">On R1 enable AAA and point logins at the TACACS+ server, with the local database as backup.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>aaa new-model
+tacacs server TAC1
+ address ipv4 10.0.0.9
+ key LabKey
+aaa authentication login default group tacacs+ local
+line vty 0 4
+ login authentication default</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Log in to R1 as netops. Then stop the AAA service and log in again. Which account works now and why?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>With the server down, R1 falls back to the local admin account because the method list ends with local.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">For each, name the CIA property it protects: SSH encryption, HSRP, file hashes, NTP authentication.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Confidentiality, availability, integrity, integrity.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Logins succeed through the AAA server and still work with the local account when the server is unreachable.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which protocol uses TCP 49 and encrypts the entire payload?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>LDAP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Kerberos</span></button><button class="opt" data-i="2"><span class="key">C</span><span>TACACS+</span></button><button class="opt" data-i="3"><span class="key">D</span><span>RADIUS</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>TACACS+ is Cisco, TCP 49, full encryption.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which ports does RADIUS use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>UDP 1812 and 1813</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TCP 49</span></button><button class="opt" data-i="2"><span class="key">C</span><span>UDP 161 and 162</span></button><button class="opt" data-i="3"><span class="key">D</span><span>TCP 1812</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>1812 authentication, 1813 accounting.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which is an example of MFA?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Password and a code from a phone app</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Username and password</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Password and PIN</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Two passwords</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Something you know plus something you have.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which part of AAA records what a user did?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Accounting</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Authentication</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Auditing</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Authorization</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Accounting logs actions and usage.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Malware that spreads across the network by itself is a:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Worm</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Phish</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Trojan</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Virus</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Worms self-propagate. Viruses need a user to run the host program.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> A fake email aimed at a company CEO is called:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Smishing</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Whaling</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Tailgating</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Vishing</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Whaling targets executives.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> An attacker sends many DHCP requests with random MACs to exhaust the pool. This is:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>SYN flood</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ARP spoofing</span></button><button class="opt" data-i="2"><span class="key">C</span><span>DHCP starvation</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Reflection</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Starvation empties the pool so legitimate clients get no address.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> A weakness in a system is a:</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Exploit</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Threat</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Mitigation</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Vulnerability</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A vulnerability is the weakness itself.</p></div></div></section>
+<nav class="pager"><a href="day-47-qos-part-2.html">← Day 47: QoS (part 2)</a><a href="index.html">All days</a><a href="day-49-port-security.html">Day 49: Port Security →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 48 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

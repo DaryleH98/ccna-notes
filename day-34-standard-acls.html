@@ -1,0 +1,278 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 34: Standard ACLs | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="34"><div class="wrap">
+<nav class="pager"><a href="day-33-ipv6-part-3.html">← Day 33: IPv6 (part 3)</a><a href="index.html">All days</a><a href="day-35-extended-acls.html">Day 35: Extended ACLs →</a></nav>
+<header class="hero"><p class="kicker">Day 34 · 4.0 Network Services and Security</p><h1>Standard ACLs</h1>
+<p class="lede">ACLs filter packets with a top-down list of rules. Standard ACLs only look at the source address. Learn the processing rules, the wildcard shortcuts and where to apply them.</p>
+<div class="chips"><span class="chip">4.6 Configure IPv4 ACLs (standard, extended, numbered, named)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>ACL</dt><dd>access control list: rules that permit or deny packets</dd><dt>ACE</dt><dd>access control entry: one line of an ACL</dd><dt>Inbound / outbound</dt><dd>traffic entering / leaving the router on that interface</dd><dt>Wildcard mask</dt><dd>0 = must match, 1 = do not care</dd></dl></section>
+<main id="notes"><section><h2>How an ACL is processed</h2><ul><li>Checked top to bottom. The first matching line decides and processing stops.</li><li>An invisible <code>deny any</code> sits at the end. An ACL with only deny lines blocks everything.</li><li>Order matters: put specific lines before general ones.</li></ul>
+<pre>10 deny   host 192.168.1.50            ← .50 stops here, dropped
+20 permit 192.168.1.0 0.0.0.255        ← rest of .1.0/24 allowed
+   (deny any)                          ← everything else dropped</pre>
+<div class="think"><p>A bouncer with a list, reading from the top and acting on the first line that fits you. Not on the list at all: you do not get in.</p></div></section><section><h2>Standard ACLs</h2><p>Match the source IP only. Numbered 1 to 99 and 1300 to 1999, or named.</p>
+<table><tbody><tr><td><code>host 10.0.0.5</code></td><td>exactly one address (wildcard 0.0.0.0)</td></tr><tr><td><code>any</code></td><td>every address (0.0.0.0 255.255.255.255)</td></tr><tr><td><code>10.0.0.0 0.0.0.255</code></td><td>the whole /24</td></tr></tbody></table>
+<pre>R2(config)# access-list 1 deny host 192.168.1.50
+R2(config)# access-list 1 permit 192.168.1.0 0.0.0.255
+R2(config)# interface g0/1
+R2(config-if)# ip access-group 1 out</pre>
+<p>One ACL per interface, per direction, per protocol. An ACL does nothing until applied.</p></section><section><h2>Where to apply</h2><p>Standard ACLs go as close to the destination as possible. Near the source they would block that host from everywhere, not just from the one destination.</p></section><section><h2>Named ACLs and editing</h2><pre>R1(config)# ip access-list standard BLOCK-PC
+R1(config-std-nacl)# 10 permit host 10.0.0.1
+R1(config-std-nacl)# 15 deny host 10.0.0.5        ! inserted between 10 and 20
+R1(config-std-nacl)# no 15                        ! removes just that line
+R1(config)# ip access-list resequence BLOCK-PC 10 10</pre>
+<p>Lines get sequence numbers (10, 20, 30...), so you can insert and delete single lines. You can use this syntax on numbered ACLs too: <code>ip access-list standard 1</code>.</p>
+<p>ACLs also protect the router's own vty lines: <code>access-class 1 in</code> under <code>line vty 0 4</code>.</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>First match wins. Implicit deny any at the end. An ACL of only denies blocks everything.</li><li>Standard ACL: source only, 1 to 99 and 1300 to 1999. Place near the destination.</li><li>host = wildcard 0.0.0.0. any = 0.0.0.0 255.255.255.255.</li><li>ip access-group applies to an interface. access-class applies to vty lines.</li><li>Direction: in = entering the router through that interface, out = leaving through it.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>access-list 1 deny host 192.168.1.50</code></td><td>numbered standard ACL line</td></tr><tr><td><code>access-list 1 permit any</code></td><td>allow everything else</td></tr><tr><td><code>ip access-group 1 out</code></td><td>apply to an interface</td></tr><tr><td><code>ip access-list standard NAME</code></td><td>named standard ACL</td></tr><tr><td><code>access-class 1 in</code></td><td>filter who can log in on vty lines</td></tr><tr><td><code>ip access-list resequence NAME 10 10</code></td><td>renumber lines</td></tr><tr><td><code>show access-lists</code></td><td>lines with match counts</td></tr><tr><td><code>show ip interface g0/1</code></td><td>which ACLs are applied</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Block one PC from the server LAN</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d34</span></div>
+    <p class="goal">Write and place a standard ACL so one PC cannot reach the servers while every other host still can.</p>
+    <figure class="topo"><svg viewBox="-10 18 670 198" style="max-width:670px" role="img" aria-label="Users on R1, servers on R2"><line x1="50" y1="50" x2="220" y2="105" class="t-link"/><line x1="50" y1="160" x2="220" y2="105" class="t-link"/><line x1="220" y1="105" x2="420" y2="105" class="t-link"/><line x1="420" y1="105" x2="600" y2="105" class="t-link"/><rect x="34" y="35" width="32" height="22" rx="2" class="i-pc"/><path d="M41 63h18M50 57v6" class="i-dark"/><rect x="34" y="145" width="32" height="22" rx="2" class="i-pc"/><path d="M41 173h18M50 167v6" class="i-dark"/><circle cx="220" cy="105" r="20" class="i-router"/><path d="M209 101h22M226 96l5 5-5 5M231 109h-22M214 104l-5 5 5 5" class="i-line"/><circle cx="420" cy="105" r="20" class="i-router"/><path d="M409 101h22M426 96l5 5-5 5M431 109h-22M414 104l-5 5 5 5" class="i-line"/><rect x="586" y="85" width="28" height="40" rx="3" class="i-pc"/><path d="M592 95h16M592 103h16M592 111h16" class="i-dark"/><text x="179" y="86" class="t-port">G0/0</text><text x="266" y="100" class="t-port">G0/1</text><text x="374" y="100" class="t-port">G0/0</text><text x="466" y="100" class="t-port">G0/1</text><text x="50" y="84" class="t-name">PC1</text><text x="50" y="98" class="t-sub">192.168.1.10</text><text x="50" y="194" class="t-name">PC2</text><text x="50" y="208" class="t-sub">192.168.1.50</text><text x="220" y="139" class="t-name">R1</text><text x="420" y="139" class="t-name">R2</text><text x="600" y="141" class="t-name">SRV</text><text x="600" y="155" class="t-sub">192.168.2.100</text></svg><figcaption>Users on R1, servers on R2</figcaption></figure>
+    <div class="setup"><p>Start from a working routed network: 192.168.1.0/24 on R1, 192.168.2.0/24 on R2, 10.0.12.0/30 between them with static routes. Both PCs ping the server.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Which router and interface should get a standard ACL that stops PC2 reaching the server LAN, and in which direction?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>R2 G0/1 outbound, the closest point to the destination. On R1 G0/0 inbound it would stop PC2 reaching anything at all.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Write and apply it on R2 as a numbered ACL.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>access-list 1 deny host 192.168.1.50
+access-list 1 permit any
+interface g0/1
+ ip access-group 1 out</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Test: PC1 and PC2 ping the server. Then run <code>show access-lists</code>.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>PC1 succeeds, PC2 fails. The deny line shows matches.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Remove the permit any line and test again. What happened?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>PC1 is blocked too. Only the deny line is left, and the implicit deny drops everything else.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Rebuild it as a named ACL called SERVERS, then insert line 5 to permit host 192.168.1.51 above the deny and view the result.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>ip access-list standard SERVERS
+ 5 permit host 192.168.1.51
+ 10 deny host 192.168.1.50
+ 20 permit any
+interface g0/1
+ no ip access-group 1 out
+ ip access-group SERVERS out</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Restrict SSH/Telnet to R2 so only 192.168.1.10 can log in.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>access-list 5 permit host 192.168.1.10
+line vty 0 4
+ access-class 5 in</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>PC1 reaches the server, PC2 does not, and show access-lists shows matches on the deny line.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> What happens to a packet that matches no line in an ACL?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Sent to the CPU</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Logged and permitted</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Permitted</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Denied by the implicit deny</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Every ACL ends with an implicit deny any.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which field does a standard ACL check?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Protocol</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Destination port</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Source IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Destination IP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Standard ACLs only match the source address.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Where should a standard ACL be placed?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Close to the source</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Close to the destination</span></button><button class="opt" data-i="2"><span class="key">C</span><span>On the internet link only</span></button><button class="opt" data-i="3"><span class="key">D</span><span>On every interface</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Near the source it would block that source from every destination.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What does the keyword host 10.1.1.1 mean?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>10.1.1.1 with wildcard 0.0.0.0</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Any host</span></button><button class="opt" data-i="2"><span class="key">C</span><span>10.1.1.0/24</span></button><button class="opt" data-i="3"><span class="key">D</span><span>10.1.1.1 with wildcard 255.255.255.255</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>host is shorthand for an exact match.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which numbers are standard ACLs?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>1 to 99</span></button><button class="opt" data-i="1"><span class="key">B</span><span>2000 to 2699</span></button><button class="opt" data-i="2"><span class="key">C</span><span>100 to 199</span></button><button class="opt" data-i="3"><span class="key">D</span><span>200 to 299</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>1 to 99 and 1300 to 1999 are standard. 100 to 199 and 2000 to 2699 are extended.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> An ACL has: 10 permit 10.0.0.0 0.255.255.255, 20 deny host 10.1.1.1. What happens to traffic from 10.1.1.1?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Depends on direction</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Denied by line 20</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Denied by implicit deny</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Permitted by line 10</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Line 10 matches first, so line 20 is never reached.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which command applies ACL 5 to the vty lines?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>access-class 5 in</span></button><button class="opt" data-i="1"><span class="key">B</span><span>access-list 5 vty</span></button><button class="opt" data-i="2"><span class="key">C</span><span>line access 5</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip access-group 5 in</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>access-class filters remote logins on vty lines.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> What is the wildcard mask for 172.16.0.0/16?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>0.0.0.255</span></button><button class="opt" data-i="1"><span class="key">B</span><span>0.0.255.255</span></button><button class="opt" data-i="2"><span class="key">C</span><span>255.255.0.0</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0.255.255.255</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>255.255.255.255 − 255.255.0.0 = 0.0.255.255.</p></div></div></section>
+<nav class="pager"><a href="day-33-ipv6-part-3.html">← Day 33: IPv6 (part 3)</a><a href="index.html">All days</a><a href="day-35-extended-acls.html">Day 35: Extended ACLs →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 34 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

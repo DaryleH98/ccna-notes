@@ -1,1 +1,33 @@
-# ccna-notes
+# CCNA notes: day by day (updated for CCNA 200-301 v2.0)
+
+Plain language study notes for the Cisco CCNA exam, one topic per day, each with notes,
+exam focus, commands, a hands on lab and a knowledge check. Installable on iPhone as an
+offline Home Screen app.
+
+## Credit
+
+**The original notes (Days 1 to 63) were written by their original author, who published
+them as "CCNA notes: all days", unofficial study notes made to go with
+[Jeremy's IT Lab](https://www.youtube.com/@JeremysITLab).** The layout, design, labs and
+knowledge checks are their work. If these notes help you, please support them with a tip on
+Venmo: [@waisghaussi](https://venmo.com/u/waisghaussi).
+
+Please also support Jeremy's IT Lab, whose free CCNA course these notes follow.
+
+## What this version changes
+
+These changes are not by the original author, so any mistakes in them are not theirs:
+
+- Each day is relabeled to the five CCNA v2.0 domains using Cisco's official v2.0 exam
+  topics. Days covering topics dropped from v2.0 are marked *Background*.
+- Days 64 to 68 were added to cover new v2.0 topics: OSPFv3 and HSRP/VRRP status, storm
+  control and RA guard, SCP and SFTP, a troubleshooting toolkit, and agentic AI and prompts.
+- The Day 13 subnet chart uses Block size, Mask octet, 4th, 3rd and 2nd octet rows.
+- Offline support (web app manifest and service worker) and phone layout fixes.
+
+## Install on iPhone
+
+Open the site in Safari, tap Share, then **Add to Home Screen**. Open it once while online;
+after that it works offline. Quiz scores are saved on the device.
+
+Unofficial. Not affiliated with or endorsed by Cisco or Jeremy's IT Lab.

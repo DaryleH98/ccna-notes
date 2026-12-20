@@ -1,0 +1,270 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 65: Storm Control and RA Guard | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="65"><div class="wrap">
+<nav class="pager"><a href="day-64-ospfv3-and-fhrp-status.html">← Day 64: OSPFv3 and FHRP Status</a><a href="index.html">All days</a><a href="day-66-scp-and-sftp.html">Day 66: SCP and SFTP →</a></nav>
+<header class="hero"><p class="kicker">Day 65 · 4.0 Network Services and Security</p><h1>Storm Control and RA Guard</h1>
+<p class="lede">Two new Layer 2 security features in v2.0. Storm control caps how much broadcast, multicast or unicast traffic a port may send. RA guard stops a rogue device from telling IPv6 hosts it is their router.</p>
+<div class="chips"><span class="chip">4.7.c/d Storm control and RA guard</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Traffic storm</dt><dd>a flood of broadcast, multicast or unicast frames, usually from a loop or a faulty NIC</dd><dt>Rising / falling threshold</dt><dd>the level where storm control starts dropping, and the level traffic must fall below before it stops</dd><dt>Router Advertisement (RA)</dt><dd>an ICMPv6 message in which a router announces itself as gateway and gives the prefix for SLAAC</dd><dt>Rogue RA</dt><dd>an RA from a device that is not a real router, used for man in the middle or to break connectivity</dd><dt>IPv6 First Hop Security</dt><dd>the family of switch features that protect IPv6 hosts: RA guard, DHCPv6 guard, IPv6 snooping</dd></dl></section>
+<main id="notes"><section><h2>Storm control</h2><p>A loop or a broken network card can flood a VLAN with broadcasts until switch CPUs and links choke. STP prevents loops. Storm control limits the damage when something floods anyway.</p><p>It watches traffic <em>arriving</em> on an interface, in 1 second intervals, separately for broadcast, multicast and unicast. You set a threshold as a percentage of bandwidth, in bits per second or in packets per second. When traffic passes the rising threshold the switch drops that traffic type for the rest of the interval, until it falls below the falling threshold.</p><pre>SW1(config)# interface g1/0/10
+SW1(config-if)# storm-control broadcast level 20.00 10.00
+SW1(config-if)# storm-control multicast level pps 2k 1k
+SW1(config-if)# storm-control action trap</pre><p>The first line drops broadcasts above 20% of bandwidth and resumes below 10%. With only one number, rising and falling are the same. The default action is to <strong>filter</strong> (drop the excess and keep the port up). <code>storm-control action shutdown</code> err-disables the port instead. <code>storm-control action trap</code> also sends an SNMP trap and a syslog message.</p><pre>SW1# show storm-control g1/0/10 broadcast
+Interface  Filter State   Upper        Lower        Current
+---------  -------------  -----------  -----------  ----------
+Gi1/0/10   Forwarding          20.00%       10.00%       0.42%</pre><p>Filter State is Forwarding (under the limit), Blocking (dropping right now), Link Down, or Not configured. A port err-disabled by storm control can come back on its own with <code>errdisable recovery cause storm-control</code>.</p><div class="think"><p>A water meter on each pipe into the building. If one pipe suddenly gushes, the valve closes on that pipe only until the flow drops. The plumbing (STP) should stop leaks in the first place. The meter just limits the flood.</p></div></section><section><h2>RA guard</h2><p>IPv6 hosts find their default gateway from Router Advertisements, and SLAAC hosts build their address from the advertised prefix. Any device can send an RA. A rogue one, whether an attacker or a misconfigured PC running connection sharing, makes hosts send traffic through it (man in the middle) or into a black hole.</p><p>RA guard is the IPv6 answer, the same idea as DHCP snooping for rogue DHCP servers. Ports are given a role. On <strong>host</strong> ports the switch drops all RAs and ICMPv6 redirects. On <strong>router</strong> ports RAs are allowed.</p><pre>SW1(config)# ipv6 nd raguard policy HOSTS
+SW1(config-nd-raguard)# device-role host
+SW1(config-nd-raguard)# exit
+SW1(config)# ipv6 nd raguard policy ROUTERS
+SW1(config-nd-raguard)# device-role router
+SW1(config-nd-raguard)# exit
+SW1(config)# interface range g1/0/1 - 24
+SW1(config-if-range)# ipv6 nd raguard attach-policy HOSTS
+SW1(config-if-range)# interface g1/0/48
+SW1(config-if)# ipv6 nd raguard attach-policy ROUTERS</pre><p>Host is the default role, so a policy with no device-role line blocks RAs. The trap: attach a host policy to the uplink toward the real router and every IPv6 host loses its gateway. Check with <code>show ipv6 nd raguard policy HOSTS</code>, which lists the policy and the ports it is attached to.</p></section><section><h2>The full Layer 2 security set for 4.7</h2><table><thead><tr><th>Feature</th><th>Stops</th><th>Key idea</th></tr></thead><tbody><tr><td>Port security</td><td>MAC flooding, unknown devices</td><td>limit and learn MAC addresses per port; protect, restrict or shutdown</td></tr><tr><td>DHCP snooping</td><td>rogue DHCP servers, DHCP starvation</td><td>trusted and untrusted ports; builds the binding table</td></tr><tr><td>Dynamic ARP inspection</td><td>ARP spoofing and poisoning</td><td>checks ARP against the DHCP snooping binding table</td></tr><tr><td>Storm control</td><td>broadcast, multicast or unicast floods</td><td>per port rate threshold; filter, trap or shutdown</td></tr><tr><td>RA guard</td><td>rogue IPv6 routers</td><td>host ports drop Router Advertisements</td></tr></tbody></table></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Storm control measures <em>incoming</em> traffic per interface, per traffic type (broadcast, multicast, unicast).</li><li>Thresholds are a percentage of bandwidth, bps or pps. Rising level starts dropping; falling level resumes forwarding.</li><li>Default action is to filter (drop the excess). <code>action shutdown</code> err-disables the port; <code>action trap</code> sends an SNMP trap.</li><li>Storm control does not prevent loops. STP does. Storm control limits the damage.</li><li>RA guard blocks IPv6 Router Advertisements on ports facing hosts. It is part of IPv6 First Hop Security.</li><li>Device role host (the default) drops RAs; device role router allows them. Use router only on ports toward real routers.</li><li>Match the attack to the feature: rogue DHCP → DHCP snooping, ARP spoofing → DAI, rogue RA → RA guard, flood → storm control, MAC flooding → port security.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>storm-control broadcast level 20.00 10.00</code></td><td>drop broadcasts above 20% of bandwidth, resume below 10%</td></tr><tr><td><code>storm-control multicast level pps 2k 1k</code></td><td>multicast thresholds in packets per second</td></tr><tr><td><code>storm-control action shutdown | trap</code></td><td>err-disable the port, or send an SNMP trap, when the threshold is hit</td></tr><tr><td><code>show storm-control [interface] [broadcast]</code></td><td>thresholds, current level and filter state</td></tr><tr><td><code>errdisable recovery cause storm-control</code></td><td>automatically re-enable ports shut by storm control</td></tr><tr><td><code>ipv6 nd raguard policy NAME / device-role host|router</code></td><td>define an RA guard policy</td></tr><tr><td><code>ipv6 nd raguard attach-policy NAME</code></td><td>interface: apply the policy</td></tr><tr><td><code>show ipv6 nd raguard policy NAME</code></td><td>policy settings and the ports it is attached to</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Cap a broadcast flood and block a rogue router</h2>
+    <div class="labmeta"><span>CML or a real Catalyst switch (Packet Tracer support for these commands is limited)</span><span>About 30 minutes</span></div>
+    <p class="goal">Protect access ports with storm control and RA guard, then prove each one does its job.</p>
+    <div class="setup"><p>SW1 with PC1 on G1/0/1, PC2 on G1/0/2 and an uplink on G1/0/48 to R1, which advertises 2001:db8:0:1::/64.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">On G1/0/1 and G1/0/2, limit broadcasts to 10% with a falling level of 5%, and make the port send a trap when it triggers.</div>
+    <details class="sol"><summary>Show the answer</summary><div><pre>SW1(config)# interface range g1/0/1 - 2
+SW1(config-if-range)# storm-control broadcast level 10.00 5.00
+SW1(config-if-range)# storm-control action trap</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Run <code>show storm-control broadcast</code>. What is the Filter State while the network is quiet?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>Forwarding, with a Current level close to 0%.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Generate heavy broadcast traffic from PC1 (a traffic generator, or a loop through an unmanaged hub in the lab). Check the filter state again and look at <code>show logging</code>.</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>Filter State changes to Blocking while traffic is above 10%, and a storm control syslog message appears. PC2 keeps working.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Change the action to shutdown and repeat. What happens to G1/0/1?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>The port becomes err-disabled. Recover it with shutdown then no shutdown, or configure <code>errdisable recovery cause storm-control</code>.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Create RA guard policies HOSTS (device-role host) and ROUTERS (device-role router). Attach HOSTS to G1/0/1 and G1/0/2, ROUTERS to G1/0/48.</div>
+    <details class="sol"><summary>Show the answer</summary><div><pre>SW1(config)# ipv6 nd raguard policy HOSTS
+SW1(config-nd-raguard)# device-role host
+SW1(config)# ipv6 nd raguard policy ROUTERS
+SW1(config-nd-raguard)# device-role router
+SW1(config)# interface range g1/0/1 - 2
+SW1(config-if-range)# ipv6 nd raguard attach-policy HOSTS
+SW1(config)# interface g1/0/48
+SW1(config-if)# ipv6 nd raguard attach-policy ROUTERS</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Turn PC1 into a rogue router (a Linux host running radvd, or a router in its place) advertising 2001:db8:bad::/64. Check PC2's IPv6 addresses and default gateway.</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>PC2 has only the real 2001:db8:0:1::/64 address and R1's link local address as its gateway. The rogue RA was dropped at G1/0/1.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li><li class="task"><div class="tq">Mistake drill: attach HOSTS to G1/0/48 instead. What happens to the PCs' IPv6 gateway?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>The real router's RAs are now dropped, so hosts lose their default gateway when the old one times out. Put ROUTERS back on the uplink.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="6"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Storm control shows Blocking or err-disables during the flood and Forwarding when quiet. PC2 never learns the rogue prefix while R1's prefix still works.</p></div>
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> What does storm control measure?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Outgoing traffic on all ports combined</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Incoming broadcast, multicast or unicast traffic on an interface</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The number of MAC addresses on a port</span></button><button class="opt" data-i="3"><span class="key">D</span><span>CPU load on the switch</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Storm control measures traffic arriving on each interface, per traffic type.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> storm-control broadcast level 20.00 10.00 is configured. When does the switch start forwarding broadcasts again after blocking them?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Immediately</span></button><button class="opt" data-i="1"><span class="key">B</span><span>When broadcasts fall below 10%</span></button><button class="opt" data-i="2"><span class="key">C</span><span>When broadcasts fall below 20%</span></button><button class="opt" data-i="3"><span class="key">D</span><span>After 30 seconds</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>20% is the rising threshold. Forwarding resumes below the falling threshold, 10%.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the default storm control action when the threshold is exceeded?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Shut down the port</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Send an SNMP trap only</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Filter (drop) the excess traffic</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disable STP on the port</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>By default the switch drops the excess traffic and the port stays up.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which feature prevents Layer 2 loops, as opposed to limiting their damage?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Storm control</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Spanning Tree Protocol</span></button><button class="opt" data-i="2"><span class="key">C</span><span>RA guard</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Port security</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>STP prevents loops. Storm control limits the flood if one happens.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> A PC on an access port sends IPv6 Router Advertisements. Which feature stops hosts from using it as a gateway?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>DHCP snooping</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Dynamic ARP inspection</span></button><button class="opt" data-i="2"><span class="key">C</span><span>RA guard</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Storm control</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>RA guard drops Router Advertisements on ports with the host role.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> After RA guard is configured, no IPv6 host gets a default gateway. What is the most likely mistake?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>RA guard is not supported on IPv6</span></button><button class="opt" data-i="1"><span class="key">B</span><span>A host role policy was attached to the uplink toward the router</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The router role policy is on the access ports</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IPv6 unicast routing is disabled on the switch</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A host policy on the router port drops the real router's RAs.</p></div></div><div class="q" data-a="0,2" data-multi="2">
+      <p class="qt"><span class="qn">7.</span> Which two features use trusted or router roles for ports that face legitimate infrastructure? <em>(Choose 2.)</em></p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>DHCP snooping</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Storm control</span></button><button class="opt" data-i="2"><span class="key">C</span><span>RA guard</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Port security</span></button><button class="opt" data-i="4"><span class="key">E</span><span>CDP</span></button></div>
+      <button class="check" disabled>Check my answer</button>
+      <div class="why" hidden><p class="verdict"></p><p>DHCP snooping trusts ports toward DHCP servers. RA guard gives the router role to ports toward real routers.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Match the attack: an attacker answers ARP requests with its own MAC for the gateway IP. Which feature stops it?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>RA guard</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Storm control</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Dynamic ARP inspection</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Port security</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>DAI checks ARP replies against the DHCP snooping binding table.</p></div></div></section>
+<nav class="pager"><a href="day-64-ospfv3-and-fhrp-status.html">← Day 64: OSPFv3 and FHRP Status</a><a href="index.html">All days</a><a href="day-66-scp-and-sftp.html">Day 66: SCP and SFTP →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 65 of 68. This day was added in the v2.0 update and is not part of the original notes.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p>
+</footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

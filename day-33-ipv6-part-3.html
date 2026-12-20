@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 33: IPv6 (part 3) | CCNA notes</title><meta name="claude:search" content="Day 33 of a 63 day CCNA 200-301 study guide: IPv6 (part 3). Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="33"><div class="wrap">
+<nav class="pager"><a href="day-32-ipv6-part-2.html">← Day 32: IPv6 (part 2)</a><a href="index.html">All days</a><a href="day-34-standard-acls.html">Day 34: Standard ACLs →</a></nav>
+<header class="hero"><p class="kicker">Day 33 · 1.0 Network Infrastructure and Connectivity</p><h1>IPv6 (part 3)</h1>
+<p class="lede">How IPv6 hosts find neighbors and routers without ARP or broadcast, how SLAAC builds an address, and how to write IPv6 static routes, including the link-local next hop trap.</p>
+<div class="chips"><span class="chip">1.4 Troubleshoot IPv6 address configuration, assignment, and prefix sizing (unicast and modified EUI 64)</span><span class="chip">3.2 Troubleshoot IPv4 and IPv6 static routing: default, network, host, floating static</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>NDP</dt><dd>Neighbor Discovery Protocol, part of ICMPv6. Replaces ARP and more</dd><dt>SLAAC</dt><dd>stateless address autoconfiguration: the host builds its own address</dd><dt>DAD</dt><dd>duplicate address detection: checking nobody else uses the address</dd></dl></section>
+<main id="notes"><section><h2>The IPv6 header</h2><p>Fixed 40 bytes and simpler than IPv4. Hop Limit replaces TTL. Next Header replaces Protocol. No header checksum, and routers never fragment (only the source can). Other fields: Version, Traffic Class (QoS), Flow Label, Payload Length, source and destination.</p></section><section><h2>NDP messages</h2><table><thead><tr><th>Message</th><th>ICMPv6 type</th><th>Sent to</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Router Solicitation (RS)</td><td>133</td><td>FF02::2</td><td>"any routers here?"</td></tr>
+<tr><td>Router Advertisement (RA)</td><td>134</td><td>FF02::1</td><td>prefix, prefix length, default gateway</td></tr>
+<tr><td>Neighbor Solicitation (NS)</td><td>135</td><td>solicited-node multicast</td><td>"what is your MAC?" (also used for DAD)</td></tr>
+<tr><td>Neighbor Advertisement (NA)</td><td>136</td><td>the asker</td><td>"here is my MAC"</td></tr></tbody></table>
+<p>Solicited-node multicast = FF02::1:FF + the last 6 hex digits of the target address. For 2001:db8::12:3456, that is FF02::1:FF12:3456. Only hosts whose address ends that way listen, so nobody else is disturbed.</p></section><section><h2>SLAAC</h2><ol><li>Host sends an RS to FF02::2.</li><li>Router replies with an RA to FF02::1 giving the /64 prefix.</li><li>Host builds prefix + interface ID (EUI-64 or random).</li><li>Host runs DAD (an NS for its own address) before using it.</li></ol>
+<div class="think"><p>Moving into an apartment block: you ask the front desk for the street address (RS), they tell you (RA), you add your own flat number, and you check no one else has that number before you put it on the mailbox (DAD).</p></div>
+<pre>R1(config-if)# ipv6 address autoconfig   ! a router interface can use SLAAC too</pre></section><section><h2>IPv6 static routes</h2><pre>ipv6 route 2001:db8:2::/64 2001:db8:12::2             ! recursive (next hop)
+ipv6 route 2001:db8:2::/64 g0/0 fe80::2               ! fully specified
+ipv6 route ::/0 2001:db8:12::2                         ! default route
+ipv6 route 2001:db8:2::/64 2001:db8:13::3 200          ! floating static
+ipv6 route 2001:db8:2::10/128 2001:db8:12::2           ! host route</pre>
+<div class="trap"><p>A link-local next hop must include the exit interface, because the same FE80 address can exist on every link. Exit interface only (directly attached) is not allowed on Ethernet for IPv6.</p></div></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>NDP types: RS 133, RA 134, NS 135, NA 136. RS goes to FF02::2, RA to FF02::1.</li><li>Solicited-node multicast: FF02::1:FF + last 24 bits (6 hex digits) of the address.</li><li>SLAAC gets the prefix from the RA and builds the interface ID itself, then runs DAD.</li><li>IPv6 static route with a link-local next hop needs the exit interface too.</li><li>Hop Limit replaces TTL. No checksum. Routers do not fragment IPv6.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ipv6 address autoconfig</code></td><td>get an address with SLAAC</td></tr><tr><td><code>ipv6 route 2001:db8:2::/64 2001:db8:12::2</code></td><td>recursive static route</td></tr><tr><td><code>ipv6 route ::/0 g0/0 fe80::2</code></td><td>default route with a link-local next hop</td></tr><tr><td><code>show ipv6 neighbors</code></td><td>the NDP table (like the ARP table)</td></tr><tr><td><code>show ipv6 route</code></td><td>IPv6 routing table: C, L, S codes as in IPv4</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> SLAAC and IPv6 static routes</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 35 minutes</span><span>CLI Lab app: lab d33</span></div>
+    <p class="goal">Let PCs configure themselves with SLAAC, then route between two LANs with recursive and link-local static routes.</p>
+    <figure class="topo"><svg viewBox="-10 43 660 103" style="max-width:660px" role="img" aria-label="Two routers, two LANs, one transit link"><line x1="50" y1="75" x2="220" y2="75" class="t-link"/><line x1="220" y1="75" x2="420" y2="75" class="t-link"/><line x1="420" y1="75" x2="590" y2="75" class="t-link"/><rect x="34" y="60" width="32" height="22" rx="2" class="i-pc"/><path d="M41 88h18M50 82v6" class="i-dark"/><circle cx="220" cy="75" r="20" class="i-router"/><path d="M209 71h22M226 66l5 5-5 5M231 79h-22M214 74l-5 5 5 5" class="i-line"/><circle cx="420" cy="75" r="20" class="i-router"/><path d="M409 71h22M426 66l5 5-5 5M431 79h-22M414 74l-5 5 5 5" class="i-line"/><rect x="574" y="60" width="32" height="22" rx="2" class="i-pc"/><path d="M581 88h18M590 82v6" class="i-dark"/><text x="174" y="70" class="t-port">G0/0</text><text x="266" y="70" class="t-port">G0/1 ::1</text><text x="374" y="70" class="t-port">::2 G0/1</text><text x="466" y="70" class="t-port">G0/0</text><text x="50" y="109" class="t-name">PC1</text><text x="50" y="123" class="t-sub">SLAAC</text><text x="220" y="109" class="t-name">R1</text><text x="420" y="109" class="t-name">R2</text><text x="590" y="109" class="t-name">PC2</text><text x="590" y="123" class="t-sub">SLAAC</text><text x="120" y="140" class="t-note">2001:db8:1::/64</text><text x="320" y="140" class="t-note">2001:db8:12::/64</text><text x="510" y="140" class="t-note">2001:db8:2::/64</text></svg><figcaption>Two routers, two LANs, one transit link</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Enable ipv6 unicast-routing on both routers and address all interfaces (.1 on R1 LAN, ::1 and ::2 on the transit, ::1 on R2 LAN).</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1
+ipv6 unicast-routing
+interface g0/0
+ ipv6 address 2001:db8:1::1/64
+ no shutdown
+interface g0/1
+ ipv6 address 2001:db8:12::1/64
+ no shutdown</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Set both PCs' IPv6 to Automatic (SLAAC). What prefix and gateway do they get?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>PC1 gets an address in 2001:db8:1::/64 and the gateway is R1's link-local FE80 address, learned from the RA.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">On R1 add a recursive static route to PC2's LAN. On R2 add a default route using R1's link-local address as the next hop.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# ipv6 route 2001:db8:2::/64 2001:db8:12::2
+R1# show ipv6 interface g0/1 | include link-local
+! note R1 G0/1 link-local, e.g. FE80::1 (yours will be an EUI-64 or random value)
+R2(config)# ipv6 route ::/0 g0/1 fe80::1</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Try the R2 default route without the interface: <code>ipv6 route ::/0 fe80::1</code>. What happens?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>IOS rejects it: a link-local next hop needs an interface.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Ping PC2 from PC1. Then run <code>show ipv6 neighbors</code> on R1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The ping works. The neighbor table lists PC1 and R2 with their MAC addresses and states like REACH or STALE.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">In simulation mode with the ICMPv6 filter, refresh PC1's address. Which two NDP messages appear first?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>RS from PC1 to FF02::2, then RA from R1 to FF02::1 (followed by an NS for DAD).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>PC1 and PC2 ping each other with SLAAC addresses, and show ipv6 route shows an S route on R1 and an S ::/0 on R2.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which ICMPv6 message does a host send to find routers?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>NA (136)</span></button><button class="opt" data-i="1"><span class="key">B</span><span>RS (133)</span></button><button class="opt" data-i="2"><span class="key">C</span><span>NS (135)</span></button><button class="opt" data-i="3"><span class="key">D</span><span>RA (134)</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Router Solicitation, type 133, to FF02::2.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which NDP message replaces the ARP request?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Router Advertisement</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Neighbor Advertisement</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Redirect</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Neighbor Solicitation</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>NS asks for the MAC address. NA answers it.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the solicited-node multicast address for 2001:db8::ab:cdef?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>FF02::2:FFab:cdef</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FF02::1:FF00:abcd</span></button><button class="opt" data-i="2"><span class="key">C</span><span>FF02::ab:cdef</span></button><button class="opt" data-i="3"><span class="key">D</span><span>FF02::1:FFab:cdef</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>FF02::1:FF plus the last 6 hex digits: ab:cdef.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> In SLAAC, where does a host get its network prefix?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>From its MAC address</span></button><button class="opt" data-i="1"><span class="key">B</span><span>From a Router Advertisement</span></button><button class="opt" data-i="2"><span class="key">C</span><span>From DNS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>From a DHCPv6 server always</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The RA carries the prefix. The host builds the interface ID itself.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which IPv6 static route is valid with a link-local next hop?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ipv6 route ::/0 g0/0</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ipv6 route ::/0 fe80::1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ipv6 route ::/0 g0/0 fe80::1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ipv6 route 0.0.0.0 fe80::1</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A link-local next hop must be paired with the exit interface.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which IPv6 header field replaces the IPv4 TTL?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Flow Label</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Next Header</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Traffic Class</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Hop Limit</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Hop Limit is decremented by each router.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What does DAD check?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>That DNS works</span></button><button class="opt" data-i="1"><span class="key">B</span><span>That the prefix is /64</span></button><button class="opt" data-i="2"><span class="key">C</span><span>That the default gateway is reachable</span></button><button class="opt" data-i="3"><span class="key">D</span><span>That no other device uses the address</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Duplicate Address Detection sends an NS for its own address before using it.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> How long is the IPv6 base header?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>40 bytes</span></button><button class="opt" data-i="1"><span class="key">B</span><span>32 bytes</span></button><button class="opt" data-i="2"><span class="key">C</span><span>64 bytes</span></button><button class="opt" data-i="3"><span class="key">D</span><span>20 bytes</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A fixed 40 bytes.</p></div></div></section>
+<nav class="pager"><a href="day-32-ipv6-part-2.html">← Day 32: IPv6 (part 2)</a><a href="index.html">All days</a><a href="day-34-standard-acls.html">Day 34: Standard ACLs →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 33 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 40: SNMP | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="40"><div class="wrap">
+<nav class="pager"><a href="day-39-dhcp.html">← Day 39: DHCP</a><a href="index.html">All days</a><a href="day-41-syslog.html">Day 41: Syslog →</a></nav>
+<header class="hero"><p class="kicker">Day 40 · 5.0 AI, and Network Operations and Management</p><h1>SNMP</h1>
+<p class="lede">SNMP lets one monitoring server watch hundreds of devices. The exam asks you to explain the parts, the message types, the ports and why only version 3 is secure.</p>
+<div class="chips"><span class="chip">5.4 Describe the function of SNMP in network operations</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>NMS</dt><dd>network management station: the monitoring server</dd><dt>Agent</dt><dd>SNMP software on each managed device</dd><dt>MIB</dt><dd>management information base: the structured list of values an agent can report</dd><dt>OID</dt><dd>object identifier: the address of one value in the MIB</dd></dl></section>
+<main id="notes"><section><h2>How it works</h2><pre>NMS ── Get / Set (to UDP 161 on the agent) ──► R1, SW1 agents
+NMS ◄── Trap / Inform (to UDP 162 on the NMS) ── agents</pre>
+<table><thead><tr><th>Message</th><th>Direction</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Get, GetNext, GetBulk</td><td>NMS → agent</td><td>read values (GetBulk: many at once, v2c and later)</td></tr>
+<tr><td>Set</td><td>NMS → agent</td><td>change a value</td></tr>
+<tr><td>Trap</td><td>agent → NMS</td><td>unsolicited alert, no acknowledgment</td></tr>
+<tr><td>Inform</td><td>agent → NMS</td><td>alert that is acknowledged (v2c and later)</td></tr>
+<tr><td>Response</td><td>agent → NMS</td><td>answer to Get or Set</td></tr></tbody></table>
+<div class="think"><p>The NMS is a manager doing rounds with a clipboard (Get). A Trap is someone shouting "the printer is on fire" and walking off. An Inform is the same shout, then waiting until someone says "got it".</p></div></section><section><h2>Versions and security</h2><table><thead><tr><th>Version</th><th>Security</th></tr></thead><tbody>
+<tr><td>SNMPv1</td><td>community string in plain text</td></tr><tr><td>SNMPv2c</td><td>community string in plain text, adds GetBulk and Inform</td></tr><tr><td>SNMPv3</td><td>users, authentication, encryption (authPriv). The only secure version</td></tr></tbody></table>
+<p>Community strings act as passwords. RO allows Get only, RW allows Set too.</p>
+<pre>R1(config)# snmp-server community NetOpsRO ro
+R1(config)# snmp-server location Building-A
+R1(config)# snmp-server contact noc@example.com
+R1(config)# snmp-server host 10.0.0.5 version 2c NetOpsRO
+R1(config)# snmp-server enable traps</pre></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Agents listen on UDP 161. The NMS receives Traps and Informs on UDP 162.</li><li>Trap = no acknowledgment. Inform = acknowledged.</li><li>Get reads, Set writes. RO community allows Get, RW allows Set.</li><li>SNMPv3 is the only version with authentication and encryption. v1 and v2c send community strings in clear text.</li><li>SNMP collects numbers and status over time. Syslog records events. Both are used in network operations.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>snmp-server community NAME ro</code></td><td>read-only community</td></tr><tr><td><code>snmp-server community NAME rw</code></td><td>read-write community</td></tr><tr><td><code>snmp-server host 10.0.0.5 version 2c NAME</code></td><td>where to send notifications</td></tr><tr><td><code>snmp-server enable traps</code></td><td>turns on trap sending</td></tr><tr><td><code>snmp-server location / contact</code></td><td>descriptive information</td></tr><tr><td><code>show snmp</code></td><td>SNMP counters and status</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Monitor a router with SNMP</h2>
+    <div class="labmeta"><span>Packet Tracer (MIB Browser on a PC) or the CLI Lab app</span><span>About 20 minutes</span><span>CLI Lab app: lab d40</span></div>
+    <p class="goal">Configure read-only and read-write communities and read and change values from a PC acting as the NMS.</p>
+    <figure class="topo"><svg viewBox="30 33 450 88" style="max-width:450px" role="img" aria-label="NMS PC and one router"><line x1="90" y1="65" x2="420" y2="65" class="t-link"/><rect x="74" y="50" width="32" height="22" rx="2" class="i-pc"/><path d="M81 78h18M90 72v6" class="i-dark"/><circle cx="420" cy="65" r="20" class="i-router"/><path d="M409 61h22M426 56l5 5-5 5M431 69h-22M414 64l-5 5 5 5" class="i-line"/><text x="374" y="60" class="t-port">G0/0</text><text x="90" y="99" class="t-name">NMS</text><text x="90" y="113" class="t-sub">10.0.0.5</text><text x="420" y="99" class="t-name">R1</text><text x="420" y="113" class="t-sub">10.0.0.1</text></svg><figcaption>NMS PC and one router</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">On R1 configure community NetOpsRO read-only and NetOpsRW read-write, plus location and contact.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>snmp-server community NetOpsRO ro
+snmp-server community NetOpsRW rw
+snmp-server location Building-A
+snmp-server contact noc@example.com</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On the PC open the MIB Browser (Desktop tab). Set address 10.0.0.1, read community NetOpsRO, and Get sysName and sysLocation.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>sysName returns R1 and sysLocation returns Building-A. That traffic went to UDP 161.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Try a Set on sysName with the RO community. Then with the RW community.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The RO Set fails (noAccess or similar). With NetOpsRW it succeeds and the router's hostname changes. This is why RW communities are dangerous with v1/v2c.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Configure R1 to send v2c traps to 10.0.0.5 and enable traps. Which port will they arrive on?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>snmp-server host 10.0.0.5 version 2c NetOpsRO
+snmp-server enable traps
+! UDP 162 on the NMS</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Explain in one line why a security audit would flag this lab.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>v2c sends community strings in clear text and an RW community allows changes. Use SNMPv3 with authPriv instead.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>The MIB Browser reads R1 values with the RO community.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which port does an SNMP agent listen on?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TCP 161</span></button><button class="opt" data-i="1"><span class="key">B</span><span>UDP 514</span></button><button class="opt" data-i="2"><span class="key">C</span><span>UDP 161</span></button><button class="opt" data-i="3"><span class="key">D</span><span>UDP 162</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Agents receive Gets and Sets on 161. The manager receives notifications on 162.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which SNMP message is an acknowledged notification?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Trap</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Get</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Response</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Inform</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>An Inform waits for an acknowledgment. A Trap does not.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which SNMP version provides authentication and encryption?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>All of them</span></button><button class="opt" data-i="1"><span class="key">B</span><span>v2c</span></button><button class="opt" data-i="2"><span class="key">C</span><span>v3</span></button><button class="opt" data-i="3"><span class="key">D</span><span>v1</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Only v3 has users with auth and priv.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What does the NMS use to change a value on a device?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Set</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Trap</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Get</span></button><button class="opt" data-i="3"><span class="key">D</span><span>GetBulk</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Set writes a value. It needs RW access.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What is a MIB?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The monitoring server</span></button><button class="opt" data-i="1"><span class="key">B</span><span>A syslog level</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The structured database of values an agent can report</span></button><button class="opt" data-i="3"><span class="key">D</span><span>An encryption key</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The MIB defines the objects, each identified by an OID.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What is the role of a community string in SNMPv2c?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Trap destination</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Encryption key</span></button><button class="opt" data-i="2"><span class="key">C</span><span>User name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A shared password, sent in clear text</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>It controls access but offers no confidentiality.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which port does the NMS listen on for traps?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>69</span></button><button class="opt" data-i="1"><span class="key">B</span><span>514</span></button><button class="opt" data-i="2"><span class="key">C</span><span>161</span></button><button class="opt" data-i="3"><span class="key">D</span><span>162</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Notifications go to UDP 162.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which message requests many values in one go?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Inform</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Set</span></button><button class="opt" data-i="2"><span class="key">C</span><span>GetBulk</span></button><button class="opt" data-i="3"><span class="key">D</span><span>GetNext</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>GetBulk was added in v2c for efficient retrieval.</p></div></div></section>
+<nav class="pager"><a href="day-39-dhcp.html">← Day 39: DHCP</a><a href="index.html">All days</a><a href="day-41-syslog.html">Day 41: Syslog →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 40 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

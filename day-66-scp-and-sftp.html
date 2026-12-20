@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 66: SCP and SFTP | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="66"><div class="wrap">
+<nav class="pager"><a href="day-65-storm-control-and-ra-guard.html">← Day 65: Storm Control and RA Guard</a><a href="index.html">All days</a><a href="day-67-troubleshooting-toolkit.html">Day 67: Troubleshooting Toolkit →</a></nav>
+<header class="hero"><p class="kicker">Day 66 · 4.0 Network Services and Security</p><h1>SCP and SFTP</h1>
+<p class="lede">TFTP and FTP send configs and passwords in clear text. v2.0 expects you to back up configs and move IOS images securely with SCP and SFTP, which both run over SSH.</p>
+<div class="chips"><span class="chip">4.2 Manage configuration and software files with SFTP/SCP</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>SCP</dt><dd>Secure Copy: a simple copy over SSH, TCP 22</dd><dt>SFTP</dt><dd>SSH File Transfer Protocol: a full file transfer protocol over SSH, TCP 22, that can list, resume and delete</dd><dt>FTPS</dt><dd>FTP over TLS. A different protocol from SFTP, and a classic exam trap</dd><dt>Image verification</dt><dd>checking a file's hash, for example with verify /md5, before booting it</dd></dl></section>
+<main id="notes"><section><h2>Why move off TFTP and FTP</h2><table><thead><tr><th>Protocol</th><th>Transport</th><th>Login</th><th>Encrypted</th></tr></thead><tbody><tr><td>TFTP</td><td>UDP 69</td><td>none</td><td>no</td></tr><tr><td>FTP</td><td>TCP 20/21</td><td>username and password, sent in clear text</td><td>no</td></tr><tr><td>SCP</td><td>TCP 22 (SSH)</td><td>SSH login</td><td>yes</td></tr><tr><td>SFTP</td><td>TCP 22 (SSH)</td><td>SSH login</td><td>yes</td></tr></tbody></table><p>A running config contains password hashes, SNMP communities and TACACS+ keys. Copying it with TFTP or FTP lets anyone capturing traffic read it. SCP and SFTP encrypt both the login and the file.</p><div class="think"><p>TFTP and FTP are postcards: anyone handling them can read them. SCP and SFTP are sealed envelopes carried by the same courier you already trust for SSH.</p></div></section><section><h2>The router as a client</h2><p>The most common case: the router copies to or from a server. The router needs only to reach the server and have SSH client support. Use a URL in the copy command:</p><pre>R1# copy running-config scp://backup@10.0.0.50/R1-confg
+R1# copy running-config sftp://backup@10.0.0.50/R1-confg
+R1# copy scp://backup@10.0.0.50/c8000v-17.12.bin flash:
+R1# copy sftp://backup@10.0.0.50/R1-confg startup-config</pre><p>The router asks to confirm the address and file name, then prompts for the user's password. Copying into <code>running-config</code> <em>merges</em> the file with the current config. It does not replace it. To replace it, use <code>configure replace</code>.</p></section><section><h2>The router as an SCP server</h2><p>To push files to the router from a laptop (<code>scp file admin@10.0.0.1:flash:file</code>), the router must run SSH and allow SCP. The SCP server needs AAA authorization:</p><pre>R1(config)# hostname R1
+R1(config)# ip domain name lab.local
+R1(config)# crypto key generate rsa modulus 2048
+R1(config)# ip ssh version 2
+R1(config)# username admin privilege 15 secret Str0ng!Pass
+R1(config)# aaa new-model
+R1(config)# aaa authentication login default local
+R1(config)# aaa authorization exec default local
+R1(config)# ip scp server enable</pre><p>Without <code>aaa authorization exec</code>, the SSH login works but the copy is refused. That is the classic SCP server fault.</p></section><section><h2>Safe IOS upgrade with SCP</h2><ol><li><code>show flash:</code>: check there is space.</li><li><code>copy scp://backup@10.0.0.50/new.bin flash:</code></li><li><code>verify /md5 flash:new.bin</code>: compare with the hash published by the vendor. A mismatch means a corrupt or tampered file.</li><li><code>boot system flash:new.bin</code>, then <code>copy running-config startup-config</code>.</li><li><code>reload</code>, then <code>show version</code> to confirm the new image is running.</li></ol></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>SCP and SFTP both run over SSH on TCP 22 and encrypt login and data. TFTP (UDP 69) and FTP (TCP 20/21) do not.</li><li>SFTP is not FTPS. SFTP runs over SSH. FTPS is FTP over TLS.</li><li>Router as client: <code>copy running-config scp://user@server/file</code> or <code>sftp://</code>.</li><li>Router as SCP server: SSH set up (hostname, domain, RSA keys, ip ssh version 2), a local user, AAA with exec authorization, <code>ip scp server enable</code>.</li><li>Copying a file into running-config merges it. It does not replace the current config.</li><li>Verify an image's hash (<code>verify /md5</code>) before booting it, set <code>boot system</code>, save, reload, check show version.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>copy running-config scp://user@10.0.0.50/R1-confg</code></td><td>back up the running config securely with SCP</td></tr><tr><td><code>copy running-config sftp://user@10.0.0.50/R1-confg</code></td><td>same, with SFTP</td></tr><tr><td><code>copy scp://user@10.0.0.50/image.bin flash:</code></td><td>download an IOS image to flash</td></tr><tr><td><code>ip scp server enable</code></td><td>allow SCP copies to and from this device (needs SSH and AAA authorization)</td></tr><tr><td><code>aaa authorization exec default local</code></td><td>authorize exec sessions from the local database; needed by the SCP server</td></tr><tr><td><code>verify /md5 flash:image.bin</code></td><td>compute the MD5 hash of a file to compare with the published value</td></tr><tr><td><code>boot system flash:image.bin</code></td><td>choose which image boots next</td></tr><tr><td><code>show flash: / show version</code></td><td>free space and files / which image is running</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Back up and restore a config with SCP and SFTP</h2>
+    <div class="labmeta"><span>CML, or Packet Tracer for the client side</span><span>A Linux VM or server with SSH</span><span>About 30 minutes</span></div>
+    <p class="goal">Back up R1 securely, push a file to R1 from a laptop, and prove the files moved encrypted.</p>
+    <div class="setup"><p>R1 G0/0 10.0.0.1/24 connects to SRV1 10.0.0.50, a Linux host with OpenSSH and user backup. A laptop is on the same subnet.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Back up R1's running config to SRV1 with SCP as R1-confg.</div>
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1# copy running-config scp://backup@10.0.0.50/R1-confg
+Address or name of remote host [10.0.0.50]?
+Destination username [backup]?
+Destination filename [R1-confg]?
+Password:
+!
+1564 bytes copied</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Do the same with SFTP as R1-confg-sftp. Check both files on SRV1.</div>
+    <details class="sol"><summary>Show the answer</summary><div><p><code>copy running-config sftp://backup@10.0.0.50/R1-confg-sftp</code>. Both files appear in /home/backup on the server.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Make R1 an SCP server so the laptop can push files to it. Configure SSH, user admin, AAA and SCP.</div>
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# ip domain name lab.local
+R1(config)# crypto key generate rsa modulus 2048
+R1(config)# ip ssh version 2
+R1(config)# username admin privilege 15 secret Str0ng!Pass
+R1(config)# aaa new-model
+R1(config)# aaa authentication login default local
+R1(config)# aaa authorization exec default local
+R1(config)# ip scp server enable</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">From the laptop, copy a small text file to R1 flash. Then remove <code>aaa authorization exec default local</code> and try again. What happens?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>The first copy works: <code>scp notes.txt admin@10.0.0.1:flash:notes.txt</code>. Without exec authorization, SSH accepts the password but the copy fails. Put the line back.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Change a description on R1, then copy R1-confg back into running-config. Is the new description still there?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>Yes. Copying into running-config merges the two files, and the backup had no description line to overwrite it.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Capture traffic between R1 and SRV1 during a copy. Compare it with a TFTP copy of the same file.</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>The SCP and SFTP sessions show only an encrypted SSH stream on TCP 22. The TFTP copy shows the config, including password hashes, in clear text.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>Both backups exist on SRV1, the laptop can push a file to R1, and a capture shows no readable config in the SCP or SFTP sessions.</p></div>
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2,3" data-multi="2">
+      <p class="qt"><span class="qn">1.</span> Which protocols encrypt file transfers to and from a Cisco router? <em>(Choose 2.)</em></p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TFTP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FTP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>SCP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>SFTP</span></button><button class="opt" data-i="4"><span class="key">E</span><span>HTTP</span></button></div>
+      <button class="check" disabled>Check my answer</button>
+      <div class="why" hidden><p class="verdict"></p><p>SCP and SFTP both run over SSH.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which port do SCP and SFTP use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>UDP 69</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TCP 21</span></button><button class="opt" data-i="2"><span class="key">C</span><span>TCP 22</span></button><button class="opt" data-i="3"><span class="key">D</span><span>TCP 443</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Both ride on SSH, TCP 22.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the difference between SFTP and FTPS?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>They are the same protocol</span></button><button class="opt" data-i="1"><span class="key">B</span><span>SFTP runs over SSH; FTPS is FTP secured with TLS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>SFTP uses UDP; FTPS uses TCP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>FTPS runs over SSH; SFTP uses TLS</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>SFTP is an SSH subsystem. FTPS is the old FTP protocol wrapped in TLS.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which command backs up the running config with SCP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>copy running-config tftp://10.0.0.50/R1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>copy running-config scp://backup@10.0.0.50/R1-confg</span></button><button class="opt" data-i="2"><span class="key">C</span><span>scp running-config 10.0.0.50</span></button><button class="opt" data-i="3"><span class="key">D</span><span>backup scp 10.0.0.50</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Use a scp:// URL with the username, server and file name.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> SSH logins to R1 work, but SCP copies to R1 fail. ip scp server enable is configured. What is likely missing?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>crypto key generate rsa</span></button><button class="opt" data-i="1"><span class="key">B</span><span>aaa authorization exec default local</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip domain name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>transport input ssh</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The SCP server needs AAA exec authorization.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> You copy a backup file into running-config. What happens?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The running config is replaced</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The backup merges with the running config</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The router reloads</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The startup config is overwritten</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Copying into running-config merges. Use configure replace for a full replacement.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> After copying a new IOS image to flash, what should you do before setting boot system?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Reload</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Verify the file's hash, for example with verify /md5</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Erase startup-config</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disable SSH</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>A matching hash proves the image is complete and genuine.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Why is TFTP a poor choice for backing up configs across a network?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It is too slow for text files</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It has no login and sends data in clear text</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It needs TCP 22</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It only works with IPv6</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>TFTP has no authentication or encryption, so anyone capturing the traffic can read the config.</p></div></div></section>
+<nav class="pager"><a href="day-65-storm-control-and-ra-guard.html">← Day 65: Storm Control and RA Guard</a><a href="index.html">All days</a><a href="day-67-troubleshooting-toolkit.html">Day 67: Troubleshooting Toolkit →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 66 of 68. This day was added in the v2.0 update and is not part of the original notes.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p>
+</footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

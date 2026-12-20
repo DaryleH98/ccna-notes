@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 38: DNS | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="38"><div class="wrap">
+<nav class="pager"><a href="day-37-ntp.html">← Day 37: NTP</a><a href="index.html">All days</a><a href="day-39-dhcp.html">Day 39: DHCP →</a></nav>
+<header class="hero"><p class="kicker">Day 38 · 4.0 Network Services and Security</p><h1>DNS</h1>
+<p class="lede">DNS turns names into IP addresses. The exam asks how a lookup works, which record type does what, and how to point a Cisco device at a DNS server.</p>
+<div class="chips"><span class="chip">4.4 Diagnose issues with DNS records (A, AAAA, CNAME, MX, NS, PTR)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>DNS</dt><dd>Domain Name System: names to addresses</dd><dt>Record</dt><dd>one entry, such as example.com A 93.184.216.34</dd><dt>Resolver</dt><dd>the DNS server that does lookups on your behalf</dd></dl></section>
+<main id="notes"><section><h2>How a lookup works</h2><ol><li>Your PC checks its own cache.</li><li>It sends a recursive query to its configured DNS server: "find the answer for me".</li>
+<li>If that server has no cached answer, it sends iterative queries: a root server points it to the .com servers, which point it to example.com's server, which answers.</li><li>The server caches the answer for its TTL and replies to the PC.</li></ol>
+<div class="think"><p>Recursive is asking a librarian to find the book for you. Iterative is the librarian being told "try the third floor", then "try aisle 12".</p></div>
+<p>DNS uses port 53: UDP for normal queries, TCP for zone transfers and large responses.</p></section><section><h2>Record types</h2><table><thead><tr><th>Type</th><th>Holds</th></tr></thead><tbody>
+<tr><td>A</td><td>name → IPv4 address</td></tr><tr><td>AAAA</td><td>name → IPv6 address</td></tr><tr><td>CNAME</td><td>alias pointing to another name</td></tr>
+<tr><td>MX</td><td>mail server for the domain</td></tr><tr><td>PTR</td><td>IP → name (reverse lookup)</td></tr><tr><td>NS</td><td>authoritative name server for the domain</td></tr></tbody></table></section><section><h2>On your PC</h2><pre>nslookup www.example.com      ! asks DNS directly
+ipconfig /displaydns          ! shows the local cache
+ipconfig /flushdns            ! clears it</pre></section><section><h2>On Cisco devices</h2><pre>R1(config)# ip name-server 8.8.8.8      ! act as a DNS client
+R1(config)# ip domain lookup             ! default
+R1(config)# ip domain name lab.local
+R1(config)# ip dns server                ! act as a small DNS server
+R1(config)# ip host SRV1 10.0.0.100      ! static entry</pre>
+<p>By default a mistyped command is treated as a hostname and the router tries to resolve it, freezing the console for a while. <code>no ip domain lookup</code> stops that in labs (but also stops name resolution).</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>DNS port 53: UDP for queries, TCP for zone transfers and large replies.</li><li>A = IPv4, AAAA = IPv6, CNAME = alias, MX = mail, PTR = reverse, NS = name server.</li><li>The client sends a recursive query. The resolver performs iterative queries to root, TLD and authoritative servers.</li><li>ip name-server sets the DNS server a router uses. ip host adds a static mapping. ip dns server makes the router answer queries.</li><li>Blueprint 4.3 asks you to explain the role of DNS: it lets users and devices use names instead of addresses.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip name-server 8.8.8.8</code></td><td>DNS server for the router to use</td></tr><tr><td><code>ip domain lookup / no ip domain lookup</code></td><td>turn name resolution on or off</td></tr><tr><td><code>ip domain name lab.local</code></td><td>default domain appended to short names</td></tr><tr><td><code>ip dns server</code></td><td>router answers DNS queries</td></tr><tr><td><code>ip host SRV1 10.0.0.100</code></td><td>static name entry</td></tr><tr><td><code>show hosts</code></td><td>cached and static names on the router</td></tr><tr><td><code>nslookup name</code></td><td>PC: query DNS directly</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Names instead of numbers</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d38</span></div>
+    <p class="goal">Run a DNS server, make a router both a DNS client and a small DNS server, and test with nslookup.</p>
+    <figure class="topo"><svg viewBox="10 43 570 88" style="max-width:570px" role="img" aria-label="A PC, a router and a DNS server"><line x1="70" y1="75" x2="300" y2="75" class="t-link"/><line x1="300" y1="75" x2="520" y2="75" class="t-link"/><rect x="54" y="60" width="32" height="22" rx="2" class="i-pc"/><path d="M61 88h18M70 82v6" class="i-dark"/><circle cx="300" cy="75" r="20" class="i-router"/><path d="M289 71h22M306 66l5 5-5 5M311 79h-22M294 74l-5 5 5 5" class="i-line"/><rect x="506" y="55" width="28" height="40" rx="3" class="i-pc"/><path d="M512 65h16M512 73h16M512 81h16" class="i-dark"/><text x="254" y="70" class="t-port">G0/0 .1</text><text x="346" y="70" class="t-port">G0/1 .1</text><text x="70" y="109" class="t-name">PC1</text><text x="70" y="123" class="t-sub">10.0.1.10</text><text x="300" y="109" class="t-name">R1</text><text x="520" y="111" class="t-name">DNS</text><text x="520" y="125" class="t-sub">10.0.2.53</text></svg><figcaption>A PC, a router and a DNS server</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">On the DNS server create an A record web.lab.local → 10.0.2.80 and a CNAME www.lab.local → web.lab.local.</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Set PC1's DNS server to 10.0.2.53. Run <code>nslookup www.lab.local</code>. What does it return?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The CNAME web.lab.local and the address 10.0.2.80.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Make R1 a DNS client of the server and ping web.lab.local from R1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>ip domain lookup
+ip name-server 10.0.2.53
+! R1# ping web.lab.local resolves to 10.0.2.80</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Add a static host entry on R1 for SW1 at 10.0.1.2 and view <code>show hosts</code>.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>ip host SW1 10.0.1.2
+! show hosts lists SW1 (perm) and web.lab.local (temp, learned from DNS)</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Type a nonsense word at the R1# prompt. What happens? Turn it off.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>R1 tries to resolve it as a hostname ("Translating...") and waits. no ip domain lookup stops this but also stops R1 resolving names.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>nslookup on PC1 and ping by name on R1 both succeed.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which DNS record maps a name to an IPv6 address?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>AAAA</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PTR</span></button><button class="opt" data-i="2"><span class="key">C</span><span>CNAME</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>AAAA is IPv6. A is IPv4.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which record is used for reverse lookups (IP to name)?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>MX</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PTR</span></button><button class="opt" data-i="2"><span class="key">C</span><span>NS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>PTR records map addresses back to names.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> Which transport does a normal DNS query use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TCP 53</span></button><button class="opt" data-i="1"><span class="key">B</span><span>UDP 53</span></button><button class="opt" data-i="2"><span class="key">C</span><span>TCP 80</span></button><button class="opt" data-i="3"><span class="key">D</span><span>UDP 67</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Queries are small and use UDP 53. TCP 53 is for zone transfers and large replies.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which query type does a PC send to its DNS server?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Zone transfer</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Recursive</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Iterative</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Reverse</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The PC asks for a complete answer. The resolver does the iterative work.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which command tells a router which DNS server to use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip dns server 8.8.8.8</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip host dns 8.8.8.8</span></button><button class="opt" data-i="2"><span class="key">C</span><span>dns-server 8.8.8.8</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip name-server 8.8.8.8</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>ip name-server sets the resolver. dns-server is a DHCP pool option.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> What does a CNAME record do?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Makes one name an alias for another</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Lists the name servers</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Maps an IP to a name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Names the mail server</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>CNAME is a canonical name alias.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which Windows command clears the DNS cache?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>nslookup /clear</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ipconfig /flushdns</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ipconfig /release</span></button><button class="opt" data-i="3"><span class="key">D</span><span>arp -d</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>ipconfig /flushdns empties the resolver cache.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which record identifies a domain's mail server?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>MX</span></button><button class="opt" data-i="1"><span class="key">B</span><span>SOA</span></button><button class="opt" data-i="2"><span class="key">C</span><span>NS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>MX = mail exchanger.</p></div></div></section>
+<nav class="pager"><a href="day-37-ntp.html">← Day 37: NTP</a><a href="index.html">All days</a><a href="day-39-dhcp.html">Day 39: DHCP →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 38 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

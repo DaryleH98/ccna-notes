@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 60: JSON, XML and YAML | CCNA notes</title><meta name="claude:search" content="Day 60 of a 63 day CCNA 200-301 study guide: JSON, XML and YAML. Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="60"><div class="wrap">
+<nav class="pager"><a href="day-59-network-automation.html">← Day 59: Network Automation</a><a href="index.html">All days</a><a href="day-61-rest-apis.html">Day 61: REST APIs →</a></nav>
+<header class="hero"><p class="kicker">Day 60 · Background (not a v2.0 topic)</p><h1>JSON, XML and YAML</h1>
+<p class="lede">Automation tools exchange data in text formats. The exam shows JSON and asks you to spot what is valid, what type a value is, and how the structure nests.</p>
+<div class="chips"><span class="chip">Background: data formats are not listed in v2.0, but Ansible playbooks are YAML (5.5)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Serialization</dt><dd>writing data in a standard text format so programs can exchange it</dd><dt>Key/value pair</dt><dd>a name and its value: "name": "G0/1"</dd><dt>Object</dt><dd>a group of key/value pairs in { }</dd><dt>Array</dt><dd>an ordered list of values in [ ]</dd></dl></section>
+<main id="notes"><section><h2>One interface, three formats</h2><div class="grid2"><pre>{
+  "name": "G0/1",
+  "enabled": true,
+  "vlans": [10, 20],
+  "description": null
+}</pre><pre>&lt;interface&gt;
+  &lt;name&gt;G0/1&lt;/name&gt;
+  &lt;enabled&gt;true&lt;/enabled&gt;
+&lt;/interface&gt;
+
+---
+name: G0/1
+enabled: true
+vlans:
+  - 10
+  - 20</pre></div></section><section><h2>JSON rules</h2><ul><li>Objects in curly braces <code>{ }</code>, arrays in square brackets <code>[ ]</code>.</li><li>Keys are always strings in double quotes. Single quotes are invalid.</li>
+<li>Key and value are separated by a colon. Items are separated by commas, with no comma after the last item.</li><li>Whitespace does not matter.</li></ul>
+<table><thead><tr><th>Type</th><th>Example</th></tr></thead><tbody><tr><td>string</td><td>"G0/1"</td></tr><tr><td>number</td><td>10, 1.5</td></tr><tr><td>boolean</td><td>true, false (no quotes)</td></tr><tr><td>null</td><td>null</td></tr><tr><td>object</td><td>{"key": "value"}</td></tr><tr><td>array</td><td>[10, 20]</td></tr></tbody></table>
+<p>Strings, numbers, booleans and null are primitive types. Objects and arrays are structured types. "10" in quotes is a string, 10 without quotes is a number.</p></section><section><h2>XML and YAML</h2><p>XML uses opening and closing tags, is wordier, and is used by NETCONF. Whitespace does not matter.</p>
+<p>YAML is built for people to read. Indentation defines structure, so spaces matter (tabs are not allowed). Lists start with a dash. Files often start with <code>---</code>. Ansible playbooks are YAML.</p>
+<div class="think"><p>The same recipe written as a table (JSON), as a formal form with labelled boxes (XML) and as a tidy indented list (YAML).</p></div></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Valid JSON: double quoted keys, colon between key and value, commas between items, no trailing comma.</li><li>Six JSON types: string, number, boolean, null, object, array.</li><li>true/false/null are not quoted. "true" in quotes is a string.</li><li>YAML is the format where whitespace (indentation) matters. XML uses tags.</li><li>Exam items show nested JSON and ask how many objects or what type a value is. Count the braces and brackets.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>python -m json.tool file.json</code></td><td>checks and pretty prints a JSON file on your PC</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Fix broken JSON and convert it</h2>
+    <div class="labmeta"><span>Your PC (any text editor plus Python or an online JSON validator) or the CLI Lab app Blueprint exercise &quot;JSON repair&quot;</span><span>About 20 minutes</span></div>
+    <p class="goal">Find every error in a JSON document, prove it parses, then rewrite it in YAML.</p>
+    
+    <div class="setup"><pre>{
+  'hostname': "R1",
+  "interfaces": [
+    {"name": "G0/0", "ip": "10.0.0.1", "enabled": "true",},
+    {"name": "G0/1" "ip": "10.0.1.1", "enabled": False}
+  ],
+  "vlans": [10, 20, 30,]
+}</pre></div>
+    <ol class="tasks"><li class="task"><div class="tq">Find all the errors in the JSON above (there are six).</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>1) 'hostname' uses single quotes. 2) "true" is a string, should be true. 3) Trailing comma after "enabled" in the first object. 4) Missing comma between "G0/1" and "ip". 5) False must be lowercase false. 6) Trailing comma after 30.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Write the corrected JSON and check it with <code>python -m json.tool</code> or a validator.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>{
+  &quot;hostname&quot;: &quot;R1&quot;,
+  &quot;interfaces&quot;: [
+    {&quot;name&quot;: &quot;G0/0&quot;, &quot;ip&quot;: &quot;10.0.0.1&quot;, &quot;enabled&quot;: true},
+    {&quot;name&quot;: &quot;G0/1&quot;, &quot;ip&quot;: &quot;10.0.1.1&quot;, &quot;enabled&quot;: false}
+  ],
+  &quot;vlans&quot;: [10, 20, 30]
+}</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">What type is the value of "interfaces"? Of each item inside it? Of "enabled"?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Array. Objects. Boolean.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Rewrite the corrected data as YAML.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>---
+hostname: R1
+interfaces:
+  - name: G0/0
+    ip: 10.0.0.1
+    enabled: true
+  - name: G0/1
+    ip: 10.0.1.1
+    enabled: false
+vlans:
+  - 10
+  - 20
+  - 30</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>The validator accepts your JSON and you can name the type of every value.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which is valid JSON?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>{name: "R1"}</span></button><button class="opt" data-i="1"><span class="key">B</span><span>{'name': 'R1'}</span></button><button class="opt" data-i="2"><span class="key">C</span><span>{"name": "R1"}</span></button><button class="opt" data-i="3"><span class="key">D</span><span>{"name": "R1",}</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Keys and strings need double quotes and there is no trailing comma.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What type is the value in "enabled": true?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Boolean</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Number</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Null</span></button><button class="opt" data-i="3"><span class="key">D</span><span>String</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>true without quotes is a boolean.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What type is [10, 20, 30]?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>String</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Object</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Array</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Number</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Square brackets hold an array.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which format uses indentation to define structure?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>JSON</span></button><button class="opt" data-i="1"><span class="key">B</span><span>XML</span></button><button class="opt" data-i="2"><span class="key">C</span><span>YAML</span></button><button class="opt" data-i="3"><span class="key">D</span><span>CSV</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>In YAML whitespace matters.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which is not a JSON data type?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>boolean</span></button><button class="opt" data-i="1"><span class="key">B</span><span>object</span></button><button class="opt" data-i="2"><span class="key">C</span><span>null</span></button><button class="opt" data-i="3"><span class="key">D</span><span>date</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>JSON has string, number, boolean, null, object and array. Dates are written as strings.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which character encloses a JSON object?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>( )</span></button><button class="opt" data-i="1"><span class="key">B</span><span>[ ]</span></button><button class="opt" data-i="2"><span class="key">C</span><span>&lt; &gt;</span></button><button class="opt" data-i="3"><span class="key">D</span><span>{ }</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Curly braces for objects, square brackets for arrays.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which format uses opening and closing tags?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>XML</span></button><button class="opt" data-i="1"><span class="key">B</span><span>All three</span></button><button class="opt" data-i="2"><span class="key">C</span><span>YAML</span></button><button class="opt" data-i="3"><span class="key">D</span><span>JSON</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>XML uses tags, for example &lt;name&gt;R1&lt;/name&gt;.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> In {"vlan": "10"}, what type is the value?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>String</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Boolean</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Number</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Array</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The quotes make it a string.</p></div></div></section>
+<nav class="pager"><a href="day-59-network-automation.html">← Day 59: Network Automation</a><a href="index.html">All days</a><a href="day-61-rest-apis.html">Day 61: REST APIs →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 60 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

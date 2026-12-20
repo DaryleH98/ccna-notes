@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 11: Routing Fundamentals and Static Routing | CCNA notes</title><meta name="claude:search" content="Day 11 of a 63 day CCNA 200-301 study guide: Routing Fundamentals and Static Routing. Plain-language study notes with an exam focus list, a command table, a hands-on lab with answers and an eight question knowledge check. Clean card layout with tables, diagrams and collapsible answers."><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="11"><div class="wrap">
+<nav class="pager"><a href="day-10-the-ipv4-header.html">← Day 10: The IPv4 Header</a><a href="index.html">All days</a><a href="day-12-the-life-of-a-packet.html">Day 12: The Life of a Packet →</a></nav>
+<header class="hero"><p class="kicker">Day 11 · 3.0 IP Routing</p><h1>Routing Fundamentals and Static Routing</h1>
+<p class="lede">A router only knows the networks it is plugged into. Static routes teach it the rest, and the exam checks that you can read a routing table and pick the route a packet will use.</p>
+<div class="chips"><span class="chip">3.1 Interpret a routing table to identify the next hop (protocol, prefix/mask, AD, metric, default route)</span><span class="chip">3.2 Troubleshoot IPv4 and IPv6 static routing: default, network, host, floating static</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Routing table</dt><dd>the router's list of known networks and where to send traffic for each</dd><dt>Next hop</dt><dd>the IP address of the next router along the path</dd><dt>Default gateway</dt><dd>the router a host sends to when the destination is on another network</dd><dt>Default route</dt><dd>0.0.0.0/0, used when nothing more specific matches</dd></dl></section>
+<main id="notes"><section><h2>What a router knows by itself</h2><p>When an interface has an IP address and is up/up, the router adds two routes:</p>
+<ul><li><code>C</code> connected: the whole network on that interface, such as 192.168.1.0/24.</li><li><code>L</code> local: the interface's own address as a /32, such as 192.168.1.1/32.</li></ul>
+<p>Nothing else. Networks behind other routers are unknown until you add routes or run a routing protocol.</p></section><section><h2>Static routes</h2><pre>R1(config)# ip route 192.168.3.0 255.255.255.0 10.0.0.2          ! next hop
+R1(config)# ip route 192.168.3.0 255.255.255.0 g0/1              ! exit interface
+R1(config)# ip route 192.168.3.0 255.255.255.0 g0/1 10.0.0.2     ! fully specified
+R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1                 ! default route
+R1(config)# ip route 192.168.3.10 255.255.255.255 10.0.0.2      ! host route (/32)</pre>
+<div class="trap"><p>Routes are needed in both directions. If R1 knows how to reach PC B but R2 has no route back to PC A's network, the ping fails because the replies have nowhere to go.</p></div>
+<p>A static route only enters the table if its next hop is reachable (or its exit interface is up).</p>
+<p>A host route uses a /32 mask and matches exactly one address, so longest prefix match always prefers it. An exit interface only route on Ethernet works only because the next router answers with proxy ARP, so use a next hop or a fully specified route on Ethernet. A floating static route (a backup with a raised AD) is covered on Day 24.</p></section><section><h2>Reading the routing table</h2><pre>R1# show ip route
+Gateway of last resort is 203.0.113.1 to network 0.0.0.0
+S*    0.0.0.0/0 [1/0] via 203.0.113.1
+      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+C        10.0.0.0/30 is directly connected, GigabitEthernet0/1
+L        10.0.0.1/32 is directly connected, GigabitEthernet0/1
+S     192.168.3.0/24 [1/0] via 10.0.0.2</pre>
+<p>In <code>[1/0]</code> the first number is the administrative distance (trust in the source, static = 1), the second is the metric (cost from the routing protocol, 0 for static). Day 24 covers both.</p></section><section><h2>Longest prefix match</h2><p>When several routes match, the router picks the one with the longest prefix, whatever its AD or metric.</p>
+<table><thead><tr><th>Route</th><th>Matching bits for 10.1.1.55</th></tr></thead><tbody>
+<tr><td>10.0.0.0/8</td><td>8</td></tr><tr><td>10.1.0.0/16</td><td>16</td></tr><tr><td>10.1.1.0/24</td><td>24, this one wins</td></tr><tr><td>0.0.0.0/0</td><td>0, used only if nothing else matches</td></tr></tbody></table></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Longest prefix match is the first rule. AD only matters between routes to the exact same prefix, and metric only within one protocol.</li><li>Route codes: C connected, L local /32, S static, S* static default, O OSPF, D EIGRP, R RIP.</li><li>Static route AD is 1. A connected route is 0.</li><li>Know all three forms: next hop, exit interface, fully specified. A default route is ip route 0.0.0.0 0.0.0.0 next-hop and shows as the gateway of last resort. A host route uses mask 255.255.255.255. Blueprint 3.3 names default, network, host and floating static routes.</li><li>Simulation questions often have a missing return route. Check both directions.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip route 192.168.3.0 255.255.255.0 10.0.0.2</code></td><td>static route via a next hop</td></tr><tr><td><code>ip route 192.168.3.0 255.255.255.0 g0/1</code></td><td>static route via an exit interface</td></tr><tr><td><code>ip route 0.0.0.0 0.0.0.0 203.0.113.1</code></td><td>default route</td></tr><tr><td><code>show ip route</code></td><td>the routing table</td></tr><tr><td><code>show ip route static</code></td><td>only static routes</td></tr><tr><td><code>show ip route 192.168.3.10</code></td><td>which route this destination uses</td></tr><tr><td><code>traceroute 192.168.3.10</code></td><td>each router hop on the path</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Static routing across two routers</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d11</span></div>
+    <p class="goal">Connect two LANs through two routers with static routes, see the one-way route failure, then add a default route.</p>
+    <figure class="topo"><svg viewBox="-10 48 680 108" style="max-width:680px" role="img" aria-label="Two LANs and a /30 transit link"><line x1="50" y1="80" x2="220" y2="80" class="t-link"/><line x1="220" y1="80" x2="440" y2="80" class="t-link"/><line x1="440" y1="80" x2="610" y2="80" class="t-link"/><rect x="34" y="65" width="32" height="22" rx="2" class="i-pc"/><path d="M41 93h18M50 87v6" class="i-dark"/><circle cx="220" cy="80" r="20" class="i-router"/><path d="M209 76h22M226 71l5 5-5 5M231 84h-22M214 79l-5 5 5 5" class="i-line"/><circle cx="440" cy="80" r="20" class="i-router"/><path d="M429 76h22M446 71l5 5-5 5M451 84h-22M434 79l-5 5 5 5" class="i-line"/><rect x="594" y="65" width="32" height="22" rx="2" class="i-pc"/><path d="M601 93h18M610 87v6" class="i-dark"/><text x="174" y="75" class="t-port">G0/0 .1</text><text x="266" y="75" class="t-port">G0/1 10.0.0.1</text><text x="394" y="75" class="t-port">10.0.0.2 G0/1</text><text x="486" y="75" class="t-port">G0/0 .1</text><text x="50" y="114" class="t-name">PC-A</text><text x="50" y="128" class="t-sub">192.168.1.10</text><text x="220" y="114" class="t-name">R1</text><text x="440" y="114" class="t-name">R2</text><text x="610" y="114" class="t-name">PC-B</text><text x="610" y="128" class="t-sub">192.168.3.10</text><text x="330" y="150" class="t-note">10.0.0.0/30</text></svg><figcaption>Two LANs and a /30 transit link</figcaption></figure>
+    <div class="setup"><p>LAN A 192.168.1.0/24 (R1 G0/0 .1), LAN B 192.168.3.0/24 (R2 G0/0 .1). PC gateways are the router .1 addresses.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Address and enable all four router interfaces. Run <code>show ip route</code> on R1. Which routes are there?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Only C and L routes for 192.168.1.0/24 and 10.0.0.0/30. R1 does not know 192.168.3.0/24.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On R1 add a static route to LAN B. Ping PC-B from PC-A. Why does it still fail?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# ip route 192.168.3.0 255.255.255.0 10.0.0.2
+! Ping fails: the echo reaches PC-B, but R2 has no route back to 192.168.1.0/24</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Add the return route on R2 and ping again.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R2(config)# ip route 192.168.1.0 255.255.255.0 10.0.0.1</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Remove R2's specific route and replace it with a default route pointing to R1. Does the ping still work?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>R2(config)# no ip route 192.168.1.0 255.255.255.0 10.0.0.1
+R2(config)# ip route 0.0.0.0 0.0.0.0 10.0.0.1
+! yes. R2 shows &quot;Gateway of last resort is 10.0.0.1&quot;</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">On R1 run <code>show ip route 192.168.3.10</code> and <code>traceroute 192.168.3.10</code>.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The first shows the S route via 10.0.0.2 is used. Traceroute lists 10.0.0.2 then 192.168.3.10.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Add <code>ip route 192.168.3.0 255.255.255.128 10.0.0.2</code> on R1. Which route does traffic to 192.168.3.10 use now? And to 192.168.3.200?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>192.168.3.10 matches the /25 (longer prefix) so it uses the new route. 192.168.3.200 is outside 0 to 127, so it only matches the /24.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>PC-A pings PC-B. R1 shows an S route, R2 shows S* and a gateway of last resort.</p></div>
+    <details class="sol full"><summary>Show the full solution config</summary><pre>R1
+interface g0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+ip route 192.168.3.0 255.255.255.0 10.0.0.2
+
+R2
+interface g0/0
+ ip address 192.168.3.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+ip route 0.0.0.0 0.0.0.0 10.0.0.1</pre></details>
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> A router has routes to 10.0.0.0/8, 10.1.0.0/16 and 10.1.1.0/24. Which is used for 10.1.1.55?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>10.1.1.0/24</span></button><button class="opt" data-i="1"><span class="key">B</span><span>10.0.0.0/8</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The one with the lowest AD</span></button><button class="opt" data-i="3"><span class="key">D</span><span>10.1.0.0/16</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Longest prefix match always wins first.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> Which command creates a default route?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip route 0.0.0.0 0.0.0.0 10.0.0.1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip route default 10.0.0.1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip default-route 10.0.0.1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip route 0.0.0.0 255.255.255.255 10.0.0.1</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Network 0.0.0.0 with mask 0.0.0.0 matches every destination.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What does the L code mean in show ip route?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A low priority route</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The router's own interface address as a /32</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A route learned by LDP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A loopback network</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Local routes are the exact interface addresses, added automatically with each connected route.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> PC-A can reach R2 but not PC-B. R1 has a route to PC-B's LAN. What is the most likely problem?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>PC-B has the wrong mask</span></button><button class="opt" data-i="1"><span class="key">B</span><span>R1 needs a default route</span></button><button class="opt" data-i="2"><span class="key">C</span><span>R2 has no route back to PC-A's LAN</span></button><button class="opt" data-i="3"><span class="key">D</span><span>R1 interface is shut down</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Traffic needs routes in both directions. The replies cannot get back.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What is the administrative distance of a static route?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>110</span></button><button class="opt" data-i="3"><span class="key">D</span><span>90</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Static routes have AD 1. Connected routes have AD 0.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> In "S 192.168.3.0/24 [1/0] via 10.0.0.2", what is 10.0.0.2?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The router ID</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The metric</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The exit interface</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The next hop address</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>"via" names the next hop router.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> What is a fully specified static route?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>One that is saved to startup-config</span></button><button class="opt" data-i="1"><span class="key">B</span><span>One with a /32 mask</span></button><button class="opt" data-i="2"><span class="key">C</span><span>One that names both the exit interface and the next hop</span></button><button class="opt" data-i="3"><span class="key">D</span><span>One with AD and metric</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Fully specified means interface plus next hop in the same command.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> How is a static default route shown in the routing table?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>S*</span></button><button class="opt" data-i="1"><span class="key">B</span><span>S</span></button><button class="opt" data-i="2"><span class="key">C</span><span>D*</span></button><button class="opt" data-i="3"><span class="key">D</span><span>C*</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The asterisk marks the candidate default. A static one is S*.</p></div></div></section>
+<nav class="pager"><a href="day-10-the-ipv4-header.html">← Day 10: The IPv4 Header</a><a href="index.html">All days</a><a href="day-12-the-life-of-a-packet.html">Day 12: The Life of a Packet →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 11 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

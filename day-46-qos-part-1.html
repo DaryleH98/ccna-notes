@@ -1,0 +1,267 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 46: QoS (part 1) | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="46"><div class="wrap">
+<nav class="pager"><a href="day-45-nat-part-2.html">← Day 45: NAT (part 2)</a><a href="index.html">All days</a><a href="day-47-qos-part-2.html">Day 47: QoS (part 2) →</a></nav>
+<header class="hero"><p class="kicker">Day 46 · Background (not a v2.0 topic)</p><h1>QoS (part 1)</h1>
+<p class="lede">Voice and video cannot wait the way email can. Today covers what makes calls sound bad, voice VLANs, PoE, and why full queues cause trouble for TCP.</p>
+<div class="chips"><span class="chip">Background: QoS is not a v2.0 topic; the voice VLAN and PoE parts support 2.2.c</span><span class="chip">2.2.c Voice over IP phone</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Delay</dt><dd>time for a packet to arrive</dd><dt>Jitter</dt><dd>variation in delay between packets</dd><dt>Loss</dt><dd>share of packets that never arrive</dd><dt>PoE</dt><dd>Power over Ethernet: power sent down the network cable</dd></dl></section>
+<main id="notes"><section><h2>Voice targets</h2><table><tbody><tr><td>One way delay</td><td>150 ms or less</td></tr><tr><td>Jitter</td><td>30 ms or less</td></tr><tr><td>Loss</td><td>1% or less</td></tr></tbody></table>
+<p>Delay causes awkward pauses, jitter makes speech choppy, loss drops words. Data such as email tolerates all three.</p></section><section><h2>Voice VLANs</h2><pre>Switch port ── IP phone ── PC
+  access VLAN 10 (PC data, untagged)
+  voice  VLAN 11 (phone traffic, tagged 802.1Q)</pre>
+<pre>SW1(config)# interface f0/1
+SW1(config-if)# switchport mode access
+SW1(config-if)# switchport access vlan 10
+SW1(config-if)# switchport voice vlan 11
+SW1(config-if)# mls qos trust cos       ! trust the phone's markings (Day 47)</pre>
+<p>The port is still an access port even though the phone sends tagged frames. CDP tells the phone which voice VLAN to use. show interfaces f0/1 switchport shows both VLANs.</p></section><section><h2>PoE</h2><table><thead><tr><th>Standard</th><th>Name</th><th>Max per port (at the switch)</th></tr></thead><tbody><tr><td>802.3af</td><td>PoE</td><td>15.4 W</td></tr><tr><td>802.3at</td><td>PoE+</td><td>30 W</td></tr><tr><td>802.3bt</td><td>UPoE / PoE++</td><td>60 W (type 3) or 90 to 100 W (type 4)</td></tr><tr><td>Cisco</td><td>Cisco inline power</td><td>7 W (pre-standard)</td></tr></tbody></table>
+<p>The switch is the PSE (power sourcing equipment), the phone or AP is the PD (powered device). Power policing (<code>power inline police</code>) shuts the port or logs a message if a device draws more than allowed.</p></section><section><h2>Queues, tail drop and WRED</h2><p>When traffic arrives faster than a link can send it, packets wait in a queue. When the queue is full, new packets are dropped: tail drop. Many TCP flows lose packets together, all slow down, then all speed up together. That is TCP global synchronisation.</p>
+<p>RED drops a few random packets early as the queue fills so TCP flows back off at different times. WRED does the same but drops low priority traffic first.</p>
+<div class="think"><p>A coffee shop line. Tail drop turns everyone away once the line reaches the door. RED politely asks a few random people to come back later as the line grows.</p></div></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Voice targets: delay ≤ 150 ms one way, jitter ≤ 30 ms, loss ≤ 1%.</li><li>Voice VLAN frames are tagged, data frames are untagged, and the port is still an access port.</li><li>PoE 15.4 W (802.3af), PoE+ 30 W (802.3at), UPoE 60 W and 802.3bt up to 90/100 W. PSE supplies, PD receives.</li><li>Tail drop causes TCP global synchronisation. RED/WRED prevent it by dropping early.</li><li>show interfaces switchport lists the access and voice VLAN. show power inline lists PoE use.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>switchport voice vlan 11</code></td><td>sets the voice VLAN on an access port</td></tr><tr><td><code>show interfaces f0/1 switchport</code></td><td>access and voice VLAN</td></tr><tr><td><code>power inline police</code></td><td>PoE policing on a port</td></tr><tr><td><code>show power inline</code></td><td>PoE budget and use per port</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Voice VLAN for an IP phone</h2>
+    <div class="labmeta"><span>Packet Tracer (7960 phone) or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d46</span></div>
+    <p class="goal">Connect a PC behind an IP phone, separate their traffic into data and voice VLANs and check PoE.</p>
+    <figure class="topo"><svg viewBox="10 38 500 88" style="max-width:500px" role="img" aria-label="PC plugged into the phone, phone into the switch"><line x1="70" y1="70" x2="250" y2="70" class="t-link"/><line x1="250" y1="70" x2="450" y2="70" class="t-link"/><rect x="54" y="55" width="32" height="22" rx="2" class="i-pc"/><path d="M61 83h18M70 77v6" class="i-dark"/><rect x="236" y="58" width="28" height="24" rx="4" class="i-pc"/><path d="M242 65h16M242 72h16" class="i-dark"/><rect x="426" y="56" width="48" height="28" rx="4" class="i-switch"/><path d="M436 65h28M459 61l5 4-5 4M464 75h-28M441 71l-5 4 5 4" class="i-line"/><text x="404" y="65" class="t-port">F0/1</text><text x="70" y="104" class="t-name">PC1</text><text x="70" y="118" class="t-sub">VLAN 10</text><text x="250" y="104" class="t-name">Phone</text><text x="250" y="118" class="t-sub">VLAN 11</text><text x="450" y="104" class="t-name">SW1</text></svg><figcaption>PC plugged into the phone, phone into the switch</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Create VLAN 10 DATA and VLAN 11 VOICE. Configure F0/1 with access VLAN 10 and voice VLAN 11.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>vlan 10
+ name DATA
+vlan 11
+ name VOICE
+interface f0/1
+ switchport mode access
+ switchport access vlan 10
+ switchport voice vlan 11</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Run <code>show interfaces f0/1 switchport</code>. Which fields show the two VLANs?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Access Mode VLAN: 10 (DATA) and Voice VLAN: 11 (VOICE).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Run <code>show vlan brief</code>. Where does F0/1 appear?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Under VLAN 10 and VLAN 11 on most switches.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Does the phone power on without a power adapter? Check <code>show power inline</code> (on a PoE switch model).</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Yes on a PoE capable switch: the phone draws a few watts from F0/1.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Which frames on the cable from phone to switch are tagged?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>Only the phone's own frames (VLAN 11). The PC's frames pass through the phone untagged and land in VLAN 10.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>show interfaces switchport shows access VLAN 10 and voice VLAN 11 on F0/1.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> What is the recommended maximum one way delay for voice?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>30 ms</span></button><button class="opt" data-i="1"><span class="key">B</span><span>300 ms</span></button><button class="opt" data-i="2"><span class="key">C</span><span>100 ms</span></button><button class="opt" data-i="3"><span class="key">D</span><span>150 ms</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>150 ms delay, 30 ms jitter, 1% loss.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> On a port with a voice VLAN, which frames are tagged?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Data frames</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Neither</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Both</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Voice frames</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The phone tags voice traffic. PC traffic stays untagged in the access VLAN.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> How much power can 802.3at (PoE+) supply per port?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>30 W</span></button><button class="opt" data-i="1"><span class="key">B</span><span>60 W</span></button><button class="opt" data-i="2"><span class="key">C</span><span>7 W</span></button><button class="opt" data-i="3"><span class="key">D</span><span>15.4 W</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>PoE 15.4 W, PoE+ 30 W, UPoE 60 W.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What is jitter?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Percentage of lost packets</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Bandwidth</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Variation in delay between packets</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Total delay</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Jitter makes audio choppy even if average delay is fine.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> What problem does WRED address?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Duplex mismatch</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TCP global synchronisation caused by tail drop</span></button><button class="opt" data-i="2"><span class="key">C</span><span>VLAN hopping</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Routing loops</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Dropping early and selectively spreads out TCP back-offs.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which command sets voice VLAN 50 on an access port?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>switchport voice vlan 50</span></button><button class="opt" data-i="1"><span class="key">B</span><span>switchport trunk voice 50</span></button><button class="opt" data-i="2"><span class="key">C</span><span>switchport access vlan 50 voice</span></button><button class="opt" data-i="3"><span class="key">D</span><span>voice vlan 50</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>switchport voice vlan on the interface.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> In PoE terms, what is the IP phone?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>NMS</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PSE</span></button><button class="opt" data-i="2"><span class="key">C</span><span>AP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>PD</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The powered device receives power from the power sourcing equipment.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> What is tail drop?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Dropping new packets once the queue is full</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Dropping frames with a bad FCS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Dropping the oldest packet</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Dropping low priority packets early</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Arrivals are discarded when there is no space left in the queue.</p></div></div></section>
+<nav class="pager"><a href="day-45-nat-part-2.html">← Day 45: NAT (part 2)</a><a href="index.html">All days</a><a href="day-47-qos-part-2.html">Day 47: QoS (part 2) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 46 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

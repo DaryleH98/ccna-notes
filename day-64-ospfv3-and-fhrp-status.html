@@ -1,0 +1,280 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 64: OSPFv3 and FHRP Status | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="64"><div class="wrap">
+<nav class="pager"><a href="day-63-ansible-puppet-chef-and-terraform.html">← Day 63: Ansible, Puppet, Chef and Terraform</a><a href="index.html">All days</a><a href="day-65-storm-control-and-ra-guard.html">Day 65: Storm Control and RA Guard →</a></nav>
+<header class="hero"><p class="kicker">Day 64 · 3.0 IP Routing</p><h1>OSPFv3 and FHRP Status</h1>
+<p class="lede">OSPFv3 is the OSPF you already know, running for IPv6 and switched on per interface. Then the other half of v2.0's routing changes: reading HSRP and VRRP output and saying which router is really forwarding.</p>
+<div class="chips"><span class="chip">3.3 Configure single area OSPFv2 for IPv4 and OSPFv3 for IPv6</span><span class="chip">3.4 Interpret the operational status of FHRPs (HSRP and VRRP)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>OSPFv3</dt><dd>OSPF for IPv6. Same areas, SPF, DR/BDR and costs as OSPFv2</dd><dt>Link local next hop</dt><dd>OSPFv3 neighbors talk using FE80:: addresses, so routes point to a link local next hop</dd><dt>Router ID</dt><dd>still a 32 bit dotted decimal number, even for IPv6 only routers</dd><dt>Active / Standby</dt><dd>HSRP roles. The active router answers for the virtual IP</dd><dt>Master / Backup</dt><dd>VRRP roles. The master answers for the virtual IP</dd><dt>Preemption</dt><dd>lets a higher priority router take the active or master role back when it returns</dd></dl></section>
+<main id="notes"><section><h2>OSPFv3: what changes from OSPFv2</h2><p>The logic does not change: hellos, neighbor states up to FULL, LSAs, SPF, cost, areas and DR/BDR election on broadcast links. Hello and dead timers are still 10 and 40 seconds on broadcast and point to point links. What changes:</p><table><thead><tr><th></th><th>OSPFv2</th><th>OSPFv3</th></tr></thead><tbody><tr><td>Enabled with</td><td><code>network</code> command under the process (or interface command)</td><td>interface command only: <code>ipv6 ospf 1 area 0</code></td></tr><tr><td>Neighbors use</td><td>interface IPv4 addresses</td><td>link local FE80:: addresses</td></tr><tr><td>Next hop in routes</td><td>neighbor's IPv4 address</td><td>neighbor's link local address</td></tr><tr><td>Multicast</td><td>224.0.0.5 all routers, 224.0.0.6 DR/BDR</td><td>FF02::5 all routers, FF02::6 DR/BDR</td></tr><tr><td>Router ID</td><td>32 bit, picked automatically from IPv4 addresses</td><td>32 bit. With no IPv4 address on the router you must set it by hand</td></tr></tbody></table><div class="think"><p>Same club, new building. The members, rules and elections are identical. They just meet in the IPv6 building and call each other by their local nicknames (link local addresses).</p></div></section><section><h2>Configure OSPFv3</h2><pre>R1(config)# ipv6 unicast-routing
+R1(config)# ipv6 router ospf 1
+R1(config-rtr)# router-id 1.1.1.1
+R1(config-rtr)# passive-interface g0/1
+R1(config-rtr)# exit
+R1(config)# interface g0/0
+R1(config-if)# ipv6 address 2001:db8:0:12::1/64
+R1(config-if)# ipv6 ospf 1 area 0
+R1(config-if)# interface g0/1
+R1(config-if)# ipv6 address 2001:db8:0:1::1/64
+R1(config-if)# ipv6 ospf 1 area 0</pre><p>Forgetting <code>ipv6 unicast-routing</code> is the classic mistake: interfaces get addresses but the router will not route IPv6. On an IPv6 only router, forgetting <code>router-id</code> stops the process from starting at all.</p><p>The same per interface tools exist as in OSPFv2: <code>ipv6 ospf network point-to-point</code> skips the DR election, <code>ipv6 ospf priority 0</code> keeps a router out of DR/BDR, and <code>ipv6 ospf cost 10</code> sets cost. Newer IOS XE also has an address family style, <code>router ospfv3 1</code> with <code>ospfv3 1 ipv6 area 0</code> on interfaces. It builds the same thing.</p></section><section><h2>Read OSPFv3 output</h2><pre>R1# show ipv6 ospf neighbor
+Neighbor ID     Pri   State      Dead Time   Interface ID    Interface
+2.2.2.2           1   FULL/DR    00:00:35    4               GigabitEthernet0/0
+
+R1# show ipv6 route ospf
+O   2001:DB8:0:2::/64 [110/2]
+     via FE80::2, GigabitEthernet0/0</pre><p>The neighbor ID is the router ID, not an IPv6 address. The route's next hop is FE80::2, a link local address, plus the exit interface. That is normal and correct for OSPFv3: a link local address is meaningless without its interface. <code>[110/2]</code> is AD 110, cost 2, exactly as in OSPFv2.</p></section><section><h2>HSRP and VRRP: read the status, not just the theory</h2><p>v1.1 asked you to describe FHRPs. v2.0 asks you to interpret their <em>operational status</em>: look at the output and say who is forwarding, who takes over, and what is wrong.</p><table><thead><tr><th></th><th>HSRP</th><th>VRRP</th></tr></thead><tbody><tr><td>Standard</td><td>Cisco</td><td>open (RFC 5798 for v3)</td></tr><tr><td>Roles</td><td>Active / Standby (others Listen)</td><td>Master / Backup</td></tr><tr><td>Default priority</td><td>100</td><td>100 (255 if the router owns the virtual IP)</td></tr><tr><td>Tie breaker</td><td>highest interface IP</td><td>highest interface IP</td></tr><tr><td>Preemption by default</td><td><strong>off</strong></td><td><strong>on</strong></td></tr><tr><td>Timers</td><td>hello 3 s, hold 10 s</td><td>advertisement 1 s</td></tr><tr><td>Virtual MAC</td><td>0000.0c07.acXX (v1), 0000.0c9f.fXXX (v2)</td><td>0000.5e00.01XX</td></tr><tr><td>Multicast</td><td>224.0.0.2 (v1), 224.0.0.102 (v2)</td><td>224.0.0.18</td></tr></tbody></table><p>XX is the group number in hex. HSRP states in order: Initial, Learn, Listen, Speak, Standby, Active. VRRP: Initialize, Backup, Master.</p><pre>R1# show standby brief
+                     P indicates configured to preempt.
+                     |
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Gi0/1       10   110 P Active  local           10.1.1.3        10.1.1.1
+
+R2# show standby brief
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Gi0/1       10   100   Standby 10.1.1.2        local           10.1.1.1</pre><p>Read it left to right: group 10, R1 has priority 110, preempt on (P), and is Active. The Standby column on R1 shows R2's real address. On R2, <em>local</em> in the Standby column means R2 itself is standby. Hosts use 10.1.1.1 as their gateway.</p><pre>R1# show vrrp brief
+Interface          Grp Pri Time  Own Pre State   Master addr     Group addr
+Gi0/1              20  120 3531       Y  Master  10.1.2.2        10.1.2.1</pre><p>VRRP group 20, priority 120, preempt Y, this router is Master. Own is blank, so this router does not own the virtual IP. (Exact columns vary a little between IOS versions. The meaning does not.)</p></section><section><h2>Faults you can spot from the output</h2><ul><li><strong>Both routers say Active (or both Master).</strong> They cannot hear each other's hellos: the link or VLAN between them is broken, an ACL drops the multicast, or the group numbers, authentication or HSRP versions do not match. Each thinks it is alone.</li><li><strong>Higher priority router is Standby.</strong> Preempt is off (no P). It will only take over if the active router fails. Common after a reboot, because HSRP does not preempt by default.</li><li><strong>Router stuck in Listen with three or more routers.</strong> Normal. Only one Active and one Standby exist. The rest listen.</li><li><strong>Virtual IP differs between the routers.</strong> Misconfiguration. Hosts use one address, so the other router's group is useless.</li><li><strong>Active router's uplink failed but it is still Active.</strong> Nothing lowers its priority. Interface or object tracking fixes this by reducing priority when the uplink goes down, so a preempting peer can take over.</li></ul></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>OSPFv3 is enabled per interface with <code>ipv6 ospf PROCESS area AREA</code>. There is no network command.</li><li>OSPFv3 neighbors and next hops are link local (FE80::) addresses. A route via FE80::2 is correct, not a fault.</li><li>The OSPFv3 router ID is a 32 bit dotted decimal value. An IPv6 only router needs <code>router-id</code> set by hand.</li><li><code>ipv6 unicast-routing</code> must be on, or the router will not route IPv6 at all.</li><li>FF02::5 = all OSPFv3 routers, FF02::6 = DR/BDR.</li><li>HSRP preempt is off by default; VRRP preempt is on. A higher priority router sitting in Standby means no preempt.</li><li>Two routers both Active (or Master) for the same group means hellos are not getting through.</li><li>Know the roles: HSRP Active/Standby, VRRP Master/Backup. Default priority 100, highest wins, tie goes to the highest IP.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ipv6 unicast-routing</code></td><td>enable IPv6 routing on the router</td></tr><tr><td><code>ipv6 router ospf 1 / router-id 1.1.1.1</code></td><td>start OSPFv3 process 1 and set its router ID</td></tr><tr><td><code>ipv6 ospf 1 area 0</code></td><td>interface: run OSPFv3 on this interface in area 0</td></tr><tr><td><code>show ipv6 ospf neighbor</code></td><td>neighbor router IDs, state and DR/BDR role</td></tr><tr><td><code>show ipv6 ospf interface brief</code></td><td>interfaces in OSPFv3, area, cost, state</td></tr><tr><td><code>show ipv6 route ospf</code></td><td>OSPF learned IPv6 routes (code O)</td></tr><tr><td><code>standby 10 ip 10.1.1.1 / standby 10 priority 110 / standby 10 preempt</code></td><td>HSRP group 10, virtual IP, priority, preempt</td></tr><tr><td><code>show standby brief</code></td><td>HSRP group, priority, preempt flag, state, active and standby routers, virtual IP</td></tr><tr><td><code>show vrrp brief</code></td><td>VRRP group, priority, owner, preempt, state, master address, virtual IP</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> OSPFv3 between two routers, then break and fix HSRP</h2>
+    <div class="labmeta"><span>Packet Tracer or CML</span><span>About 40 minutes</span></div>
+    <p class="goal">Bring up OSPFv3 between R1 and R2, then run HSRP on the LAN and use show standby brief to predict every failover before it happens.</p>
+    <div class="setup"><p>R1 G0/0 to R2 G0/0 (2001:db8:0:12::/64). R1 G0/1 and R2 G0/1 both connect to SW1, LAN 10.1.1.0/24 and 2001:db8:0:1::/64. R1 is .2, R2 is .3, the virtual gateway is .1. PC1 on SW1 uses 10.1.1.1 as its gateway.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Enable IPv6 routing and OSPFv3 on both routers on G0/0 and G0/1. Give R1 router ID 1.1.1.1 and R2 2.2.2.2.</div>
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# ipv6 unicast-routing
+R1(config)# ipv6 router ospf 1
+R1(config-rtr)# router-id 1.1.1.1
+R1(config)# interface range g0/0 - 1
+R1(config-if-range)# ipv6 ospf 1 area 0</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Run <code>show ipv6 ospf neighbor</code> on R1. What is the neighbor ID and state? Then run <code>show ipv6 route ospf</code> on R2. What is the next hop?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>Neighbor ID 2.2.2.2, state FULL/DR or FULL/BDR. R2's routes point to R1's FE80:: link local address out G0/0. That is expected.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Configure HSRP group 10 on both routers' G0/1 with virtual IP 10.1.1.1. Give R1 priority 110 but do <em>not</em> configure preempt yet.</div>
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# interface g0/1
+R1(config-if)# standby 10 ip 10.1.1.1
+R1(config-if)# standby 10 priority 110
+R2(config)# interface g0/1
+R2(config-if)# standby 10 ip 10.1.1.1</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Run <code>show standby brief</code> on both. Which router is Active? Shut R1 G0/1 and check R2. Then bring R1 G0/1 back up. Who is Active now, and why?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>If R1 came up first it is Active. After R1 G0/1 shuts down, R2 becomes Active. When R1 returns it stays Standby even with priority 110, because preempt is off.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Add <code>standby 10 preempt</code> on R1. Check again.</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>R1 takes back the Active role, and the P flag appears in its show standby brief line.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li><li class="task"><div class="tq">Break it: on R2 change the group to <code>standby 11 ip 10.1.1.1</code> (remove group 10 first). What do both routers show?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>Each router is Active for its own group and shows no standby peer. Two routers answering for the same virtual IP is the classic split brain symptom. Put group 10 back.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li><li class="task"><div class="tq">While PC1 pings 10.1.1.1 continuously, shut R1 G0/1. How many pings are lost?</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>A few, roughly the 10 second hold time, then R2 answers using the same virtual MAC. PC1's ARP entry never changes.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="6"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>R1 and R2 are FULL in OSPFv3 with link local next hops. You correctly predicted the Active router before every change, including the case where preempt was off.</p></div>
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which command enables OSPFv3 on an interface?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>network 2001:db8:0:1::/64 area 0</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ipv6 ospf 1 area 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ospf ipv6 area 0</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ipv6 router ospf 1 area 0</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>OSPFv3 is turned on per interface. There is no network command.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> show ipv6 route ospf shows a route via FE80::2, GigabitEthernet0/0. What does this mean?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The neighbor is misconfigured</span></button><button class="opt" data-i="1"><span class="key">B</span><span>OSPFv3 normally uses the neighbor's link local address as the next hop</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The route is a static route</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IPv6 unicast routing is disabled</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>OSPFv3 forms adjacencies over link local addresses, so the next hop is a link local address plus the exit interface.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> An IPv6 only router has no IPv4 addresses. OSPFv3 will not start. What is missing?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ipv6 enable</span></button><button class="opt" data-i="1"><span class="key">B</span><span>A manually set router ID</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A loopback with an IPv6 address</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The network command</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The OSPFv3 router ID is still 32 bits. With no IPv4 address to pick it from, set router-id by hand.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which multicast address do all OSPFv3 routers listen on?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>FF02::1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>FF02::2</span></button><button class="opt" data-i="2"><span class="key">C</span><span>FF02::5</span></button><button class="opt" data-i="3"><span class="key">D</span><span>FF02::6</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>FF02::5 is all OSPF routers. FF02::6 is DR and BDR.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> show standby brief on R1: Grp 10, Pri 120, no P, State Standby. R2 has priority 100 and is Active. Why is R1 not Active?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>R1's priority is too low</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Preempt is not configured on R1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>R2 owns the virtual IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>HSRP version mismatch</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Without preempt, a higher priority router waits as Standby until the active router fails.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Both R1 and R2 show State Active for HSRP group 10. What is the most likely cause?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Both have preempt configured</span></button><button class="opt" data-i="1"><span class="key">B</span><span>They cannot exchange hellos</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Both have priority 100</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The virtual MAC is wrong</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Each router hears no hellos from the other, so each assumes it is alone and becomes Active.</p></div></div><div class="q" data-a="0,3" data-multi="2">
+      <p class="qt"><span class="qn">7.</span> Which two statements about VRRP are true? <em>(Choose 2.)</em></p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Preemption is enabled by default</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Its roles are Active and Standby</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It is a Cisco proprietary protocol</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Its roles are Master and Backup</span></button><button class="opt" data-i="4"><span class="key">E</span><span>Its default priority is 255</span></button></div>
+      <button class="check" disabled>Check my answer</button>
+      <div class="why" hidden><p class="verdict"></p><p>VRRP preempts by default and uses Master and Backup. Priority 255 is only for the router that owns the virtual IP.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> What is the HSRP version 1 virtual MAC for group 10?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>0000.0c07.ac0a</span></button><button class="opt" data-i="1"><span class="key">B</span><span>0000.0c07.ac10</span></button><button class="opt" data-i="2"><span class="key">C</span><span>0000.5e00.010a</span></button><button class="opt" data-i="3"><span class="key">D</span><span>0000.0c9f.f010</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Group 10 is 0x0a in hex, so 0000.0c07.ac0a. 0000.5e00.01XX is VRRP.</p></div></div></section>
+<nav class="pager"><a href="day-63-ansible-puppet-chef-and-terraform.html">← Day 63: Ansible, Puppet, Chef and Terraform</a><a href="index.html">All days</a><a href="day-65-storm-control-and-ra-guard.html">Day 65: Storm Control and RA Guard →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 64 of 68. This day was added in the v2.0 update and is not part of the original notes.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p>
+</footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

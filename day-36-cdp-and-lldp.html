@@ -1,0 +1,265 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 36: CDP and LLDP | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="36"><div class="wrap">
+<nav class="pager"><a href="day-35-extended-acls.html">← Day 35: Extended ACLs</a><a href="index.html">All days</a><a href="day-37-ntp.html">Day 37: NTP →</a></nav>
+<header class="hero"><p class="kicker">Day 36 · 2.0 Switching and Network Access</p><h1>CDP and LLDP</h1>
+<p class="lede">Discovery protocols let you log into one device and see exactly what is plugged into each of its ports. The exam asks you to configure them and read their output.</p>
+<div class="chips"><span class="chip">2.3 Validate the accuracy of network documentation using CDP and LLDP</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>CDP</dt><dd>Cisco Discovery Protocol, Cisco proprietary</dd><dt>LLDP</dt><dd>Link Layer Discovery Protocol, IEEE 802.1AB</dd><dt>Holdtime</dt><dd>how long neighbor information is kept without a fresh message</dd></dl></section>
+<main id="notes"><section><h2>What they do</h2><p>Each device announces itself out every port: hostname, model (platform), local port, IP address, software version and capabilities (router, switch, phone). Messages go only one hop and are never passed on, so you map a big network device by device.</p>
+<pre>R1 G0/0 ──── G0/1 SW1 G0/2 ──── G0/0 R2
+SW1 sees R1 and R2. R1 never learns about R2.</pre>
+<div class="think"><p>Introducing yourself to the people at your table at a wedding. You learn about your tablemates, not the guests at other tables.</p></div></section><section><h2>CDP versus LLDP</h2><table><thead><tr><th></th><th>CDP</th><th>LLDP</th></tr></thead><tbody>
+<tr><td>Standard</td><td>Cisco</td><td>IEEE 802.1AB</td></tr><tr><td>On by default on Cisco</td><td>yes</td><td>no</td></tr><tr><td>Advertisement timer</td><td>60 s</td><td>30 s</td></tr><tr><td>Holdtime</td><td>180 s</td><td>120 s</td></tr><tr><td>Other</td><td>CDPv2 default, reports native VLAN and duplex mismatches</td><td>reinitialisation delay 2 s; per port transmit and receive</td></tr></tbody></table></section><section><h2>Reading the output</h2><pre>SW1# show cdp neighbors
+Device ID  Local Intrfce  Holdtme  Capability  Platform  Port ID
+R1         Gig 0/1        152      R B S I     ISR4331   Gig 0/0
+R2         Gig 0/2        170      R B S I     ISR4331   Gig 0/0</pre>
+<p>Local Intrfce is your port. Port ID is the neighbor's port. The IP address is only in <code>show cdp neighbors detail</code> (or <code>show cdp entry R1</code>).</p></section><section><h2>Security</h2><p>The same details help an attacker. Disable CDP and LLDP on ports facing untrusted networks: the internet edge, guest ports.</p>
+<pre>interface g0/0
+ no cdp enable
+ no lldp transmit
+ no lldp receive</pre></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>CDP: Cisco, on by default, 60 s timer, 180 s holdtime. LLDP: 802.1AB, off by default on Cisco, 30 s timer, 120 s holdtime, 2 s reinit delay.</li><li>Global on and off: cdp run / no cdp run, lldp run / no lldp run. Per interface: cdp enable, lldp transmit and lldp receive.</li><li>Local Intrfce = your port, Port ID = the neighbor's port. Exhibit questions use this to ask which interface connects where.</li><li>show cdp neighbors detail adds IP address and IOS version.</li><li>Both are Layer 2 and send to a multicast MAC. They work even with no IP configured.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show cdp neighbors</code></td><td>name, local port, holdtime, capability, platform, remote port</td></tr><tr><td><code>show cdp neighbors detail</code></td><td>adds IP address and version</td></tr><tr><td><code>show cdp</code></td><td>global CDP timers</td></tr><tr><td><code>no cdp run / cdp run</code></td><td>CDP off or on for the device</td></tr><tr><td><code>no cdp enable</code></td><td>CDP off on one interface</td></tr><tr><td><code>lldp run</code></td><td>LLDP on for the device</td></tr><tr><td><code>lldp transmit / lldp receive</code></td><td>LLDP per interface</td></tr><tr><td><code>show lldp neighbors</code></td><td>LLDP neighbor list</td></tr><tr><td><code>show lldp neighbors detail</code></td><td>LLDP neighbor details</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> Map an unknown network</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d36</span></div>
+    <p class="goal">Draw a topology using only CDP and LLDP output, then switch to LLDP and lock down an edge port.</p>
+    <figure class="topo"><svg viewBox="90 8 490 174" style="max-width:490px" role="img" aria-label="Pretend you cannot see this diagram"><line x1="300" y1="40" x2="150" y2="140" class="t-link"/><line x1="300" y1="40" x2="450" y2="140" class="t-link"/><line x1="150" y1="140" x2="450" y2="140" class="t-link"/><line x1="300" y1="40" x2="520" y2="40" class="t-link"/><circle cx="300" cy="40" r="20" class="i-router"/><path d="M289 36h22M306 31l5 5-5 5M311 44h-22M294 39l-5 5 5 5" class="i-line"/><rect x="126" y="126" width="48" height="28" rx="4" class="i-switch"/><path d="M136 135h28M159 131l5 4-5 4M164 145h-28M141 141l-5 4 5 4" class="i-line"/><rect x="426" y="126" width="48" height="28" rx="4" class="i-switch"/><path d="M436 135h28M459 131l5 4-5 4M464 145h-28M441 141l-5 4 5 4" class="i-line"/><path d="M490 52a14 14 0 0 1 2-26a18 18 0 0 1 32-6a14 14 0 0 1 26 10a12 12 0 0 1-4 22z" class="i-cloud"/><text x="257" y="62" class="t-port">G0/1</text><text x="183" y="111" class="t-port">G0/1</text><text x="343" y="62" class="t-port">G0/2</text><text x="417" y="111" class="t-port">G0/1</text><text x="196" y="135" class="t-port">G0/2</text><text x="404" y="135" class="t-port">G0/2</text><text x="346" y="35" class="t-port">G0/0</text><text x="300" y="74" class="t-name">R1</text><text x="150" y="174" class="t-name">SW1</text><text x="450" y="174" class="t-name">SW2</text><text x="520" y="74" class="t-name">ISP</text></svg><figcaption>Pretend you cannot see this diagram</figcaption></figure>
+    
+    <ol class="tasks"><li class="task"><div class="tq">Log into SW1 only. Using <code>show cdp neighbors</code>, list each neighbor and which ports connect you.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>R1 on local G0/1 (R1's G0/1) and SW2 on local G0/2 (SW2's G0/2).</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Find R1's IP address without logging into R1.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>SW1# show cdp neighbors detail
+! or: show cdp entry R1</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Disable CDP everywhere and enable LLDP on all devices. How long until <code>show lldp neighbors</code> is populated?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>no cdp run
+lldp run
+! up to about 30 seconds (plus the 2 s reinitialisation delay)</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">On R1 G0/0 (toward the ISP) stop LLDP in both directions.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/0
+ no lldp transmit
+ no lldp receive</pre></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Turn CDP back on. Change the native VLAN on one side of the SW1 to SW2 trunk. What does CDP report?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>%CDP-4-NATIVE_VLAN_MISMATCH messages on both switches.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>You drew the full topology from discovery output alone, and R1 G0/0 sends no discovery traffic to the ISP.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which discovery protocol is an IEEE standard?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>LLDP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>VTP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>CDP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>DTP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>LLDP is IEEE 802.1AB.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What is the default CDP advertisement interval?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>30 s</span></button><button class="opt" data-i="1"><span class="key">B</span><span>180 s</span></button><button class="opt" data-i="2"><span class="key">C</span><span>60 s</span></button><button class="opt" data-i="3"><span class="key">D</span><span>120 s</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>CDP sends every 60 s with a 180 s holdtime.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> What is the default LLDP holdtime?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>180 s</span></button><button class="opt" data-i="1"><span class="key">B</span><span>60 s</span></button><button class="opt" data-i="2"><span class="key">C</span><span>120 s</span></button><button class="opt" data-i="3"><span class="key">D</span><span>90 s</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>LLDP: 30 s timer, 120 s holdtime.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> In show cdp neighbors, what does Port ID show?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The neighbor's port</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The VLAN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The neighbor's IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The local port</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Local Intrfce is yours, Port ID is the neighbor's.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which command shows a CDP neighbor's IP address?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>show cdp interface</span></button><button class="opt" data-i="1"><span class="key">B</span><span>show cdp neighbors</span></button><button class="opt" data-i="2"><span class="key">C</span><span>show cdp neighbors detail</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show ip interface brief</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The detail version adds addresses and software version.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Which command enables LLDP globally?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>lldp run</span></button><button class="opt" data-i="1"><span class="key">B</span><span>lldp enable</span></button><button class="opt" data-i="2"><span class="key">C</span><span>feature lldp</span></button><button class="opt" data-i="3"><span class="key">D</span><span>cdp run lldp</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>lldp run turns it on for the whole device.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> Which command disables CDP on one interface only?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>no cdp enable</span></button><button class="opt" data-i="1"><span class="key">B</span><span>no lldp transmit</span></button><button class="opt" data-i="2"><span class="key">C</span><span>no cdp run</span></button><button class="opt" data-i="3"><span class="key">D</span><span>cdp disable</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>no cdp enable is per interface. no cdp run is global.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> R1 connects to SW1, which connects to R2. Which neighbors appear in show cdp neighbors on R1?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Only R2</span></button><button class="opt" data-i="1"><span class="key">B</span><span>SW1 and R2</span></button><button class="opt" data-i="2"><span class="key">C</span><span>None</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Only SW1</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>CDP only shows directly connected neighbors.</p></div></div></section>
+<nav class="pager"><a href="day-35-extended-acls.html">← Day 35: Extended ACLs</a><a href="index.html">All days</a><a href="day-37-ntp.html">Day 37: NTP →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 36 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>

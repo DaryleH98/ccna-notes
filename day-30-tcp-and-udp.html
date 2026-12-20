@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10141c" media="(prefers-color-scheme: dark)">
+<title>Day 30: TCP and UDP | CCNA notes</title><style>:root{--bg:#f7f8fb;--card:#fff;--ink:#1c2230;--muted:#5d6779;--line:#e2e6ee;--accent:#1d5fd1;--accent2:#e8f0fd;--ok:#1d8a4e;--okbg:#e6f5ec;--bad:#c23b2e;--badbg:#fbeae8;--warn:#9a6700;--warnbg:#fff6dd;--code:#0f1724;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2a3140;--accent:#6ea0ff;--accent2:#1b2a45;--ok:#4cc38a;--okbg:#14301f;--bad:#ff7b6e;--badbg:#3a1a17;--warn:#e3b341;--warnbg:#332a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:34px;line-height:1.15;margin:4px 0 10px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+section,main>section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:16px 0}
+main{display:block}
+.hero{padding:8px 2px 4px}
+.kicker{margin:0;color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.02em}
+.lede{font-size:18px;color:var(--ink);margin:6px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;background:var(--accent2);color:var(--accent);border-radius:999px;padding:3px 10px}
+.jump{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+p{margin:8px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--accent2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--mono);font-size:14px;background:var(--code);color:#d7e3f4;padding:12px 14px;border-radius:10px;overflow:auto;line-height:1.45}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.cmds td:first-child{width:42%}
+.cmds code{white-space:pre-wrap}
+.terms dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.terms dt{font-weight:600}.terms dd{margin:0}
+@media (max-width:600px){.terms dl{grid-template-columns:1fr}.terms dd{margin-bottom:6px}}
+.tip,.trap,.think{border-radius:10px;padding:10px 14px;margin:12px 0}
+.tip{background:var(--accent2)}
+.think{background:var(--okbg)}
+.trap{background:var(--warnbg)}
+.tip>p:first-child,.trap>p:first-child,.think>p:first-child{margin-top:0}
+.tip>p:last-child,.trap>p:last-child,.think>p:last-child{margin-bottom:0}
+.exam{border-left:5px solid var(--accent)}
+.exam li{margin:7px 0}
+.lab{border-left:5px solid var(--ok)}
+.num{display:inline-block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:6px;padding:2px 8px;vertical-align:middle;margin-right:6px}
+.labmeta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted)}
+.labmeta span{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.goal{font-size:16.5px}
+.setup{background:var(--bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tasks{padding-left:24px}
+.task{margin:12px 0;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+details{margin:6px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px}
+details>div{padding:6px 0 2px}
+.done{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.task.isdone .tq{color:var(--muted);text-decoration:line-through}
+.topo{margin:12px 0;text-align:center}
+.topo svg{width:100%;height:auto}
+.topo figcaption{font-size:13px;color:var(--muted)}
+.t-link{stroke:var(--muted);stroke-width:2}
+.t-port,.t-name,.t-sub,.t-note{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.t-port{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-name{font:600 13px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t-sub{font:11px var(--mono);fill:var(--muted);text-anchor:middle}
+.t-note{font:12px system-ui,sans-serif;fill:var(--muted);text-anchor:middle}
+.i-router{fill:#2f6fd6}.i-switch{fill:#2a9d8f}.i-l3{fill:#6a4bc4}.i-pc{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-cloud{fill:#dfe6f1;stroke:#7d8aa3;stroke-width:1.5}.i-fw{fill:#c4513b}.i-ap{fill:#e09f1f}
+.i-line{stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.i-dark{stroke:#7d8aa3;stroke-width:2;fill:none}.i-wave{stroke:#e09f1f;stroke-width:2.5;fill:none;stroke-linecap:round}.i-txt{font:700 11px system-ui;fill:#fff;text-anchor:middle}
+.quiz{border-left:5px solid #b46ad6}
+.score{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{font-weight:600;margin:0 0 8px}
+.qn{color:var(--muted)}
+.opts{display:grid;gap:7px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt .key{flex:0 0 22px;height:22px;border-radius:6px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.opt.picked{border-color:var(--accent);background:var(--accent2)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt[disabled]{cursor:default}
+.check{margin-top:8px;font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.check[disabled]{opacity:.45;cursor:default}
+.why{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px 12px}
+.verdict{font-weight:700;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+.pager{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.daylist{list-style:none;padding:0;display:grid;gap:8px}
+.daylist a{display:grid;grid-template-columns:44px 1fr auto;grid-template-areas:"n t s" "n d s";gap:0 12px;align-items:center;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.daylist a:hover{border-color:var(--accent)}
+.dn{grid-area:n;font:700 20px var(--mono);color:var(--accent)}
+.dt{grid-area:t;font-weight:600}
+.dd{grid-area:d;font-size:13px;color:var(--muted)}
+.ds{grid-area:s;font-size:13px;font-weight:600;color:var(--muted)}
+.ds.full{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:28px}}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.box h3{margin-top:0}
+@media print{.pager,.jump,.score .linkbtn{display:none}section{break-inside:avoid}}
+
+.tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
+.wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+@media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
+</style></head>
+<body data-day="30"><div class="wrap">
+<nav class="pager"><a href="day-29-first-hop-redundancy-protocols.html">← Day 29: First Hop Redundancy Protocols</a><a href="index.html">All days</a><a href="day-31-ipv6-part-1.html">Day 31: IPv6 (part 1) →</a></nav>
+<header class="hero"><p class="kicker">Day 30 · Background (not a v2.0 topic)</p><h1>TCP and UDP</h1>
+<p class="lede">Layer 4 gets data to the right application. TCP is reliable and connection oriented, UDP is fast and simple. Know the differences, the handshake and the port numbers.</p>
+<div class="chips"><span class="chip">Background: TCP and UDP ports are needed for extended ACLs (4.6)</span></div>
+<p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
+<section class="terms"><h2>Words to know first</h2><dl><dt>Port number</dt><dd>a 16 bit number that identifies an application or conversation</dd><dt>Reliable</dt><dd>lost data is detected and sent again</dd><dt>Segment</dt><dd>the Layer 4 PDU</dd></dl></section>
+<main id="notes"><section><h2>Port numbers</h2><table><thead><tr><th>Range</th><th>Name</th><th>Used by</th></tr></thead><tbody><tr><td>0 to 1023</td><td>well known</td><td>standard services</td></tr><tr><td>1024 to 49151</td><td>registered</td><td>other known apps</td></tr><tr><td>49152 to 65535</td><td>ephemeral</td><td>random client source ports</td></tr></tbody></table>
+<p>A server listens on a well known port. The client picks a random high source port for each conversation so replies come back to the right app. Source IP, source port, destination IP and destination port together identify one session.</p></section><section><h2>TCP versus UDP</h2><table><thead><tr><th></th><th>TCP</th><th>UDP</th></tr></thead><tbody>
+<tr><td>Connection</td><td>three-way handshake first</td><td>none, just sends</td></tr><tr><td>Reliability</td><td>sequence numbers, acknowledgments, retransmission</td><td>none</td></tr>
+<tr><td>Ordering</td><td>reassembles in order</td><td>no</td></tr><tr><td>Flow control</td><td>sliding window</td><td>no</td></tr><tr><td>Header</td><td>20 bytes</td><td>8 bytes</td></tr>
+<tr><td>Good for</td><td>web, email, file transfer, SSH</td><td>voice, video, DNS queries, DHCP, TFTP, SNMP, syslog</td></tr></tbody></table>
+<div class="think"><p>TCP is a parcel with tracking and a signature on delivery. UDP is a postcard dropped in a mailbox: quick and cheap, no tracking.</p></div></section><section><h2>The three-way handshake</h2><pre>Client                                     Server
+  SYN       seq=100              ──────►
+            ◄──────   SYN-ACK    seq=300 ack=101
+  ACK       seq=101 ack=301      ──────►</pre>
+<p>The acknowledgment number is always the next sequence number expected (forward acknowledgment). Closing takes four messages: FIN, ACK, FIN, ACK.</p>
+<p>Windowing: the receiver advertises how much it can take before an ACK. The window grows while all goes well and shrinks after loss.</p></section><section><h2>Ports to memorise</h2><div class="grid2"><table><thead><tr><th>TCP</th><th>Port</th></tr></thead><tbody><tr><td>FTP data / control</td><td>20 / 21</td></tr><tr><td>SSH</td><td>22</td></tr><tr><td>Telnet</td><td>23</td></tr><tr><td>SMTP</td><td>25</td></tr><tr><td>HTTP</td><td>80</td></tr><tr><td>POP3</td><td>110</td></tr><tr><td>IMAP</td><td>143</td></tr><tr><td>HTTPS</td><td>443</td></tr></tbody></table>
+<table><thead><tr><th>UDP</th><th>Port</th></tr></thead><tbody><tr><td>DNS (also TCP)</td><td>53</td></tr><tr><td>DHCP server / client</td><td>67 / 68</td></tr><tr><td>TFTP</td><td>69</td></tr><tr><td>NTP</td><td>123</td></tr><tr><td>SNMP agent / trap</td><td>161 / 162</td></tr><tr><td>Syslog</td><td>514</td></tr></tbody></table></div></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>TCP: connection oriented, reliable, sequencing, acknowledgments, flow control (windowing), 20 byte header.</li><li>UDP: connectionless, no reliability, 8 byte header. Preferred for real time voice and video.</li><li>Handshake: SYN, SYN-ACK, ACK. ACK number = next expected sequence number.</li><li>Port to protocol and TCP or UDP pairings are drag and drop favourites. DNS uses UDP 53 for queries and TCP 53 for zone transfers and large replies.</li><li>Ephemeral client ports are 49152 to 65535.</li></ul></section>
+<section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>netstat -an</code></td><td>Windows: lists connections with local and remote ports and TCP state</td></tr><tr><td><code>show tcp brief</code></td><td>IOS: TCP sessions to and from the router</td></tr><tr><td><code>show control-plane host open-ports</code></td><td>IOS: ports the router itself listens on</td></tr></tbody></table></section>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> See TCP and UDP side by side</h2>
+    <div class="labmeta"><span>Packet Tracer simulation mode, plus your own PC</span><span>About 25 minutes</span><span>CLI Lab app: lab d30</span></div>
+    <p class="goal">Watch a TCP handshake and a UDP DNS query in simulation mode, then look at real connections on your own computer.</p>
+    <figure class="topo"><svg viewBox="10 13 610 148" style="max-width:610px" role="img" aria-label="A PC, a web server and a DNS server"><line x1="70" y1="70" x2="280" y2="70" class="t-link"/><line x1="280" y1="70" x2="470" y2="45" class="t-link"/><line x1="280" y1="70" x2="560" y2="105" class="t-link"/><rect x="54" y="55" width="32" height="22" rx="2" class="i-pc"/><path d="M61 83h18M70 77v6" class="i-dark"/><rect x="256" y="56" width="48" height="28" rx="4" class="i-switch"/><path d="M266 65h28M289 61l5 4-5 4M294 75h-28M271 71l-5 4 5 4" class="i-line"/><rect x="456" y="25" width="28" height="40" rx="3" class="i-pc"/><path d="M462 35h16M462 43h16M462 51h16" class="i-dark"/><rect x="546" y="85" width="28" height="40" rx="3" class="i-pc"/><path d="M552 95h16M552 103h16M552 111h16" class="i-dark"/><text x="70" y="104" class="t-name">PC1</text><text x="70" y="118" class="t-sub">10.0.0.10</text><text x="280" y="104" class="t-name">SW1</text><text x="470" y="81" class="t-name">WEB</text><text x="470" y="95" class="t-sub">10.0.0.80</text><text x="560" y="141" class="t-name">DNS</text><text x="560" y="155" class="t-sub">10.0.0.53</text></svg><figcaption>A PC, a web server and a DNS server</figcaption></figure>
+    <div class="setup"><p>On the DNS server add an A record www.lab.local → 10.0.0.80. Give PC1 DNS server 10.0.0.53.</p></div>
+    <ol class="tasks"><li class="task"><div class="tq">Simulation mode, filters DNS, TCP and HTTP. Browse to www.lab.local from PC1. Which happens first, the DNS query or the TCP SYN?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>The DNS query, because the PC needs the IP before it can open a TCP connection.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Open the DNS query. Which Layer 4 protocol and ports does it use?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>UDP, destination port 53, source port a random high number.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Open the first three TCP packets. Write down the flags, and the SEQ and ACK numbers.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>SYN, then SYN+ACK with ACK = client SEQ + 1, then ACK with ACK = server SEQ + 1. Packet Tracer starts sequence numbers at 0.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">On your own Windows PC open a few websites and run <code>netstat -an | find "443"</code>. What states and ports do you see?</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>ESTABLISHED connections from high local ports (49152 and up) to remote port 443.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">From memory, write the port and TCP/UDP for: SSH, DHCP server, TFTP, HTTPS, SNMP traps, syslog, SMTP, NTP. Check against the table.</div>
+    
+    
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
+    <h3>Check that it worked</h3><div><p>You can name the handshake flags in order and the transport protocol for each common service.</p></div>
+    
+  </section>
+<section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
+    <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
+    <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
+    <div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">1.</span> Which protocol provides reliable, ordered delivery?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TCP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>UDP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ICMP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>TCP uses sequence numbers, acknowledgments and retransmission.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">2.</span> What is the correct order of the TCP three-way handshake?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>SYN-ACK, SYN, ACK</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ACK, SYN, FIN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>SYN, ACK, SYN-ACK</span></button><button class="opt" data-i="3"><span class="key">D</span><span>SYN, SYN-ACK, ACK</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Client SYN, server SYN-ACK, client ACK.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">3.</span> How large is a UDP header?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>32 bytes</span></button><button class="opt" data-i="1"><span class="key">B</span><span>40 bytes</span></button><button class="opt" data-i="2"><span class="key">C</span><span>20 bytes</span></button><button class="opt" data-i="3"><span class="key">D</span><span>8 bytes</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>UDP 8 bytes, TCP 20 bytes minimum.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> Which application usually uses UDP?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>SSH</span></button><button class="opt" data-i="1"><span class="key">B</span><span>HTTPS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Voice over IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>SMTP</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>Real time voice prefers speed over retransmission.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which port does SSH use?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TCP 22</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TCP 23</span></button><button class="opt" data-i="2"><span class="key">C</span><span>TCP 21</span></button><button class="opt" data-i="3"><span class="key">D</span><span>UDP 22</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>SSH is TCP 22. Telnet is 23, FTP control 21.</p></div></div><div class="q" data-a="1,4" data-multi="2">
+      <p class="qt"><span class="qn">6.</span> Which two use UDP? <em>(Choose 2.)</em></p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>HTTP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TFTP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>FTP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Telnet</span></button><button class="opt" data-i="4"><span class="key">E</span><span>DHCP</span></button></div>
+      <button class="check" disabled>Check my answer</button>
+      <div class="why" hidden><p class="verdict"></p><p>TFTP (69) and DHCP (67/68) run over UDP. FTP, HTTP and Telnet use TCP.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <p class="qt"><span class="qn">7.</span> A server replies with ACK 5001. What does that mean?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It received segment 5001</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Its window is 5001 bytes</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It is closing at 5001</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It expects sequence number 5001 next</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>TCP uses forward acknowledgment: the number is the next byte expected.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">8.</span> Which TCP feature stops a fast sender overwhelming a slow receiver?</p>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Windowing (flow control)</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Checksum</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Port numbers</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Sequencing</span></button></div>
+      
+      <div class="why" hidden><p class="verdict"></p><p>The receive window limits how much can be sent before an acknowledgment.</p></div></div></section>
+<nav class="pager"><a href="day-29-first-hop-redundancy-protocols.html">← Day 29: First Hop Redundancy Protocols</a><a href="index.html">All days</a><a href="day-31-ipv6-part-1.html">Day 31: IPv6 (part 1) →</a></nav>
+<footer>CCNA 200-301 v2.0 study notes, day 30 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. If they helped you, you can leave a tip on Venmo: <a href="https://venmo.com/u/waisghaussi">@waisghaussi</a></p></footer>
+</div><script>(function () {
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem('ccnanotes.' + k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem('ccnanotes.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+  var day = document.body.getAttribute('data-day');
+
+  // index page: show saved scores
+  document.querySelectorAll('.ds[data-day]').forEach(function (el) {
+    var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
+    var n = +el.getAttribute('data-n'), done = 0, right = 0;
+    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
+  });
+  if (!day) return;
+
+  // lab task checkboxes
+  var tasks = store.get('lab.' + day) || {};
+  document.querySelectorAll('input[data-task]').forEach(function (cb) {
+    var i = cb.getAttribute('data-task'), li = cb.closest('.task');
+    cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+  });
+
+  // knowledge check
+  var qs = [].slice.call(document.querySelectorAll('.q'));
+  var saved = store.get('quiz.' + day) || {};
+  var picks = store.get('picks.' + day) || {};
+  function score() {
+    var done = 0, right = 0;
+    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    var t = document.getElementById('scoreTxt');
+    if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
+  }
+  function reveal(q, idx, chosen, silent) {
+    var ans = q.getAttribute('data-a').split(',').map(Number);
+    var opts = q.querySelectorAll('.opt');
+    var ok = chosen.length === ans.length && chosen.every(function (c) { return ans.indexOf(c) >= 0; });
+    opts.forEach(function (o, j) {
+      o.disabled = true; o.classList.remove('picked');
+      if (ans.indexOf(j) >= 0) o.classList.add('right');
+      else if (chosen.indexOf(j) >= 0) o.classList.add('wrong');
+    });
+    var c = q.querySelector('.check'); if (c) c.hidden = true;
+    var w = q.querySelector('.why'); w.hidden = false;
+    var v = w.querySelector('.verdict');
+    v.textContent = ok ? 'Correct.' : 'Not quite. The right answer is highlighted in green.';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
+  }
+  qs.forEach(function (q, idx) {
+    var multi = +q.getAttribute('data-multi'), chosen = [];
+    var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
+    opts.forEach(function (o, j) {
+      o.addEventListener('click', function () {
+        if (!multi) { reveal(q, idx, [j]); return; }
+        var k = chosen.indexOf(j);
+        if (k >= 0) chosen.splice(k, 1); else chosen.push(j);
+        o.classList.toggle('picked', k < 0);
+        check.disabled = chosen.length !== multi;
+      });
+    });
+    if (check) check.addEventListener('click', function () { reveal(q, idx, chosen.slice()); });
+    if (picks[idx]) reveal(q, idx, picks[idx], true);
+  });
+  var r = document.getElementById('resetQuiz');
+  if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
+  score();
+})();
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>
