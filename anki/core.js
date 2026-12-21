@@ -109,3 +109,8 @@ const objTag = x => x.obj === OFF ? `<span class="tag off" title="Cisco dropped 
 
 /* the day's summary from your CCNA 200-301 Study Guide doc, with a link to its tab (the link opens for you, signed in to Claude) */
 const guideBox = d => { const n = typeof GUIDE_NOTES !== "undefined" && GUIDE_NOTES[d]; return n && n.line ? `<div class="guidebox"><strong>Study guide · Day ${d}</strong>${esc(n.line)}${n.exam ? `<span class="foot">Exam: ${esc(n.exam)}</span>` : ""}<a class="notes" href="${n.tab}" target="_blank" rel="noopener">Open Day ${d} in your study guide →</a></div>` : ""; };
+
+/* Cram, the same in both apps: every card or drill from day 1 to the course day, of the kinds switched on and in the exam topic filter.
+   The day picker is ignored on purpose, and ratings in Cram never change the schedule. */
+const cramSelect = (list, done, kinds, topic) => list.filter(x => x.day >= 1 && x.day <= done && kinds[x.kind] && topicOk(x, topic));
+const cramLabel = done => "Days 1–" + done;
