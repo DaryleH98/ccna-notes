@@ -27,10 +27,14 @@ $("deck-file").onchange = e => {
 let mode = "study", queue = [], cur = null, flipped = false, chart = false;
 const S = id => ST.cards[id];
 const pool = () => CARDS.filter(c => ST.sel[c.day] && ST.kinds[c.kind] && topicOk(c, ST.topic));
+// Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
+const cramPool = () => CARDS.filter(x => x.day <= tracker().done && ST.kinds[x.kind] && topicOk(x, ST.topic));
+let cramMiss = 0;
+const cramDays = () => "Days 1–" + tracker().done;
 const isDue = c => S(c.id) && S(c.id).due <= now();
 function build() {
   const p = pool();
-  if (mode === "cram") queue = p.slice().sort(() => Math.random() - .5);
+  if (mode === "cram") { cramMiss = 0; queue = cramPool().sort(() => Math.random() - .5); }
   else { const due = p.filter(isDue).sort((a, b) => S(a.id).due - S(b.id).due), fresh = p.filter(c => !S(c.id)).slice(0, ST.newPerDay || 30); queue = [...due, ...fresh]; }
   next();
 }
@@ -43,6 +47,7 @@ function rate(r) {
     ST.cards[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r };
     save();
   }
+  if (mode === "cram" && r === 1) cramMiss++;
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);   // like Anki: a missed card comes back a few cards later
   next();
 }
@@ -65,8 +70,9 @@ function renderPicker() {
 bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); mode === "browse" || mode === "today" ? render() : build(); });
 $("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
 
-function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderPicker(); }); }
+function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
+  if (mode === "cram") { $("counts").innerHTML = `<span>Cram <b>${cramDays()}</b></span><span>Left <b>${queue.length + (cur ? 1 : 0)}</b></span><span>Missed <b>${cramMiss}</b></span>`; return; }
   const p = pool(), due = p.filter(isDue).length, nw = p.filter(c => !S(c.id)).length;
   $("counts").innerHTML = `<span>Due <b>${due}</b></span><span>New <b>${nw}</b></span><span>Left <b>${mode === "browse" || mode === "today" ? "·" : queue.length + (cur ? 1 : 0)}</b></span>`;
 }
@@ -93,8 +99,13 @@ function render() {
       <div class="list">${weak.map(c => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(c.id).r === 1 ? "again" : "hard"})">${S(c.id).r === 1 ? "Again" : "Hard"} · D${c.day}</span>${c.q}</summary>${outHTML(c)}${answerHTML(c)}</details>`).join("") || `<p class="foot">No Again or Hard cards today.</p>`}</div></div>`; return;
   }
   if (!cur) {
+    if (mode === "cram") {
+      st.innerHTML = `<div class="card done"><h2>Cram done: ${cramDays()}</h2><p class="foot">${cramPool().length ? (cramMiss ? cramMiss + " missed this pass. Your schedule did not change." : "No misses this pass. Your schedule did not change.") : "No cards for these days with the current filters."}</p><div class="row"><button class="btn primary" id="again">Cram again</button><button class="btn" id="tostudy">Back to Study due</button></div></div>`;
+      $("again").onclick = () => build(); $("tostudy").onclick = () => setMode("study");
+      return;
+    }
     const p = pool(), upcoming = p.filter(c => S(c.id)).map(c => S(c.id).due).sort((a, b) => a - b)[0];
-    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (upcoming ? `Next card is due ${new Date(upcoming).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. ` : "") + "Cram for another pass anyway, or check today's results." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram these days</button><button class="btn" id="totoday">Today's results</button></div>` : ""}</div>`;
+    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (upcoming ? `Next card is due ${new Date(upcoming).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. ` : "") + "Cram for another pass anyway, or check today's results." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>` : ""}</div>`;
     const b = $("again"); if (b) { b.onclick = () => setMode("cram"); $("totoday").onclick = () => setMode("today"); }
     return;
   }
