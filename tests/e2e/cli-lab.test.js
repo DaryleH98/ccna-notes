@@ -137,9 +137,9 @@ test("offline: the CLI lab opens with no connection after one visit", async () =
   const { ctx, p } = await open();
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await ctx.setOffline(true);
+  await env.offline(true);
   await p.reload(); await p.waitForSelector("#stage .card");
   await p.click("#m-tools"); await p.click('[data-tool="trainer"]'); await p.click('[data-level="s2"]');
   assert.ok(await p.locator("#tr-q").textContent());
-  await ctx.close(); env.problems.splice(0);
+  await env.offline(false); await ctx.close(); env.problems.splice(0);
 });

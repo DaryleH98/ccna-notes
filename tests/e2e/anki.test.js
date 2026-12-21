@@ -170,9 +170,9 @@ test("offline: the app opens and works with no connection after one visit", asyn
   const { ctx, p } = await open();
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await ctx.setOffline(true);
+  await env.offline(true);
   await p.reload(); await p.waitForSelector("#stage .card");
   await p.click("#show"); await p.click('[data-r="3"]');
   assert.ok(Object.keys((await saved(p)).cards).length >= 1);
-  await ctx.close(); env.problems.splice(0);
+  await env.offline(false); await ctx.close(); env.problems.splice(0);
 });

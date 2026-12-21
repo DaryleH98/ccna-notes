@@ -17,7 +17,10 @@ const text = async css => (await driver.findElement(By.css(css))).getText();
 test.before(async () => {
   server = await start(0, { plain: true });
   const opts = new safari.Options();
-  if (process.env.SAFARI_SIMULATOR) { opts.set("platformName", "iOS"); opts.set("safari:useSimulator", true); opts.set("safari:deviceType", "iPhone"); }
+  if (process.env.SAFARI_SIMULATOR) {
+    opts.set("platformName", "iOS"); opts.set("safari:useSimulator", true);
+    if (process.env.SIMULATOR_UDID) opts.set("safari:deviceUDID", process.env.SIMULATOR_UDID); else opts.set("safari:deviceType", "iPhone");
+  }
   driver = await new Builder().forBrowser("safari").setSafariOptions(opts).build();
   await driver.get(url("")); await js("localStorage.clear(); sessionStorage.clear();");
 });
@@ -29,9 +32,9 @@ test("this is really Safari", async () => {
   console.log("user agent:", ua);
 });
 
-test("Safari still cannot parse 2026-12-5, and the new card limit keeps today's count anyway", async () => {
+test("the new card limit keeps today's count in Safari", async () => {
   await driver.get(url("anki/")); await waitFor("#stage .card");
-  assert.equal(await js('return isNaN(new Date("2026-12-5").getTime())'), true, "if Safari ever learns this format, the fix is still right");
+  console.log("this Safari parses new Date(\"2026-12-5\"):", !(await js('return isNaN(new Date("2026-12-5").getTime())')));
   const kept = await js(`let log = {}; for (let d = 1; d <= 9; d++) log = logNew(log, "2026-12-" + d, 5); log = logNew(log, "2026-12-10", 3); return [log["2026-12-10"], Object.keys(log).length, !!log["2026-12-1"]];`);
   assert.deepEqual(kept, [3, 7, false]);
 });

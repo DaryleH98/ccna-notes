@@ -116,7 +116,7 @@ test("Choose 2 questions need exactly two picks; tapping again unpicks", async (
   const ctx = await env.phone(), p = await ctx.newPage();
   await p.goto(env.url + "exam.html"); await p.click('[data-start="mock"]');
   // move a Choose 2 question to the front so it is on screen
-  await p.evaluate(() => { const c = EX.current, k = c.items.findIndex(i => BY_ID[i.id].a.length === 2); const [it] = c.items.splice(k, 1); c.items.unshift(it); saveEx(); render(); });
+  await p.evaluate(() => { const c = EX.current, q = EXAM_BANK.find(x => x.a.length === 2); c.items[0] = { id: q.id, order: q.o.map((_, i) => i) }; c.idx = 0; saveEx(); render(); });
   assert.match(await p.textContent(".qt"), /Choose 2/);
   const a = await p.evaluate(() => BY_ID[EX.current.items[0].id].a);
   await p.click(`[data-oi="${a[0]}"]`); assert.ok(await p.locator("#nextq").isDisabled());
@@ -199,10 +199,10 @@ test("practice exams fit the screen and work offline, light and dark", async () 
     assert.ok(await env.overflow(p) <= 0, `${scheme} home`);
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
-    await ctx.setOffline(true);
+    await env.offline(true);
     await p.reload(); await p.click('[data-start="mock"]');
     // an exhibit question, the widest kind, must still fit
-    await p.evaluate(() => { const c = EX.current, k = c.items.findIndex(i => BY_ID[i.id].x); if (k > 0) { const [it] = c.items.splice(k, 1); c.items.unshift(it); } render(); });
+    await p.evaluate(() => { const c = EX.current, q = EXAM_BANK.find(x => x.x && x.x.split("\n").some(l => l.length > 60)); c.items[0] = { id: q.id, order: q.o.map((_, i) => i) }; c.idx = 0; render(); });
     assert.ok(await env.overflow(p) <= 0, `${scheme} question`);
     assert.equal(await p.evaluate(() => getComputedStyle(document.body).borderLeftWidth), "0px", "no stray stripe on the page");
     const wide = await p.evaluate(() => { const pre = document.querySelector(".exhibit"); return pre && pre.scrollWidth > pre.clientWidth + 2; });
@@ -212,7 +212,7 @@ test("practice exams fit the screen and work offline, light and dark", async () 
       assert.ok(await p.locator(".exwrap.end").count(), "the fade goes once you reach the end");
     }
     await p.goto(env.url); await p.waitForSelector("#today .plan");
-    await ctx.close();
+    await env.offline(false); await ctx.close();
   }
   env.problems.splice(0);
 });

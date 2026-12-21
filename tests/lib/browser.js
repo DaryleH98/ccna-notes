@@ -23,6 +23,7 @@ async function setup() {
   const browser = await pw[B.type].launch({ ...B.launch, ...(B.type === "chromium" ? { args: ["--ignore-certificate-errors"] } : {}) });
   const problems = [];
   async function phone(opts = {}) {
+    server.setDown(false);   // a test that failed while "offline" must not take the next test down with it
     const ctx = await browser.newContext({ ...devices["iPhone 13"], ignoreHTTPSErrors: true, acceptDownloads: true, ...opts });
     ctx.on("page", watch);
     return ctx;
@@ -35,6 +36,9 @@ async function setup() {
   }
   // the page's horizontal overflow in CSS pixels (0 = nothing wider than the screen)
   const overflow = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  return { server, browser, phone, problems, url: server.url, overflow, name: NAME, engine: B.type, async close() { await browser.close(); await server.close(); } };
+  // offline: the server stops answering, so the app must open from its own offline copy. This is real network failure,
+  // which works the same in every browser (Playwright's simulated offline mode does not reach WebKit's service worker).
+  const offline = v => server.setDown(v);
+  return { server, browser, phone, problems, url: server.url, overflow, offline, name: NAME, engine: B.type, async close() { await browser.close(); await server.close(); } };
 }
 module.exports = { setup };

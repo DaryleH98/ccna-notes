@@ -97,12 +97,12 @@ test("offline: after one visit, every notes page opens with no connection", asyn
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.reload(); // now controlled by the service worker
   await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await ctx.setOffline(true);
+  await env.offline(true);
   const failed = [];
   for (const f of ["", ...DAY_FILES]) {
     try { await p.goto(env.url + f); const h = await p.textContent("h1"); if (!h) failed.push(f); } catch (e) { failed.push(`${f}: ${e.message.split("\n")[0]}`); }
   }
   assert.deepEqual(failed, []);
-  await ctx.close();
+  await env.offline(false); await ctx.close();
   env.problems.splice(0); // offline requests are expected to fail
 });

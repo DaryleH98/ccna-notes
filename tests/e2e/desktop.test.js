@@ -47,7 +47,7 @@ test("practice exam with the keyboard: letters pick, Enter goes on, and the hint
 test("number keys work too, and Choose 2 takes two keys", async () => {
   const ctx = await pc(), p = await ctx.newPage();
   await p.goto(env.url + "exam.html"); await p.click('[data-start="mock"]');
-  await p.evaluate(() => { const c = EX.current, k = c.items.findIndex(i => BY_ID[i.id].a.length === 2); const [it] = c.items.splice(k, 1); c.items.unshift(it); render(); });
+  await p.evaluate(() => { const c = EX.current, q = EXAM_BANK.find(x => x.a.length === 2); c.items[0] = { id: q.id, order: q.o.map((_, i) => i) }; c.idx = 0; saveEx(); render(); });
   const nums = await p.evaluate(() => { const it = EX.current.items[0]; return BY_ID[it.id].a.map(a => String(it.order.indexOf(a) + 1)); });
   await p.keyboard.press(nums[0]); assert.ok(await p.locator("#nextq").isDisabled());
   await p.keyboard.press(nums[1]); assert.ok(await p.locator("#nextq").isEnabled());
