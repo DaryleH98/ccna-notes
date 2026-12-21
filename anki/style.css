@@ -151,3 +151,5 @@ table.explain td{vertical-align:top}table.explain td:first-child{width:45%}table
 #tr-form[hidden]{display:none}
 .tablewrap{overflow-x:auto;max-width:100%}
 #toolbody,#stage{scroll-margin-top:76px}
+.tkwarn{grid-column:1/-1;background:color-mix(in srgb,var(--hard) 14%,transparent);border:1px solid var(--hard);border-radius:10px;padding:8px 10px;font-size:.85rem}
+#tk-day{width:56px}

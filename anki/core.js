@@ -34,7 +34,15 @@ function store(key, fallback) {
   let v; try { v = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { v = null; }
   return v && typeof v === "object" ? v : fallback;
 }
-const put = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { alert("Storage is full on this device: " + e.message); } };
+// save, then read it back: if this browser did not keep it, say so instead of losing it quietly
+const put = (key, v) => {
+  const json = JSON.stringify(v);
+  try { localStorage.setItem(key, json); } catch (e) { alert("Could not save on this device (" + e.message + "). Your progress will not be kept."); return false; }
+  if (localStorage.getItem(key) !== json) { alert("This browser did not keep your progress. Private browsing does this; use a normal tab or the Home Screen app."); return false; }
+  return true;
+};
+// ask the browser to keep this site's data even when the phone is short of space
+if (typeof navigator !== "undefined" && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* SM-2 style scheduler, the same as the CCNA Flashcards page: s = {i: interval days, e: ease, n: reps, due, t} */
 function ivl(s, r) {
@@ -49,20 +57,40 @@ const RATES = [["again", "Again", 1], ["hard", "Hard", 2], ["good", "Good", 3], 
 
 /* course tracker: course day done out of 68 and the exam countdown, shared by both apps */
 const TRACK_KEY = "jitl_tracker_v1";
-const tracker = () => store(TRACK_KEY, { done: 17, exam: "2027-02-23", log: {} });
+const DEFAULT_DAY = 17;
+// daySet says the course day was chosen on this device. A device that never saved one (a new phone, Safari versus
+// the Home Screen app, private browsing) shows a warning and a box to type the day, instead of a silent day 17.
+function tracker() {
+  const t = store(TRACK_KEY, null);
+  if (!t) return { done: DEFAULT_DAY, exam: "2027-02-23", log: {}, daySet: false };
+  if (!Number.isInteger(t.done) || t.done < 0 || t.done > TOTAL_DAYS) { t.done = DEFAULT_DAY; t.daySet = false; }
+  if (typeof t.exam !== "string") t.exam = "2027-02-23";
+  // saved before daySet existed: a day other than the default, or any +1 taps, means it was set on purpose
+  if (t.daySet === undefined) t.daySet = t.done !== DEFAULT_DAY || Object.keys(t.log || {}).length > 0;
+  return t;
+}
+const standalone = () => typeof navigator !== "undefined" && (navigator.standalone === true || (typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches));
+function dayWarningHTML(t) {
+  if (t.daySet) return "";
+  return `<div class="tkwarn" role="status"><b>Course day not saved on this device yet.</b> Type the JITL day you are on in the Day box below${standalone() ? ". Home Screen apps keep their own progress, separate from Safari" : ""}.</div>`;
+}
 function trackerHTML() {
   const t = tracker(), left = TOTAL_DAYS - t.done, ex = new Date(t.exam + "T00:00:00"), days = Math.ceil((ex - new Date(new Date().toDateString())) / DAY_MS);
   const pace = left <= 0 ? "All 68 days done" : days > 0 ? (left / (days / 7)).toFixed(1) + " course days a week to finish" : left + " course days left";
   return `<div class="track"><div class="tk"><span class="eyebrow">Course</span><b>Day ${t.done} of ${TOTAL_DAYS}</b><span class="mini"><i style="width:${t.done / TOTAL_DAYS * 100}%"></i></span></div>
   ${streakHTML()}<div class="tk"><span class="eyebrow">Exam</span><b>${days > 0 ? "in " + days + " days" : days === 0 ? "today" : "done"}</b><span class="foot">${pace}</span></div>
-  <div class="tk tkb"><button class="btn" id="tk-minus" aria-label="Back one course day">−1</button><button class="btn primary" id="tk-plus">+1 day</button>
+  ${dayWarningHTML(t)}<div class="tk tkb"><button class="btn" id="tk-minus" aria-label="Back one course day">−1</button><button class="btn primary" id="tk-plus">+1 day</button>
+  <label class="foot">Day <input type="number" id="tk-day" min="0" max="${TOTAL_DAYS}" inputmode="numeric" value="${t.done}" aria-label="Course day"></label>
   <label class="foot">Exam date <input type="date" id="tk-exam" value="${t.exam}"></label></div></div>`;
 }
+// the Day box: a whole number from 0 to 68, or null to ignore what was typed
+const setDayValue = v => { const s = String(v).trim(); if (!/^\d{1,2}$/.test(s)) return null; const n = +s; return n >= 0 && n <= TOTAL_DAYS ? n : null; };
 function bindTracker(onChange) {
   // read the tracker fresh on every tap, so a streak saved by studying in the meantime is never overwritten
   const edit = f => { const t = tracker(); if (f(t) !== false) { put(TRACK_KEY, t); onChange(); } };
-  $("tk-plus").onclick = () => edit(t => { if (t.done >= TOTAL_DAYS) return false; t.done++; t.log = t.log || {}; t.log[todayKey()] = (t.log[todayKey()] || 0) + 1; });
-  $("tk-minus").onclick = () => edit(t => { if (t.done <= 0) return false; t.done--; });
+  $("tk-plus").onclick = () => edit(t => { if (t.done >= TOTAL_DAYS) return false; t.done++; t.daySet = true; t.log = t.log || {}; t.log[todayKey()] = (t.log[todayKey()] || 0) + 1; });
+  $("tk-minus").onclick = () => edit(t => { if (t.done <= 0) return false; t.done--; t.daySet = true; });
+  $("tk-day").onchange = e => { const n = setDayValue(e.target.value); if (n == null) { e.target.value = tracker().done; return; } edit(t => { t.done = n; t.daySet = true; }); };
   $("tk-exam").onchange = e => { if (e.target.value) edit(t => { t.exam = e.target.value; }); };
 }
 
