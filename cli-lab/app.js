@@ -129,6 +129,7 @@ function renderCounts() {
   if (isPage()) { $("counts").innerHTML = `<span>Drills <b>${pool().length}</b></span>`; return; }
   $("counts").innerHTML = countsHTML(sessionCounts(cur ? [cur, ...queue] : queue, x => S(x)));
 }function renderLedger() {
+  if (mode === "cram") { $("ledger").innerHTML = cramLedgerHTML(cramPool(), ST); return; }
   const days = DAY_IDS.filter(d => ST.sel[d] && ITEMS.some(i => i.day === d && topicOk(i, ST.topic)));
   $("ledger").innerHTML = days.map(d => {
     const cs = ITEMS.filter(i => i.day === d && ST.kinds[i.kind] && topicOk(i, ST.topic)), t = cs.length || 1, labs = ITEMS.filter(i => i.day === d && i.kind === "lab");

@@ -269,6 +269,16 @@ const cramLabel = done => "Days 1–" + done;
 const cramState = st => (st.cram = st.cram && typeof st.cram.seen === "object" ? st.cram : { seen: {}, miss: 0, since: Date.now() });
 const cramLeft = (pool, st) => { const cs = cramState(st); return pool.filter(x => !cs.seen[x.id]); };
 function cramMark(st, id, r) { const cs = cramState(st); if (r === 1) cs.miss++; else cs.seen[id] = 1; }
+// Progress by day while Cram is selected: each day's bar fills as you get through its cards in this pass.
+// (The normal bars follow the study schedule, which Cram never changes, so they would not move.)
+function cramLedgerHTML(pool, st) {
+  const cs = cramState(st), days = [...new Set(pool.map(x => x.day))].sort((a, b) => a - b);
+  if (!days.length) return `<p class="foot">No cards for these days with the current filters.</p>`;
+  const total = pool.length, done = pool.filter(x => cs.seen[x.id]).length;
+  return `<p class="foot">Cram pass: ${done} of ${total} done. Each bar fills as you get through that day's cards (Hard, Good or Easy). Cram does not change your study schedule.</p>` +
+    days.map(d => { const all = pool.filter(x => x.day === d), n = all.filter(x => cs.seen[x.id]).length;
+      return `<div class="lrow"><div class="t">${notesAnchor(d, `Day ${d} · ${esc(DAYS[d][0])}`)}<span>${n}/${all.length} this pass${n === all.length ? " ✓" : ""}</span></div><div class="meter"><i style="width:${n / all.length * 100}%;background:var(--good)"></i></div></div>`; }).join("");
+}
 const cramReset = st => { st.cram = { seen: {}, miss: 0, since: Date.now() }; };
 // the counter: what is left of this pass, how many are done, and misses
 const cramCountsHTML = (label, left, pool, st) => `<span>Cram <b>${label}</b></span><span>Left <b>${left}</b></span><span>Done <b>${pool.filter(x => cramState(st).seen[x.id]).length}</b></span><span>Missed <b>${cramState(st).miss}</b></span><button class="btn small" id="cram-restart" title="Start this Cram pass over">Start over</button>`;

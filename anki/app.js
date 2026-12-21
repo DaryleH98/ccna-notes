@@ -81,6 +81,7 @@ function renderCounts() {
   if (isPage()) { $("counts").innerHTML = `<span>Cards <b>${pool().length}</b></span>`; return; }
   $("counts").innerHTML = countsHTML(sessionCounts(cur ? [cur, ...queue] : queue, x => S(x)));
 }function renderLedger() {
+  if (mode === "cram") { $("ledger").innerHTML = cramLedgerHTML(cramPool(), ST); return; }
   const days = DAY_IDS.filter(d => ST.sel[d]);
   $("ledger").innerHTML = days.map(d => {
     const cs = CARDS.filter(c => c.day === d && ST.kinds[c.kind] && topicOk(c, ST.topic)), t = cs.length || 1;
