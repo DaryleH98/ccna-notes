@@ -51,6 +51,7 @@ const RULES = [
  [[59],/data plane|control plane|management plane|northbound|southbound|controller|traditional/i,"5.3"],
  [[60],/YAML/i,"5.5"],
  [[62],/Catalyst Center|DNA Center|controller|traditional management/i,"5.3"],
+ [[63],/ios_command|ios_config|idempot/i,"5.5"],   // running commands with Ansible is v2.0 topic 5.5
  [[63],/declarative|procedural|push|pull|drift/i,"5.3"],
  [[64],/standby|HSRP|VRRP|vrrp/i,"3.4"],
  [[67],/show |ping|traceroute|mac address-table|arp/i,"2.4"],

@@ -65,9 +65,9 @@ test("every exam topic tag is a real v2.0 topic or 'not on v2.0'", () => {
   assert.deepEqual(bad, []);
 });
 
-test("cards about Ansible are tagged 5.5, which is a v2.0 topic, not dropped", () => {
+test("cards about Ansible (including its modules and idempotency) are tagged, which is a v2.0 topic, not dropped", () => {
   const objOf = anki.get("objOf"), stripTags = anki.get("stripTags");
-  const ans = ankiCards().filter(c => /\bAnsible\b/.test(c.q + " " + c.a));
+  const ans = ankiCards().filter(c => /\bAnsible\b|ios_command|ios_config|playbook|idempot/i.test(c.q + " " + c.a));
   assert.ok(ans.length > 0);
   const off = ans.filter(c => objOf(c.day, stripTags(c.q) + " " + stripTags(c.a)) === OFF).map(c => `day ${c.day}: ${stripTags(c.q).slice(0, 70)}`);
   assert.deepEqual(off, [], "these Ansible cards disappear under the default 'All v2.0 topics' filter");
