@@ -34,13 +34,106 @@ function store(key, fallback) {
   let v; try { v = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { v = null; }
   return v && typeof v === "object" ? v : fallback;
 }
+/* Backup copies. In an iPhone Home Screen app, localStorage is written to disk a moment after a change; closing the
+   app from the app switcher can freeze it first, and the change is lost (the course day went back to 17). So every
+   save also goes to IndexedDB, which commits to disk before it reports done, and the course day also to a cookie.
+   When the app opens, recoverSaved() takes the newest copy. Each copy carries the time it was saved. */
+const BACKUP_DB = "ccna-backup", COOKIE = "jitl_day";
+let idbP = null;
+function idb() {
+  if (!idbP) idbP = new Promise((res, rej) => {
+    if (typeof indexedDB === "undefined" || !indexedDB) return rej(new Error("no IndexedDB"));
+    const r = indexedDB.open(BACKUP_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }).catch(e => { idbP = null; throw e; });
+  return idbP;
+}
+const backupSave = (key, json, at) => idb().then(db => new Promise((res, rej) => {
+  const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put({ json, at }, key);
+  tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => rej(tx.error);
+})).catch(() => false);
+const backupLoad = key => idb().then(db => new Promise(res => {
+  const r = db.transaction("kv", "readonly").objectStore("kv").get(key);
+  r.onsuccess = () => res(r.result || null); r.onerror = () => res(null);
+})).catch(() => null);
+// the cookie holds only what the course day needs, well under the 4 KB cookie limit
+const cookiePath = () => (typeof location !== "undefined" && location.pathname ? location.pathname.replace(/[^/]*\/[^/]*$/, "") : "/") || "/";
+function cookieSave(t, at) {
+  if (typeof document === "undefined") return;
+  const v = encodeURIComponent(JSON.stringify({ done: t.done, exam: t.exam, daySet: !!t.daySet, at }));
+  try { document.cookie = `${COOKIE}=${v}; max-age=34560000; path=${cookiePath()}; SameSite=Lax${typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : ""}`; } catch (e) { }
+}
+function cookieLoad() {
+  try { const m = String(document.cookie || "").match(new RegExp("(?:^|; )" + COOKIE + "=([^;]*)")); return m ? JSON.parse(decodeURIComponent(m[1])) : null; } catch (e) { return null; }
+}
+const savedAt = key => +(localStorage.getItem(key + ":at") || 0);
+// write text that is already JSON (an import) with a fresh time, so no older backup can win over it
+function putRaw(key, json) {
+  const at = Date.now();
+  localStorage.setItem(key, json); localStorage.setItem(key + ":at", String(at));
+  backupSave(key, json, at);
+  if (key === TRACK_KEY) { try { cookieSave(JSON.parse(json), at); } catch (e) { } }
+}
+// delete everywhere, so a backup never brings back something you removed
+function forget(key) {
+  try { localStorage.removeItem(key); localStorage.removeItem(key + ":at"); } catch (e) { }
+  idb().then(db => new Promise(res => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").delete(key); tx.oncomplete = tx.onerror = res; })).catch(() => {});
+}
+
 // save, then read it back: if this browser did not keep it, say so instead of losing it quietly
 const put = (key, v) => {
-  const json = JSON.stringify(v);
-  try { localStorage.setItem(key, json); } catch (e) { alert("Could not save on this device (" + e.message + "). Your progress will not be kept."); return false; }
+  const json = JSON.stringify(v), at = Date.now();
+  try { localStorage.setItem(key, json); localStorage.setItem(key + ":at", String(at)); } catch (e) { alert("Could not save on this device (" + e.message + "). Your progress will not be kept."); return false; }
+  backupSave(key, json, at);
+  if (key === TRACK_KEY) cookieSave(v, at);
   if (localStorage.getItem(key) !== json) { alert("This browser did not keep your progress. Private browsing does this; use a normal tab or the Home Screen app."); return false; }
   return true;
 };
+
+// On opening: for each key, use the newest of localStorage, the IndexedDB copy and (course day) the cookie.
+// Resolves to the keys that were brought back, so the app can redraw. Copies that are behind are brought up to date.
+async function recoverSaved(keys) {
+  const restored = [];
+  for (const key of keys) {
+    let local = null; try { local = localStorage.getItem(key); } catch (e) { }
+    const localAt = local == null ? -1 : savedAt(key);
+    const rec = await backupLoad(key);
+    let best = { from: "local", json: local, at: localAt };
+    if (rec && rec.json != null && rec.at > best.at) best = { from: "idb", json: rec.json, at: rec.at };
+    if (key === TRACK_KEY) {
+      const c = cookieLoad();
+      if (c && Number.isInteger(c.done) && c.at > best.at) {
+        let base = {}; try { base = JSON.parse(best.json || "null") || {}; } catch (e) { }
+        best = { from: "cookie", json: JSON.stringify({ log: {}, ...base, done: c.done, exam: c.exam || base.exam || "2027-02-23", daySet: c.daySet }), at: c.at };
+      }
+    }
+    if (best.from !== "local") {
+      try { localStorage.setItem(key, best.json); localStorage.setItem(key + ":at", String(best.at)); } catch (e) { }
+      if (best.from === "cookie") backupSave(key, best.json, best.at);
+      restored.push(key);
+    } else if (local != null && (!rec || rec.at < localAt || rec.json !== local)) {
+      // saved before backups existed, or the backup is behind: copy it now
+      const at = localAt > 0 ? localAt : Date.now();
+      if (localAt <= 0) try { localStorage.setItem(key + ":at", String(at)); } catch (e) { }
+      await backupSave(key, local, at);
+      if (key === TRACK_KEY) { try { cookieSave(JSON.parse(local), at); } catch (e) { } }
+    }
+  }
+  return restored;
+}
+// Run at start-up. A restored course day just redraws; restored progress reloads the page once to read it.
+function recoverAndRedraw(keys, redraw) {
+  return recoverSaved(keys).then(restored => {
+    if (!restored.length) { try { sessionStorage.removeItem("ccna-restored"); } catch (e) { } return restored; }
+    const other = restored.filter(k => k !== TRACK_KEY);
+    let once = false; try { once = sessionStorage.getItem("ccna-restored") === "1"; } catch (e) { }
+    if (other.length && !once) { try { sessionStorage.setItem("ccna-restored", "1"); } catch (e) { } location.reload(); }
+    else redraw();
+    return restored;
+  }).catch(() => []);
+}
 // ask the browser to keep this site's data even when the phone is short of space
 if (typeof navigator !== "undefined" && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
@@ -149,7 +242,7 @@ function exportProgress(key, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name + "-" + todayKey() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function importProgress(key, file, done) {
-  file.text().then(t => { const o = JSON.parse(t); if (o.app !== key) throw new Error("This backup is from the other app."); localStorage.setItem(key, o.data); if (o.tracker) localStorage.setItem(TRACK_KEY, o.tracker); done(); }).catch(e => alert("Couldn't import: " + e.message));
+  file.text().then(t => { const o = JSON.parse(t); if (o.app !== key) throw new Error("This backup is from the other app."); putRaw(key, o.data); if (o.tracker) putRaw(TRACK_KEY, o.tracker); done(); }).catch(e => alert("Couldn't import: " + e.message));
 }
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 

@@ -16,11 +16,11 @@ function loadCards() {
   const isSub = c => [13, 14, 15].includes(c.day) || ([7, 8].includes(c.day) && /\/\d\d?\b/.test(c.q));
   CARDS.forEach(c => { c.sub = isSub(c); c.obj = objOf(c.day, stripTags(c.q) + " " + stripTags(c.a) + " " + (c.out || "")); });
   $("deckinfo").innerHTML = jitl.length ? `<b>${jitl.length}</b> cards from ${imported.decks.length} JITL decks on this device. <button class="btn small" id="deck-rm">Remove</button>` : "No JITL decks on this device yet.";
-  const rm = $("deck-rm"); if (rm) rm.onclick = () => { if (confirm("Remove the imported JITL decks from this device? Your progress on them is kept.")) { localStorage.removeItem(DECK_KEY); loadCards(); renderPicker(); build(); } };
+  const rm = $("deck-rm"); if (rm) rm.onclick = () => { if (confirm("Remove the imported JITL decks from this device? Your progress on them is kept.")) { forget(DECK_KEY); loadCards(); renderPicker(); build(); } };
 }
 $("deck-file").onchange = e => {
   const f = e.target.files[0]; if (!f) return;
-  f.text().then(t => { const o = JSON.parse(t); if (o.format !== "jitl-anki-1" || !Array.isArray(o.decks)) throw new Error("Not a JITL deck file from apkg2json."); localStorage.setItem(DECK_KEY, t); loadCards(); renderPicker(); build(); })
+  f.text().then(t => { const o = JSON.parse(t); if (o.format !== "jitl-anki-1" || !Array.isArray(o.decks)) throw new Error("Not a JITL deck file from apkg2json."); putRaw(DECK_KEY, t); loadCards(); renderPicker(); build(); })
     .catch(err => alert("Couldn't import the decks: " + err.message)).finally(() => e.target.value = "");
 };
 
@@ -150,3 +150,5 @@ document.addEventListener("keydown", e => {
   else if (e.key === "u") undo();
 });
 bindAcronyms(document); mountNav("anki"); loadCards(); renderTop(); renderPicker(); build();
+// bring back anything the phone lost when the app was closed (see recoverSaved in core.js)
+recoverAndRedraw([TRACK_KEY, KEY, DECK_KEY], () => { loadCards(); renderTop(); renderPicker(); build(); });

@@ -364,3 +364,5 @@ function finishRound() {
   if (mode === "tools") render();
 }
 bindAcronyms(document); mountNav("cli"); renderTop(); renderCotd(); renderPicker(); build();
+// bring back anything the phone lost when the app was closed (see recoverSaved in core.js)
+recoverAndRedraw([TRACK_KEY, KEY], () => { renderTop(); renderCotd(); renderPicker(); build(); });
