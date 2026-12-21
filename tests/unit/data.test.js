@@ -1,0 +1,96 @@
+// Data integrity: cards, drills, glossary, topic tags and the day list agree with each other and with the notes.
+const test = require("node:test"), assert = require("node:assert/strict");
+const fs = require("fs"), path = require("path");
+const { load, ANKI, CLI, ROOT } = require("../lib/load");
+
+const anki = load("anki", ANKI), cli = load("cli-lab", CLI);
+const DAYS = anki.get("DAYS"), OBJ = anki.get("OBJ"), OFF = anki.get("OFF");
+
+// the same ids the apps compute in app.js (copied from there; kept in step by the e2e tests, which use the real app)
+const plain = x => JSON.parse(JSON.stringify(x));   // copies out of the vm sandbox, so assert compares plain arrays
+const ankiCards = () => plain(anki.run(`BUILT_IN.filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }))`));
+const cliItems = () => plain(cli.run(`ITEMS.map(it => ({ ...it, id: it.kind[0] + it.day + "_" + hash(JSON.stringify(it.kind === "lab" ? it.f : it.kind === "output" ? it.x + it.q : it.kind === "recall" ? it.q : it.task)) }))`));
+
+test("the shared files are identical in both apps", () => {
+  for (const f of ["core.js", "objectives.js", "notes.js", "glossary.js", "style.css"])
+    assert.equal(fs.readFileSync(path.join(ROOT, "anki", f), "utf8"), fs.readFileSync(path.join(ROOT, "cli-lab", f), "utf8"), f);
+});
+
+test("the apps' day list matches the 68 notes pages, and every day's domain matches the notes", () => {
+  const files = fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f));
+  assert.equal(Object.keys(DAYS).length, 68);
+  const bad = [];
+  for (const [d, [title, dom, slug]] of Object.entries(DAYS)) {
+    if (!files.includes(slug + ".html")) { bad.push(`day ${d}: no page ${slug}.html`); continue; }
+    const kicker = fs.readFileSync(path.join(ROOT, slug + ".html"), "utf8").match(/<p class="kicker">Day \d+ · ([^<]+)</)[1];
+    const notesDom = kicker.startsWith("Background") ? "B" : kicker[0];
+    if (notesDom !== dom) bad.push(`day ${d} ${title}: apps say ${dom}, notes page says "${kicker}"`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("every Anki card has a real day, a known kind, a question and an answer", () => {
+  const bad = [];
+  for (const c of ankiCards()) {
+    if (!DAYS[c.day]) bad.push(`bad day ${c.day}`);
+    if (!["scenario", "concept", "guide", "jitl"].includes(c.kind)) bad.push(`bad kind ${c.kind}`);
+    if (!String(c.q).trim() || !String(c.a).trim()) bad.push(`empty q or a on day ${c.day}`);
+    if (c.diag && !anki.get("DIAG")[c.diag]) bad.push(`missing diagram ${c.diag}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("every CLI drill is complete for its kind", () => {
+  const bad = [], need = { type: ["p", "task", "ans"], output: ["x", "q", "o", "c"], recall: ["q", "a"], build: ["task", "s"], lab: ["f", "s"], fault: ["task", "x", "q", "o", "c", "s"] };
+  for (const it of cliItems()) {
+    if (!DAYS[it.day]) bad.push(`bad day ${it.day}`);
+    if (!need[it.kind]) { bad.push(`unknown kind ${it.kind}`); continue; }
+    for (const k of need[it.kind]) if (it[k] == null || it[k] === "") bad.push(`${it.kind} day ${it.day}: no ${k}`);
+    if ((it.kind === "output" || it.kind === "fault") && !(Number.isInteger(it.c) && it.c >= 0 && it.c < it.o.length)) bad.push(`${it.kind} day ${it.day}: answer index out of range "${it.q}"`);
+    if ((it.kind === "output" || it.kind === "fault") && new Set(it.o).size !== it.o.length) bad.push(`${it.kind} day ${it.day}: duplicate options "${it.q}"`);
+    if (it.s) for (const st of it.s) if (!Array.isArray(st) || st.length < 2) bad.push(`${it.kind} day ${it.day}: malformed step`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("each 'type the command' drill accepts its own answers (every alternative)", () => {
+  const accepts = cli.get("accepts"), alts = cli.get("alts"), bad = [];
+  for (const it of cliItems().filter(i => i.kind === "type")) for (const a of alts(it.ans)) if (!accepts(a, it.ans)) bad.push(`day ${it.day}: "${a}"`);
+  assert.deepEqual(bad, []);
+});
+
+test("every exam topic tag is a real v2.0 topic or 'not on v2.0'", () => {
+  const objOf = anki.get("objOf"), stripTags = anki.get("stripTags"), bad = [];
+  for (const c of ankiCards()) { const o = objOf(c.day, stripTags(c.q) + " " + stripTags(c.a) + " " + (c.out || "")); if (o !== OFF && !OBJ[o]) bad.push(`day ${c.day}: ${o}`); }
+  assert.deepEqual(bad, []);
+});
+
+test("cards about Ansible are tagged 5.5, which is a v2.0 topic, not dropped", () => {
+  const objOf = anki.get("objOf"), stripTags = anki.get("stripTags");
+  const ans = ankiCards().filter(c => /\bAnsible\b/.test(c.q + " " + c.a));
+  assert.ok(ans.length > 0);
+  const off = ans.filter(c => objOf(c.day, stripTags(c.q) + " " + stripTags(c.a)) === OFF).map(c => `day ${c.day}: ${stripTags(c.q).slice(0, 70)}`);
+  assert.deepEqual(off, [], "these Ansible cards disappear under the default 'All v2.0 topics' filter");
+});
+
+test("glossary entries point to real days, and the glossary is the same in both apps", () => {
+  const g = anki.get("GLOSSARY"), bad = [];
+  for (const [k, v] of Object.entries(g)) if (!Array.isArray(v) || v.length !== 3 || !DAYS[v[2]] || !v[0] || !v[1]) bad.push(k);
+  assert.deepEqual(bad, []);
+});
+
+test("study guide notes cover real days and link to the guide", () => {
+  const n = anki.get("GUIDE_NOTES");
+  for (const [d, v] of Object.entries(n)) { assert.ok(DAYS[d], d); assert.match(v.tab, /^https:\/\//); }
+});
+
+test("reference sheets name real days, and the mask table is right", () => {
+  const sheets = cli.get("REF_SHEETS");
+  for (const s of sheets) assert.ok(DAYS[s.day], s.id);
+  const masks = sheets.find(s => s.id === "masks");
+  for (const [p, m, w, h] of masks.rows) {
+    const n = +p.slice(1), mask = n === 0 ? 0 : (0xffffffff << (32 - n)) >>> 0, dot = x => [24, 16, 8, 0].map(b => (x >>> b) & 255).join(".");
+    assert.equal(m, dot(mask), p); assert.equal(w, dot(~mask >>> 0), p);
+    assert.equal(h.split(" ")[0], n >= 31 ? (n === 31 ? "2" : "1") : String(2 ** (32 - n) - 2), p);
+  }
+});

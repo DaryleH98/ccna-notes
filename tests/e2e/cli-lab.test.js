@@ -1,0 +1,145 @@
+// End to end: CCNA CLI lab on an emulated iPhone.
+const test = require("node:test"), assert = require("node:assert/strict");
+const { setup } = require("../lib/browser");
+
+let env;
+test.before(async () => { env = await setup(); });
+test.after(async () => { await env.close(); });
+const open = async (opts) => { const ctx = await env.phone(opts), p = await ctx.newPage(); await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card"); return { ctx, p }; };
+const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem("ccna_cli_v1") || "{}"));
+// put a chosen drill on screen, the way "Practice it" does
+const drill = (p, find) => p.evaluate(f => { const it = ITEMS.find(new Function("i", "return " + f)); practice(it); return it.id; }, find);
+const type = async (p, text) => { await p.fill("#cmd", text); await p.press("#cmd", "Enter"); };
+
+test("opens cleanly and fits the screen in light and dark mode", async () => {
+  for (const scheme of ["light", "dark"]) {
+    const { ctx, p } = await open({ colorScheme: scheme });
+    assert.ok(await env.overflow(p) <= 0, `${scheme}: page wider than the screen`);
+    for (const m of ["browse", "today", "gloss", "tools"]) { await p.click("#m-" + m); assert.ok(await env.overflow(p) <= 0, `${scheme} ${m}: too wide`); }
+    await ctx.close();
+  }
+  assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("type the command: abbreviations are accepted and shown in full, then rated and saved", async () => {
+  const { ctx, p } = await open();
+  const id = await drill(p, 'i.kind === "type" && i.ans === "configure terminal"');
+  await type(p, "conf t");
+  assert.match(await p.textContent("#term"), /conf t\s+= configure terminal/);
+  assert.equal(await p.locator("#cmd").count(), 0, "the prompt closes when the drill is done");
+  assert.ok(await p.locator(".rate .good.suggest").count(), "a clean run suggests Good");
+  await p.click('[data-r="3"]');
+  assert.ok((await saved(p)).items[id]);
+  await ctx.close();
+});
+
+test("a wrong command shows the expected one and suggests Again", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "type" && i.ans === "configure terminal"');
+  await type(p, "configure network");
+  assert.match(await p.textContent("#term"), /% expected:\s*configure terminal/);
+  await type(p, "configure terminal");
+  assert.ok(await p.locator(".rate .again.suggest").count(), "a miss suggests Again");
+  await ctx.close();
+});
+
+test("? lists what can come next and keeps the line; Tab finishes a word", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "type" && i.ans === "configure terminal"');
+  await p.fill("#cmd", "conf"); await p.locator("#cmd").pressSequentially("?");
+  assert.match(await p.textContent("#term"), /conf\?/);
+  assert.match(await p.locator(".helpout").textContent(), /configure/i);
+  assert.equal(await p.inputValue("#cmd"), "conf", "the line is kept after ?");
+  await p.fill("#cmd", "configure ter"); await p.press("#cmd", "Tab");
+  assert.equal((await p.inputValue("#cmd")).trim(), "configure terminal");
+  await ctx.close();
+});
+
+test("build a config line by line, with Peek counting as a miss", async () => {
+  const { ctx, p } = await open();
+  const id = await drill(p, 'i.kind === "build" && i.s.length >= 3');
+  const lines = await p.evaluate(() => cur.s.map(s => alts(s[1])[0]));
+  await p.click("#peek");
+  for (const l of lines) await type(p, l);
+  assert.equal(await p.locator("#cmd").count(), 0);
+  assert.ok(!(await p.locator(".rate .good.suggest").count()), "a peek is not a clean run");
+  await p.click('[data-r="2"]');
+  assert.equal((await saved(p)).items[id].miss, 1);
+  await ctx.close();
+});
+
+test("read the output: picking an option shows right or wrong and the explanation", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "output"');
+  const c = await p.evaluate(() => cur.c);
+  await p.click(`[data-o="${c}"]`);
+  assert.match(await p.textContent("#stage"), /Correct\./);
+  assert.ok(await p.locator("[data-o].right").count());
+  await ctx.close();
+});
+
+test("find the fault: diagnose, then type the fix", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "fault"');
+  const { c, lines } = await p.evaluate(() => ({ c: cur.c, lines: cur.s.map(s => alts(s[1])[0]) }));
+  await p.click(`[data-f="${c}"]`);
+  assert.match(await p.textContent("#stage"), /Right\. Now fix it\./);
+  for (const l of lines) await type(p, l);
+  assert.ok(await p.locator(".rate").count());
+  await ctx.close();
+});
+
+test("speed trainer: a round counts right answers and keeps the best score", async () => {
+  const { ctx, p } = await open();
+  await p.click("#m-tools"); await p.click('[data-tool="trainer"]');
+  await p.click('[data-level="s1"]');
+  for (let k = 0; k < 3; k++) { const a = await p.evaluate(() => round.q.a); await p.fill("#tr-in", a); await p.press("#tr-in", "Enter"); }
+  await p.fill("#tr-in", "nonsense"); await p.press("#tr-in", "Enter");
+  assert.equal(await p.textContent("#tr-score"), "3");
+  await p.evaluate(() => { round.ends = Date.now(); });      // end the 90 seconds now
+  await p.waitForSelector("#tr-again");
+  assert.match(await p.textContent("#toolbody"), /3 right in 90 seconds/);
+  assert.equal((await saved(p)).train.best.s1, 3);
+  assert.match(await p.textContent("#toolbody"), /To review/);
+  await ctx.close();
+});
+
+test("speed trainer: leaving mid round throws the round away instead of freezing it", async () => {
+  const { ctx, p } = await open();
+  await p.click("#m-tools"); await p.click('[data-tool="trainer"]'); await p.click('[data-level="acl"]');
+  await p.click("#m-study"); await p.click("#m-tools");
+  assert.ok(await p.locator('[data-level="acl"]').count(), "back at the level list");
+  assert.equal(await p.evaluate(() => round), null);
+  await ctx.close();
+});
+
+test("explain config and explain output tools find the sample's faults", async () => {
+  const { ctx, p } = await open();
+  await p.click("#m-tools"); await p.click('[data-tool="explain"]'); await p.click('[data-sample="cfg"]');
+  assert.match(await p.textContent("#toolout"), /Faults and warnings/); assert.match(await p.textContent("#toolout"), /\d+ of \d+ lines explained/);
+  await p.click('[data-tool="output"]');
+  const first = p.locator("[data-sample]").first(); await first.click();
+  assert.match(await p.textContent("#toolout"), /Row by row/);
+  await p.click('[data-tool="ref"]'); assert.ok(await p.locator("#ref-masks").count());
+  await ctx.close();
+});
+
+test("command of the day: Practice it puts that drill on screen", async () => {
+  const { ctx, p } = await open();
+  const cmd = (await p.textContent(".cotd code")).trim();
+  await p.click("#cotd-go");
+  const ans = await p.evaluate(() => cur.kind === "type" ? alts(cur.ans)[0] : cur.a.split("\n")[0]);
+  assert.equal(ans, cmd);
+  await ctx.close();
+});
+
+test("offline: the CLI lab opens with no connection after one visit", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForSelector("#stage .card");
+  await p.click("#m-tools"); await p.click('[data-tool="trainer"]'); await p.click('[data-level="s2"]');
+  assert.ok(await p.locator("#tr-q").textContent());
+  await ctx.close(); env.problems.splice(0);
+});

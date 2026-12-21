@@ -1,0 +1,178 @@
+// End to end: CCNA Anki on an emulated iPhone.
+const test = require("node:test"), assert = require("node:assert/strict");
+const fs = require("fs");
+const { setup } = require("../lib/browser");
+
+let env;
+test.before(async () => { env = await setup(); });
+test.after(async () => { await env.close(); });
+const open = async (opts) => { const ctx = await env.phone(opts), p = await ctx.newPage(); await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card"); return { ctx, p }; };
+const counts = async p => Object.fromEntries((await p.$$eval("#counts span", s => s.map(x => x.textContent.trim()))).map(t => { const m = t.match(/^(\w+)\s+(\d+)/); return m ? [m[1].toLowerCase(), +m[2]] : [t, null]; }));
+const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem("ccna_anki_v1") || "{}"));
+
+test("opens cleanly, fits the screen in light and dark, and New + Learning + Due = Left", async () => {
+  for (const scheme of ["light", "dark"]) {
+    const { ctx, p } = await open({ colorScheme: scheme });
+    assert.ok(await env.overflow(p) <= 0, `${scheme}: page wider than the screen`);
+    const c = await counts(p);
+    assert.ok(c.left > 0); assert.equal(c.new + c.learning + c.due, c.left);
+    await ctx.close();
+  }
+  assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("flip and rate Good: the card is scheduled, saved, and Left goes down by one", async () => {
+  const { ctx, p } = await open();
+  const before = await counts(p), id = await p.evaluate(() => cur.id);
+  assert.equal(await p.locator("[data-r]").count(), 0, "no rating buttons before the answer is shown");
+  await p.click("#show");
+  await p.click('[data-r="3"]');
+  const after = await counts(p), st = await saved(p);
+  assert.equal(after.left, before.left - 1);
+  assert.ok(st.cards[id] && st.cards[id].due > Date.now() + 20 * 3600e3, "Good on a new card is due in about a day");
+  const t = await p.evaluate(() => JSON.parse(localStorage.getItem("jitl_tracker_v1")));
+  assert.equal(Object.keys(t.active || {}).length, 1, "studying marks today for the streak");
+  await p.reload(); await p.waitForSelector("#stage .card");
+  assert.ok((await saved(p)).cards[id], "kept after reload");
+  assert.equal((await counts(p)).left, after.left);
+  await ctx.close();
+});
+
+test("Again keeps the card in today's session as Learning, and Undo puts everything back", async () => {
+  const { ctx, p } = await open();
+  const before = await counts(p), id = await p.evaluate(() => cur.id);
+  await p.click("#show"); await p.click('[data-r="1"]');
+  const after = await counts(p);
+  assert.equal(after.left, before.left, "a missed card stays in the session");
+  assert.equal(after.learning, before.learning + 1);
+  assert.ok(await p.evaluate(i => queue.slice(0, 4).some(x => x.id === i), id), "it comes back within a few cards");
+  await p.click("#undo");
+  assert.equal(await p.evaluate(() => cur.id), id);
+  assert.equal((await saved(p)).cards[id], undefined);
+  assert.deepEqual(await counts(p), before);
+  await ctx.close();
+});
+
+test("the new cards a day limit holds, and the done screen says so", async () => {
+  const { ctx, p } = await open();
+  await p.fill("#newper", "2"); await p.locator("#newper").blur();   // the browser fires change once, as on a phone
+  for (let k = 0; k < 2; k++) { await p.click("#show"); await p.click('[data-r="4"]'); }
+  assert.equal((await counts(p)).new, 0);
+  await p.reload(); await p.waitForSelector("#stage .card");
+  assert.equal((await counts(p)).new, 0, "still 0 new after a reload");
+  assert.match(await p.textContent("#stage"), /studied today's 2 new ones/);
+  await ctx.close();
+});
+
+test("Cram: ratings never change the schedule, and the pass carries over", async () => {
+  const { ctx, p } = await open();
+  await p.click("#m-cram");
+  const c0 = await counts(p), schedBefore = JSON.stringify((await saved(p)).cards || {});
+  await p.click("#show"); await p.click('[data-r="3"]');
+  const c1 = await counts(p);
+  assert.equal(c1.left, c0.left - 1); assert.equal(c1.done, 1);
+  assert.equal(JSON.stringify((await saved(p)).cards || {}), schedBefore, "Cram must not touch the schedule");
+  await p.click("#m-study"); await p.click("#m-cram");
+  assert.equal((await counts(p)).left, c1.left, "switching modes carries on where the pass was");
+  await p.click("#cram-restart");
+  assert.equal((await counts(p)).left, c0.left);
+  await ctx.close();
+});
+
+test("Browse, Today and Glossary pages work; glossary search filters", async () => {
+  const { ctx, p } = await open();
+  await p.click("#m-browse");
+  const n = await p.locator("#stage details").count(); assert.ok(n > 10);
+  await p.locator("#stage details summary").first().click();
+  assert.ok(await p.locator("#stage details[open] .a").count());
+  await p.click("#m-today"); assert.match(await p.textContent("#stage"), /Today: \d+ cards rated/);
+  await p.click("#m-gloss");
+  const all = await p.locator(".gl").count();
+  await p.fill("#glq", "OSPF");
+  const some = await p.locator(".gl").count();
+  assert.ok(some > 0 && some < all); assert.match(await p.locator(".gl").first().textContent(), /OSPF/);
+  assert.equal(await p.evaluate(() => document.activeElement.id), "glq", "typing keeps focus in the search box");
+  await p.fill("#glq", "zzzzqqq"); assert.match(await p.textContent("#stage"), /No match/);
+  await ctx.close();
+});
+
+test("acronyms open a popup with the meaning and the day that teaches it", async () => {
+  const { ctx, p } = await open();
+  await p.click("#m-browse");
+  const ac = p.locator("#stage abbr.ac").first();
+  await ac.scrollIntoViewIfNeeded(); await ac.click();
+  assert.ok(await p.locator("#acpop").isVisible());
+  assert.match(await p.textContent("#acpop"), /Taught on Day \d+/);
+  const box = await p.locator("#acpop").boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= 390, "popup stays on screen");
+  await p.click("#acpop .acclose"); assert.ok(!(await p.locator("#acpop").isVisible()));
+  await ctx.close();
+});
+
+test("course tracker: +1, −1, typed day, bad input ignored, kept after reload", async () => {
+  const { ctx, p } = await open();
+  const day = async () => +(await p.textContent(".track .tk b")).match(/Day (\d+)/)[1];
+  const d0 = await day();
+  await p.click("#tk-plus"); assert.equal(await day(), d0 + 1);
+  await p.click("#tk-minus"); assert.equal(await day(), d0);
+  await p.fill("#tk-day", "30"); await p.dispatchEvent("#tk-day", "change"); assert.equal(await day(), 30);
+  await p.fill("#tk-day", "99"); await p.dispatchEvent("#tk-day", "change");
+  assert.equal(await day(), 30); assert.equal(await p.inputValue("#tk-day"), "30", "out of range is put back");
+  assert.equal(await p.locator(".tkwarn").count(), 0, "no 'not saved' warning once a day is chosen");
+  await p.reload(); await p.waitForSelector("#stage .card"); assert.equal(await day(), 30);
+  const ck = (await ctx.cookies()).find(c => c.name === "jitl_day");
+  assert.ok(ck && ck.path === "/ccna-notes/" && JSON.parse(decodeURIComponent(ck.value)).done === 30, "course day backed up in a cookie for the whole site");
+  await ctx.close();
+});
+
+test("the course day survives lost localStorage (the iPhone app closing too fast)", async () => {
+  const { ctx, p } = await open();
+  await p.fill("#tk-day", "33"); await p.dispatchEvent("#tk-day", "change");
+  await p.waitForTimeout(300);                                   // let the IndexedDB copy commit
+  await p.evaluate(() => { localStorage.clear(); });
+  await p.reload(); await p.waitForSelector("#stage .card"); await p.waitForTimeout(500);
+  assert.match(await p.textContent(".track"), /Day 33 of 68/);
+  await ctx.close();
+});
+
+test("export then import brings progress back after a reset", async () => {
+  const { ctx, p } = await open();
+  await p.click("#show"); await p.click('[data-r="3"]');
+  const id = Object.keys((await saved(p)).cards)[0];
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#export")]);
+  const file = await dl.path(); const j = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(j.app, "ccna_anki_v1"); assert.ok(JSON.parse(j.data).cards[id]);
+  await p.click("#reset"); await p.click("#reset-yes");
+  assert.equal(Object.keys((await saved(p)).cards).length, 0);
+  await Promise.all([p.waitForNavigation(), p.setInputFiles("#import", file)]);
+  await p.waitForSelector("#stage .card");
+  assert.ok((await saved(p)).cards[id], "progress restored from the file");
+  await ctx.close();
+});
+
+test("importing the CLI lab's backup into Anki is refused", async () => {
+  const { ctx, p } = await open();
+  const msgs = []; p.on("dialog", d => { msgs.push(d.message()); d.dismiss(); });
+  await p.setInputFiles("#import", { name: "x.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "ccna_cli_v1", data: "{}" })) });
+  await p.waitForTimeout(300);
+  assert.match(msgs.join(), /other app/);
+  await ctx.close();
+});
+
+test("top bar: Notes, Anki and CLI lab links work; Back with no history goes to the notes home", async () => {
+  const { ctx, p } = await open();
+  await p.click('.appnav a:has-text("CLI lab")'); await p.waitForURL(/\/cli-lab\/$/);
+  await p.click('.appnav a:has-text("Notes")'); await p.waitForURL(/\/ccna-notes\/$/);
+  const p2 = await ctx.newPage(); await p2.goto(env.url + "anki/"); await p2.click("#nav-back"); await p2.waitForURL(/\/ccna-notes\/$/);
+  await ctx.close();
+});
+
+test("offline: the app opens and works with no connection after one visit", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForSelector("#stage .card");
+  await p.click("#show"); await p.click('[data-r="3"]');
+  assert.ok(Object.keys((await saved(p)).cards).length >= 1);
+  await ctx.close(); env.problems.splice(0);
+});

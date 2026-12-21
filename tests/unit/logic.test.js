@@ -1,0 +1,239 @@
+// Unit tests for the shared logic (core.js), the command matcher, subnet maths and the speed trainer.
+const test = require("node:test"), assert = require("node:assert/strict");
+const { execFileSync } = require("child_process");
+const { load, ANKI, CLI } = require("../lib/load");
+const plain = x => JSON.parse(JSON.stringify(x));
+const fresh = opts => load("anki", ANKI, opts);
+const cli = load("cli-lab", CLI);
+
+/* ---------- scheduler ---------- */
+test("SM-2 intervals: Again resets, first reviews are 1/1/4 then 2/3/7, ease stays at or above 1.3", () => {
+  const { ivl } = fresh().run("({ ivl })");
+  assert.deepEqual(plain(ivl(null, 1)), { i: 0, e: 2.3, n: 0 });
+  assert.equal(ivl(null, 2).i, 1); assert.equal(ivl(null, 3).i, 1); assert.equal(ivl(null, 4).i, 4);
+  const one = { i: 1, e: 2.5, n: 1 };
+  assert.equal(ivl(one, 2).i, 2); assert.equal(ivl(one, 3).i, 3); assert.equal(ivl(one, 4).i, 7);
+  assert.equal(ivl({ i: 10, e: 2.5, n: 3 }, 3).i, 25);
+  let s = { i: 10, e: 1.35, n: 4 }; for (let k = 0; k < 10; k++) s = ivl(s, 2); assert.ok(s.e >= 1.3);
+  for (const r of [2, 3, 4]) assert.ok(ivl({ i: 0, e: 2.5, n: 5 }, r).i >= 1, "never a 0 day interval after a pass");
+});
+
+test("study queue: due reviews first (oldest first), then new up to today's limit, then learning", () => {
+  const ctx = fresh(), { studySelect, sessionCounts } = ctx.run("({ studySelect, sessionCounts })");
+  const now = 1e12, st = { a: { i: 3, due: now - 5 }, b: { i: 3, due: now - 50 }, c: { i: 3, due: now + 1e6 }, l: { i: 0, due: now + 600000 } };
+  const list = ["a", "b", "c", "l", "n1", "n2", "n3"].map(id => ({ id }));
+  const q = studySelect(list, id => st[id], now, 2).map(x => x.id);
+  assert.deepEqual(plain(q), ["b", "a", "n1", "n2", "l"]);
+  assert.deepEqual(plain(sessionCounts(q.map(id => ({ id })), id => st[id])), { new: 2, learning: 1, due: 2, left: 5 });
+  assert.equal(studySelect(list, id => st[id], now, 0).filter(x => x.id.startsWith("n")).length, 0);
+});
+
+test("daily new card log keeps today's count (Chrome date parsing)", () => {
+  const { logNew } = fresh().run("({ logNew })");
+  let log = {};
+  for (let d = 1; d <= 9; d++) log = logNew(log, `2026-12-${d}`, 5);
+  log = logNew(log, "2026-12-10", 3);
+  assert.equal(log["2026-12-10"], 3); assert.equal(Object.keys(log).length, 7); assert.ok(!log["2026-12-1"]);
+});
+
+test("daily new card log keeps today's count on iPhone (Safari cannot parse 2026-12-5)", () => {
+  const ctx = fresh({ safariDates: true }), { logNew } = ctx.run("({ logNew })");
+  assert.ok(Number.isNaN(ctx.run('new Date("2026-12-5").getTime()')), "the Safari date stand in is active");
+  let log = {};
+  for (let d = 1; d <= 9; d++) log = logNew(log, `2026-12-${d}`, 5);
+  log = logNew(log, "2026-12-10", 3);
+  assert.equal(log["2026-12-10"], 3, "today's new cards were dropped, so the new card limit stops working after a week of use");
+  assert.ok(!log["2026-12-1"], "the oldest day should be the one dropped");
+});
+
+test("new cards left today never goes below 0", () => {
+  const { newLeftToday } = fresh().run("({ newLeftToday })");
+  assert.equal(newLeftToday(30, { "2026-12-21": 12 }, "2026-12-21"), 18);
+  assert.equal(newLeftToday(30, { "2026-12-21": 40 }, "2026-12-21"), 0);
+  assert.equal(newLeftToday(30, undefined, "2026-12-21"), 30);
+});
+
+/* ---------- course tracker and streak ---------- */
+test("course tracker: defaults, bad saved values, and the Day box", () => {
+  const ctx = fresh(), { tracker, setDayValue, put, TRACK_KEY } = ctx.run("({ tracker, setDayValue, put, TRACK_KEY })");
+  assert.deepEqual(plain(tracker()), { done: 17, exam: "2027-02-23", log: {}, daySet: false });
+  put(TRACK_KEY, { done: 99, exam: 5 });
+  const t = tracker(); assert.equal(t.done, 17); assert.equal(t.daySet, false); assert.equal(t.exam, "2027-02-23");
+  put(TRACK_KEY, { done: 30, exam: "2027-03-01", log: {} });
+  assert.equal(tracker().done, 30); assert.equal(tracker().daySet, true, "a non default day saved before daySet existed counts as chosen");
+  for (const [v, want] of [["0", 0], ["68", 68], [" 12 ", 12], ["69", null], ["-1", null], ["3.5", null], ["", null], ["abc", null], ["007", null]]) assert.equal(setDayValue(v), want, JSON.stringify(v));
+});
+
+test("streak counts back from today, or from yesterday until you study today", () => {
+  const { streakCount } = fresh().run("({ streakCount })");
+  const a = { "2026-12-19": 1, "2026-12-20": 1, "2026-12-21": 1 };
+  assert.equal(streakCount(a, new Date(2026, 11, 21, 9).getTime()), 3);
+  assert.equal(streakCount({ "2026-12-19": 1, "2026-12-20": 1 }, new Date(2026, 11, 21, 9).getTime()), 2);
+  assert.equal(streakCount({ "2026-12-18": 1 }, new Date(2026, 11, 21, 9).getTime()), 0);
+  assert.equal(streakCount({ "2026-12-31": 1, "2027-1-1": 1 }, new Date(2027, 0, 1, 9).getTime()), 2, "across the new year");
+  assert.equal(streakCount({}, Date.now()), 0);
+});
+
+test("saving reads back, and the course day is copied to a cookie scoped to the site", () => {
+  const ctx = fresh(), { put, store, TRACK_KEY } = ctx.run("({ put, store, TRACK_KEY })");
+  assert.equal(put("x", { a: 1 }), true); assert.deepEqual(plain(store("x", null)), { a: 1 });
+  put(TRACK_KEY, { done: 21, exam: "2027-02-23", daySet: true, log: {} });
+  assert.match(ctx.document.cookie, /^jitl_day=/); assert.match(ctx.document.cookie, /path=\/ccna-notes\//);
+  assert.equal(JSON.parse(decodeURIComponent(ctx.document.cookie.split(";")[0].split("=")[1])).done, 21);
+});
+
+test("store() falls back on missing or corrupt data", () => {
+  const ctx = fresh(), { store } = ctx.run("({ store })");
+  ctx.localStorage.setItem("bad", "{not json"); ctx.localStorage.setItem("num", "5");
+  assert.equal(store("bad", "fb"), "fb"); assert.equal(store("num", "fb"), "fb"); assert.equal(store("missing", "fb"), "fb");
+});
+
+test("recovery takes the newest copy: a cookie newer than localStorage brings the course day back", async () => {
+  const ctx = fresh(), TRACK_KEY = ctx.get("TRACK_KEY");
+  ctx.localStorage.setItem(TRACK_KEY, JSON.stringify({ done: 17, exam: "2027-02-23", log: { "2026-12-1": 1 }, daySet: true }));
+  ctx.localStorage.setItem(TRACK_KEY + ":at", "1000");
+  ctx.document.cookie = "jitl_day=" + encodeURIComponent(JSON.stringify({ done: 25, exam: "2027-02-23", daySet: true, at: 5000 }));
+  const restored = await ctx.get("recoverSaved")([TRACK_KEY]);
+  assert.deepEqual(plain(restored), [TRACK_KEY]);
+  const t = JSON.parse(ctx.localStorage.getItem(TRACK_KEY));
+  assert.equal(t.done, 25); assert.deepEqual(t.log, { "2026-12-1": 1 }, "the rest of the tracker is kept");
+});
+
+/* ---------- Cram and topic filter ---------- */
+test("Cram covers day 1 to the course day, carries over, and Again keeps a card in the pass", () => {
+  const { cramSelect, cramLeft, cramMark, cramReset } = fresh().run("({ cramSelect, cramLeft, cramMark, cramReset })");
+  const list = [1, 2, 3, 5, 9].map(d => ({ id: "c" + d, day: d, kind: "scenario", obj: "1.1" }));
+  const pool = cramSelect(list, 5, { scenario: 1 }, "all");
+  assert.deepEqual(plain(pool.map(x => x.day)), [1, 2, 3, 5]);
+  assert.equal(cramSelect(list, 5, { scenario: 0 }, "all").length, 0);
+  const st = {};
+  cramMark(st, "c1", 3); cramMark(st, "c2", 1);
+  assert.deepEqual(plain(cramLeft(pool, st).map(x => x.id)), ["c2", "c3", "c5"]);
+  assert.equal(st.cram.miss, 1);
+  cramReset(st); assert.equal(cramLeft(pool, st).length, 4);
+});
+
+test("exam topic filter: v2 hides dropped topics, a topic number matches its cards", () => {
+  const ctx = fresh(), { topicOk, OFF } = ctx.run("({ topicOk, OFF })");
+  assert.equal(topicOk({ obj: OFF }, "v2"), false); assert.equal(topicOk({ obj: OFF }, "all"), true);
+  assert.equal(topicOk({ obj: "1.3" }, "1.3"), true); assert.equal(topicOk({ obj: "1.3" }, "1.4"), false);
+  assert.equal(topicOk({ obj: OFF }, "off"), true);
+});
+
+/* ---------- navigation and acronyms ---------- */
+test("Back goes to the previous page only when you came from this site", () => {
+  const { backTarget } = fresh().run("({ backTarget })");
+  const here = "https://daryleh98.github.io/ccna-notes/anki/";
+  assert.equal(backTarget("https://daryleh98.github.io/ccna-notes/day-09-switch-interfaces.html", here), "history");
+  assert.equal(backTarget("https://daryleh98.github.io/other-repo/", here), "../");
+  assert.equal(backTarget("https://google.com/", here), "../");
+  assert.equal(backTarget("", here), "../");
+  assert.equal(backTarget(here, here), "../");
+});
+
+test("acronyms are underlined in text, never inside code, links or longer words", () => {
+  const { abbrify } = fresh().run("({ abbrify })");
+  const out = abbrify("Use OSPF here. <code>router ospf 1 OSPF</code> <a href=x>OSPF</a> OSPFv3 VLANs");
+  assert.equal((out.match(/data-ac="OSPF"/g) || []).length, 1, out);
+  assert.match(out, /<code>router ospf 1 OSPF<\/code>/);
+  assert.match(out, /data-ac="VLAN"[^>]*>VLANs?</);
+});
+
+/* ---------- command matcher ---------- */
+test("IOS matcher: shortened keywords, interface names in any form, exact values", () => {
+  const { accepts, matchOne } = cli.run("({ accepts, matchOne })");
+  const yes = [["sh ip int br", "show ip interface brief"], ["conf t", "configure terminal"], ["int g0/1", "interface GigabitEthernet0/1"], ["interface gi 0/1", "interface gigabitethernet0/1"],
+    ["no shut", "no shutdown"], ["sw mode acc", "switchport mode access"], ["int range f0/1-4", "interface range fastethernet0/1 - 4"], ["wr", "copy running-config startup-config | write memory | write"]];
+  for (const [t, e] of yes) assert.ok(accepts(t, e), `${t} should match ${e}`);
+  const no = [["s ip int br", "show ip interface brief"], ["ip address 10.0.0.1 255.255.255.0", "ip address 10.0.0.2 255.255.255.0"], ["hostname branch1", "hostname BRANCH1"],
+    ["show ip interface", "show ip interface brief"], ["enable secret cisco123", "enable secret Cisco123"], ["", "enable"]];
+  for (const [t, e] of no) assert.ok(!accepts(t, e), `${t} should not match ${e}`);
+  assert.ok(matchOne("show run | include ospf", "show running-config | include ospf"), "output modifiers are part of the command, not alternatives");
+});
+
+/* ---------- subnet maths, checked against Python's ipaddress module ---------- */
+test("subnet maths agrees with Python's ipaddress on 3,000 random cases", () => {
+  const { subnet, maskOk, mask2prefix, wildcardOf, sameSubnet, wildMatch, makeRng, n2ip } = cli.run("({ subnet, maskOk, mask2prefix, wildcardOf, sameSubnet, wildMatch, makeRng, n2ip })");
+  const rng = makeRng(42), r = n => Math.floor(rng() * n), cases = [];
+  for (let k = 0; k < 3000; k++) {
+    const ip = n2ip((r(65536) * 65536 + r(65536)) >>> 0), p = r(33), other = n2ip((r(65536) * 65536 + r(65536)) >>> 0);
+    const s = subnet(ip, p);
+    cases.push({ ip, p, other, js: { net: s.net, bc: s.bc, first: s.first, last: s.last, hosts: s.hosts, mask: s.mask, maskOk: maskOk(s.mask), back: mask2prefix(s.mask), wild: wildcardOf(s.mask), same: sameSubnet(ip, other, p), wm: wildMatch(other, s.net, wildcardOf(s.mask)) } });
+  }
+  const py = `
+import json, sys, ipaddress
+bad = []
+for c in json.load(sys.stdin):
+    n = ipaddress.ip_network(f"{c['ip']}/{c['p']}", strict=False); j = c["js"]; p = c["p"]
+    hosts = list(n.hosts()) if p >= 31 else None
+    exp = {"net": str(n.network_address), "bc": str(n.broadcast_address), "mask": str(n.netmask), "wild": str(n.hostmask),
+           "hosts": (2 if p == 31 else 1) if p >= 31 else n.num_addresses - 2,
+           "first": str(n.network_address) if p >= 31 else str(n.network_address + 1),
+           "last": str(n.broadcast_address) if p >= 31 else str(n.broadcast_address - 1),
+           "maskOk": True, "back": p, "same": ipaddress.ip_address(c["other"]) in n, "wm": ipaddress.ip_address(c["other"]) in n}
+    for k, v in exp.items():
+        if j[k] != v: bad.append(f"{c['ip']}/{p} {k}: js {j[k]} python {v}")
+print(json.dumps(bad[:20]))`;
+  const bad = JSON.parse(execFileSync("python3", ["-I", "-c", py], { input: JSON.stringify(cases) }).toString());
+  assert.deepEqual(bad, []);
+});
+
+test("masks that are not contiguous are rejected", () => {
+  const { maskOk, ipOk } = cli.run("({ maskOk, ipOk })");
+  for (const m of ["255.255.255.0", "255.255.254.0", "0.0.0.0", "255.255.255.255", "255.128.0.0"]) assert.equal(maskOk(m), true, m);
+  for (const m of ["255.0.255.0", "255.255.255.1", "254.255.255.0", "255.255.256.0", "1.2.3"]) assert.equal(maskOk(m), false, m);
+  assert.equal(ipOk("10.0.0.256"), false); assert.equal(ipOk("10.0.0.1"), true);
+});
+
+/* ---------- speed trainer ---------- */
+test("speed trainer: 1,000 questions per level, every answer checked independently in Python", () => {
+  const { TRAIN_LEVELS, makeRng, checkAnswer } = cli.run("({ TRAIN_LEVELS, makeRng, checkAnswer })");
+  const qs = [];
+  for (const lv of TRAIN_LEVELS) { const rng = makeRng(7); for (let k = 0; k < 1000; k++) { const q = lv.gen(rng); assert.ok(checkAnswer(q, q.a), `${lv.id}: own answer rejected: ${q.q} ${q.a}`); qs.push({ lv: lv.id, ...plain(q) }); } }
+  const py = String.raw`
+import json, sys, re, ipaddress as ia
+bad = []
+def net(ip, p): return ia.ip_network(f"{ip}/{p}", strict=False)
+for q in json.load(sys.stdin):
+    t, a = q["q"], q["a"]; exp = None
+    m = re.match(r"(Network address|Broadcast address|First usable host|Last usable host) of ([\d.]+)/(\d+)\?", t)
+    if m:
+        n = net(m[2], int(m[3])); p = int(m[3])
+        exp = {"Network address": n.network_address, "Broadcast address": n.broadcast_address,
+               "First usable host": n.network_address + (0 if p >= 31 else 1), "Last usable host": n.broadcast_address - (0 if p >= 31 else 1)}[m[1]]
+    elif (m := re.match(r"How many usable hosts in a /(\d+)\?", t)): p = int(m[1]); exp = 2 ** (32 - p) - 2
+    elif (m := re.match(r"Dotted mask for /(\d+)\?", t)): exp = net("0.0.0.0", int(m[1])).netmask
+    elif (m := re.match(r"Prefix length for ([\d.]+)\?", t)): exp = ia.ip_network(f"0.0.0.0/{m[1]}").prefixlen
+    elif (m := re.match(r"Smallest subnet \(prefix\) for (\d+) hosts\?", t)):
+        h = int(m[1]); exp = max(p for p in range(1, 31) if 2 ** (32 - p) - 2 >= h)
+    elif (m := re.match(r"How many /(\d+) subnets fit in a /(\d+)\?", t)): exp = 2 ** (int(m[1]) - int(m[2]))
+    elif (m := re.match(r"Which subnet is host ([\d.]+)/(\d+) in\?", t)): exp = net(m[1], int(m[2])).network_address
+    elif (m := re.match(r"Wildcard for subnet mask ([\d.]+)\?", t)): exp = ia.ip_network(f"0.0.0.0/{m[1]}").hostmask
+    elif (m := re.match(r"Wildcard for a /(\d+)\?", t)): exp = net("0.0.0.0", int(m[1])).hostmask
+    elif (m := re.match(r"Wildcard that matches ([\d.]+) to ([\d.]+)\?", t)):
+        lo, hi = ia.ip_address(m[1]), ia.ip_address(m[2]); exp = ia.ip_address(int(hi) - int(lo))
+        if int(lo) & int(exp): bad.append(f"range does not start on a block: {t}")
+    elif t.startswith("access-list 1:"):
+        src = ia.ip_address(re.search(r"A packet from ([\d.]+) arrives", t)[1]); exp = "deny"
+        for line in re.findall(r"^\d+ (permit|deny) ([\d.]+)(?: ([\d.]+))?$", t, re.M):
+            act, addr, wild = line; w = int(ia.ip_address(wild)) if wild else 0
+            if (int(src) ^ int(ia.ip_address(addr))) & ~w & 0xFFFFFFFF == 0: exp = act; break
+    else: bad.append("unrecognised question: " + t); continue
+    if str(exp) != a: bad.append(f"{q['lv']}: {t!r} app says {a}, expected {exp}")
+print(json.dumps(bad[:20]))`;
+  const bad = JSON.parse(execFileSync("python3", ["-I", "-c", py], { input: JSON.stringify(qs), maxBuffer: 1 << 26 }).toString());
+  assert.deepEqual(bad, []);
+});
+
+test("speed trainer accepts sensible answer forms and rejects wrong ones", () => {
+  const { checkAnswer } = cli.run("({ checkAnswer })");
+  assert.ok(checkAnswer({ type: "prefix", a: "26" }, "/26")); assert.ok(checkAnswer({ type: "prefix", a: "26" }, " 26 "));
+  assert.ok(checkAnswer({ type: "num", a: "1022" }, "1,022")); assert.ok(!checkAnswer({ type: "num", a: "1022" }, "1021"));
+  assert.ok(checkAnswer({ type: "choice", a: "deny" }, "Deny")); assert.ok(!checkAnswer({ type: "ip", a: "10.0.0.0" }, ""));
+});
+
+test("blockNote names the right octet", () => {
+  const { blockNote } = cli.run("({ blockNote })");
+  assert.equal(blockNote(24), ""); assert.match(blockNote(26), /Block size 64 in the fourth octet/);
+  assert.match(blockNote(20), /Block size 16 in the third octet/); assert.match(blockNote(12), /Block size 16 in the second octet/);
+});
