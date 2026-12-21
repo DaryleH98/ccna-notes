@@ -10,6 +10,9 @@ const save = () => put(KEY, ST);
 const KIND = { type: "Type the command", output: "Read the output", build: "Build the config", lab: "Packet Tracer labs", recall: "Command cards", fault: "Find the fault" };
 ITEMS.forEach(it => it.obj = objOf(it.day, it.kind === "type" ? it.task + " " + it.ans : it.kind === "output" ? it.x + " " + it.q + " " + it.o.join(" ") : it.kind === "recall" ? it.q + " " + it.a : (it.f || it.task) + " " + (it.g || "") + " " + it.s.map(s => s[1]).join(" ")));
 ITEMS.forEach(it => it.id = it.kind[0] + it.day + "_" + hash(JSON.stringify(it.kind === "lab" ? it.f : it.kind === "output" ? it.x + it.q : it.kind === "recall" ? it.q : it.task)));
+// several study guide configs share one task line ("Study guide config, Day 42: ..."): number the repeats so each drill
+// has its own schedule. The first keeps its old id, so progress already saved stays with it.
+{ const seen = {}; ITEMS.forEach(it => { seen[it.id] = (seen[it.id] || 0) + 1; if (seen[it.id] > 1) it.id += "_" + seen[it.id]; }); }
 
 let mode = "study", queue = [], cur = null, run = null;
 // ? and Tab work from every drill's commands, like a real switch or router

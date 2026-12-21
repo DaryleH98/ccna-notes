@@ -304,7 +304,8 @@ const countsHTML = n => `<span>New <b>${n.new}</b></span><span>Learning <b>${n.l
 // remember how many new cards were started each day (kept for a week)
 function logNew(log, key, delta) {
   log = { ...(log || {}) }; log[key] = Math.max(0, (log[key] || 0) + delta);
-  const keep = Object.keys(log).sort((a, b) => new Date(b) - new Date(a)).slice(0, 7);
+  // newest first; keyNum, because Safari cannot parse "2026-12-5" with new Date() and would keep the oldest week
+  const keep = Object.keys(log).sort((a, b) => keyNum(b) - keyNum(a)).slice(0, 7);
   return Object.fromEntries(keep.map(k => [k, log[k]]));
 }
 
