@@ -105,7 +105,7 @@ function renderCounts() {
     const cs = ITEMS.filter(i => i.day === d && ST.kinds[i.kind] && topicOk(i, ST.topic)), t = cs.length || 1, labs = ITEMS.filter(i => i.day === d && i.kind === "lab");
     const mat = cs.filter(i => S(i.id) && S(i.id).i >= 21).length, lrn = cs.filter(i => S(i.id) && S(i.id).i < 21).length, due = cs.filter(isDue).length;
     const labMastered = labs.filter(l => S(l.id) && S(l.id).n >= 3 && !S(l.id).miss).length;
-    return `<div class="lrow"><div class="t"><a class="notes" href="${notesLink(d)}">Day ${d} · ${esc(DAYS[d][0])}</a><span>${mat + lrn}/${cs.length}${due ? ` · ${due} due` : ""}</span></div><div class="meter"><i style="width:${mat / t * 100}%;background:var(--good)"></i><i style="width:${lrn / t * 100}%;background:var(--accent)"></i></div>${labs.length ? `<span class="foot">Lab${labs.length > 1 ? "s" : ""}: ${labMastered}/${labs.length} mastered (3 clean runs in a row)</span>` : ""}</div>`;
+    return `<div class="lrow"><div class="t">${notesAnchor(d, `Day ${d} · ${esc(DAYS[d][0])}`)}<span>${mat + lrn}/${cs.length}${due ? ` · ${due} due` : ""}</span></div><div class="meter"><i style="width:${mat / t * 100}%;background:var(--good)"></i><i style="width:${lrn / t * 100}%;background:var(--accent)"></i></div>${labs.length ? `<span class="foot">Lab${labs.length > 1 ? "s" : ""}: ${labMastered}/${labs.length} mastered (3 clean runs in a row)</span>` : ""}</div>`;
   }).join("") || `<p class="foot">Choose days to see progress.</p>`;
 }
 function referenceHTML(it) {
@@ -120,7 +120,7 @@ function render(focus) {
   if (mode === "browse") {
     const p = pool(), days = DAY_IDS.filter(d => p.some(i => i.day === d));
     st.innerHTML = days.map(d => { const ds = p.filter(i => i.day === d), rows = ds.map(referenceHTML).join("");
-      return `<div class="panel"><h3><a class="notes" href="${notesLink(d)}">Day ${d} · ${esc(DAYS[d][0])}</a></h3>${rows ? `<table class="ref">${rows}</table>` : ""}
+      return `<div class="panel"><h3>${notesAnchor(d, `Day ${d} · ${esc(DAYS[d][0])}`)}</h3>${rows ? `<table class="ref">${rows}</table>` : ""}
       ${ds.filter(i => i.kind === "build" || i.kind === "lab").map(i => `<details><summary>${i.kind === "lab" ? "Lab: " + esc(i.f) : esc(i.task)}</summary>${i.g ? `<p class="foot">${esc(i.g)}</p>` : ""}${configBlock(i)}</details>`).join("")}
       ${ds.filter(i => i.kind === "output").map(i => `<details><summary>Output: ${esc(i.q)}</summary><pre class="out">${esc(i.x)}</pre><p><b class="ok">${esc(i.o[i.c])}</b>${i.why ? " " + esc(i.why) : ""}</p></details>`).join("")}</div>`; }).join("") || "<p>Select at least one day.</p>";
     return;
@@ -147,10 +147,10 @@ function render(focus) {
   if (it.kind === "type" || it.kind === "build" || it.kind === "lab") {
     const head = it.kind === "type" ? `<p class="q">${esc(it.task)}</p>` : it.kind === "build" ? `<p class="q">${esc(it.task)}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="foot">${esc(it.g)} ${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
     body = head + termHTML(it) + stepList(it);
-    if (run.done) foot = `${it.why ? `<p class="foot">${esc(it.why)}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}<a class="notes" href="${notesLink(it.day)}">Day ${it.day} notes →</a>`;
+    if (run.done) foot = `${it.why ? `<p class="foot">${esc(it.why)}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "output") {
     body = `<pre class="out">${esc(it.x)}</pre><p class="q" style="font-size:1.1rem">${esc(it.q)}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-o="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${esc(it.o[i])}</button>`).join("")}</div>`;
-    if (run.pick != null) { run.done = true; foot = `<p>${run.pick === it.c ? '<b class="ok">Correct.</b>' : `<b class="bad">Not quite.</b> Answer: ${esc(it.o[it.c])}.`} ${esc(it.why || "")}</p><a class="notes" href="${notesLink(it.day)}">Day ${it.day} notes →</a>`; }
+    if (run.pick != null) { run.done = true; foot = `<p>${run.pick === it.c ? '<b class="ok">Correct.</b>' : `<b class="bad">Not quite.</b> Answer: ${esc(it.o[it.c])}.`} ${esc(it.why || "")}</p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`; }
   } else {
     body = `<p class="q">${esc(it.q)}</p>${run.flipped ? `<div class="a"><pre class="term">${esc(it.a)}</pre><span class="foot">${esc(it.sec)}</span></div>` : `<div class="hint">Say or write the command, then tap Show answer.</div>`}`;
     if (run.flipped) run.done = true;
@@ -180,4 +180,4 @@ document.addEventListener("keydown", e => {
   else if (!inField && cur.kind === "output" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) { run.pick = run.order["abcd".indexOf(e.key.toLowerCase())]; render(); }
   else if (!inField && cur.kind === "recall" && !run.flipped && (e.code === "Space" || e.key === "Enter")) { e.preventDefault(); run.flipped = true; render(); }
 });
-renderTop(); renderPicker(); build();
+mountNav("cli"); renderTop(); renderPicker(); build();

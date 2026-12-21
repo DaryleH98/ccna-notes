@@ -139,3 +139,32 @@ function logNew(log, key, delta) {
   const keep = Object.keys(log).sort((a, b) => new Date(b) - new Date(a)).slice(0, 7);
   return Object.fromEntries(keep.map(k => [k, log[k]]));
 }
+
+/* Getting around. A Home Screen app has no browser back button, so both apps keep a bar at the top:
+   Back, then the notes home page and both apps. Links to the notes open in a new tab, so your study session stays put. */
+const NAV = [["notes", "Notes", "../"], ["anki", "Anki", "../anki/"], ["cli", "CLI lab", "../cli-lab/"]];
+// where Back goes: the previous page when you came from another page of this site, otherwise the notes home page
+function backTarget(referrer, here) {
+  try {
+    const r = new URL(referrer), h = new URL(here), site = new URL("../", h);
+    if (r.origin === h.origin && r.pathname.startsWith(site.pathname) && r.pathname !== h.pathname) return "history";
+  } catch (e) {}
+  return "../";
+}
+function navHTML(current) {
+  return `<nav class="appnav" aria-label="Site"><button type="button" class="navbtn back" id="nav-back" aria-label="Back to the previous page">‹ Back</button>` +
+    NAV.map(([key, label, href]) => `<a class="navbtn${key === current ? " cur" : ""}" href="${href}"${key === current ? ' aria-current="page"' : ""}>${label}</a>`).join("") + `</nav>`;
+}
+function goBack(doc, loc, hist) {
+  const t = backTarget(doc.referrer, loc.href);
+  if (t === "history" && hist.length > 1) { hist.back(); return "history"; }
+  loc.href = "../";   // a new tab or the Home Screen: nothing to go back to, so open the notes home page
+  return "../";
+}
+function mountNav(current) {
+  const el = $("appnav"); if (!el) return;
+  el.innerHTML = navHTML(current);
+  $("nav-back").onclick = () => goBack(document, location, history);
+}
+// a link to a day's notes page; it opens in a new tab so you can come straight back to the card
+const notesAnchor = (d, text, cls = "notes") => `<a class="${cls}" href="${notesLink(d)}" target="_blank" rel="noopener">${text}</a>`;

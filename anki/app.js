@@ -82,10 +82,10 @@ function renderCounts() {
   $("ledger").innerHTML = days.map(d => {
     const cs = CARDS.filter(c => c.day === d && ST.kinds[c.kind] && topicOk(c, ST.topic)), t = cs.length || 1;
     const mat = cs.filter(c => S(c.id) && S(c.id).i >= 21).length, lrn = cs.filter(c => S(c.id) && S(c.id).i < 21).length, due = cs.filter(isDue).length;
-    return `<div class="lrow"><div class="t"><a class="notes" href="${notesLink(d)}">Day ${d} · ${esc(DAYS[d][0])}</a><span>${mat + lrn}/${cs.length}${due ? ` · ${due} due` : ""}</span></div><div class="meter"><i style="width:${mat / t * 100}%;background:var(--good)"></i><i style="width:${lrn / t * 100}%;background:var(--accent)"></i></div></div>`;
+    return `<div class="lrow"><div class="t">${notesAnchor(d, `Day ${d} · ${esc(DAYS[d][0])}`)}<span>${mat + lrn}/${cs.length}${due ? ` · ${due} due` : ""}</span></div><div class="meter"><i style="width:${mat / t * 100}%;background:var(--good)"></i><i style="width:${lrn / t * 100}%;background:var(--accent)"></i></div></div>`;
   }).join("") || `<p class="foot">Choose days to see progress.</p>`;
 }
-const answerHTML = c => `<div class="a">${c.kind === "jitl" ? `<div>${c.a}</div>` : `<p>${c.a}</p>`}${c.diag && DIAG[c.diag] ? `<div class="diag">${DIAG[c.diag]}</div>` : ""}${guideBox(c.day)}<a class="notes" href="${notesLink(c.day)}">Day ${c.day} notes →</a></div>`;
+const answerHTML = c => `<div class="a">${c.kind === "jitl" ? `<div>${c.a}</div>` : `<p>${c.a}</p>`}${c.diag && DIAG[c.diag] ? `<div class="diag">${DIAG[c.diag]}</div>` : ""}${guideBox(c.day)}${notesAnchor(c.day, `Day ${c.day} notes →`)}</div>`;
 const outHTML = c => c.out ? `<pre class="out">${esc(c.out)}</pre>` : "";
 function render() {
   renderCounts(); renderLedger();
@@ -141,4 +141,4 @@ document.addEventListener("keydown", e => {
   else if (flipped && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (e.key === "u") undo();
 });
-loadCards(); renderTop(); renderPicker(); build();
+mountNav("anki"); loadCards(); renderTop(); renderPicker(); build();
