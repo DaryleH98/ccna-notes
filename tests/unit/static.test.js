@@ -6,7 +6,7 @@ const { ROOT } = require("../lib/load");
 const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
 const exists = f => fs.existsSync(path.join(ROOT, f));
 const DAY_FILES = fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f)).sort();
-const HTML = ["index.html", ...DAY_FILES, "anki/index.html", "cli-lab/index.html"];
+const HTML = ["index.html", "exam.html", ...DAY_FILES, "anki/index.html", "cli-lab/index.html"];
 const dayNum = f => +f.slice(4, 6);
 
 // every href/src in a page, with the page's folder, skipping external and script-built links
@@ -44,10 +44,21 @@ test("no page has duplicate element ids", () => {
   assert.deepEqual(bad, []);
 });
 
-test("notes service worker precaches every page and asset, and nothing missing", () => {
+test("notes service worker precaches every page and script, and nothing missing", () => {
   const sw = read("sw.js"), assets = JSON.parse(sw.match(/const ASSETS = (\[[\s\S]*?\]);/)[1]);
-  for (const a of assets) assert.ok(a === "./" || exists(a), `listed but missing: ${a}`);
-  for (const f of ["index.html", ...DAY_FILES, "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png"]) assert.ok(assets.includes(f), `not precached: ${f}`);
+  for (const a of assets) assert.ok(a === "./" || exists(a.split("?")[0]), `listed but missing: ${a}`);
+  for (const f of ["index.html", "exam.html", ...DAY_FILES, "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png"]) assert.ok(assets.includes(f), `not precached: ${f}`);
+  for (const pg of ["index.html", "exam.html"]) for (const m of read(pg).matchAll(/src="([^"]+\?v=[^"]+)"/g)) assert.ok(assets.includes(m[1]), `${pg} loads ${m[1]}, which is not precached`);
+});
+
+test("notes home and exam page: every ?v= version matches the file, and the cache version changed with it", () => {
+  const sha1 = f => crypto.createHash("sha1").update(fs.readFileSync(path.join(ROOT, f))).digest("hex");
+  const stale = [];
+  for (const pg of ["index.html", "exam.html"]) for (const m of read(pg).matchAll(/src="([^"?]+)\?v=([0-9a-f]+)"/g)) if (sha1(m[1]).slice(0, 8) !== m[2]) stale.push(`${pg}: ${m[1]}`);
+  assert.deepEqual(stale, [], "run node tools/stamp.js");
+  const sw = read("sw.js"), assets = JSON.parse(sw.match(/const ASSETS = (\[[\s\S]*?\]);/)[1]);
+  const all = assets.filter(a => a !== "./").map(a => sha1(a.split("?")[0])).join("");
+  assert.equal(sw.match(/const VERSION = '([^']+)'/)[1], "ccna-v2.0-" + crypto.createHash("sha1").update(all).digest("hex").slice(0, 10), "a cached file changed but the cache version did not: run node tools/stamp.js");
 });
 
 // the sub apps load scripts as name.js?v=HASH; the service worker precaches the same addresses

@@ -103,12 +103,16 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
 .wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
 @media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
-</style></head>
+<!--path-->
+.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}.badge.star{background:var(--warnbg);color:var(--warn)}.badge.skim{background:var(--line);color:var(--muted)}
+.chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
+.skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
+<!--/path--></style></head>
 <body data-day="26"><div class="wrap">
 <nav class="pager"><a href="day-25-rip-and-eigrp.html">← Day 25: RIP and EIGRP</a><a href="index.html">All days</a><a href="day-27-ospf-part-2.html">Day 27: OSPF (part 2) →</a></nav>
 <header class="hero"><p class="kicker">Day 26 · 3.0 IP Routing</p><h1>OSPF (part 1)</h1>
 <p class="lede">OSPF is the routing protocol the exam actually configures. Today: how link state works, what areas are, and how to turn OSPF on with network commands.</p>
-<div class="chips"><span class="chip">3.3 Configure single area OSPFv2 for IPv4 and OSPFv3 for IPv6</span></div>
+<div class="chips"><!--path--><span class="chip star">★ High value: OSPF neighbors and DR/BDR (3.3)</span><!--/path--><span class="chip">3.3 Configure single area OSPFv2 for IPv4 and OSPFv3 for IPv6</span></div>
 <p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
 <section class="terms"><h2>Words to know first</h2><dl><dt>OSPF</dt><dd>Open Shortest Path First: open standard, link state, AD 110</dd><dt>LSA</dt><dd>link state advertisement: a message describing a router and its links</dd><dt>LSDB</dt><dd>link state database: the map every router builds from LSAs</dd><dt>SPF</dt><dd>Dijkstra's shortest path first algorithm, run on the LSDB</dd></dl></section>
 <main id="notes"><section><h2>How OSPF works</h2><ol><li>Routers send hellos to find neighbors on OSPF-enabled interfaces.</li><li>Neighbors exchange LSAs until every router in the area has an identical LSDB.</li><li>Each router runs SPF with itself as the root and installs the best paths.</li></ol>

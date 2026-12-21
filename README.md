@@ -25,6 +25,14 @@ These changes are not by the original author, so any mistakes in them are not th
 - The Day 13 subnet chart uses Block size, Mask octet, 4th, 3rd and 2nd octet rows.
 - Offline support (web app manifest and service worker) and phone layout fixes.
 
+## Study path and practice exams
+
+The home page has a **Today** panel: pick 15 minutes, 45 minutes or 2 hours and it plans that much (reviews,
+then the next course day, then a ★ weekend lab). Days Cisco dropped from v2.0 open with a 10 minute skim box;
+★ marks the highest value days. **Practice exams** (a 30 question diagnostic and a 100 question mock weighted
+25/25/20/20/10) score each domain and list the days to revisit. The questions come from the day pages'
+knowledge checks and the CLI lab's output and fault drills; they are not Cisco's questions.
+
 ## Install on iPhone
 
 Open the site in Safari, tap Share, then **Add to Home Screen**. Open it once while online;

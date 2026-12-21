@@ -103,12 +103,16 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
 .wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
 @media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
-</style></head>
+<!--path-->
+.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}.badge.star{background:var(--warnbg);color:var(--warn)}.badge.skim{background:var(--line);color:var(--muted)}
+.chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
+.skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
+<!--/path--></style></head>
 <body data-day="16"><div class="wrap">
 <nav class="pager"><a href="day-15-subnetting-part-3-vlsm.html">← Day 15: Subnetting (part 3 VLSM)</a><a href="index.html">All days</a><a href="day-17-vlans-part-2.html">Day 17: VLANs (part 2) →</a></nav>
 <header class="hero"><p class="kicker">Day 16 · 2.0 Switching and Network Access</p><h1>VLANs (part 1)</h1>
 <p class="lede">A VLAN splits one switch into several separate LANs. Each VLAN is its own broadcast domain and its own subnet, and traffic between VLANs has to be routed.</p>
-<div class="chips"><span class="chip">2.2 Configure Layer 2 switch port attributes for edge host connectivity (VLAN, PoE, port channel, LACP)</span><span class="chip">2.2.c Voice over IP phone</span></div>
+<div class="chips"><!--path--><span class="chip star">★ High value: VLANs on edge ports (2.2)</span><!--/path--><span class="chip">2.2 Configure Layer 2 switch port attributes for edge host connectivity (VLAN, PoE, port channel, LACP)</span><span class="chip">2.2.c Voice over IP phone</span></div>
 <p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
 <section class="terms"><h2>Words to know first</h2><dl><dt>Broadcast domain</dt><dd>the group of devices that receive each other's broadcasts</dd><dt>VLAN</dt><dd>virtual LAN: a group of ports that behave like their own separate switch</dd><dt>Access port</dt><dd>a port in exactly one VLAN, connected to an end device</dd></dl></section>
 <main id="notes"><section><h2>The problem VLANs solve</h2><p>By default every port is in VLAN 1, so every broadcast reaches every device and anyone can reach anyone at Layer 2. Buying a switch per department is expensive. VLANs let one switch act as several.</p>

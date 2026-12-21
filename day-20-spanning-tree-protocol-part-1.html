@@ -103,12 +103,16 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .tip-line{margin:8px 0 0;font-size:14px;color:var(--ink)}
 .wrap{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom));padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
 @media (max-width:640px){html,body{overflow-x:hidden}table:not(.subnet){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}td code,dd code,li code,p code{overflow-wrap:anywhere}.opt>span:last-child,.qt{min-width:0;overflow-wrap:anywhere}}
-</style></head>
+<!--path-->
+.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}.badge.star{background:var(--warnbg);color:var(--warn)}.badge.skim{background:var(--line);color:var(--muted)}
+.chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
+.skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
+<!--/path--></style></head>
 <body data-day="20"><div class="wrap">
 <nav class="pager"><a href="day-19-dtp-and-vtp.html">← Day 19: DTP and VTP</a><a href="index.html">All days</a><a href="day-21-spanning-tree-protocol-part-2.html">Day 21: Spanning Tree Protocol (part 2) →</a></nav>
 <header class="hero"><p class="kicker">Day 20 · 2.0 Switching and Network Access</p><h1>Spanning Tree Protocol (part 1)</h1>
 <p class="lede">Redundant links between switches create loops, and Ethernet frames have no TTL to stop them. STP elects a root bridge and blocks just enough ports to break every loop.</p>
-<div class="chips"><span class="chip">2.5.a Rapid PVST+: root port, root bridge (primary/secondary), and other port names</span><span class="chip">2.5.b Rapid PVST+: port states and roles</span></div>
+<div class="chips"><!--path--><span class="chip star">★ High value: Rapid PVST+ roles (2.5)</span><!--/path--><span class="chip">2.5.a Rapid PVST+: root port, root bridge (primary/secondary), and other port names</span><span class="chip">2.5.b Rapid PVST+: port states and roles</span></div>
 <p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
 <section class="terms"><h2>Words to know first</h2><dl><dt>Loop</dt><dd>more than one path between switches, so frames can circle forever</dd><dt>STP</dt><dd>Spanning Tree Protocol (802.1D): blocks ports to remove loops while keeping backups ready</dd><dt>BPDU</dt><dd>bridge protocol data unit: the message switches exchange to run STP</dd><dt>Bridge ID</dt><dd>priority + VLAN number + MAC address. Lowest wins</dd></dl></section>
 <main id="notes"><section><h2>Why loops are so bad</h2><p>A broadcast enters a triangle of switches and gets flooded round and round. The Ethernet header has no TTL, so nothing stops it. Within seconds you get:</p>

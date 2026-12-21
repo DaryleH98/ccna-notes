@@ -6,7 +6,8 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.test.js\"",
-    "stamp": "node tools/stamp.js"
+    "stamp": "node tools/stamp.js",
+    "build": "node tools/study-path.js && node tools/build-bank.js && node tools/stamp.js"
   },
   "devDependencies": {
     "playwright": "^1.63.0"

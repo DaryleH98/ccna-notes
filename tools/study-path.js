@@ -1,0 +1,72 @@
+// Applies the v2.0 study path from coach.js to the pages: skim boxes on dropped days, ★ markers, weekend lab tags,
+// the Today panel and path summary on the home page, and the practice exam page. Everything it adds sits between
+// <!--path--> and <!--/path--> markers, so running it again replaces its own output and changes nothing else.
+// Run: node tools/study-path.js && node tools/build-bank.js && node tools/stamp.js
+const fs = require("fs"), path = require("path");
+const ROOT = path.resolve(__dirname, ".."), read = f => fs.readFileSync(path.join(ROOT, f), "utf8"), write = (f, s) => fs.writeFileSync(path.join(ROOT, f), s);
+const { SKIM, STAR, STAR_LABS } = require("../coach.js");
+const { load } = require("../tests/lib/load");
+const DAYS = load("anki", ["core.js"]).get("DAYS");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const M = s => `<!--path-->${s}<!--/path-->`;
+const strip = s => s.replace(/<!--path-->[\s\S]*?<!--\/path-->/g, "");
+const file = d => DAYS[d][2] + ".html";
+
+const PATH_CSS = `.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}.badge.star{background:var(--warnbg);color:var(--warn)}.badge.skim{background:var(--line);color:var(--muted)}
+.chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
+.skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}`;
+const HOME_CSS = `.today .budget{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bbtn{font:inherit;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}.bbtn[aria-pressed=true]{border-color:var(--accent);background:var(--accent2);color:var(--accent)}
+.plan{list-style:none;padding:0;display:grid;gap:8px;margin:10px 0 4px}.step{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);margin:0}.step.weak{border-color:var(--warn);background:var(--warnbg)}.slinks{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:4px}
+.course{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.course input{width:72px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}.course .check{margin-top:0}
+.path ul{list-style:none;padding:0}.path li{margin:8px 0}`;
+const EXAM_CSS = `.gatebox.met,.score-hero.met{border-color:var(--ok);background:var(--okbg)}.qmeta{display:flex;justify-content:space-between;font-weight:600;color:var(--muted);font-size:14px}.clock{font-variant-numeric:tabular-nums}.clock.low{color:var(--bad)}
+.qprog{height:4px;background:var(--line);border-radius:4px;margin:8px 0 12px;overflow:hidden}.qprog i{display:block;height:100%;background:var(--accent)}
+.exhibit{font-size:12.5px;white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:4px}.exwrap{position:relative;margin:10px 0}.exwrap.wide::after{content:"";position:absolute;top:0;right:0;bottom:4px;width:28px;border-radius:0 10px 10px 0;background:linear-gradient(90deg,transparent,rgba(15,23,36,.9));pointer-events:none}.exwrap.wide.end::after{display:none}.swipe{display:none;font-size:12.5px;color:var(--muted);margin:0 0 8px}.exwrap.wide+.swipe{display:block}.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.qnav .check{margin-top:0;min-width:110px}
+.dbars{display:grid;gap:12px}.dl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.track{position:relative;height:10px;background:var(--line);border-radius:6px;margin:4px 0 2px}.track i{display:block;height:100%;background:var(--ok);border-radius:6px}.dbar.low .track i{background:var(--bad)}.track s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.45}
+.score-hero h2{font-size:34px;margin:2px 0}.revisit li{margin:6px 0}.rev{border-bottom:1px solid var(--line);padding:8px 0}.rev summary{color:var(--ink);font-weight:600;font-size:15px}.revopts{padding-left:20px}.revopts li.right{color:var(--ok);font-weight:600}.revopts li.wrong{color:var(--bad)}
+.keyhint{display:none}@media (hover:hover) and (pointer:fine){.keyhint{display:block}}.hist{font-size:14px}.hist td,.hist th{padding:6px 4px}.qt em{font-weight:400;color:var(--muted)}`;
+const addCss = (s, css) => s.replace("</style>", M("\n" + css + "\n") + "</style>");
+
+/* ---------- day pages ---------- */
+for (const d of Object.keys(DAYS).map(Number)) {
+  let s = strip(read(file(d)));
+  s = addCss(s, PATH_CSS);
+  if (STAR[d]) s = s.replace(/(<div class="chips">)/, `$1${M(`<span class="chip star">★ High value: ${esc(STAR[d])}</span>`)}`);
+  if (SKIM[d]) {
+    const k = SKIM[d], next = d < 68 ? `<a href="${file(d + 1)}">Next: Day ${d + 1}, ${esc(DAYS[d + 1][0])} →</a>` : "";
+    const see = k.see.length ? `<p>Where this is tested: ${k.see.map(x => `<a href="${file(x)}">Day ${x}, ${esc(DAYS[x][0])}</a>`).join(" · ")}.</p>` : "";
+    s = s.replace("</header>", "</header>" + M(`<section class="skimbox" id="skim"><h2><span class="num">Skim</span> 10 minutes: not on the v2.0 exam</h2><p>Cisco dropped this day's topics. Keep only this:</p><ul>${k.keep.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${see}<p class="muted">The full notes, lab and knowledge check below are optional background.</p><p>${next}</p></section>`));
+    s = s.replace(/(<div class="labmeta">)/, `$1${M("<span>Optional: not on v2.0</span>")}`);
+  }
+  if (STAR_LABS.includes(d)) s = s.replace(/(<div class="labmeta">)/, `$1${M('<span class="wk">★ Weekend lab</span>')}`);
+  write(file(d), s);
+}
+
+/* ---------- home page ---------- */
+let h = strip(read("index.html"));
+h = addCss(addCss(h, PATH_CSS), HOME_CSS);
+h = h.replace('<a href="cli-lab/">', M('<a href="exam.html"><b>Practice exams →</b><span>Diagnostic and full mock, weighted like v2.0, with a score for each domain</span></a>') + '<a href="cli-lab/">');
+h = h.replace("</header>", "</header>" + M('<section class="today" id="today"><h2>Today</h2><p class="muted">Loading your plan…</p></section>'));
+const nStar = Object.keys(STAR).length, nSkim = Object.keys(SKIM).length;
+h = h.replace('<ol class="daylist">', M(`<section class="path" id="path"><h2>Your v2.0 study path</h2><p>Keep Jeremy's order: each day builds on the one before. What changes is how much time each day gets.</p><ul>
+<li><span class="badge star">★</span> <b>${nStar} high value days.</b> Most exam weight per hour, mostly in the two 25% domains. Give them your full attention and their knowledge check.</li>
+<li><span class="badge skim">Skim</span> <b>${nSkim} days Cisco dropped.</b> 10 minutes each: a short box at the top says what v2.0 still needs, and the rest is optional.</li>
+<li><b>${STAR_LABS.length} weekend labs</b> marked ★ Weekend lab. Do one or two in a weekend block instead of a lab every day.</li>
+<li><b><a href="exam.html">Practice exams</a></b> tell you when you are ready: two full mocks in a row at 85%+ with no domain under 75%.</li></ul></section>`) + '<ol class="daylist">');
+h = h.replace(/(<span class="dn">(\d\d)<\/span><span class="dt">)([^<]+)(<\/span>)/g, (m, a, n, t, b) => { const d = +n; return a + t + (STAR[d] ? M('<span class="badge star">★</span>') : "") + (SKIM[d] ? M('<span class="badge skim">Skim · 10 min</span>') : "") + b; });
+h = h.replace("<script>if('serviceWorker' in navigator)", M('<script src="anki/core.js?v=0"></script><script src="coach.js?v=0"></script><script src="today.js?v=0"></script>') + "<script>if('serviceWorker' in navigator)");
+write("index.html", h);
+
+/* ---------- practice exam page, built from the home page's head so it looks the same ---------- */
+const head = h.slice(0, h.indexOf("<body")).replace(/<title>[^<]*<\/title>/, "<title>Practice exams | CCNA notes</title>");
+const foot = h.match(/<footer>[\s\S]*?<\/footer>/)[0].replace("Scores are kept on this device only.", "Exam results are kept on this device only.");
+write("exam.html", addCss(head, EXAM_CSS) + `<body class="practice"><div class="wrap">
+<nav class="pager"><a href="index.html">← All days</a><a href="anki/">Anki</a><a href="cli-lab/">CLI lab</a></nav>
+<header class="hero"><p class="kicker">CCNA 200-301 v2.0 · Practice exams</p><h1>Practice exams</h1>
+<p class="lede">Questions weighted like the real exam, a score for each domain, and the days to revisit.</p></header>
+<main id="exam"><section><p class="muted">Loading…</p></section></main>
+${foot}</div>
+<script src="anki/core.js?v=0"></script><script src="exam-bank.js?v=0"></script><script src="coach.js?v=0"></script><script src="exam.js?v=0"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>
+`);
+console.log("study path applied:", nStar, "high value days,", nSkim, "skim days,", STAR_LABS.length, "weekend labs");

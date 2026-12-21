@@ -1,0 +1,88 @@
+// End to end on a PC: a 1366×800 laptop screen with a mouse and keyboard, no touch. The phone is the main target;
+// this makes sure nothing is broken or awkward on a computer.
+const test = require("node:test"), assert = require("node:assert/strict");
+const { setup } = require("../lib/browser");
+
+let env;
+test.before(async () => { env = await setup(); });
+test.after(async () => { await env.close(); });
+const pc = (opts = {}) => env.phone({ viewport: { width: 1366, height: 800 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1, userAgent: undefined, ...opts });
+
+test("every app and a sample of day pages load cleanly on a laptop screen, light and dark", async () => {
+  for (const scheme of ["light", "dark"]) {
+    const ctx = await pc({ colorScheme: scheme }), p = await ctx.newPage();
+    for (const u of ["", "exam.html", "anki/", "cli-lab/", "day-09-switch-interfaces.html", "day-13-subnetting-part-1.html", "day-25-rip-and-eigrp.html", "day-68-agentic-ai-and-prompts.html"]) {
+      const r = await p.goto(env.url + u); assert.equal(r.status(), 200, u);
+      assert.ok(await env.overflow(p) <= 0, `${scheme} ${u || "index"}: wider than the window`);
+      const w = await p.evaluate(() => { const el = document.querySelector(".wrap"); return el ? el.getBoundingClientRect().width : 0; });
+      assert.ok(w > 0 && w <= 1000, `${u}: content keeps a readable width (${w}px)`);
+    }
+    await ctx.close();
+  }
+  assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("practice exam with the keyboard: letters pick, Enter goes on, and the hint shows only with a mouse", async () => {
+  const ctx = await pc(), p = await ctx.newPage();
+  await p.goto(env.url + "exam.html"); await p.click('[data-start="diag"]');
+  assert.ok(await p.locator(".keyhint").isVisible());
+  const n = await p.evaluate(() => EX.current.items.length);
+  for (let k = 0; k < n; k++) {
+    const keys = await p.evaluate(() => { const it = EX.current.items[EX.current.idx], q = BY_ID[it.id]; return q.a.map(a => "abcdefg"[it.order.indexOf(a)]); });
+    await p.keyboard.press("Enter");                                  // nothing picked yet: Enter does nothing
+    assert.equal(await p.evaluate(() => EX.current && EX.current.idx), k);
+    for (const key of keys) await p.keyboard.press(key);
+    await p.keyboard.press("Enter");
+  }
+  assert.match(await p.textContent(".score-hero"), /100%/);
+  await p.keyboard.press("a");                                          // keys do nothing on the results page
+  assert.match(await p.textContent(".score-hero"), /100%/);
+  await ctx.close();
+  const phone = await env.phone(), q = await phone.newPage();
+  await q.goto(env.url + "exam.html"); await q.click('[data-start="diag"]');
+  assert.ok(!(await q.locator(".keyhint").isVisible()), "no keyboard hint on a phone");
+  await phone.close();
+});
+
+test("number keys work too, and Choose 2 takes two keys", async () => {
+  const ctx = await pc(), p = await ctx.newPage();
+  await p.goto(env.url + "exam.html"); await p.click('[data-start="mock"]');
+  await p.evaluate(() => { const c = EX.current, k = c.items.findIndex(i => BY_ID[i.id].a.length === 2); const [it] = c.items.splice(k, 1); c.items.unshift(it); render(); });
+  const nums = await p.evaluate(() => { const it = EX.current.items[0]; return BY_ID[it.id].a.map(a => String(it.order.indexOf(a) + 1)); });
+  await p.keyboard.press(nums[0]); assert.ok(await p.locator("#nextq").isDisabled());
+  await p.keyboard.press(nums[1]); assert.ok(await p.locator("#nextq").isEnabled());
+  await p.keyboard.press("Enter");
+  assert.equal(await p.evaluate(() => EX.current.idx), 1);
+  await ctx.close();
+});
+
+test("Anki on a PC: Space flips, 3 rates Good", async () => {
+  const ctx = await pc(), p = await ctx.newPage();
+  await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+  const id = await p.evaluate(() => cur.id);
+  await p.keyboard.press("Space"); assert.ok(await p.locator("[data-r]").count());
+  await p.keyboard.press("3");
+  assert.ok(await p.evaluate(i => !!JSON.parse(localStorage.getItem("ccna_anki_v1")).cards[i], id));
+  await ctx.close();
+});
+
+test("CLI lab on a PC: type a command and press Enter, Tab completes, keys rate", async () => {
+  const ctx = await pc(), p = await ctx.newPage();
+  await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card");
+  await p.evaluate(() => practice(ITEMS.find(i => i.kind === "type" && i.ans === "configure terminal")));
+  await p.locator("#cmd").pressSequentially("configure ter"); await p.keyboard.press("Tab");
+  assert.equal((await p.inputValue("#cmd")).trim(), "configure terminal");
+  await p.keyboard.press("Enter");
+  await p.locator("body").click({ position: { x: 5, y: 5 } }); await p.keyboard.press("3");
+  assert.equal(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("ccna_cli_v1")).items).length), 1);
+  await ctx.close();
+});
+
+test("Today on a PC: the panel and buttons work with a mouse", async () => {
+  const ctx = await pc(), p = await ctx.newPage();
+  await p.goto(env.url); await p.waitForSelector("#today .plan");
+  await p.fill("#dayset", "30"); await p.click("#daysave");
+  await p.click('[data-b="45"]'); assert.match(await p.textContent("#today .plan"), /Day 31/);
+  await p.click("#dayplus"); assert.match(await p.textContent("#today .course"), /Course day 31/);
+  await ctx.close();
+});

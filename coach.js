@@ -1,0 +1,155 @@
+/* CCNA v2.0 study path, Today planner and practice exams: the rules, with no screen code, so they can be unit tested.
+   today.js and exam.js draw the screens. Needs anki/core.js (DAYS, TOTAL_DAYS, tracker). */
+
+const WEIGHTS = { 1: 25, 2: 25, 3: 20, 4: 20, 5: 10 };
+const DOMAIN_NAMES = { 1: "1.0 Network Infrastructure and Connectivity", 2: "2.0 Switching and Network Access", 3: "3.0 IP Routing", 4: "4.0 Network Services and Security", 5: "5.0 AI, and Network Operations and Management" };
+const PASS = { overall: 85, domain: 75 };            // the readiness gate: two full mocks in a row at these marks
+const EXAMS = {
+  diag: { name: "Diagnostic", n: 30, minutes: 36, about: "30 questions from Day 1 to your course day, weighted like the exam. About 35 minutes." },
+  mock: { name: "Full mock", n: 100, minutes: 120, about: "100 questions from all of v2.0, weighted 25/25/20/20/10 by domain. 120 minutes, like the real exam." }
+};
+
+/* Days Cisco dropped from v2.0: a 10 minute skim of what the tested topics still need. The full page stays, marked optional. */
+const SKIM = {
+  1: { keep: ["What each device does: a switch forwards inside one network, a router between networks, a firewall filters.", "Every troubleshooting question assumes you know which device makes which decision."], see: [12] },
+  3: { keep: ["The layers and their PDUs: bits, frames, packets, segments.", "Troubleshoot bottom up: link, then IP, then the application. Every v2.0 troubleshooting topic is worked this way."], see: [67] },
+  10: { keep: ["TTL: drops looping packets, and traceroute uses it.", "The protocol field (6 TCP, 17 UDP, 1 ICMP, 89 OSPF), which extended ACLs match on."], see: [35] },
+  19: { keep: ["A trunk does not form when both ends are dynamic auto. Set trunks by hand with switchport mode trunk.", "switchport nonegotiate turns DTP off. VTP itself is not tested."], see: [17] },
+  25: { keep: ["Administrative distance picks between protocols: connected 0, static 1, EIGRP 90, OSPF 110, RIP 120.", "Metric picks between routes from the same protocol."], see: [24] },
+  30: { keep: ["Port numbers for extended ACLs: SSH 22, DNS 53, DHCP 67/68, TFTP 69, HTTP 80, HTTPS 443, SNMP 161/162, syslog 514.", "TCP is connection based (SYN, SYN-ACK, ACK); UDP is not. A SYN with no reply means something drops it."], see: [35, 67] },
+  37: { keep: ["Accurate time makes syslog timestamps line up across devices (5.6).", "NTP configuration itself is no longer an exam topic."], see: [41] },
+  46: { keep: ["Voice VLAN: switchport voice vlan on an access port carries the phone's traffic tagged (2.2.c).", "PoE powers phones and access points over the cable."], see: [16] },
+  47: { keep: ["Nothing from QoS is a v2.0 topic. Skip this day unless you are curious."], see: [] },
+  52: { keep: ["PoE, VLANs, port security and DHCP snooping all live on access layer edge ports (2.2).", "Two tier and three tier names are no longer tested."], see: [49] },
+  60: { keep: ["YAML is how Ansible playbooks are written: indentation and key: value pairs (5.5).", "JSON and XML are not v2.0 topics."], see: [63] },
+  61: { keep: ["Automation and controller based management talk to devices through APIs (5.3).", "REST verbs and status codes are no longer tested."], see: [62] }
+};
+
+/* High value days: most exam weight per hour, mostly in the two 25% domains and the troubleshoot topics */
+const STAR = {
+  9: "interface and cable faults (1.1)", 13: "subnetting runs through every domain (1.3)", 14: "subnetting beyond the last octet (1.3)",
+  16: "VLANs on edge ports (2.2)", 17: "trunks and 802.1Q (2.1.b)", 18: "SVIs and inter-VLAN routing (2.1.d)", 20: "Rapid PVST+ roles (2.5)",
+  22: "PortFast, BPDU guard, root guard (2.5)", 23: "LACP EtherChannel (2.1.c)", 26: "OSPF neighbors and DR/BDR (3.3)", 28: "OSPF network types (3.3)",
+  33: "IPv6 static routes (3.2)", 34: "ACLs (4.6)", 35: "extended ACLs (4.6)", 39: "DHCP client, server and relay (1.7)", 44: "NAT and PAT (4.3)",
+  50: "DHCP snooping (4.7)", 64: "OSPFv3 and HSRP/VRRP status (3.3, 3.4)", 67: "troubleshooting toolkit (1.6, 2.4)"
+};
+/* About a dozen labs worth a weekend block, instead of a lab every day */
+const STAR_LABS = [9, 11, 17, 18, 22, 23, 27, 35, 39, 44, 50, 64, 67];
+
+/* ---------- small helpers ---------- */
+function seededRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function shuffled(a, rng) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+const isSkim = d => !!SKIM[d];
+const pct = (r, t) => t ? Math.round(r / t * 100) : 0;
+
+/* ---------- practice exams ---------- */
+// how many questions each domain gets: by weight over the domains that have questions, largest remainder first,
+// then capped at what each domain has, with any shortfall handed on to the others by weight
+function quotas(n, have) {
+  const doms = Object.keys(WEIGHTS).map(Number).filter(d => (have[d] || 0) > 0);
+  const out = {}; doms.forEach(d => out[d] = 0);
+  let left = Math.min(n, doms.reduce((s, d) => s + have[d], 0));
+  while (left > 0) {
+    const open = doms.filter(d => out[d] < have[d]);
+    const w = open.reduce((s, d) => s + WEIGHTS[d], 0);
+    const share = open.map(d => ({ d, x: left * WEIGHTS[d] / w }));
+    let given = 0;
+    for (const s of share) { const k = Math.min(Math.floor(s.x), have[s.d] - out[s.d]); out[s.d] += k; given += k; }
+    if (given === left) break;
+    // hand out the rest one at a time, largest remainder first (ties to the heavier domain)
+    share.sort((a, b) => (b.x - Math.floor(b.x)) - (a.x - Math.floor(a.x)) || WEIGHTS[b.d] - WEIGHTS[a.d] || a.d - b.d);
+    let r = left - given;
+    for (const s of share) { if (!r) break; if (out[s.d] < have[s.d]) { out[s.d]++; r--; } }
+    left = r;
+  }
+  return out;
+}
+// pick an exam: the questions you have seen least come first, so mocks vary; option order is shuffled
+function buildExam(bank, kind, done, seen, rng) {
+  const spec = EXAMS[kind]; seen = seen || {};
+  let pool = kind === "diag" ? bank.filter(q => q.day <= Math.max(1, done)) : bank.slice();
+  const have = {}; pool.forEach(q => have[q.dom] = (have[q.dom] || 0) + 1);
+  const want = quotas(spec.n, have), picked = [];
+  for (const d of Object.keys(want).map(Number)) {
+    const mine = shuffled(pool.filter(q => q.dom === d), rng).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0));
+    picked.push(...mine.slice(0, want[d]));
+  }
+  return shuffled(picked, rng).map(q => ({ id: q.id, order: shuffled(q.o.map((_, i) => i), rng) }));
+}
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+// score: a question is right only when exactly the right options are chosen (Choose 2 is all or nothing)
+function scoreExam(items, answers, byId) {
+  const dom = {}, missed = [], days = {};
+  Object.keys(WEIGHTS).forEach(d => dom[d] = { right: 0, total: 0, pct: 0 });
+  let right = 0;
+  for (const it of items) {
+    const q = byId[it.id]; if (!q) continue;
+    const ok = sameSet(answers[it.id] || [], q.a);
+    dom[q.dom].total++;
+    if (ok) { right++; dom[q.dom].right++; } else { missed.push(it.id); days[q.day] = (days[q.day] || 0) + 1; }
+  }
+  Object.values(dom).forEach(x => x.pct = pct(x.right, x.total));
+  const revisit = Object.entries(days).map(([d, n]) => ({ day: +d, missed: n })).sort((a, b) => b.missed - a.missed || a.day - b.day);
+  return { right, total: items.length, pct: pct(right, items.length), dom, missed, revisit };
+}
+// a result meets the bar when the overall mark and every domain that had questions are high enough
+const meetsBar = r => r.pct >= PASS.overall && Object.values(r.dom).every(x => !x.total || x.pct >= PASS.domain);
+// the readiness gate: the last two full mocks both meet the bar
+function gate(history) {
+  const mocks = (history || []).filter(h => h.kind === "mock");
+  const last2 = mocks.slice(-2), streak = last2.length === 2 && last2.every(meetsBar) ? 2 : mocks.length && meetsBar(mocks[mocks.length - 1]) ? 1 : 0;
+  return { met: streak === 2, streak, mocks: mocks.length };
+}
+// the weakest domain in your latest exam (at least 3 questions in it), and the days in it to revisit
+function weakest(history) {
+  const h = (history || [])[(history || []).length - 1]; if (!h) return null;
+  const doms = Object.entries(h.dom).filter(([, x]) => x.total >= 3).sort((a, b) => a[1].pct - b[1].pct || WEIGHTS[b[0]] - WEIGHTS[a[0]]);
+  if (!doms.length) return null;
+  const [d, x] = doms[0];
+  return { dom: +d, pct: x.pct, days: (h.revisit || []).filter(r => typeof DAYS !== "undefined" && DAYS[r.day] && DAYS[r.day][1] === d).map(r => r.day).slice(0, 3) };
+}
+/* exam clock: counts only while the exam is on screen, so closing the app for a meeting does not eat your time */
+const clockStart = (st, now) => { if (st.runningSince == null) st.runningSince = now; return st; };
+const clockStop = (st, now) => { if (st.runningSince != null) { st.used = (st.used || 0) + Math.max(0, now - st.runningSince); st.runningSince = null; } return st; };
+const clockUsed = (st, now) => (st.used || 0) + (st.runningSince != null ? Math.max(0, now - st.runningSince) : 0);
+const clockLeft = (st, now, minutes) => Math.max(0, minutes * 60000 - clockUsed(st, now));
+// heartbeat while running; when the app was killed with the clock running, count only up to the last heartbeat
+const clockBeat = (st, now) => { if (st.runningSince != null) st.beat = now; return st; };
+const clockRecover = st => { if (st.runningSince != null) { st.used = (st.used || 0) + Math.max(0, (st.beat || st.runningSince) - st.runningSince); st.runningSince = null; } return st; };
+const fmtClock = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m + ":" + String(s % 60).padStart(2, "0"); };
+
+/* ---------- Today: a plan for the time you have, never a list of what you are behind on ---------- */
+const dueCount = (states, now) => Object.values(states || {}).filter(s => s && typeof s.due === "number" && s.due <= now).length;
+const labDone = tasks => { const v = Object.values(tasks || {}); return v.length > 0 && v.every(Boolean); };
+// the next course days to read: a skim day is short, so the day after it comes along too
+function nextDays(done) {
+  const out = []; let d = done + 1;
+  while (d <= TOTAL_DAYS && out.length < 3) { out.push(d); if (!isSkim(d)) break; d++; }
+  return out;
+}
+// steps for 15, 45 or 120 minutes. ctx: { done, ankiDue, cliDue, labs: {day: tasks}, history, now }
+function planToday(budget, ctx) {
+  const steps = [];
+  const due = (ctx.ankiDue || 0) + (ctx.cliDue || 0);
+  steps.push({ kind: "review", minutes: 15, title: due ? `Reviews: ${ctx.ankiDue || 0} Anki cards and ${ctx.cliDue || 0} CLI drills due` : "Reviews: nothing due. Do a short Cram in Anki",
+    note: "Keeps what you have learned from fading. On a busy day this alone counts.", links: [["anki/", "Open Anki"], ["cli-lab/", "Open CLI lab"]] });
+  if (budget >= 45) {
+    const nd = nextDays(ctx.done);
+    if (!nd.length) steps.push({ kind: "exam", minutes: 30, title: "All 68 days done: take a practice exam", links: [["exam.html", "Practice exams"]] });
+    else for (const d of nd) steps.push({ kind: isSkim(d) ? "skim" : "day", day: d, minutes: isSkim(d) ? 10 : 30,
+      title: `${isSkim(d) ? "Skim" : "Read"} Day ${d}: ${DAYS[d][0]}${STAR[d] ? " ★" : ""}`, note: isSkim(d) ? "Not on v2.0: 10 minutes, then move on." : "Notes, then the knowledge check. The lab can wait for the weekend.", links: [[DAYS[d][2] + ".html", "Open Day " + d]] });
+  }
+  if (budget >= 120) {
+    const labs = STAR_LABS.filter(d => d <= ctx.done && !labDone((ctx.labs || {})[d])).slice(0, 2);
+    if (ctx.done < 1) { /* no course day yet, so no lab to do */ }
+    else if (labs.length) labs.forEach(d => steps.push({ kind: "lab", day: d, minutes: 45, title: `★ Lab: Day ${d}, ${DAYS[d][0]}`, links: [[DAYS[d][2] + ".html#lab", "Open the lab"]] }));
+    else steps.push({ kind: "lab", minutes: 45, title: ctx.done < STAR_LABS[0] ? "Lab: the one on your latest course day" : "All ★ labs so far are done: redo the one you found hardest", links: [] });
+    const recent = (ctx.history || []).some(h => ctx.now - h.at < 7 * 864e5);
+    if (!recent) steps.push({ kind: "exam", minutes: 35, title: "Diagnostic exam: see which domain needs you most", links: [["exam.html", "Practice exams"]] });
+  }
+  const w = weakest(ctx.history);
+  if (w && w.pct < PASS.domain) steps.push({ kind: "weak", minutes: 0, title: `Weakest: ${DOMAIN_NAMES[w.dom]} at ${w.pct}%`, note: w.days.length ? "Revisit these days when you have time." : "", links: w.days.map(d => [DAYS[d][2] + ".html", "Day " + d]) });
+  return steps;
+}
+
+if (typeof module !== "undefined") module.exports = { WEIGHTS, DOMAIN_NAMES, PASS, EXAMS, SKIM, STAR, STAR_LABS, quotas, buildExam, scoreExam, meetsBar, gate, weakest, planToday, nextDays, dueCount, labDone, clockStart, clockStop, clockUsed, clockLeft, clockBeat, clockRecover, fmtClock, seededRng, shuffled };

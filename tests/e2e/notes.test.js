@@ -13,7 +13,7 @@ test("every page loads cleanly and fits an iPhone screen, in light and dark mode
   const wide = [];
   for (const scheme of ["light", "dark"]) {
     const ctx = await env.phone({ colorScheme: scheme }), p = await ctx.newPage();
-    for (const f of ["", ...DAY_FILES]) {
+    for (const f of ["", "exam.html", ...DAY_FILES]) {
       const r = await p.goto(env.url + f);
       assert.equal(r.status(), 200, f);
       const o = await env.overflow(p); if (o > 0) wide.push(`${scheme} ${f || "index"}: ${o}px too wide`);
