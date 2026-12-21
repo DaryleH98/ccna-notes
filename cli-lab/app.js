@@ -15,12 +15,13 @@ const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && top
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
 const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic);
 let cramMiss = 0;
+const newLeft = () => newLeftToday(ST.newPerDay || 25, ST.newLog, todayKey());
 const cramDays = () => cramLabel(tracker().done);
 const isDue = it => S(it.id) && S(it.id).due <= now();
 function build() {
   const p = pool();
   if (mode === "cram") { cramMiss = 0; queue = cramPool().sort(() => Math.random() - .5); }
-  else { const due = p.filter(isDue).sort((a, b) => S(a.id).due - S(b.id).due), fresh = p.filter(it => !S(it.id)).slice(0, ST.newPerDay || 25); queue = [...due, ...fresh]; }
+  else queue = studySelect(p, id => S(id), now(), newLeft());
   next();
 }
 function steps(it) { return it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
@@ -34,6 +35,7 @@ function rate(r) {
   if (mode !== "cram") {
     const prev = S(cur.id), n = ivl(prev, r);
     ST.undo = { id: cur.id, prev: prev || null };
+    if (!prev) ST.newLog = logNew(ST.newLog, todayKey(), 1);
     ST.items[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r, miss: run.miss };
     save();
   }
@@ -43,7 +45,7 @@ function rate(r) {
 }
 function undo() {
   const u = ST.undo; if (!u) return;
-  if (u.prev) ST.items[u.id] = u.prev; else delete ST.items[u.id];
+  if (u.prev) ST.items[u.id] = u.prev; else { delete ST.items[u.id]; ST.newLog = logNew(ST.newLog, todayKey(), -1); }
   delete ST.undo; save();
   const it = ITEMS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); queue.unshift(it); next();
 }
@@ -95,10 +97,9 @@ $("showsteps").onchange = e => { ST.showSteps = e.target.checked; save(); render
 function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
   if (mode === "cram") { $("counts").innerHTML = `<span>Cram <b>${cramDays()}</b></span><span>Left <b>${queue.length + (cur ? 1 : 0)}</b></span><span>Missed <b>${cramMiss}</b></span>`; return; }
-  const p = pool();
-  $("counts").innerHTML = `<span>Due <b>${p.filter(isDue).length}</b></span><span>New <b>${p.filter(i => !S(i.id)).length}</b></span><span>Left <b>${mode === "browse" || mode === "today" ? "·" : queue.length + (cur ? 1 : 0)}</b></span>`;
-}
-function renderLedger() {
+  if (mode === "browse" || mode === "today") { $("counts").innerHTML = `<span>Drills <b>${pool().length}</b></span>`; return; }
+  $("counts").innerHTML = countsHTML(sessionCounts(cur ? [cur, ...queue] : queue, x => S(x)));
+}function renderLedger() {
   const days = DAY_IDS.filter(d => ST.sel[d] && ITEMS.some(i => i.day === d && topicOk(i, ST.topic)));
   $("ledger").innerHTML = days.map(d => {
     const cs = ITEMS.filter(i => i.day === d && ST.kinds[i.kind] && topicOk(i, ST.topic)), t = cs.length || 1, labs = ITEMS.filter(i => i.day === d && i.kind === "lab");
@@ -136,7 +137,7 @@ function render(focus) {
       return;
     }
     const p = pool();
-    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? "Cram for another pass, or rerun a lab from memory." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>` : ""}</div>`;
+    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (newLeft() === 0 ? `You have studied today's ${ST.newPerDay || 25} new ones (change it at the bottom). ` : "") + "Cram for another pass, or rerun a lab from memory." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>` : ""}</div>`;
     const b = $("again"); if (b) { b.onclick = () => setMode("cram"); $("totoday").onclick = () => setMode("today"); }
     return;
   }

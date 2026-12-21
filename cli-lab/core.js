@@ -114,3 +114,28 @@ const guideBox = d => { const n = typeof GUIDE_NOTES !== "undefined" && GUIDE_NO
    The day picker is ignored on purpose, and ratings in Cram never change the schedule. */
 const cramSelect = (list, done, kinds, topic) => list.filter(x => x.day >= 1 && x.day <= done && kinds[x.kind] && topicOk(x, topic));
 const cramLabel = done => "Days 1–" + done;
+
+/* Study session, Anki style, the same in both apps.
+   A card rated Again is "learning" (interval 0) and stays in today's session; reviews are due when their date comes;
+   new cards are capped per day, counting the new cards already studied today. */
+const isLearning = s => !!s && s.i === 0;
+const newLeftToday = (limit, newLog, key) => Math.max(0, limit - ((newLog || {})[key] || 0));
+function studySelect(list, stateOf, nowMs, newLeft) {
+  const due = [], learning = [], fresh = [];
+  for (const x of list) { const s = stateOf(x.id); if (!s) fresh.push(x); else if (isLearning(s)) learning.push(x); else if (s.due <= nowMs) due.push(x); }
+  const byDue = (a, b) => stateOf(a.id).due - stateOf(b.id).due;
+  return [...due.sort(byDue), ...fresh.slice(0, Math.max(0, newLeft)), ...learning.sort(byDue)];
+}
+// the counter: what is left in this session, so New + Learning + Due always equals Left
+function sessionCounts(items, stateOf) {
+  const n = { new: 0, learning: 0, due: 0, left: items.length };
+  for (const x of items) { const s = stateOf(x.id); if (!s) n.new++; else if (isLearning(s)) n.learning++; else n.due++; }
+  return n;
+}
+const countsHTML = n => `<span>New <b>${n.new}</b></span><span>Learning <b>${n.learning}</b></span><span>Due <b>${n.due}</b></span><span>Left <b>${n.left}</b></span>`;
+// remember how many new cards were started each day (kept for a week)
+function logNew(log, key, delta) {
+  log = { ...(log || {}) }; log[key] = Math.max(0, (log[key] || 0) + delta);
+  const keep = Object.keys(log).sort((a, b) => new Date(b) - new Date(a)).slice(0, 7);
+  return Object.fromEntries(keep.map(k => [k, log[k]]));
+}
