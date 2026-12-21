@@ -27,9 +27,11 @@ const EXAM_CSS = `.gatebox.met,.score-hero.met{border-color:var(--ok);background
 .keyhint{display:none}@media (hover:hover) and (pointer:fine){.keyhint{display:block}}.hist{font-size:14px}.hist td,.hist th{padding:6px 4px}.qt em{font-weight:400;color:var(--muted)}`;
 const addCss = (s, css) => s.replace("</style>", M("\n" + css + "\n") + "</style>");
 
+const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
+const addIcon = s => s.replace('<link rel="manifest"', ICON + '<link rel="manifest"');
 /* ---------- day pages ---------- */
 for (const d of Object.keys(DAYS).map(Number)) {
-  let s = strip(read(file(d)));
+  let s = addIcon(strip(read(file(d))));
   s = addCss(s, PATH_CSS);
   if (STAR[d]) s = s.replace(/(<div class="chips">)/, `$1${M(`<span class="chip star">★ High value: ${esc(STAR[d])}</span>`)}`);
   if (SKIM[d]) {
@@ -44,7 +46,7 @@ for (const d of Object.keys(DAYS).map(Number)) {
 
 /* ---------- home page ---------- */
 let h = strip(read("index.html"));
-h = addCss(addCss(h, PATH_CSS), HOME_CSS);
+h = addIcon(addCss(addCss(h, PATH_CSS), HOME_CSS));
 h = h.replace('<a href="cli-lab/">', M('<a href="exam.html"><b>Practice exams →</b><span>Diagnostic and full mock, weighted like v2.0, with a score for each domain</span></a>') + '<a href="cli-lab/">');
 h = h.replace("</header>", "</header>" + M('<section class="today" id="today"><h2>Today</h2><p class="muted">Loading your plan…</p></section>'));
 const nStar = Object.keys(STAR).length, nSkim = Object.keys(SKIM).length;

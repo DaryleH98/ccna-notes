@@ -8,8 +8,10 @@ function cert() {
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", crt, "-days", "2", "-subj", "/CN=localhost"], { stdio: "ignore" });
   return { key: fs.readFileSync(key), cert: fs.readFileSync(crt) };
 }
-function start(port = 0) {
-  const srv = https.createServer(cert(), (req, res) => {
+// plain http is for browsers that cannot be told to accept a test certificate (Safari through safaridriver);
+// http://localhost still counts as a secure origin there
+function start(port = 0, { plain = false } = {}) {
+  const handler = (req, res) => {
     const u = new URL(req.url, "https://localhost");
     if (u.pathname === "/ccna-notes") { res.writeHead(301, { Location: BASE }); return res.end(); }
     if (!u.pathname.startsWith(BASE)) { res.writeHead(404); return res.end("not found"); }
@@ -23,8 +25,9 @@ function start(port = 0) {
     if (!fs.existsSync(file)) { res.writeHead(404, { "Content-Type": "text/html" }); return res.end("<h1>404</h1>"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache" });
     fs.createReadStream(file).pipe(res);
-  });
-  return new Promise(r => srv.listen(port, "127.0.0.1", () => r({ srv, url: `https://localhost:${srv.address().port}${BASE}`, close: () => new Promise(c => { srv.closeAllConnections(); srv.close(c); }) })));
+  };
+  const srv = plain ? require("http").createServer(handler) : https.createServer(cert(), handler);
+  return new Promise(r => srv.listen(port, "127.0.0.1", () => r({ srv, url: `${plain ? "http" : "https"}://localhost:${srv.address().port}${BASE}`, close: () => new Promise(c => { srv.closeAllConnections(); srv.close(c); }) })));
 }
 module.exports = { start, ROOT };
 if (require.main === module) start(+process.argv[2] || 8443).then(s => console.log("serving", s.url));

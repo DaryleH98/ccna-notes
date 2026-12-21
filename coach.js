@@ -145,7 +145,7 @@ function planToday(budget, ctx) {
     else if (labs.length) labs.forEach(d => steps.push({ kind: "lab", day: d, minutes: 45, title: `★ Lab: Day ${d}, ${DAYS[d][0]}`, links: [[DAYS[d][2] + ".html#lab", "Open the lab"]] }));
     else steps.push({ kind: "lab", minutes: 45, title: ctx.done < STAR_LABS[0] ? "Lab: the one on your latest course day" : "All ★ labs so far are done: redo the one you found hardest", links: [] });
     const recent = (ctx.history || []).some(h => ctx.now - h.at < 7 * 864e5);
-    if (!recent) steps.push({ kind: "exam", minutes: 35, title: "Diagnostic exam: see which domain needs you most", links: [["exam.html", "Practice exams"]] });
+    if (!recent && !steps.some(s => s.kind === "exam")) steps.push({ kind: "exam", minutes: 35, title: "Diagnostic exam: see which domain needs you most", links: [["exam.html", "Practice exams"]] });
   }
   const w = weakest(ctx.history);
   if (w && w.pct < PASS.domain) steps.push({ kind: "weak", minutes: 0, title: `Weakest: ${DOMAIN_NAMES[w.dom]} at ${w.pct}%`, note: w.days.length ? "Revisit these days when you have time." : "", links: w.days.map(d => [DAYS[d][2] + ".html", "Day " + d]) });

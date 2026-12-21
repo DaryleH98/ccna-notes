@@ -153,6 +153,7 @@ test("Today: 2 hours adds up to two ★ labs you have reached and not finished, 
   assert.ok(!plan(120, { history: [{ at: Date.now() - 864e5, dom: {} }] }).some(s => s.kind === "exam"), "no nagging when you took one this week");
   assert.match(plan(120, { done: 5 }).find(s => s.kind === "lab").title, /latest course day/);
   assert.ok(!plan(120, { done: 0 }).some(s => s.kind === "lab"), "no lab before any course day");
+  assert.equal(plan(120, { done: 68 }).filter(s => s.kind === "exam").length, 1, "after Day 68, one practice exam step, not two");
 });
 
 test("Today: a weak domain from your last exam is pointed out, with days to revisit", () => {

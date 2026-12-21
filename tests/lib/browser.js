@@ -1,9 +1,26 @@
 // Starts the https test server and an emulated iPhone. Collects console errors, page errors and failed requests.
-const { chromium, devices } = require("playwright");
+// BROWSER picks the browser (default chromium):
+//   chromium   Playwright's Chromium
+//   chrome     Google Chrome (installed)          msedge   Microsoft Edge (installed)
+//   brave      Brave (installed; BRAVE_PATH, default /usr/bin/brave-browser)
+//   webkit     Playwright's WebKit: Safari's engine, which every browser on an iPhone uses
+const pw = require("playwright");
+const { devices } = pw;
 const { start } = require("./server");
+const BROWSERS = {
+  chromium: { type: "chromium", launch: {} },
+  chrome: { type: "chromium", launch: { channel: "chrome" } },
+  msedge: { type: "chromium", launch: { channel: "msedge" } },
+  edge: { type: "chromium", launch: { channel: "msedge" } },
+  brave: { type: "chromium", launch: { executablePath: process.env.BRAVE_PATH || "/usr/bin/brave-browser" } },
+  webkit: { type: "webkit", launch: {} }
+};
+const NAME = (process.env.BROWSER || "chromium").toLowerCase();
+if (!BROWSERS[NAME]) throw new Error(`BROWSER=${NAME}: use one of ${Object.keys(BROWSERS).join(", ")}`);
+const B = BROWSERS[NAME];
 async function setup() {
   const server = await start();
-  const browser = await chromium.launch({ args: ["--ignore-certificate-errors"] });
+  const browser = await pw[B.type].launch({ ...B.launch, ...(B.type === "chromium" ? { args: ["--ignore-certificate-errors"] } : {}) });
   const problems = [];
   async function phone(opts = {}) {
     const ctx = await browser.newContext({ ...devices["iPhone 13"], ignoreHTTPSErrors: true, acceptDownloads: true, ...opts });
@@ -18,6 +35,6 @@ async function setup() {
   }
   // the page's horizontal overflow in CSS pixels (0 = nothing wider than the screen)
   const overflow = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  return { server, browser, phone, problems, url: server.url, overflow, async close() { await browser.close(); await server.close(); } };
+  return { server, browser, phone, problems, url: server.url, overflow, name: NAME, engine: B.type, async close() { await browser.close(); await server.close(); } };
 }
 module.exports = { setup };

@@ -31,5 +31,21 @@ After changing content, rebuild, or phones keep the old copy (the tests fail unt
 npm run build        # study path markers, question bank, version stamps
 ```
 
-Only Chromium runs here. Safari specific behaviour is covered where it is known (date parsing); test on the
-iPhone itself before relying on a change.
+## Browsers
+
+The end to end suite runs in any of these (`BROWSER=...`, default `chromium`):
+
+| Browser | Command | Why |
+|---|---|---|
+| Chromium | `npm run test:e2e` | the engine of Chrome, Edge and Brave on a PC |
+| Chrome | `npm run test:e2e:chrome` | the real browser, if installed |
+| Edge | `npm run test:e2e:msedge` | the real browser, if installed |
+| Brave | `npm run test:e2e:brave` | the real browser (`BRAVE_PATH` if not in /usr/bin) |
+| WebKit | `npm run test:e2e:webkit` | Safari's engine. On an iPhone every browser, Chrome, Brave and Edge included, uses it |
+
+Real Safari runs through Apple's safaridriver, on a Mac only: `sudo safaridriver --enable`, then
+`npm run test:safari` (`SAFARI_SIMULATOR=1` drives Safari in an iPhone simulator instead).
+
+GitHub runs all of it on every push to main (`.github/workflows/tests.yml`): unit tests, the end to end suite in
+the five browsers above, and Safari on a Mac and in an iPhone simulator. A failing test shows as an annotation
+on the run's page.

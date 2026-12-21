@@ -38,6 +38,11 @@ test("every local link and asset resolves, including #anchors", () => {
   assert.deepEqual(bad, []);
 });
 
+test("every page declares its icon, so browsers do not ask the site root for /favicon.ico", () => {
+  const bad = HTML.filter(f => !/<link rel="icon"[^>]+href="[^"]+"/.test(read(f)));
+  assert.deepEqual(bad, []);
+});
+
 test("no page has duplicate element ids", () => {
   const bad = [];
   for (const f of HTML) { const seen = new Set(); for (const i of ids(read(f))) { if (seen.has(i)) bad.push(`${f}: #${i}`); seen.add(i); } }

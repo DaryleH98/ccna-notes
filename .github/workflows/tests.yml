@@ -1,0 +1,72 @@
+# Runs the test suite on every push to main, in every browser that matters for this site:
+# the iPhone (WebKit, the engine of every iPhone browser, and real Safari) and on a PC (Chrome, Edge, Brave).
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/unit/*.test.js"
+      - if: failure()
+        run: node tests/lib/annotate.js results.tap unit
+
+  browsers:
+    name: End to end (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, chrome, msedge, brave, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: Install ${{ matrix.browser }}
+        run: |
+          case "${{ matrix.browser }}" in
+            chromium|webkit) npx playwright install --with-deps ${{ matrix.browser }} ;;
+            chrome|msedge)   npx playwright install --with-deps --force ${{ matrix.browser }} ;;
+            brave)
+              npx playwright install-deps chromium
+              sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+              echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/brave-browser-release.list
+              sudo apt-get update -qq && sudo apt-get install -y -qq brave-browser ;;
+          esac
+      - name: Run
+        env: { BROWSER: "${{ matrix.browser }}" }
+        run: node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/e2e/*.test.js"
+      - if: failure()
+        run: node tests/lib/annotate.js results.tap ${{ matrix.browser }}
+
+  safari:
+    name: Safari (${{ matrix.where }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        where: [mac, iphone-simulator]
+    # the iPhone simulator run is new ground for safaridriver on GitHub's machines: report it, but do not fail the build on it
+    continue-on-error: ${{ matrix.where == 'iphone-simulator' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: sudo safaridriver --enable
+      - name: Run
+        env: { SAFARI_SIMULATOR: "${{ matrix.where == 'iphone-simulator' && '1' || '' }}" }
+        run: node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/safari/*.test.js"
+      - if: failure()
+        run: node tests/lib/annotate.js results.tap safari-${{ matrix.where }}
