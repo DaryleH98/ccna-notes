@@ -29,7 +29,8 @@ const S = id => ST.cards[id];
 const pool = () => CARDS.filter(c => ST.sel[c.day] && ST.kinds[c.kind] && topicOk(c, ST.topic));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
 const cramPool = () => cramSelect(CARDS, tracker().done, ST.kinds, ST.topic);
-let cramMiss = 0;
+let cramMiss = 0, glq = "";
+const isPage = () => ["browse", "today", "gloss"].includes(mode);
 const newLeft = () => newLeftToday(ST.newPerDay || 30, ST.newLog, todayKey());
 const cramDays = () => cramLabel(tracker().done);
 const isDue = c => S(c.id) && S(c.id).due <= now();
@@ -66,16 +67,17 @@ function renderPicker() {
   $("days").innerHTML = dayChipsHTML(ST.sel, has);
   $("kinds").innerHTML = Object.entries(KIND).map(([k, n]) => `<button class="chip wide" data-k="${k}" aria-pressed="${!!ST.kinds[k]}">${n} <span class="foot">${CARDS.filter(c => c.kind === k).length}</span></button>`).join("");
   $("topicbox").innerHTML = topicSelectHTML(ST.topic, CARDS.filter(c => ST.kinds[c.kind]));
-  $("topic").onchange = e => { ST.topic = e.target.value; save(); renderPicker(); mode === "browse" || mode === "today" ? render() : build(); };
+  $("topic").onchange = e => { ST.topic = e.target.value; save(); renderPicker(); isPage() ? render() : build(); };
   $("sel-label").textContent = selLabel(ST.sel) + " · " + pool().length + " cards";
 }
-bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); mode === "browse" || mode === "today" ? render() : build(); });
+bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); isPage() ? render() : build(); });
 $("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
 
 function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
   if (mode === "cram") { $("counts").innerHTML = `<span>Cram <b>${cramDays()}</b></span><span>Left <b>${queue.length + (cur ? 1 : 0)}</b></span><span>Missed <b>${cramMiss}</b></span>`; return; }
-  if (mode === "browse" || mode === "today") { $("counts").innerHTML = `<span>Cards <b>${pool().length}</b></span>`; return; }
+  if (mode === "gloss") { $("counts").innerHTML = `<span>Terms <b>${glossarySearch(glq).length}</b></span>`; return; }
+  if (isPage()) { $("counts").innerHTML = `<span>Cards <b>${pool().length}</b></span>`; return; }
   $("counts").innerHTML = countsHTML(sessionCounts(cur ? [cur, ...queue] : queue, x => S(x)));
 }function renderLedger() {
   const days = DAY_IDS.filter(d => ST.sel[d]);
@@ -85,19 +87,24 @@ function renderCounts() {
     return `<div class="lrow"><div class="t">${notesAnchor(d, `Day ${d} · ${esc(DAYS[d][0])}`)}<span>${mat + lrn}/${cs.length}${due ? ` · ${due} due` : ""}</span></div><div class="meter"><i style="width:${mat / t * 100}%;background:var(--good)"></i><i style="width:${lrn / t * 100}%;background:var(--accent)"></i></div></div>`;
   }).join("") || `<p class="foot">Choose days to see progress.</p>`;
 }
-const answerHTML = c => `<div class="a">${c.kind === "jitl" ? `<div>${c.a}</div>` : `<p>${c.a}</p>`}${c.diag && DIAG[c.diag] ? `<div class="diag">${DIAG[c.diag]}</div>` : ""}${guideBox(c.day)}${notesAnchor(c.day, `Day ${c.day} notes →`)}</div>`;
+const answerHTML = c => `<div class="a">${c.kind === "jitl" ? `<div>${abbrify(c.a)}</div>` : `<p>${abbrify(c.a)}</p>`}${c.diag && DIAG[c.diag] ? `<div class="diag">${DIAG[c.diag]}</div>` : ""}${guideBox(c.day)}${notesAnchor(c.day, `Day ${c.day} notes →`)}</div>`;
 const outHTML = c => c.out ? `<pre class="out">${esc(c.out)}</pre>` : "";
 function render() {
   renderCounts(); renderLedger();
   const st = $("stage");
+  if (mode === "gloss") {
+    st.innerHTML = glossaryHTML(glq);
+    $("glq").oninput = e => { glq = e.target.value; render(); const q = $("glq"); q.focus(); q.setSelectionRange(glq.length, glq.length); };
+    return;
+  }
   if (mode === "browse") {
-    st.innerHTML = `<div class="list">${pool().map(c => `<details><summary><span class="eyebrow" style="margin-right:8px">D${c.day} · ${c.obj === OFF ? "not v2.0" : "v2.0 " + c.obj}</span>${c.kind === "jitl" ? c.q : c.q}</summary>${outHTML(c)}${answerHTML(c)}</details>`).join("") || "<p>Select at least one day.</p>"}</div>`; return;
+    st.innerHTML = `<div class="list">${pool().map(c => `<details><summary><span class="eyebrow" style="margin-right:8px">D${c.day} · ${c.obj === OFF ? "not v2.0" : "v2.0 " + c.obj}</span>${abbrify(c.q)}</summary>${outHTML(c)}${answerHTML(c)}</details>`).join("") || "<p>Select at least one day.</p>"}</div>`; return;
   }
   if (mode === "today") {
     const tk = new Date().toDateString(), rated = CARDS.filter(c => S(c.id) && new Date(S(c.id).t).toDateString() === tk);
     const weak = rated.filter(c => S(c.id).r <= 2).sort((a, b) => S(a.id).r - S(b.id).r);
     st.innerHTML = `<div class="panel"><h3>Today: ${rated.length} cards rated · ${weak.filter(c => S(c.id).r === 1).length} Again · ${weak.filter(c => S(c.id).r === 2).length} Hard</h3>
-      <div class="list">${weak.map(c => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(c.id).r === 1 ? "again" : "hard"})">${S(c.id).r === 1 ? "Again" : "Hard"} · D${c.day}</span>${c.q}</summary>${outHTML(c)}${answerHTML(c)}</details>`).join("") || `<p class="foot">No Again or Hard cards today.</p>`}</div></div>`; return;
+      <div class="list">${weak.map(c => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(c.id).r === 1 ? "again" : "hard"})">${S(c.id).r === 1 ? "Again" : "Hard"} · D${c.day}</span>${abbrify(c.q)}</summary>${outHTML(c)}${answerHTML(c)}</details>`).join("") || `<p class="foot">No Again or Hard cards today.</p>`}</div></div>`; return;
   }
   if (!cur) {
     if (mode === "cram") {
@@ -113,9 +120,9 @@ function render() {
   const c = cur, isNew = !S(c.id);
   st.innerHTML = `<div class="card flip" id="card" tabindex="0" role="button" aria-label="Flashcard, press Space to flip">
     <div class="meta"><span style="color:${DOMAINS[DAYS[c.day][1]][1]}">Day ${c.day} · ${esc(DAYS[c.day][0])}</span><span>${objTag(c)} <span class="tag">${KIND[c.kind]}${c.deck ? " · " + esc(c.deck) : ""}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>
-    ${chart ? `<p class="q" style="font-size:1rem">${c.q}</p>${chartHTML()}` : `<p class="q">${c.q}</p>`}
+    ${chart ? `<p class="q" style="font-size:1rem">${abbrify(c.q)}</p>${chartHTML()}` : `<p class="q">${abbrify(c.q)}</p>`}
     ${outHTML(c)}
-    ${flipped ? answerHTML(c) : `${c.hint ? `<details class="hintbox" onclick="event.stopPropagation()"><summary>Show hint</summary><p>${c.hint}</p></details>` : ""}<div class="hint">Say the answer out loud, then tap or press Space to check.</div>`}
+    ${flipped ? answerHTML(c) : `${c.hint ? `<details class="hintbox" onclick="event.stopPropagation()"><summary>Show hint</summary><p>${abbrify(c.hint)}</p></details>` : ""}<div class="hint">Say the answer out loud, then tap or press Space to check.</div>`}
   </div>
   <div class="row" style="margin-top:10px;justify-content:space-between">
     <div class="row">${c.sub ? `<button class="btn" id="chart" aria-pressed="${chart}">Subnet chart</button>` : ""}<button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button></div>
@@ -128,17 +135,17 @@ function render() {
   $("undo").onclick = undo;
   st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
 }
-function setMode(m) { mode = m; ["study", "cram", "browse", "today"].forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (m === "browse" || m === "today") { cur = null; render(); } else build(); }
-["study", "cram", "browse", "today"].forEach(m => $("m-" + m).onclick = () => setMode(m));
+function setMode(m) { mode = m; ["study", "cram", "browse", "today", "gloss"].forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (["browse", "today", "gloss"].includes(m)) { cur = null; render(); } else build(); }
+["study", "cram", "browse", "today", "gloss"].forEach(m => $("m-" + m).onclick = () => setMode(m));
 $("reset").onclick = () => { $("confirm").hidden = false; };
 $("reset-yes").onclick = () => { ST.cards = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
 $("export").onclick = () => exportProgress(KEY, "ccna-anki-progress");
 $("import").onchange = e => { const f = e.target.files[0]; if (f) importProgress(KEY, f, () => location.reload()); };
 $("newper").value = ST.newPerDay || 30; $("newper").onchange = e => { ST.newPerDay = Math.max(1, +e.target.value || 30); save(); build(); };
 document.addEventListener("keydown", e => {
-  if (mode === "browse" || mode === "today" || !cur || e.target.closest("input,textarea,select")) return;
+  if (isPage() || !cur || e.target.closest("input,textarea,select")) return;
   if (e.code === "Space" || e.key === "Enter") { if (!flipped) { e.preventDefault(); flipped = true; chart = false; render(); } }
   else if (flipped && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (e.key === "u") undo();
 });
-mountNav("anki"); loadCards(); renderTop(); renderPicker(); build();
+bindAcronyms(document); mountNav("anki"); loadCards(); renderTop(); renderPicker(); build();

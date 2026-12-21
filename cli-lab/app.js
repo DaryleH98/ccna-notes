@@ -14,7 +14,8 @@ const S = id => ST.items[id];
 const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && topicOk(it, ST.topic));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
 const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic);
-let cramMiss = 0;
+let cramMiss = 0, glq = "";
+const isPage = () => ["browse", "today", "gloss"].includes(mode);
 const newLeft = () => newLeftToday(ST.newPerDay || 25, ST.newLog, todayKey());
 const cramDays = () => cramLabel(tracker().done);
 const isDue = it => S(it.id) && S(it.id).due <= now();
@@ -87,17 +88,18 @@ function renderPicker() {
   $("days").innerHTML = dayChipsHTML(ST.sel, has);
   $("kinds").innerHTML = Object.entries(KIND).map(([k, n]) => `<button class="chip wide" data-k="${k}" aria-pressed="${!!ST.kinds[k]}">${n} <span class="foot">${ITEMS.filter(i => i.kind === k).length}</span></button>`).join("");
   $("topicbox").innerHTML = topicSelectHTML(ST.topic, ITEMS.filter(i => ST.kinds[i.kind]));
-  $("topic").onchange = e => { ST.topic = e.target.value; save(); renderPicker(); mode === "browse" || mode === "today" ? render() : build(); };
+  $("topic").onchange = e => { ST.topic = e.target.value; save(); renderPicker(); isPage() ? render() : build(); };
   $("sel-label").textContent = selLabel(ST.sel) + " · " + pool().length + " drills";
   $("showsteps").checked = !!ST.showSteps;
 }
-bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); mode === "browse" || mode === "today" ? render() : build(); });
+bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); isPage() ? render() : build(); });
 $("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
 $("showsteps").onchange = e => { ST.showSteps = e.target.checked; save(); render(); };
 function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
   if (mode === "cram") { $("counts").innerHTML = `<span>Cram <b>${cramDays()}</b></span><span>Left <b>${queue.length + (cur ? 1 : 0)}</b></span><span>Missed <b>${cramMiss}</b></span>`; return; }
-  if (mode === "browse" || mode === "today") { $("counts").innerHTML = `<span>Drills <b>${pool().length}</b></span>`; return; }
+  if (mode === "gloss") { $("counts").innerHTML = `<span>Terms <b>${glossarySearch(glq).length}</b></span>`; return; }
+  if (isPage()) { $("counts").innerHTML = `<span>Drills <b>${pool().length}</b></span>`; return; }
   $("counts").innerHTML = countsHTML(sessionCounts(cur ? [cur, ...queue] : queue, x => S(x)));
 }function renderLedger() {
   const days = DAY_IDS.filter(d => ST.sel[d] && ITEMS.some(i => i.day === d && topicOk(i, ST.topic)));
@@ -109,14 +111,19 @@ function renderCounts() {
   }).join("") || `<p class="foot">Choose days to see progress.</p>`;
 }
 function referenceHTML(it) {
-  if (it.kind === "type") return `<tr><td>${esc(it.task)}<div class="foot">${esc(it.p)}</div></td><td><code>${esc(alts(it.ans)[0])}</code></td></tr>`;
-  if (it.kind === "recall") return `<tr><td>${esc(it.q)}</td><td><code>${esc(it.a)}</code></td></tr>`;
+  if (it.kind === "type") return `<tr><td>${abbrify(esc(it.task))}<div class="foot">${esc(it.p)}</div></td><td><code>${esc(alts(it.ans)[0])}</code></td></tr>`;
+  if (it.kind === "recall") return `<tr><td>${abbrify(esc(it.q))}</td><td><code>${esc(it.a)}</code></td></tr>`;
   return "";
 }
 const configBlock = it => `<pre class="term">${it.s.map(s => `<span class="pr">${esc(s[0])}</span>${esc(alts(s[1])[0])}${s[2] ? `   <span class="dim">! ${esc(s[2])}</span>` : ""}`).join("\n")}</pre>`;
 function render(focus) {
   renderCounts(); renderLedger();
   const st = $("stage");
+  if (mode === "gloss") {
+    st.innerHTML = glossaryHTML(glq);
+    $("glq").oninput = e => { glq = e.target.value; render(); const q = $("glq"); q.focus(); q.setSelectionRange(glq.length, glq.length); };
+    return;
+  }
   if (mode === "browse") {
     const p = pool(), days = DAY_IDS.filter(d => p.some(i => i.day === d));
     st.innerHTML = days.map(d => { const ds = p.filter(i => i.day === d), rows = ds.map(referenceHTML).join("");
@@ -145,14 +152,14 @@ function render(focus) {
   const meta = `<div class="meta"><span style="color:${DOMAINS[DAYS[it.day][1]][1]}">Day ${it.day} · ${esc(DAYS[it.day][0])}</span><span>${objTag(it)} <span class="tag">${KIND[it.kind]}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>`;
   let body = "", foot = "";
   if (it.kind === "type" || it.kind === "build" || it.kind === "lab") {
-    const head = it.kind === "type" ? `<p class="q">${esc(it.task)}</p>` : it.kind === "build" ? `<p class="q">${esc(it.task)}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="foot">${esc(it.g)} ${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
+    const head = it.kind === "type" ? `<p class="q">${abbrify(esc(it.task))}</p>` : it.kind === "build" ? `<p class="q">${abbrify(esc(it.task))}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="foot">${abbrify(esc(it.g))} ${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
     body = head + termHTML(it) + stepList(it);
-    if (run.done) foot = `${it.why ? `<p class="foot">${esc(it.why)}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
+    if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "output") {
-    body = `<pre class="out">${esc(it.x)}</pre><p class="q" style="font-size:1.1rem">${esc(it.q)}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-o="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${esc(it.o[i])}</button>`).join("")}</div>`;
-    if (run.pick != null) { run.done = true; foot = `<p>${run.pick === it.c ? '<b class="ok">Correct.</b>' : `<b class="bad">Not quite.</b> Answer: ${esc(it.o[it.c])}.`} ${esc(it.why || "")}</p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`; }
+    body = `<pre class="out">${esc(it.x)}</pre><p class="q" style="font-size:1.1rem">${abbrify(esc(it.q))}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-o="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${esc(it.o[i])}</button>`).join("")}</div>`;
+    if (run.pick != null) { run.done = true; foot = `<p>${run.pick === it.c ? '<b class="ok">Correct.</b>' : `<b class="bad">Not quite.</b> Answer: ${esc(it.o[it.c])}.`} ${abbrify(esc(it.why || ""))}</p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`; }
   } else {
-    body = `<p class="q">${esc(it.q)}</p>${run.flipped ? `<div class="a"><pre class="term">${esc(it.a)}</pre><span class="foot">${esc(it.sec)}</span></div>` : `<div class="hint">Say or write the command, then tap Show answer.</div>`}`;
+    body = `<p class="q">${abbrify(esc(it.q))}</p>${run.flipped ? `<div class="a"><pre class="term">${esc(it.a)}</pre><span class="foot">${esc(it.sec)}</span></div>` : `<div class="hint">Say or write the command, then tap Show answer.</div>`}`;
     if (run.flipped) run.done = true;
   }
   st.innerHTML = `<div class="card">${meta}${body}${foot}</div>
@@ -166,18 +173,18 @@ function render(focus) {
   st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
   const term = $("term"); if (term) term.scrollTop = term.scrollHeight;
 }
-function setMode(m) { mode = m; ["study", "cram", "browse", "today"].forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (m === "browse" || m === "today") { cur = null; render(); } else build(); }
-["study", "cram", "browse", "today"].forEach(m => $("m-" + m).onclick = () => setMode(m));
+function setMode(m) { mode = m; ["study", "cram", "browse", "today", "gloss"].forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (["browse", "today", "gloss"].includes(m)) { cur = null; render(); } else build(); }
+["study", "cram", "browse", "today", "gloss"].forEach(m => $("m-" + m).onclick = () => setMode(m));
 $("reset").onclick = () => { $("confirm").hidden = false; };
 $("reset-yes").onclick = () => { ST.items = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
 $("export").onclick = () => exportProgress(KEY, "ccna-cli-progress");
 $("import").onchange = e => { const f = e.target.files[0]; if (f) importProgress(KEY, f, () => location.reload()); };
 $("newper").value = ST.newPerDay || 25; $("newper").onchange = e => { ST.newPerDay = Math.max(1, +e.target.value || 25); save(); build(); };
 document.addEventListener("keydown", e => {
-  if (!cur || mode === "browse" || mode === "today") return;
+  if (!cur || isPage()) return;
   const inField = e.target.closest("input,textarea,select");
   if (run.done && !inField && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (!inField && cur.kind === "output" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) { run.pick = run.order["abcd".indexOf(e.key.toLowerCase())]; render(); }
   else if (!inField && cur.kind === "recall" && !run.flipped && (e.code === "Space" || e.key === "Enter")) { e.preventDefault(); run.flipped = true; render(); }
 });
-mountNav("cli"); renderTop(); renderPicker(); build();
+bindAcronyms(document); mountNav("cli"); renderTop(); renderPicker(); build();

@@ -108,7 +108,7 @@ function topicSelectHTML(cur, list) {
 const objTag = x => x.obj === OFF ? `<span class="tag off" title="Cisco dropped this topic from CCNA v2.0">Not on v2.0</span>` : `<span class="tag v2" title="${esc(OBJ[x.obj])}">v2.0 ${x.obj}</span>`;
 
 /* the day's summary from your CCNA 200-301 Study Guide doc, with a link to its tab (the link opens for you, signed in to Claude) */
-const guideBox = d => { const n = typeof GUIDE_NOTES !== "undefined" && GUIDE_NOTES[d]; return n && n.line ? `<div class="guidebox"><strong>Study guide · Day ${d}</strong>${esc(n.line)}${n.exam ? `<span class="foot">Exam: ${esc(n.exam)}</span>` : ""}<a class="notes" href="${n.tab}" target="_blank" rel="noopener">Open Day ${d} in your study guide →</a></div>` : ""; };
+const guideBox = d => { const n = typeof GUIDE_NOTES !== "undefined" && GUIDE_NOTES[d]; return n && n.line ? `<div class="guidebox"><strong>Study guide · Day ${d}</strong><span>${abbrify(esc(n.line))}</span>${n.exam ? `<span class="foot">Exam: ${abbrify(esc(n.exam))}</span>` : ""}<a class="notes" href="${n.tab}" target="_blank" rel="noopener">Open Day ${d} in your study guide →</a></div>` : ""; };
 
 /* Cram, the same in both apps: every card or drill from day 1 to the course day, of the kinds switched on and in the exam topic filter.
    The day picker is ignored on purpose, and ratings in Cram never change the schedule. */
@@ -168,3 +168,63 @@ function mountNav(current) {
 }
 // a link to a day's notes page; it opens in a new tab so you can come straight back to the card
 const notesAnchor = (d, text, cls = "notes") => `<a class="${cls}" href="${notesLink(d)}" target="_blank" rel="noopener">${text}</a>`;
+
+/* Acronyms: every acronym in a card is underlined; tap it to see what it stands for (GLOSSARY in glossary.js).
+   Text inside commands, CLI output, links, buttons and diagrams is left alone. */
+let AC_RE = null;
+function acRegex() {
+  if (AC_RE) return AC_RE;
+  const keys = Object.keys(GLOSSARY).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"));
+  // not part of a longer word, a hyphenated optic name (10GBASE-LR), an address or a version number
+  return (AC_RE = new RegExp("(?<![A-Za-z0-9_\\-:.])(" + keys.join("|") + ")(s?)(?![A-Za-z0-9_])", "g"));
+}
+const AC_SKIP = /^(code|pre|a|svg|abbr|button|script|style|textarea|select|option|summary)$/i;
+function abbrify(html) {
+  if (typeof GLOSSARY === "undefined" || html == null) return html;
+  const re = acRegex(); let depth = 0;
+  return String(html).split(/(<[^>]*>)/).map(part => {
+    if (part.startsWith("<")) {
+      const m = part.match(/^<(\/?)([a-zA-Z][a-zA-Z0-9]*)/);
+      if (m && AC_SKIP.test(m[2]) && !/\/>$/.test(part)) depth = Math.max(0, depth + (m[1] ? -1 : 1));
+      return part;
+    }
+    if (depth) return part;
+    return part.replace(re, (all, key, s) => `<abbr class="ac" data-ac="${esc(key)}" tabindex="0" role="button" title="${esc(GLOSSARY[key][0])}">${key}${s}</abbr>`);
+  }).join("");
+}
+// the box that opens when you tap an acronym
+function acCardHTML(key) {
+  const g = GLOSSARY[key]; if (!g) return "";
+  const d = g[2];
+  return `<div class="acpop-h"><b>${esc(key)}</b> <span>${esc(g[0])}</span></div><p>${esc(g[1])}</p><div class="acpop-f"><span>Taught on Day ${d} · ${esc(DAYS[d][0])}</span>${notesAnchor(d, `Day ${d} notes →`)}</div>`;
+}
+function openAcronym(el) {
+  let pop = $("acpop");
+  if (!pop) { pop = document.createElement("div"); pop.id = "acpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-live", "polite"); document.body.appendChild(pop); }
+  pop.innerHTML = acCardHTML(el.dataset.ac) + `<button type="button" class="navbtn acclose" aria-label="Close">Close</button>`;
+  pop.hidden = false;
+  const r = el.getBoundingClientRect(), w = Math.min(340, window.innerWidth - 24);
+  pop.style.width = w + "px";
+  pop.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + window.scrollX)) + "px";
+  pop.style.top = (r.bottom + window.scrollY + 8) + "px";
+  pop.querySelector(".acclose").onclick = () => closeAcronym();
+}
+const closeAcronym = () => { const p = $("acpop"); if (p) p.hidden = true; };
+function bindAcronyms(root) {
+  root.addEventListener("click", e => { const a = e.target.closest(".ac"); if (a) { e.preventDefault(); e.stopPropagation(); openAcronym(a); } else if (!e.target.closest("#acpop")) closeAcronym(); }, true);
+  root.addEventListener("keydown", e => { const a = e.target.closest && e.target.closest(".ac"); if (a && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); openAcronym(a); } else if (e.key === "Escape") closeAcronym(); }, true);
+}
+// the Glossary page: search by acronym, by what it stands for, or by meaning; matching acronyms come first
+function glossarySearch(q) {
+  const keys = Object.keys(GLOSSARY).sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+  q = String(q || "").trim().toLowerCase();
+  if (!q) return keys;
+  const rank = k => k.toLowerCase() === q ? 0 : k.toLowerCase().startsWith(q) ? 1 : GLOSSARY[k][0].toLowerCase().includes(q) ? 2 : GLOSSARY[k][1].toLowerCase().includes(q) ? 3 : 9;
+  return keys.filter(k => rank(k) < 9).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+function glossaryHTML(q) {
+  const keys = glossarySearch(q);
+  return `<div class="panel"><label class="row"><span class="eyebrow">Glossary</span><input id="glq" type="search" placeholder="Search: VM, virtual, broadcast…" value="${esc(q || "")}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <p class="foot">${keys.length} of ${Object.keys(GLOSSARY).length} terms. Tap any underlined acronym on a card to see it here too.</p>
+  <div class="glist">${keys.map(k => { const g = GLOSSARY[k]; return `<div class="gl" id="gl-${esc(k)}"><div><b>${esc(k)}</b> <span>${esc(g[0])}</span></div><p>${esc(g[1])}</p><div class="foot">Day ${g[2]} · ${esc(DAYS[g[2]][0])} · ${notesAnchor(g[2], "notes →")}</div></div>`; }).join("") || `<p>No match.</p>`}</div></div>`;
+}
