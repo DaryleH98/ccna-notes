@@ -1,6 +1,6 @@
 // Offline cache for CCNA CLI lab. The build script changes VERSION whenever a file changes.
-const VERSION = "cli-lab-9d9eae50b4";
-const ASSETS = ["./","index.html","style.css?v=423282d2","core.js?v=6b348085","objectives.js?v=dedef6ce","notes.js?v=eb6e1391","glossary.js?v=e06c8a4a","match.js?v=b90e2513","help.js?v=9c35289f","ios.js?v=0e679068","netmath.js?v=81872ecd","explain.js?v=99eeb783","trainer.js?v=1232fabc","refs.js?v=bcc765fc","drills.js?v=5ee0af2b","app.js?v=49c77191","manifest.json"];
+const VERSION = "cli-lab-2e79ee287f";
+const ASSETS = ["./","index.html","style.css?v=423282d2","core.js?v=b30b4c6c","objectives.js?v=dedef6ce","notes.js?v=eb6e1391","glossary.js?v=e06c8a4a","match.js?v=b90e2513","help.js?v=9c35289f","ios.js?v=0e679068","netmath.js?v=81872ecd","explain.js?v=99eeb783","trainer.js?v=1232fabc","refs.js?v=bcc765fc","drills.js?v=5ee0af2b","app.js?v=87de195d","manifest.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("cli-lab-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

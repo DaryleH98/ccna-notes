@@ -18,7 +18,7 @@ const S = id => ST.items[id];
 const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && topicOk(it, ST.topic));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
 const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic);
-let cramMiss = 0, glq = "";
+let glq = "";
 const PAGES = ["browse", "today", "gloss", "tools"], MODES = ["study", "cram", ...PAGES];
 const isPage = () => PAGES.includes(mode);
 const newLeft = () => newLeftToday(ST.newPerDay || 25, ST.newLog, todayKey());
@@ -26,7 +26,7 @@ const cramDays = () => cramLabel(tracker().done);
 const isDue = it => S(it.id) && S(it.id).due <= now();
 function build() {
   const p = pool();
-  if (mode === "cram") { cramMiss = 0; queue = cramPool().sort(() => Math.random() - .5); }
+  if (mode === "cram") queue = cramLeft(cramPool(), ST).sort(() => Math.random() - .5);   // carries on from where this pass got to
   else queue = studySelect(p, id => S(id), now(), newLeft());
   next();
 }
@@ -46,7 +46,7 @@ function rate(r) {
     save();
   }
   noteStudy(renderTop);
-  if (mode === "cram" && r === 1) cramMiss++;
+  if (mode === "cram") { cramMark(ST, cur.id, r); save(); }
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);
   next();
 }
@@ -124,7 +124,7 @@ $("showsteps").onchange = e => { ST.showSteps = e.target.checked; save(); render
 function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderCotd(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
   if (mode === "tools") { $("counts").innerHTML = `<span>Tools</span>`; return; }
-  if (mode === "cram") { $("counts").innerHTML = `<span>Cram <b>${cramDays()}</b></span><span>Left <b>${queue.length + (cur ? 1 : 0)}</b></span><span>Missed <b>${cramMiss}</b></span>`; return; }
+  if (mode === "cram") { $("counts").innerHTML = cramCountsHTML(cramDays(), queue.length + (cur ? 1 : 0), cramPool(), ST); $("cram-restart").onclick = () => { cramReset(ST); save(); build(); }; return; }
   if (mode === "gloss") { $("counts").innerHTML = `<span>Terms <b>${glossarySearch(glq).length}</b></span>`; return; }
   if (isPage()) { $("counts").innerHTML = `<span>Drills <b>${pool().length}</b></span>`; return; }
   $("counts").innerHTML = countsHTML(sessionCounts(cur ? [cur, ...queue] : queue, x => S(x)));
@@ -168,8 +168,8 @@ function render(focus) {
   }
   if (!cur) {
     if (mode === "cram") {
-      st.innerHTML = `<div class="card done"><h2>Cram done: ${cramDays()}</h2><p class="foot">${cramPool().length ? (cramMiss ? cramMiss + " missed this pass. Your schedule did not change." : "No misses this pass. Your schedule did not change.") : "No cards for these days with the current filters."}</p><div class="row"><button class="btn primary" id="again">Cram again</button><button class="btn" id="tostudy">Back to Study due</button></div></div>`;
-      $("again").onclick = () => build(); $("tostudy").onclick = () => setMode("study");
+      st.innerHTML = `<div class="card done"><h2>Cram done: ${cramDays()}</h2><p class="foot">${cramPool().length ? (cramState(ST).miss ? cramState(ST).miss + " missed this pass. Your schedule did not change." : "No misses this pass. Your schedule did not change.") : "No cards for these days with the current filters."}</p><div class="row"><button class="btn primary" id="again">Cram again</button><button class="btn" id="tostudy">Back to Study due</button></div></div>`;
+      $("again").onclick = () => { cramReset(ST); save(); build(); }; $("tostudy").onclick = () => setMode("study");
       return;
     }
     const p = pool();

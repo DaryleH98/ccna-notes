@@ -263,6 +263,15 @@ const guideBox = d => { const n = typeof GUIDE_NOTES !== "undefined" && GUIDE_NO
    The day picker is ignored on purpose, and ratings in Cram never change the schedule. */
 const cramSelect = (list, done, kinds, topic) => list.filter(x => x.day >= 1 && x.day <= done && kinds[x.kind] && topicOk(x, topic));
 const cramLabel = done => "Days 1–" + done;
+/* A Cram pass carries over. Cards you get through (Hard, Good or Easy) are kept in st.cram.seen, so pressing Cram
+   again, switching modes, changing a filter or reopening the app carries on where you were; Left only starts over
+   when you finish the pass or tap Start over. Again keeps the card in the pass. It never touches the schedule. */
+const cramState = st => (st.cram = st.cram && typeof st.cram.seen === "object" ? st.cram : { seen: {}, miss: 0, since: Date.now() });
+const cramLeft = (pool, st) => { const cs = cramState(st); return pool.filter(x => !cs.seen[x.id]); };
+function cramMark(st, id, r) { const cs = cramState(st); if (r === 1) cs.miss++; else cs.seen[id] = 1; }
+const cramReset = st => { st.cram = { seen: {}, miss: 0, since: Date.now() }; };
+// the counter: what is left of this pass, how many are done, and misses
+const cramCountsHTML = (label, left, pool, st) => `<span>Cram <b>${label}</b></span><span>Left <b>${left}</b></span><span>Done <b>${pool.filter(x => cramState(st).seen[x.id]).length}</b></span><span>Missed <b>${cramState(st).miss}</b></span><button class="btn small" id="cram-restart" title="Start this Cram pass over">Start over</button>`;
 
 /* Study session, Anki style, the same in both apps.
    A card rated Again is "learning" (interval 0) and stays in today's session; reviews are due when their date comes;
