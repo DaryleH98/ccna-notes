@@ -2,20 +2,25 @@
 const KEY = "ccna_cli_v1";
 const ST = store(KEY, {});
 ST.items = ST.items || {}; ST.sel = ST.sel || Object.fromEntries(DAY_IDS.map(d => [d, d <= tracker().done && DAYS[d][1] !== "B" ? 1 : 0]));
-ST.kinds = ST.kinds || { type: 1, output: 1, build: 1, lab: 1, recall: 1 };
+ST.kinds = ST.kinds || { type: 1, output: 1, build: 1, lab: 1, recall: 1, fault: 1 };
+if (!("fault" in ST.kinds)) ST.kinds.fault = 1;   // progress saved before find-the-fault labs existed
+ST.train = ST.train || { best: {}, runs: {} };
 ST.topic = ST.topic || "v2";
 const save = () => put(KEY, ST);
-const KIND = { type: "Type the command", output: "Read the output", build: "Build the config", lab: "Packet Tracer labs", recall: "Command cards" };
+const KIND = { type: "Type the command", output: "Read the output", build: "Build the config", lab: "Packet Tracer labs", recall: "Command cards", fault: "Find the fault" };
 ITEMS.forEach(it => it.obj = objOf(it.day, it.kind === "type" ? it.task + " " + it.ans : it.kind === "output" ? it.x + " " + it.q + " " + it.o.join(" ") : it.kind === "recall" ? it.q + " " + it.a : (it.f || it.task) + " " + (it.g || "") + " " + it.s.map(s => s[1]).join(" ")));
 ITEMS.forEach(it => it.id = it.kind[0] + it.day + "_" + hash(JSON.stringify(it.kind === "lab" ? it.f : it.kind === "output" ? it.x + it.q : it.kind === "recall" ? it.q : it.task)));
 
 let mode = "study", queue = [], cur = null, run = null;
+// ? and Tab work from every drill's commands, like a real switch or router
+const IOSDB = buildIosDb(ITEMS);
 const S = id => ST.items[id];
 const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && topicOk(it, ST.topic));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
 const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic);
 let cramMiss = 0, glq = "";
-const isPage = () => ["browse", "today", "gloss"].includes(mode);
+const PAGES = ["browse", "today", "gloss", "tools"], MODES = ["study", "cram", ...PAGES];
+const isPage = () => PAGES.includes(mode);
 const newLeft = () => newLeftToday(ST.newPerDay || 25, ST.newLog, todayKey());
 const cramDays = () => cramLabel(tracker().done);
 const isDue = it => S(it.id) && S(it.id).due <= now();
@@ -28,7 +33,7 @@ function build() {
 function steps(it) { return it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
 function next() {
   cur = queue.shift() || null;
-  run = cur ? { step: 0, lines: [], miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
+  run = cur ? { step: 0, lines: [], help: null, draft: "", miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
   render();
 }
 function rate(r) {
@@ -40,6 +45,7 @@ function rate(r) {
     ST.items[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r, miss: run.miss };
     save();
   }
+  noteStudy(renderTop);
   if (mode === "cram" && r === 1) cramMiss++;
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);
   next();
@@ -58,24 +64,44 @@ function submitLine(val) {
   if (accepts(val, st[1])) {
     const canon = alts(st[1]).find(a => matchOne(val, a)), exact = norm(val).toLowerCase() === norm(canon).toLowerCase();
     run.lines.push({ p: st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2] });
-    run.wrong = null; run.step++;
+    run.wrong = null; run.help = null; run.draft = ""; run.step++;
     if (run.step >= steps(cur).length) run.done = true;
   } else {
     if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; }
-    run.wrong = { v: val, want: alts(st[1])[0] };
+    run.wrong = { v: val, want: alts(st[1])[0], why: wrongModeHint(IOSDB, modeOf(st[0]), val) };
+    run.help = null; run.draft = "";
   }
   render(true);
 }
+// ? anywhere in the line: show what can come next and keep the line, as IOS does
+function askHelp(val) {
+  const st = steps(cur)[run.step], line = val.replace(/\?+$/, "");
+  run.help = { v: line + "?", lines: iosHelp(IOSDB, modeOf(st[0]), line + "?").lines };
+  run.draft = line; run.wrong = null;
+  render(true);
+}
+function tabComplete() {
+  const el = $("cmd"); if (!el) return;
+  const st = steps(cur)[run.step], done = iosComplete(IOSDB, modeOf(st[0]), el.value);
+  if (done != null) { el.value = done; run.draft = done; }
+  el.focus();
+}
 function peek() { const st = steps(cur)[run.step]; if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } run.wrong = { v: "(peeked)", want: alts(st[1])[0] }; render(true); }
-function suggest() { if (cur.kind === "output") return run.pick === cur.c ? 3 : 1; const n = steps(cur).length, m = run.miss; return m === 0 ? 3 : m === 1 && n > 2 ? 2 : 1; }
+function suggest() { if (cur.kind === "output") return run.pick === cur.c ? 3 : 1; const n = steps(cur).length + (cur.kind === "fault" ? 1 : 0), m = run.miss; return m === 0 ? 3 : m === 1 && n > 2 ? 2 : 1; }
+// find the fault: a wrong diagnosis counts as one miss, then the fix is typed at the prompts
+function pickFault(i) { if (run.pick != null) return; run.pick = i; if (i !== cur.c) run.miss++; render(true); }
 const rateKeys = sug => `<div class="rate">${RATES.map(([k, l, r]) => `<button class="btn ${k}${r === sug ? " suggest" : ""}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(cur.id), r).i)}</small></button>`).join("")}</div>`;
 
 function termHTML(it) {
   const all = steps(it), memory = it.kind === "lab" && !ST.showSteps;
   const hist = run.lines.map(l => `<span class="pr">${esc(l.p)}</span>${esc(l.v)}${l.canon ? `   <span class="dim">= ${esc(l.canon)}</span>` : ""}`).join("\n");
   const curP = run.done ? "" : all[run.step][0];
-  return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${run.wrong ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(run.wrong.v)}</span>\n<span class="dim">% expected: </span><span class="ok">${esc(run.wrong.want)}</span>\n` : ""}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}</span>` : hist || run.wrong ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."}</span>`}</pre>
-  ${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><button class="btn small" type="submit">↵</button></form>
+  const w = run.wrong, why = w && w.why;
+  const iosErr = why && why.ios ? why.ios.map(l => `<span class="err">${esc(l.startsWith(" ") || l === "^" ? " ".repeat(curP.length) + l : l)}</span>`).join("\n") + "\n" : "";
+  const hint = why && (why.hint || why.msg) ? `<span class="hint-line">${esc(why.hint || why.msg)}</span>\n` : "";
+  const help = run.help ? `<span class="pr">${esc(curP)}</span>${esc(run.help.v)}\n<span class="helpout">${esc(run.help.lines.join("\n"))}</span>\n` : "";
+  return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${w ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(w.v)}</span>\n${iosErr}${hint}<span class="dim">% expected: </span><span class="ok">${esc(w.want)}</span>\n` : ""}${help}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : it.kind === "fault" ? "Fixed" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}</span>` : hist || run.wrong || run.help ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."} ? lists what can come next, Tab finishes a word.</span>`}</pre>
+  ${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="submit" aria-label="Enter">↵</button></form>
   <div class="row foot">${it.kind !== "type" ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}<button class="btn small" id="peek" type="button">Peek</button>${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
 }
 function stepList(it) {
@@ -95,8 +121,9 @@ function renderPicker() {
 bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); isPage() ? render() : build(); });
 $("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
 $("showsteps").onchange = e => { ST.showSteps = e.target.checked; save(); render(); };
-function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderPicker(); if (mode === "cram") build(); }); }
+function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderCotd(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
+  if (mode === "tools") { $("counts").innerHTML = `<span>Tools</span>`; return; }
   if (mode === "cram") { $("counts").innerHTML = `<span>Cram <b>${cramDays()}</b></span><span>Left <b>${queue.length + (cur ? 1 : 0)}</b></span><span>Missed <b>${cramMiss}</b></span>`; return; }
   if (mode === "gloss") { $("counts").innerHTML = `<span>Terms <b>${glossarySearch(glq).length}</b></span>`; return; }
   if (isPage()) { $("counts").innerHTML = `<span>Drills <b>${pool().length}</b></span>`; return; }
@@ -119,6 +146,7 @@ const configBlock = it => `<pre class="term">${it.s.map(s => `<span class="pr">$
 function render(focus) {
   renderCounts(); renderLedger();
   const st = $("stage");
+  if (mode === "tools") { renderTools(st); return; }
   if (mode === "gloss") {
     st.innerHTML = glossaryHTML(glq);
     $("glq").oninput = e => { glq = e.target.value; render(); const q = $("glq"); q.focus(); q.setSelectionRange(glq.length, glq.length); };
@@ -129,12 +157,13 @@ function render(focus) {
     st.innerHTML = days.map(d => { const ds = p.filter(i => i.day === d), rows = ds.map(referenceHTML).join("");
       return `<div class="panel"><h3>${notesAnchor(d, `Day ${d} · ${esc(DAYS[d][0])}`)}</h3>${rows ? `<table class="ref">${rows}</table>` : ""}
       ${ds.filter(i => i.kind === "build" || i.kind === "lab").map(i => `<details><summary>${i.kind === "lab" ? "Lab: " + esc(i.f) : esc(i.task)}</summary>${i.g ? `<p class="foot">${esc(i.g)}</p>` : ""}${configBlock(i)}</details>`).join("")}
+      ${ds.filter(i => i.kind === "fault").map(i => `<details><summary>Fault: ${esc(i.task)}</summary><pre class="out">${esc(i.x)}</pre><p><b class="ok">${esc(i.o[i.c])}.</b> ${abbrify(esc(i.why))}</p>${configBlock(i)}</details>`).join("")}
       ${ds.filter(i => i.kind === "output").map(i => `<details><summary>Output: ${esc(i.q)}</summary><pre class="out">${esc(i.x)}</pre><p><b class="ok">${esc(i.o[i.c])}</b>${i.why ? " " + esc(i.why) : ""}</p></details>`).join("")}</div>`; }).join("") || "<p>Select at least one day.</p>";
     return;
   }
   if (mode === "today") {
     const tk = new Date().toDateString(), done = ITEMS.filter(i => S(i.id) && new Date(S(i.id).t).toDateString() === tk), weak = done.filter(i => S(i.id).r <= 2);
-    st.innerHTML = `<div class="panel"><h3>Today: ${done.length} drills · ${weak.length} to drill again</h3><div class="list">${weak.map(i => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(i.id).r === 1 ? "again" : "hard"})">${S(i.id).r === 1 ? "Again" : "Hard"} · D${i.day}</span>${esc(i.kind === "lab" ? i.f : i.kind === "output" ? i.q : i.kind === "recall" ? i.q : i.task)}</summary>${i.kind === "lab" || i.kind === "build" ? configBlock(i) : i.kind === "type" ? `<pre class="term"><span class="pr">${esc(i.p)}</span>${esc(alts(i.ans)[0])}</pre>` : i.kind === "output" ? `<pre class="out">${esc(i.x)}</pre><p class="ok">${esc(i.o[i.c])}</p>` : `<code>${esc(i.a)}</code>`}</details>`).join("") || `<p class="foot">Nothing missed today.</p>`}</div></div>`;
+    st.innerHTML = `<div class="panel"><h3>Today: ${done.length} drills · ${weak.length} to drill again</h3><div class="list">${weak.map(i => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(i.id).r === 1 ? "again" : "hard"})">${S(i.id).r === 1 ? "Again" : "Hard"} · D${i.day}</span>${esc(i.kind === "lab" ? i.f : i.kind === "output" ? i.q : i.kind === "recall" ? i.q : i.task)}</summary>${i.kind === "lab" || i.kind === "build" || i.kind === "fault" ? configBlock(i) : i.kind === "type" ? `<pre class="term"><span class="pr">${esc(i.p)}</span>${esc(alts(i.ans)[0])}</pre>` : i.kind === "output" ? `<pre class="out">${esc(i.x)}</pre><p class="ok">${esc(i.o[i.c])}</p>` : `<code>${esc(i.a)}</code>`}</details>`).join("") || `<p class="foot">Nothing missed today.</p>`}</div></div>`;
     return;
   }
   if (!cur) {
@@ -155,6 +184,11 @@ function render(focus) {
     const head = it.kind === "type" ? `<p class="q">${abbrify(esc(it.task))}</p>` : it.kind === "build" ? `<p class="q">${abbrify(esc(it.task))}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="foot">${abbrify(esc(it.g))} ${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
     body = head + termHTML(it) + stepList(it);
     if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
+  } else if (it.kind === "fault") {
+    const opts = `<p class="q" style="font-size:1.05rem">${abbrify(esc(it.q))}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-f="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${abbrify(esc(it.o[i]))}</button>`).join("")}</div>`;
+    body = `<p class="q">${abbrify(esc(it.task))}</p><p class="foot">${abbrify(esc(it.sym))}</p><pre class="out">${esc(it.x)}</pre>${opts}`;
+    if (run.pick != null) body += `<p>${run.pick === it.c ? '<b class="ok">Right.</b>' : `<b class="bad">Not quite.</b> It is: ${esc(it.o[it.c])}.`} Now fix it.</p>` + termHTML(it);
+    if (run.done) foot = `<p class="foot">${abbrify(esc(it.why))}</p>${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "output") {
     body = `<pre class="out">${esc(it.x)}</pre><p class="q" style="font-size:1.1rem">${abbrify(esc(it.q))}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-o="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${esc(it.o[i])}</button>`).join("")}</div>`;
     if (run.pick != null) { run.done = true; foot = `<p>${run.pick === it.c ? '<b class="ok">Correct.</b>' : `<b class="bad">Not quite.</b> Answer: ${esc(it.o[it.c])}.`} ${abbrify(esc(it.why || ""))}</p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`; }
@@ -167,14 +201,25 @@ function render(focus) {
   ${run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" ? 0 : suggest())}</div>` : ""}`;
   $("undo").onclick = undo;
   const fl = $("flip"); if (fl) fl.onclick = () => { run.flipped = true; render(); };
-  const form = $("cmdform"); if (form) { form.onsubmit = e => { e.preventDefault(); submitLine($("cmd").value); }; if (focus || !("ontouchstart" in window)) $("cmd").focus({ preventScroll: !focus }); }
+  const form = $("cmdform");
+  if (form) {
+    const cmd = $("cmd");
+    cmd.value = run.draft || "";
+    form.onsubmit = e => { e.preventDefault(); submitLine(cmd.value); };
+    cmd.oninput = () => { if (cmd.value.endsWith("?")) askHelp(cmd.value); else run.draft = cmd.value; };
+    cmd.onkeydown = e => { if (e.key === "Tab") { e.preventDefault(); tabComplete(); } };
+    $("qhelp").onclick = () => askHelp(cmd.value);
+    $("tabkey").onclick = tabComplete;
+    if (focus || !("ontouchstart" in window)) { cmd.focus({ preventScroll: !focus }); cmd.setSelectionRange(cmd.value.length, cmd.value.length); }
+  }
   const pk = $("peek"); if (pk) pk.onclick = peek;
   st.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { run.pick = +b.dataset.o; render(); });
+  st.querySelectorAll("[data-f]").forEach(b => b.onclick = () => pickFault(+b.dataset.f));
   st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
   const term = $("term"); if (term) term.scrollTop = term.scrollHeight;
 }
-function setMode(m) { mode = m; ["study", "cram", "browse", "today", "gloss"].forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (["browse", "today", "gloss"].includes(m)) { cur = null; render(); } else build(); }
-["study", "cram", "browse", "today", "gloss"].forEach(m => $("m-" + m).onclick = () => setMode(m));
+function setMode(m) { quitRound(); mode = m; MODES.forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (PAGES.includes(m)) { cur = null; render(); } else build(); }
+MODES.forEach(m => $("m-" + m).onclick = () => setMode(m));
 $("reset").onclick = () => { $("confirm").hidden = false; };
 $("reset-yes").onclick = () => { ST.items = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
 $("export").onclick = () => exportProgress(KEY, "ccna-cli-progress");
@@ -185,6 +230,137 @@ document.addEventListener("keydown", e => {
   const inField = e.target.closest("input,textarea,select");
   if (run.done && !inField && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (!inField && cur.kind === "output" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) { run.pick = run.order["abcd".indexOf(e.key.toLowerCase())]; render(); }
+  else if (!inField && cur.kind === "fault" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) pickFault(run.order["abcd".indexOf(e.key.toLowerCase())]);
   else if (!inField && cur.kind === "recall" && !run.flipped && (e.code === "Space" || e.key === "Enter")) { e.preventDefault(); run.flipped = true; render(); }
 });
-bindAcronyms(document); mountNav("cli"); renderTop(); renderPicker(); build();
+/* command of the day */
+function renderCotd() {
+  const it = commandOfDay(ITEMS, tracker().done, todayKey(), x => x.obj !== OFF);
+  if (!it) { $("cotd").innerHTML = ""; return; }
+  const cmd = it.kind === "type" ? alts(it.ans)[0] : it.a.split("\n")[0];
+  $("cotd").innerHTML = `<div class="cotd"><div><span class="eyebrow">Command of the day · ${notesAnchor(it.day, "Day " + it.day)}</span><code>${esc(cmd)}</code><span class="foot">${abbrify(esc(it.kind === "type" ? it.task : it.q))}</span></div><button class="btn small" id="cotd-go">Practice it</button></div>`;
+  $("cotd-go").onclick = () => practice(it);
+}
+// put one drill first in Study, keeping the rest of the queue
+function practice(it) {
+  setMode("study");
+  queue = queue.filter(x => x.id !== it.id);
+  if (cur && cur.id !== it.id) queue.unshift(cur);
+  queue.unshift(it);
+  next();
+  $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* Tools: explain config, explain output, speed trainer, reference */
+const TOOLS = [["explain", "Explain config"], ["output", "Explain output"], ["trainer", "Speed trainer"], ["ref", "Reference"]];
+let toolText = { explain: "", output: "" }, round = null, roundTimer = null;
+const dayLink = d => d ? notesAnchor(d, "Day " + d, "daylink") : "";
+const faultList = fs => fs.length ? `<ul class="faults">${fs.map(f => `<li class="${f.info ? "info" : "warn"}">${esc(f.msg)} ${dayLink(f.day)}</li>`).join("")}</ul>` : `<p class="ok">No faults found by the checks this lab knows.</p>`;
+function renderTools(st) {
+  const tool = ST.tool || "explain";
+  st.innerHTML = `<div class="tooltabs" role="tablist">${TOOLS.map(([k, n]) => `<button class="chip" role="tab" data-tool="${k}" aria-pressed="${k === tool}">${n}</button>`).join("")}</div><div id="toolbody"></div>`;
+  st.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => { quitRound(); ST.tool = b.dataset.tool; save(); render(); });
+  const body = $("toolbody");
+  if (tool === "explain" || tool === "output") {
+    const isCfg = tool === "explain";
+    body.innerHTML = `<div class="panel"><p class="foot">${isCfg ? "Paste a show running-config. Each line is explained, and common faults are flagged." : "Paste the output of one of these: " + OUTPUT_TYPES.map(o => o.name).join(", ") + "."} Nothing leaves your phone.</p>
+      <textarea id="tooltext" class="pastebox" spellcheck="false" autocapitalize="off" placeholder="${isCfg ? "hostname R1&#10;interface GigabitEthernet0/0&#10; ip address ..." : "R1#show ip interface brief&#10;Interface  IP-Address ..."}">${esc(toolText[tool])}</textarea>
+      <div class="row"><button class="btn primary" id="tool-go">Explain</button>${isCfg ? `<button class="btn" data-sample="cfg">Try an example</button>` : OUTPUT_TYPES.map(o => `<button class="btn small" data-sample="${o.id}">${esc(o.name.replace("show ", ""))}</button>`).join("")}<button class="btn small" id="tool-clear">Clear</button></div></div><div id="toolout"></div>`;
+    const ta = $("tooltext");
+    const go = () => { toolText[tool] = ta.value; $("toolout").innerHTML = isCfg ? configResultHTML(explainConfig(ta.value)) : outputResultHTML(explainOutput(ta.value)); };
+    ta.oninput = () => { toolText[tool] = ta.value; };
+    $("tool-go").onclick = go;
+    $("tool-clear").onclick = () => { ta.value = ""; toolText[tool] = ""; $("toolout").innerHTML = ""; ta.focus(); };
+    body.querySelectorAll("[data-sample]").forEach(b => b.onclick = () => { ta.value = b.dataset.sample === "cfg" ? CONFIG_SAMPLE : OUTPUT_SAMPLES[b.dataset.sample]; go(); });
+    if (toolText[tool].trim()) go();
+    return;
+  }
+  if (tool === "trainer") { renderTrainer(body); return; }
+  body.innerHTML = `<div class="row">${REF_SHEETS.map(r => `<a class="chip" href="#ref-${r.id}">${esc(r.title)}</a>`).join("")}</div>` + REF_SHEETS.map(r => `<div class="panel" id="ref-${r.id}"><h3>${esc(r.title)} ${dayLink(r.day)}</h3><p class="foot">${abbrify(esc(r.note))}</p><div class="tablewrap"><table class="ref"><tr>${r.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${r.rows.map(row => `<tr>${row.map(c => `<td>${abbrify(esc(c))}</td>`).join("")}</tr>`).join("")}</table></div></div>`).join("");
+}
+function configResultHTML(r) {
+  if (!r.lines.length) return `<p class="foot">Paste a config first.</p>`;
+  const known = r.lines.filter(l => l.known).length;
+  return `<div class="panel"><h3>Faults and warnings</h3>${faultList(r.faults)}</div>
+  <div class="panel"><h3>Line by line</h3><p class="foot">${known} of ${r.lines.length} lines explained.</p><table class="ref explain">${r.lines.map(l => `<tr class="${l.known ? "" : "unknown"}"><td><code>${esc(l.t)}</code></td><td>${abbrify(esc(l.ex))} ${dayLink(l.day)}</td></tr>`).join("")}</table></div>`;
+}
+function outputResultHTML(r) {
+  if (!r.type) return `<p class="foot">${esc(r.msg)}</p>`;
+  return `<div class="panel"><h3>${esc(r.type.name)} ${dayLink(r.type.day)}</h3>${faultList(r.faults)}</div>
+  <div class="panel"><h3>Row by row</h3>${r.rows.length ? `<table class="ref explain">${r.rows.map(x => `<tr><td><code>${esc(x.t)}</code></td><td>${abbrify(esc(x.ex))} ${dayLink(x.day)}</td></tr>`).join("")}</table>` : `<p class="foot">No rows recognized.</p>`}</div>`;
+}
+
+/* speed trainer: 90 second rounds; the page is drawn once and only the question, timer and feedback change, so the keyboard stays up */
+function renderTrainer(body) {
+  if (!round) {
+    body.innerHTML = `<div class="panel"><p class="foot">${ROUND_SECONDS} seconds per round. Answer as many as you can; Enter submits. Your best scores are kept on this device.</p>
+    <div class="levels">${TRAIN_LEVELS.map(l => `<button class="btn level" data-level="${l.id}"><b>${esc(l.name)}</b><span class="foot">${esc(l.desc)}</span><span class="foot">Day ${l.day} · Best ${ST.train.best[l.id] || 0} · Rounds ${ST.train.runs[l.id] || 0}</span></button>`).join("")}</div></div>`;
+    body.querySelectorAll("[data-level]").forEach(b => b.onclick = () => startRound(b.dataset.level));
+    return;
+  }
+  if (round.over) {
+    const lv = TRAIN_LEVELS.find(l => l.id === round.level), misses = round.log.filter(x => !x.ok);
+    body.innerHTML = `<div class="card done"><h2>${round.score} right in ${ROUND_SECONDS} seconds</h2><p class="foot">${esc(lv.name)} · ${round.log.length} answered${round.newBest ? " · New best!" : ` · Best ${ST.train.best[lv.id] || 0}`}</p>
+      <div class="row"><button class="btn primary" id="tr-again">Go again</button><button class="btn" id="tr-levels">Choose a level</button></div></div>
+      ${misses.length ? `<div class="panel"><h3>To review</h3>${misses.map(m => `<details><summary>${esc(m.q.q.split("\n").slice(-1)[0])}</summary><pre class="out">${esc(m.q.q)}</pre><p>You: <span class="bad">${esc(m.v || "(skipped)")}</span> · Answer: <b class="ok">${esc(m.q.a)}</b></p><p class="foot">${esc(m.q.why)}</p></details>`).join("")}</div>` : ""}`;
+    $("tr-again").onclick = () => startRound(round.level);
+    $("tr-levels").onclick = () => { round = null; render(); };
+    return;
+  }
+  body.innerHTML = `<div class="card trainer"><div class="meta"><span>${esc(TRAIN_LEVELS.find(l => l.id === round.level).name)}</span><span><b id="tr-time">${round.left}</b>s · <b id="tr-score">${round.score}</b> right</span></div>
+    <pre class="q trq" id="tr-q"></pre>
+    <form id="tr-form" class="row" autocomplete="off"><input id="tr-in" class="cmd trin" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your answer"><button class="btn primary" type="submit">Enter</button><button class="btn" type="button" id="tr-skip">Skip</button></form>
+    <div class="row" id="tr-choices"></div><p class="foot" id="tr-fb" aria-live="polite"></p><button class="btn small" id="tr-stop">Stop</button></div>`;
+  $("tr-form").onsubmit = e => { e.preventDefault(); answerRound($("tr-in").value); };
+  $("tr-skip").onclick = () => answerRound("");
+  $("tr-stop").onclick = () => { stopRound(); round = null; render(); };
+  showQuestion();
+}
+function startRound(level) {
+  stopRound();
+  const lv = TRAIN_LEVELS.find(l => l.id === level);
+  round = { level, rng: makeRng((Date.now() ^ (Math.random() * 1e9)) >>> 0), score: 0, log: [], left: ROUND_SECONDS, ends: Date.now() + ROUND_SECONDS * 1000, over: false };
+  round.q = lv.gen(round.rng);
+  render();
+  $("toolbody").scrollIntoView({ block: "start" });   // the level list is long: bring the question up
+  // count down from the clock, not from ticks, so a busy phone cannot stretch the round
+  roundTimer = setInterval(() => {
+    if (!round || round.over) return stopRound();
+    round.left = Math.max(0, Math.ceil((round.ends - Date.now()) / 1000));
+    const t = $("tr-time"); if (t) t.textContent = round.left;
+    if (round.left <= 0) finishRound();
+  }, 250);
+}
+function stopRound() { if (roundTimer) clearInterval(roundTimer); roundTimer = null; }
+// leaving the trainer mid-round throws the round away, so it never comes back frozen
+function quitRound() { stopRound(); if (round && !round.over) round = null; }
+function showQuestion() {
+  const q = round.q, inp = $("tr-in");
+  $("tr-q").textContent = q.q;
+  const ch = $("tr-choices");
+  if (q.type === "choice") { $("tr-form").hidden = true; ch.innerHTML = q.opts.map(o => `<button class="btn" data-ch="${o}">${o[0].toUpperCase() + o.slice(1)}</button>`).join(""); ch.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => answerRound(b.dataset.ch)); }
+  else { $("tr-form").hidden = false; ch.innerHTML = ""; inp.value = ""; inp.setAttribute("inputmode", "decimal"); inp.focus({ preventScroll: true }); }
+}
+function answerRound(v) {
+  if (!round || round.over) return;
+  const ok = checkAnswer(round.q, v);
+  round.log.push({ q: round.q, v, ok });
+  if (ok) round.score++;
+  $("tr-score").textContent = round.score;
+  $("tr-fb").innerHTML = ok ? `<b class="ok">✓</b> ${esc(round.q.a)}` : `<b class="bad">✗</b> ${esc(round.q.a)}: ${esc(round.q.why)}`;
+  round.q = TRAIN_LEVELS.find(l => l.id === round.level).gen(round.rng);
+  showQuestion();
+}
+function finishRound() {
+  stopRound();
+  if (!round || round.over) return;
+  round.over = true;
+  const id = round.level;
+  ST.train.runs[id] = (ST.train.runs[id] || 0) + 1;
+  round.newBest = round.score > (ST.train.best[id] || 0);
+  if (round.newBest) ST.train.best[id] = round.score;
+  save();
+  if (round.log.length) noteStudy(renderTop);
+  if (mode === "tools") render();
+}
+bindAcronyms(document); mountNav("cli"); renderTop(); renderCotd(); renderPicker(); build();

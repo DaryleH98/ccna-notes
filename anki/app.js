@@ -50,6 +50,7 @@ function rate(r) {
     ST.cards[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r };
     save();
   }
+  noteStudy(renderTop);
   if (mode === "cram" && r === 1) cramMiss++;
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);   // like Anki: a missed card comes back a few cards later
   next();

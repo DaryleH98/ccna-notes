@@ -54,16 +54,44 @@ function trackerHTML() {
   const t = tracker(), left = TOTAL_DAYS - t.done, ex = new Date(t.exam + "T00:00:00"), days = Math.ceil((ex - new Date(new Date().toDateString())) / DAY_MS);
   const pace = left <= 0 ? "All 68 days done" : days > 0 ? (left / (days / 7)).toFixed(1) + " course days a week to finish" : left + " course days left";
   return `<div class="track"><div class="tk"><span class="eyebrow">Course</span><b>Day ${t.done} of ${TOTAL_DAYS}</b><span class="mini"><i style="width:${t.done / TOTAL_DAYS * 100}%"></i></span></div>
-  <div class="tk"><span class="eyebrow">Exam</span><b>${days > 0 ? "in " + days + " days" : days === 0 ? "today" : "done"}</b><span class="foot">${pace}</span></div>
+  ${streakHTML()}<div class="tk"><span class="eyebrow">Exam</span><b>${days > 0 ? "in " + days + " days" : days === 0 ? "today" : "done"}</b><span class="foot">${pace}</span></div>
   <div class="tk tkb"><button class="btn" id="tk-minus" aria-label="Back one course day">−1</button><button class="btn primary" id="tk-plus">+1 day</button>
   <label class="foot">Exam date <input type="date" id="tk-exam" value="${t.exam}"></label></div></div>`;
 }
 function bindTracker(onChange) {
-  const t = tracker(), save = () => { put(TRACK_KEY, t); onChange(); };
-  $("tk-plus").onclick = () => { if (t.done < TOTAL_DAYS) { t.done++; t.log[todayKey()] = (t.log[todayKey()] || 0) + 1; save(); } };
-  $("tk-minus").onclick = () => { if (t.done > 0) { t.done--; save(); } };
-  $("tk-exam").onchange = e => { if (e.target.value) { t.exam = e.target.value; save(); } };
+  // read the tracker fresh on every tap, so a streak saved by studying in the meantime is never overwritten
+  const edit = f => { const t = tracker(); if (f(t) !== false) { put(TRACK_KEY, t); onChange(); } };
+  $("tk-plus").onclick = () => edit(t => { if (t.done >= TOTAL_DAYS) return false; t.done++; t.log = t.log || {}; t.log[todayKey()] = (t.log[todayKey()] || 0) + 1; });
+  $("tk-minus").onclick = () => edit(t => { if (t.done <= 0) return false; t.done--; });
+  $("tk-exam").onchange = e => { if (e.target.value) edit(t => { t.exam = e.target.value; }); };
 }
+
+/* daily streak: days you studied in either app (a rating, or a speed trainer round), counted back from today.
+   If you have not studied yet today, the streak still counts up to yesterday until midnight. */
+// "2026-12-5" as a sortable number (Safari cannot parse that date format)
+const keyNum = k => { const [y, m, d] = k.split("-").map(Number); return y * 10000 + m * 100 + d; };
+const dayKeyOf = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+function streakCount(active, today) {
+  const a = active || {}, d = new Date(today || Date.now());
+  if (!a[dayKeyOf(d)]) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (a[dayKeyOf(d)] && n < 10000) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function markStudied(when) {
+  const t = tracker(), k = dayKeyOf(new Date(when || Date.now()));
+  t.active = t.active || {};
+  if (t.active[k]) return t;
+  t.active[k] = 1;
+  const ks = Object.keys(t.active);
+  if (ks.length > 800) ks.sort((a, b) => keyNum(a) - keyNum(b)).slice(0, ks.length - 800).forEach(x => delete t.active[x]);
+  put(TRACK_KEY, t);
+  return t;
+}
+// call after any rating: the first one of the day starts or extends the streak, and onNew redraws it
+function noteStudy(onNew) { const had = !!(tracker().active || {})[dayKeyOf(new Date())]; markStudied(); if (!had && onNew) onNew(); }
+const streakHTML = () => { const t = tracker(), n = streakCount(t.active), today = !!(t.active || {})[dayKeyOf(new Date())];
+  return `<div class="tk"><span class="eyebrow">Streak</span><b>${n} day${n === 1 ? "" : "s"}</b><span class="foot">${today ? "Done today" : n ? "Study today to keep it" : "Study today to start one"}</span></div>`; };
 
 /* day picker: 68 compact chips coloured by v2.0 domain, plus quick picks */
 function dayChipsHTML(sel, has) {

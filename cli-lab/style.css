@@ -19,12 +19,12 @@ header p{margin:.3rem 0 0;color:var(--muted);max-width:62ch}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .top a{font-size:.85rem;color:var(--accent);text-decoration:none}
 .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.track{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;align-items:center}
+.track{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;align-items:center}
 .tk{display:flex;flex-direction:column;gap:2px}.tk b{font-family:var(--display);font-size:1.05rem}
 .tkb{flex-direction:row;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
 .tkb input{font:inherit;font-size:.8rem;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--bg);color:var(--ink)}
 .mini{height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:block;margin-top:4px}.mini i{display:block;height:100%;background:var(--good)}
-@media (max-width:620px){.track{grid-template-columns:1fr 1fr}.tkb{grid-column:1/-1;justify-content:flex-start}}
+@media (max-width:620px){.track{grid-template-columns:repeat(3,1fr)}.tkb{grid-column:1/-1;justify-content:flex-start}}
 details.picker{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 details.picker>summary{cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:10px;list-style:none}
 details.picker>summary::-webkit-details-marker{display:none}
@@ -101,6 +101,7 @@ h3{font-family:var(--display);font-size:1rem;margin:0}
 pre.term{max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 pre.term .pr,.cmdrow .pr{color:#7fb4ff}
 pre.term .dim{color:#8392a8} pre.term .ok{color:#6fd49a} pre.term .bad{color:#ff8b80;text-decoration:line-through}
+pre.term .err{color:#ff8b80} pre.term .hint-line{color:#ffd27a} pre.term .helpout{color:#d6e2f0}
 .cmdrow{display:flex;align-items:center;gap:8px;background:var(--term);border-radius:10px;padding:8px 10px;font-family:var(--mono);font-size:.9rem}
 .cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--termink);font:inherit;font-size:16px;caret-color:#6fd49a}
 .cmd::placeholder{color:#5d6b80}
@@ -135,3 +136,18 @@ abbr.ac:hover,abbr.ac:focus-visible{background:var(--accent-soft);outline:none}
 .glist{display:flex;flex-direction:column;gap:6px}
 .gl{border-bottom:1px solid var(--line);padding:8px 2px}.gl p{margin:2px 0}.gl b{font-family:var(--mono);color:var(--accent)}
 #glq{font:inherit;font-size:16px;flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+
+/* command of the day, tools, trainer */
+.cotd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.cotd>div{display:flex;flex-direction:column;gap:3px;min-width:0}.cotd code{font-family:var(--mono);font-size:.95rem;overflow-wrap:anywhere}
+.tooltabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pastebox{width:100%;min-height:160px;box-sizing:border-box;font-family:var(--mono);font-size:14px;background:var(--term);color:var(--termink);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}
+.faults{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}.faults li.warn{color:var(--again)}.faults li.info{color:var(--hard)}
+table.explain td{vertical-align:top}table.explain td:first-child{width:45%}table.explain code{white-space:pre-wrap;overflow-wrap:anywhere}table.explain tr.unknown td:last-child{color:var(--muted)}
+.daylink{font-size:.78rem;white-space:nowrap}
+.levels{display:grid;gap:8px}.level{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:44px}
+.trq{white-space:pre-wrap;font-family:var(--mono);font-size:1.05rem;background:transparent;margin:8px 0}
+.trin{background:var(--term);color:var(--termink);border-radius:10px;padding:10px;flex:1;min-width:0}
+#tr-form[hidden]{display:none}
+.tablewrap{overflow-x:auto;max-width:100%}
+#toolbody,#stage{scroll-margin-top:76px}
