@@ -1,0 +1,111 @@
+/* Shared by the Anki app and the CLI lab: JITL days, v2.0 domains, scheduling, storage, course tracker. */
+const DOMAINS = { B: ["Background", "#6b7280"], 1: ["1.0 Infrastructure", "#1f5fa8"], 2: ["2.0 Switching", "#2f7a4b"], 3: ["3.0 Routing", "#7a4bb3"], 4: ["4.0 Services & Security", "#b3392f"], 5: ["5.0 AI & Operations", "#c27a12"] };
+const DAYS = {
+ 1:["Network Devices","B","day-01-network-devices"],2:["Interfaces and Cables","1","day-02-interfaces-and-cables"],3:["The TCP/IP and OSI Models","B","day-03-the-tcpip-and-osi-models"],
+ 4:["Intro to the CLI","4","day-04-intro-to-the-cli"],5:["Ethernet LAN Switching 1","2","day-05-ethernet-lan-switching-part-1"],6:["Ethernet LAN Switching 2","2","day-06-ethernet-lan-switching-part-2"],
+ 7:["IPv4 Addressing 1","1","day-07-ipv4-addressing-part-1"],8:["IPv4 Addressing 2","1","day-08-ipv4-addressing-part-2"],9:["Switch Interfaces","1","day-09-switch-interfaces"],
+ 10:["The IPv4 Header","B","day-10-the-ipv4-header"],11:["Routing Fundamentals and Static Routing","3","day-11-routing-fundamentals-and-static-routing"],12:["The Life of a Packet","3","day-12-the-life-of-a-packet"],
+ 13:["Subnetting 1","1","day-13-subnetting-part-1"],14:["Subnetting 2","1","day-14-subnetting-part-2"],15:["Subnetting 3: VLSM","1","day-15-subnetting-part-3-vlsm"],
+ 16:["VLANs 1","2","day-16-vlans-part-1"],17:["VLANs 2","2","day-17-vlans-part-2"],18:["VLANs 3","2","day-18-vlans-part-3"],19:["DTP and VTP","B","day-19-dtp-and-vtp"],
+ 20:["Spanning Tree 1","2","day-20-spanning-tree-protocol-part-1"],21:["Spanning Tree 2","2","day-21-spanning-tree-protocol-part-2"],22:["Rapid Spanning Tree","2","day-22-rapid-spanning-tree-protocol"],
+ 23:["EtherChannel","2","day-23-etherchannel"],24:["Dynamic Routing","3","day-24-dynamic-routing"],25:["RIP and EIGRP","B","day-25-rip-and-eigrp"],26:["OSPF 1","3","day-26-ospf-part-1"],
+ 27:["OSPF 2","3","day-27-ospf-part-2"],28:["OSPF 3","3","day-28-ospf-part-3"],29:["First Hop Redundancy","3","day-29-first-hop-redundancy-protocols"],30:["TCP and UDP","B","day-30-tcp-and-udp"],
+ 31:["IPv6 1","1","day-31-ipv6-part-1"],32:["IPv6 2","1","day-32-ipv6-part-2"],33:["IPv6 3","1","day-33-ipv6-part-3"],34:["Standard ACLs","4","day-34-standard-acls"],
+ 35:["Extended ACLs","4","day-35-extended-acls"],36:["CDP and LLDP","2","day-36-cdp-and-lldp"],37:["NTP","B","day-37-ntp"],38:["DNS","4","day-38-dns"],39:["DHCP","1","day-39-dhcp"],
+ 40:["SNMP","5","day-40-snmp"],41:["Syslog","5","day-41-syslog"],42:["SSH","4","day-42-ssh"],43:["FTP and TFTP","4","day-43-ftp-and-tftp"],44:["NAT 1","4","day-44-nat-part-1"],
+ 45:["NAT 2","4","day-45-nat-part-2"],46:["QoS 1","B","day-46-qos-part-1"],47:["QoS 2","B","day-47-qos-part-2"],48:["Security Fundamentals","4","day-48-security-fundamentals"],
+ 49:["Port Security","4","day-49-port-security"],50:["DHCP Snooping","4","day-50-dhcp-snooping"],51:["Dynamic ARP Inspection","4","day-51-dynamic-arp-inspection"],
+ 52:["LAN Architectures","B","day-52-lan-architectures"],53:["WAN Architectures","4","day-53-wan-architectures"],54:["Virtualization and Cloud","1","day-54-virtualization-and-cloud"],
+ 55:["Wireless Fundamentals","1","day-55-wireless-fundamentals"],56:["Wireless Architectures","2","day-56-wireless-architectures"],57:["Wireless Security","1","day-57-wireless-security"],
+ 58:["Wireless Configuration","2","day-58-wireless-configuration"],59:["Network Automation","5","day-59-network-automation"],60:["JSON, XML and YAML","B","day-60-json-xml-and-yaml"],
+ 61:["REST APIs","B","day-61-rest-apis"],62:["Software Defined Networking","5","day-62-software-defined-networking"],63:["Ansible, Puppet, Chef and Terraform","5","day-63-ansible-puppet-chef-and-terraform"],
+ 64:["OSPFv3 and FHRP Status","3","day-64-ospfv3-and-fhrp-status"],65:["Storm Control and RA Guard","4","day-65-storm-control-and-ra-guard"],66:["SCP and SFTP","4","day-66-scp-and-sftp"],
+ 67:["Troubleshooting Toolkit","2","day-67-troubleshooting-toolkit"],68:["Agentic AI and Prompts","5","day-68-agentic-ai-and-prompts"]
+};
+const DAY_IDS = Object.keys(DAYS).map(Number), TOTAL_DAYS = 68, DAY_MS = 864e5, now = () => Date.now();
+const notesLink = d => `../${DAYS[d][2]}.html`;
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+
+/* storage: one object per app, plus the course tracker shared by both apps on the same site */
+function store(key, fallback) {
+  let v; try { v = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { v = null; }
+  return v && typeof v === "object" ? v : fallback;
+}
+const put = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { alert("Storage is full on this device: " + e.message); } };
+
+/* SM-2 style scheduler, the same as the CCNA Flashcards page: s = {i: interval days, e: ease, n: reps, due, t} */
+function ivl(s, r) {
+  s = s || { i: 0, e: 2.5, n: 0 };
+  if (r === 1) return { i: 0, e: Math.max(1.3, s.e - .2), n: 0 };
+  const e = r === 2 ? Math.max(1.3, s.e - .15) : r === 4 ? s.e + .15 : s.e;
+  let i; if (s.n === 0) i = r === 2 ? 1 : r === 3 ? 1 : 4; else if (s.n === 1) i = r === 2 ? 2 : r === 3 ? 3 : 7; else i = Math.round(s.i * (r === 2 ? 1.2 : r === 3 ? e : e * 1.3));
+  return { i: Math.max(1, i), e, n: s.n + 1 };
+}
+const fmtIvl = d => d === 0 ? "<10m" : d < 30 ? d + "d" : Math.round(d / 30) + "mo";
+const RATES = [["again", "Again", 1], ["hard", "Hard", 2], ["good", "Good", 3], ["easy", "Easy", 4]];
+
+/* course tracker: course day done out of 68 and the exam countdown, shared by both apps */
+const TRACK_KEY = "jitl_tracker_v1";
+const tracker = () => store(TRACK_KEY, { done: 17, exam: "2027-02-23", log: {} });
+function trackerHTML() {
+  const t = tracker(), left = TOTAL_DAYS - t.done, ex = new Date(t.exam + "T00:00:00"), days = Math.ceil((ex - new Date(new Date().toDateString())) / DAY_MS);
+  const pace = left <= 0 ? "All 68 days done" : days > 0 ? (left / (days / 7)).toFixed(1) + " course days a week to finish" : left + " course days left";
+  return `<div class="track"><div class="tk"><span class="eyebrow">Course</span><b>Day ${t.done} of ${TOTAL_DAYS}</b><span class="mini"><i style="width:${t.done / TOTAL_DAYS * 100}%"></i></span></div>
+  <div class="tk"><span class="eyebrow">Exam</span><b>${days > 0 ? "in " + days + " days" : days === 0 ? "today" : "done"}</b><span class="foot">${pace}</span></div>
+  <div class="tk tkb"><button class="btn" id="tk-minus" aria-label="Back one course day">−1</button><button class="btn primary" id="tk-plus">+1 day</button>
+  <label class="foot">Exam date <input type="date" id="tk-exam" value="${t.exam}"></label></div></div>`;
+}
+function bindTracker(onChange) {
+  const t = tracker(), save = () => { put(TRACK_KEY, t); onChange(); };
+  $("tk-plus").onclick = () => { if (t.done < TOTAL_DAYS) { t.done++; t.log[todayKey()] = (t.log[todayKey()] || 0) + 1; save(); } };
+  $("tk-minus").onclick = () => { if (t.done > 0) { t.done--; save(); } };
+  $("tk-exam").onchange = e => { if (e.target.value) { t.exam = e.target.value; save(); } };
+}
+
+/* day picker: 68 compact chips coloured by v2.0 domain, plus quick picks */
+function dayChipsHTML(sel, has) {
+  const t = tracker();
+  return `<div class="quick"><button class="btn" data-q="all">All days</button><button class="btn" data-q="upto">Up to my day (${t.done})</button><button class="btn" data-q="v2">v2.0 topics only</button><button class="btn" data-q="v2upto">v2.0 up to my day</button><button class="btn" data-q="none">None</button></div>
+  <div class="days">${DAY_IDS.map(d => `<button class="chip${has && !has[d] ? " empty" : ""}" data-d="${d}" aria-pressed="${!!sel[d]}" title="Day ${d}: ${esc(DAYS[d][0])} · ${DOMAINS[DAYS[d][1]][0]}"><span class="dot" style="background:${DOMAINS[DAYS[d][1]][1]}"></span>${d}</button>`).join("")}</div>
+  <p class="foot" style="margin:0">Grey days are mostly topics Cisco dropped from v2.0. Each card is tagged with its v2.0 exam topic, so the filter below decides what you study.</p><div class="legend">${Object.entries(DOMAINS).map(([k, [n, c]]) => `<span><span class="dot" style="background:${c}"></span>${n}</span>`).join("")}</div>`;
+}
+function bindDayChips(root, sel, onChange) {
+  root.onclick = e => {
+    const b = e.target.closest("[data-d],[data-q]"); if (!b) return;
+    const t = tracker();
+    if (b.dataset.d) sel[b.dataset.d] = sel[b.dataset.d] ? 0 : 1;
+    else DAY_IDS.forEach(d => sel[d] = { all: 1, none: 0, upto: d <= t.done ? 1 : 0, v2: DAYS[d][1] !== "B" ? 1 : 0, v2upto: d <= t.done && DAYS[d][1] !== "B" ? 1 : 0 }[b.dataset.q]);
+    onChange();
+  };
+}
+const selLabel = sel => { const on = DAY_IDS.filter(d => sel[d]); return !on.length ? "No days" : on.length === DAY_IDS.length ? "All 68 days" : on.length <= 5 ? "Day" + (on.length > 1 ? "s " : " ") + on.join(", ") : on.length + " days"; };
+
+/* subnet chart from the iOS app */
+const CHART = [["Block size", [128, 64, 32, 16, 8, 4, 2, 1]], ["Mask octet", [128, 192, 224, 240, 248, 252, 254, 255]], ["4th octet", [25, 26, 27, 28, 29, 30, 31, 32].map(n => "/" + n)], ["3rd octet", [17, 18, 19, 20, 21, 22, 23, 24].map(n => "/" + n)], ["2nd octet", [9, 10, 11, 12, 13, 14, 15, 16].map(n => "/" + n)]];
+const chartHTML = () => `<table class="subchart" aria-label="Subnet chart">${CHART.map(([n, v], r) => `<tr><th>${n}</th>${v.map(x => `<td${r < 2 ? ' class="hi"' : ""}>${x}</td>`).join("")}</tr>`).join("")}</table>`;
+
+/* backup: export and import this app's progress as a file, to move it to another device */
+function exportProgress(key, name) {
+  const blob = new Blob([JSON.stringify({ app: key, at: new Date().toISOString(), data: localStorage.getItem(key), tracker: localStorage.getItem(TRACK_KEY) })], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name + "-" + todayKey() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function importProgress(key, file, done) {
+  file.text().then(t => { const o = JSON.parse(t); if (o.app !== key) throw new Error("This backup is from the other app."); localStorage.setItem(key, o.data); if (o.tracker) localStorage.setItem(TRACK_KEY, o.tracker); done(); }).catch(e => alert("Couldn't import: " + e.message));
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* v2.0 exam topic filter: every card and drill is tagged with the Cisco objective it covers, or "off" when the topic is not on v2.0 */
+const stripTags = s => String(s || "").replace(/<[^>]+>/g, " ");
+const topicOk = (x, t) => t === "all" ? true : t === "v2" ? x.obj !== OFF : x.obj === t || x.obj === t.split(".")[0] + "." + t.split(".")[1];
+function topicSelectHTML(cur, list) {
+  const n = k => list.filter(x => k === "all" ? 1 : k === "v2" ? x.obj !== OFF : x.obj === k).length;
+  return `<label class="foot row">Exam topics <select id="topic">${[["v2", "All v2.0 topics"], ["all", "Everything, including topics not on v2.0"]].map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${l} (${n(k)})</option>`).join("")}
+  ${Object.entries(OBJ).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${k} ${esc(l)} (${n(k)})</option>`).join("")}<option value="off"${cur === "off" ? " selected" : ""}>Not on v2.0 only (${n("off")})</option></select></label>`;
+}
+const objTag = x => x.obj === OFF ? `<span class="tag off" title="Cisco dropped this topic from CCNA v2.0">Not on v2.0</span>` : `<span class="tag v2" title="${esc(OBJ[x.obj])}">v2.0 ${x.obj}</span>`;
+
+/* the day's summary from your CCNA 200-301 Study Guide doc, with a link to its tab (the link opens for you, signed in to Claude) */
+const guideBox = d => { const n = typeof GUIDE_NOTES !== "undefined" && GUIDE_NOTES[d]; return n && n.line ? `<div class="guidebox"><strong>Study guide · Day ${d}</strong>${esc(n.line)}${n.exam ? `<span class="foot">Exam: ${esc(n.exam)}</span>` : ""}<a class="notes" href="${n.tab}" target="_blank" rel="noopener">Open Day ${d} in your study guide →</a></div>` : ""; };

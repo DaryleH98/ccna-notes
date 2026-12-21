@@ -1,0 +1,132 @@
+/* CCNA Anki: the CCNA Flashcards page and iOS app, for every Jeremy's IT Lab day, in line with CCNA 200-301 v2.0. */
+const KEY = "ccna_anki_v1", DECK_KEY = "jitl_decks_v1";
+const ST = store(KEY, {});
+ST.cards = ST.cards || {}; ST.sel = ST.sel || Object.fromEntries(DAY_IDS.map(d => [d, d <= tracker().done && DAYS[d][1] !== "B" ? 1 : 0]));
+ST.kinds = { scenario: 1, concept: 1, jitl: 1, guide: 1, ...(ST.kinds || {}) };
+ST.topic = ST.topic || "v2";
+const save = () => put(KEY, ST);
+const KIND = { scenario: "Scenario", guide: "Study guide", concept: "Concept", jitl: "JITL deck" };
+
+/* the deck: built in cards plus Jeremy's decks imported on this device */
+let CARDS = [];
+function loadCards() {
+  const imported = store(DECK_KEY, null);
+  const jitl = imported && imported.decks ? imported.decks.flatMap(dk => dk.cards.map(c => ({ day: dk.day, kind: "jitl", q: c.q, a: c.a, deck: dk.name }))) : [];
+  CARDS = [...BUILT_IN, ...jitl].filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }));
+  const isSub = c => [13, 14, 15].includes(c.day) || ([7, 8].includes(c.day) && /\/\d\d?\b/.test(c.q));
+  CARDS.forEach(c => { c.sub = isSub(c); c.obj = objOf(c.day, stripTags(c.q) + " " + stripTags(c.a) + " " + (c.out || "")); });
+  $("deckinfo").innerHTML = jitl.length ? `<b>${jitl.length}</b> cards from ${imported.decks.length} JITL decks on this device. <button class="btn small" id="deck-rm">Remove</button>` : "No JITL decks on this device yet.";
+  const rm = $("deck-rm"); if (rm) rm.onclick = () => { if (confirm("Remove the imported JITL decks from this device? Your progress on them is kept.")) { localStorage.removeItem(DECK_KEY); loadCards(); renderPicker(); build(); } };
+}
+$("deck-file").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { const o = JSON.parse(t); if (o.format !== "jitl-anki-1" || !Array.isArray(o.decks)) throw new Error("Not a JITL deck file from apkg2json."); localStorage.setItem(DECK_KEY, t); loadCards(); renderPicker(); build(); })
+    .catch(err => alert("Couldn't import the decks: " + err.message)).finally(() => e.target.value = "");
+};
+
+let mode = "study", queue = [], cur = null, flipped = false, chart = false;
+const S = id => ST.cards[id];
+const pool = () => CARDS.filter(c => ST.sel[c.day] && ST.kinds[c.kind] && topicOk(c, ST.topic));
+const isDue = c => S(c.id) && S(c.id).due <= now();
+function build() {
+  const p = pool();
+  if (mode === "cram") queue = p.slice().sort(() => Math.random() - .5);
+  else { const due = p.filter(isDue).sort((a, b) => S(a.id).due - S(b.id).due), fresh = p.filter(c => !S(c.id)).slice(0, ST.newPerDay || 30); queue = [...due, ...fresh]; }
+  next();
+}
+function next() { cur = queue.shift() || null; flipped = false; chart = false; render(); }
+function rate(r) {
+  if (!cur || !flipped) return;
+  if (mode !== "cram") {
+    const prev = S(cur.id), n = ivl(prev, r);
+    ST.undo = { id: cur.id, prev: prev || null };
+    ST.cards[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r };
+    save();
+  }
+  if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);   // like Anki: a missed card comes back a few cards later
+  next();
+}
+function undo() {
+  const u = ST.undo; if (!u) return;
+  if (u.prev) ST.cards[u.id] = u.prev; else delete ST.cards[u.id];
+  delete ST.undo; save();
+  const c = CARDS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); cur = c; flipped = false; render();
+}
+
+/* render */
+function renderPicker() {
+  const has = {}; CARDS.forEach(c => { if (ST.kinds[c.kind]) if (topicOk(c, ST.topic)) has[c.day] = 1; });
+  $("days").innerHTML = dayChipsHTML(ST.sel, has);
+  $("kinds").innerHTML = Object.entries(KIND).map(([k, n]) => `<button class="chip wide" data-k="${k}" aria-pressed="${!!ST.kinds[k]}">${n} <span class="foot">${CARDS.filter(c => c.kind === k).length}</span></button>`).join("");
+  $("topicbox").innerHTML = topicSelectHTML(ST.topic, CARDS.filter(c => ST.kinds[c.kind]));
+  $("topic").onchange = e => { ST.topic = e.target.value; save(); renderPicker(); mode === "browse" || mode === "today" ? render() : build(); };
+  $("sel-label").textContent = selLabel(ST.sel) + " · " + pool().length + " cards";
+}
+bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); mode === "browse" || mode === "today" ? render() : build(); });
+$("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
+
+function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderPicker(); }); }
+function renderCounts() {
+  const p = pool(), due = p.filter(isDue).length, nw = p.filter(c => !S(c.id)).length;
+  $("counts").innerHTML = `<span>Due <b>${due}</b></span><span>New <b>${nw}</b></span><span>Left <b>${mode === "browse" || mode === "today" ? "·" : queue.length + (cur ? 1 : 0)}</b></span>`;
+}
+function renderLedger() {
+  const days = DAY_IDS.filter(d => ST.sel[d]);
+  $("ledger").innerHTML = days.map(d => {
+    const cs = CARDS.filter(c => c.day === d && ST.kinds[c.kind] && topicOk(c, ST.topic)), t = cs.length || 1;
+    const mat = cs.filter(c => S(c.id) && S(c.id).i >= 21).length, lrn = cs.filter(c => S(c.id) && S(c.id).i < 21).length, due = cs.filter(isDue).length;
+    return `<div class="lrow"><div class="t"><a class="notes" href="${notesLink(d)}">Day ${d} · ${esc(DAYS[d][0])}</a><span>${mat + lrn}/${cs.length}${due ? ` · ${due} due` : ""}</span></div><div class="meter"><i style="width:${mat / t * 100}%;background:var(--good)"></i><i style="width:${lrn / t * 100}%;background:var(--accent)"></i></div></div>`;
+  }).join("") || `<p class="foot">Choose days to see progress.</p>`;
+}
+const answerHTML = c => `<div class="a">${c.kind === "jitl" ? `<div>${c.a}</div>` : `<p>${c.a}</p>`}${c.diag && DIAG[c.diag] ? `<div class="diag">${DIAG[c.diag]}</div>` : ""}${guideBox(c.day)}<a class="notes" href="${notesLink(c.day)}">Day ${c.day} notes →</a></div>`;
+const outHTML = c => c.out ? `<pre class="out">${esc(c.out)}</pre>` : "";
+function render() {
+  renderCounts(); renderLedger();
+  const st = $("stage");
+  if (mode === "browse") {
+    st.innerHTML = `<div class="list">${pool().map(c => `<details><summary><span class="eyebrow" style="margin-right:8px">D${c.day} · ${c.obj === OFF ? "not v2.0" : "v2.0 " + c.obj}</span>${c.kind === "jitl" ? c.q : c.q}</summary>${outHTML(c)}${answerHTML(c)}</details>`).join("") || "<p>Select at least one day.</p>"}</div>`; return;
+  }
+  if (mode === "today") {
+    const tk = new Date().toDateString(), rated = CARDS.filter(c => S(c.id) && new Date(S(c.id).t).toDateString() === tk);
+    const weak = rated.filter(c => S(c.id).r <= 2).sort((a, b) => S(a.id).r - S(b.id).r);
+    st.innerHTML = `<div class="panel"><h3>Today: ${rated.length} cards rated · ${weak.filter(c => S(c.id).r === 1).length} Again · ${weak.filter(c => S(c.id).r === 2).length} Hard</h3>
+      <div class="list">${weak.map(c => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(c.id).r === 1 ? "again" : "hard"})">${S(c.id).r === 1 ? "Again" : "Hard"} · D${c.day}</span>${c.q}</summary>${outHTML(c)}${answerHTML(c)}</details>`).join("") || `<p class="foot">No Again or Hard cards today.</p>`}</div></div>`; return;
+  }
+  if (!cur) {
+    const p = pool(), upcoming = p.filter(c => S(c.id)).map(c => S(c.id).due).sort((a, b) => a - b)[0];
+    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (upcoming ? `Next card is due ${new Date(upcoming).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. ` : "") + "Cram for another pass anyway, or check today's results." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram these days</button><button class="btn" id="totoday">Today's results</button></div>` : ""}</div>`;
+    const b = $("again"); if (b) { b.onclick = () => setMode("cram"); $("totoday").onclick = () => setMode("today"); }
+    return;
+  }
+  const c = cur, isNew = !S(c.id);
+  st.innerHTML = `<div class="card flip" id="card" tabindex="0" role="button" aria-label="Flashcard, press Space to flip">
+    <div class="meta"><span style="color:${DOMAINS[DAYS[c.day][1]][1]}">Day ${c.day} · ${esc(DAYS[c.day][0])}</span><span>${objTag(c)} <span class="tag">${KIND[c.kind]}${c.deck ? " · " + esc(c.deck) : ""}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>
+    ${chart ? `<p class="q" style="font-size:1rem">${c.q}</p>${chartHTML()}` : `<p class="q">${c.q}</p>`}
+    ${outHTML(c)}
+    ${flipped ? answerHTML(c) : `${c.hint ? `<details class="hintbox" onclick="event.stopPropagation()"><summary>Show hint</summary><p>${c.hint}</p></details>` : ""}<div class="hint">Say the answer out loud, then tap or press Space to check.</div>`}
+  </div>
+  <div class="row" style="margin-top:10px;justify-content:space-between">
+    <div class="row">${c.sub ? `<button class="btn" id="chart" aria-pressed="${chart}">Subnet chart</button>` : ""}<button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button></div>
+    ${flipped ? "" : `<button class="btn primary" id="show">Show answer</button>`}
+  </div>
+  ${flipped ? `<div class="rate" style="margin-top:10px">${RATES.map(([k, l, r]) => `<button class="btn ${k}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(c.id), r).i)}</small></button>`).join("")}</div>` : ""}`;
+  $("card").onclick = e => { if (e.target.closest("a,details")) return; if (!flipped) { flipped = true; chart = false; render(); } };
+  const sh = $("show"); if (sh) sh.onclick = () => { flipped = true; chart = false; render(); };
+  const ch = $("chart"); if (ch) ch.onclick = () => { chart = !chart; render(); };
+  $("undo").onclick = undo;
+  st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
+}
+function setMode(m) { mode = m; ["study", "cram", "browse", "today"].forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (m === "browse" || m === "today") { cur = null; render(); } else build(); }
+["study", "cram", "browse", "today"].forEach(m => $("m-" + m).onclick = () => setMode(m));
+$("reset").onclick = () => { $("confirm").hidden = false; };
+$("reset-yes").onclick = () => { ST.cards = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
+$("export").onclick = () => exportProgress(KEY, "ccna-anki-progress");
+$("import").onchange = e => { const f = e.target.files[0]; if (f) importProgress(KEY, f, () => location.reload()); };
+$("newper").value = ST.newPerDay || 30; $("newper").onchange = e => { ST.newPerDay = Math.max(1, +e.target.value || 30); save(); build(); };
+document.addEventListener("keydown", e => {
+  if (mode === "browse" || mode === "today" || !cur || e.target.closest("input,textarea,select")) return;
+  if (e.code === "Space" || e.key === "Enter") { if (!flipped) { e.preventDefault(); flipped = true; chart = false; render(); } }
+  else if (flipped && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
+  else if (e.key === "u") undo();
+});
+loadCards(); renderTop(); renderPicker(); build();

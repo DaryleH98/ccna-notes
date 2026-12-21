@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CCNA CLI lab: commands, output and labs</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA CLI">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1620" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div class="wrap">
+  <header>
+    <div class="top"><div class="eyebrow">Jeremy's IT Lab · CCNA 200-301 v2.0 · Days 1 to 68</div><nav class="row"><a href="../">Notes</a><a href="../anki/">Anki</a></nav></div>
+    <h1>CCNA CLI lab</h1>
+    <p>Get fluent at the command line, one JITL day at a time. Type commands at real prompts (abbreviations like <code>sh ip int br</code> work), read real <code>show</code> output, build configs line by line, and rerun every Packet Tracer lab from memory. What you miss comes back sooner, like Anki.</p>
+  </header>
+
+  <div id="tracker"></div>
+
+  <details class="picker">
+    <summary><span>Days and drills</span><span class="eyebrow" id="sel-label"></span></summary>
+    <div class="pick-body">
+      <div id="days"></div>
+      <div id="topicbox"></div>
+      <div class="kinds" id="kinds"></div>
+      <label class="foot row"><input type="checkbox" id="showsteps"> Labs: show the list of steps (off = everything from memory)</label>
+    </div>
+  </details>
+
+  <div class="bar">
+    <div class="counts" id="counts"></div>
+    <div class="modes">
+      <button class="btn" id="m-study" aria-pressed="true">Study due</button>
+      <button class="btn" id="m-cram" aria-pressed="false">Cram</button>
+      <button class="btn" id="m-browse" aria-pressed="false">Browse</button>
+      <button class="btn" id="m-today" aria-pressed="false">Today</button>
+    </div>
+  </div>
+
+  <main id="stage"></main>
+
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h3>Progress by day</h3>
+    <div class="ledger" id="ledger"></div>
+    <p class="foot">Green is mature (21 days or more), blue is learning. A lab counts as mastered after 3 clean runs in a row. Progress is saved on this device. Use Export and Import to move it to another one.</p>
+    <div class="row foot">
+      <label>New drills a day <input id="newper" type="number" min="1" max="500" style="width:64px"></label>
+      <button class="btn small" id="export">Export progress</button>
+      <label class="btn small">Import progress<input type="file" id="import" accept=".json" hidden></label>
+      <button class="btn small" id="reset">Reset progress</button><span id="confirm" hidden> Sure? <button class="btn small" id="reset-yes" style="color:var(--again)">Yes, reset</button></span>
+    </div>
+  </section>
+</div>
+<script src="core.js"></script>
+<script src="objectives.js"></script>
+<script src="notes.js"></script>
+<script src="match.js"></script>
+<script src="drills.js"></script>
+<script src="app.js"></script>
+</body></html>

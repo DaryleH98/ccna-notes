@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CCNA Anki: Jeremy's IT Lab days 1 to 68</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCNA Anki">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1620" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div class="wrap">
+  <header>
+    <div class="top"><div class="eyebrow">Jeremy's IT Lab · CCNA 200-301 v2.0 · Days 1 to 68</div><nav class="row"><a href="../">Notes</a><a href="../cli-lab/">CLI lab</a></nav></div>
+    <h1>CCNA Anki</h1>
+    <p>Spaced repetition for every JITL day. Scenario cards are written at practice exam level for v2.0. Tap the card or press Space to flip, then rate 1 to 4. A card you miss comes back a few cards later, and again sooner the next day.</p>
+  </header>
+
+  <div id="tracker"></div>
+
+  <details class="picker">
+    <summary><span>Days and decks</span><span class="eyebrow" id="sel-label"></span></summary>
+    <div class="pick-body">
+      <div id="days"></div>
+      <div id="topicbox"></div>
+      <div class="kinds" id="kinds"></div>
+      <div class="foot" id="deckinfo"></div>
+      <label class="btn small" style="align-self:flex-start">Import JITL decks (jitl-decks.json)<input type="file" id="deck-file" accept=".json,application/json" hidden></label>
+    </div>
+  </details>
+
+  <div class="bar">
+    <div class="counts" id="counts"></div>
+    <div class="modes">
+      <button class="btn" id="m-study" aria-pressed="true">Study due</button>
+      <button class="btn" id="m-cram" aria-pressed="false">Cram</button>
+      <button class="btn" id="m-browse" aria-pressed="false">Browse</button>
+      <button class="btn" id="m-today" aria-pressed="false">Today</button>
+    </div>
+  </div>
+
+  <main id="stage"></main>
+
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h3>Progress by day</h3>
+    <div class="ledger" id="ledger"></div>
+    <p class="foot">Green is mature (21 days or more), blue is learning. Progress is saved on this device. Use Export and Import to move it to another one.</p>
+    <div class="row foot">
+      <label>New cards a day <input id="newper" type="number" min="1" max="500" style="width:64px"></label>
+      <button class="btn small" id="export">Export progress</button>
+      <label class="btn small">Import progress<input type="file" id="import" accept=".json" hidden></label>
+      <button class="btn small" id="reset">Reset progress</button><span id="confirm" hidden> Sure? <button class="btn small" id="reset-yes" style="color:var(--again)">Yes, reset</button></span>
+    </div>
+  </section>
+</div>
+<script src="core.js"></script>
+<script src="objectives.js"></script>
+<script src="notes.js"></script>
+<script src="diag.js"></script>
+<script src="cards.js"></script>
+<script src="app.js"></script>
+</body></html>
