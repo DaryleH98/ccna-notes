@@ -53,6 +53,8 @@ const RULES = [
  [[62],/Catalyst Center|DNA Center|controller|traditional management/i,"5.3"],
  [[63],/ios_command|ios_config|idempot/i,"5.5"],   // running commands with Ansible is v2.0 topic 5.5
  [[63],/declarative|procedural|push|pull|drift/i,"5.3"],
+ [[63],/terraform|infrastructure as code|\bIaC\b/i,"5.3"],   // infrastructure as code is named in 5.3
+ [[63],/puppet|chef|\bagent\b|manifest|cookbook|recipe/i,OFF],   // Puppet and Chef are not v2.0 topics; the rest of the day is Ansible (5.5)
  [[64],/standby|HSRP|VRRP|vrrp/i,"3.4"],
  [[67],/show |ping|traceroute|mac address-table|arp/i,"2.4"],
  [[68],/risk|leak|human/i,"5.1"]
@@ -60,7 +62,7 @@ const RULES = [
 const DAYOBJ = { 1:OFF,2:"1.1",3:OFF,4:"2.4",5:"2.4",6:"2.4",7:"1.3",8:"1.3",9:"1.1",10:OFF,11:"3.1",12:"2.4",13:"1.3",14:"1.3",15:"1.3",16:"2.1",17:"2.1",18:"2.1",19:OFF,
  20:"2.5",21:"2.5",22:"2.5",23:"2.1",24:"3.1",25:OFF,26:"3.3",27:"3.3",28:"3.3",29:"3.4",30:OFF,31:"1.4",32:"1.4",33:"3.2",34:"4.6",35:"4.6",36:"2.3",37:OFF,38:"4.4",39:"1.7",
  40:"5.4",41:"5.6",42:"4.1",43:OFF,44:"4.3",45:"4.3",46:OFF,47:OFF,48:OFF,49:"4.7",50:"4.7",51:"4.7",52:OFF,53:OFF,54:"1.2",55:"1.5",56:OFF,57:"1.5",58:OFF,
- 59:"5.3",60:OFF,61:OFF,62:OFF,63:OFF,64:"3.3",65:"4.7",66:"4.2",67:"1.6",68:"5.2" };
+ 59:"5.3",60:OFF,61:OFF,62:OFF,63:"5.5",64:"3.3",65:"4.7",66:"4.2",67:"1.6",68:"5.2" };
 function objOf(day, text) {
   // a day whose topic Cisco dropped stays dropped unless a rule names a v2.0 topic; day specific rules win over general ones
   for (const [days, re, o] of RULES) if (days && days.includes(day) && re.test(text)) return o;

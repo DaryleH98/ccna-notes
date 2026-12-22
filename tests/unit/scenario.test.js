@@ -12,10 +12,14 @@ const right = q => q.a.map(i => q.o[i]);
 const ip2n = s => s.split(".").reduce((a, o) => a * 256 + +o, 0) >>> 0, pmask = p => p ? (0xffffffff << (32 - p)) >>> 0 : 0;
 const strip = s => String(s).replace(/<\/?code>/g, "");
 
-test("40 questions, weighted like the exam: 10, 10, 8, 8, 4", () => {
-  assert.equal(B.length, 40);
-  assert.deepEqual(B.reduce((m, q) => (m[q.dom] = (m[q.dom] || 0) + 1, m), {}), { 1: 10, 2: 10, 3: 8, 4: 8, 5: 4 });
-  assert.equal(new Set(B.map(q => q.id)).size, 40, "ids are unique");
+test("50 questions, every v2.0 topic from Cisco's official list covered, heaviest domains biggest", () => {
+  assert.equal(B.length, 50);
+  assert.deepEqual(B.reduce((m, q) => (m[q.dom] = (m[q.dom] || 0) + 1, m), {}), { 1: 12, 2: 11, 3: 9, 4: 12, 5: 6 });
+  assert.equal(new Set(B.map(q => q.id)).size, 50, "ids are unique");
+  // the 28 topics of the official 200-301 v2.0 exam topics PDF (checked against it on 2026-12-22)
+  const official = ["1.1","1.2","1.3","1.4","1.5","1.6","1.7","2.1","2.2","2.3","2.4","2.5","3.1","3.2","3.3","3.4","4.1","4.2","4.3","4.4","4.5","4.6","4.7","5.1","5.2","5.3","5.4","5.5","5.6"];
+  assert.deepEqual(Object.keys(OBJ).sort(), official, "the app's topic list is the official one");
+  assert.deepEqual(official.filter(o => !B.some(q => q.obj === o)), [], "every official topic has a scenario question");
 });
 
 test("every question is complete and safe to draw", () => {
@@ -35,15 +39,16 @@ test("every question is complete and safe to draw", () => {
   }
 });
 
-test("a sitting is 20 questions weighted 5, 5, 4, 4, 2; two sittings cover all 40", () => {
+test("a sitting is 20 questions weighted 5, 5, 4, 4, 2; three sittings cover all 50", () => {
   assert.equal(C.EXAMS.scen.n, 20); assert.equal(C.EXAMS.scen.bank, "scenario");
   const first = plain(C.buildExam(B, "scen", 68, {}, C.seededRng(7)));
   assert.equal(first.length, 20);
   const dom = first.reduce((m, it) => (m[Q(it.id).dom] = (m[Q(it.id).dom] || 0) + 1, m), {});
   assert.deepEqual(dom, { 1: 5, 2: 5, 3: 4, 4: 4, 5: 2 });
   const seen = {}; first.forEach(it => seen[it.id] = 1);
-  const second = plain(C.buildExam(B, "scen", 68, seen, C.seededRng(8)));
-  assert.equal(new Set([...first, ...second].map(it => it.id)).size, 40);
+  const second = plain(C.buildExam(B, "scen", 68, seen, C.seededRng(8))); second.forEach(it => seen[it.id] = 1);
+  const third = plain(C.buildExam(B, "scen", 68, seen, C.seededRng(9)));
+  assert.equal(new Set([...first, ...second, ...third].map(it => it.id)).size, 50);
   // a Choose 2 is all or nothing
   const q = Q("s3-lpm"), items = [{ id: q.id, order: [0, 1, 2, 3, 4] }], byId = { [q.id]: q };
   assert.equal(C.scoreExam(items, { [q.id]: [0] }, byId).right, 0); assert.equal(C.scoreExam(items, { [q.id]: [1, 0] }, byId).right, 1);
