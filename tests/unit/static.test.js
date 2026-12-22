@@ -160,6 +160,19 @@ test("Day 13 subnet chart values are right", () => {
   }
 });
 
+test("pages credit the original author without a tip link", () => {
+  const pages = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)), bad = [];
+  for (const f of pages) {
+    const s = read(f), m = f.match(/^day-(\d\d)-/);
+    if (/venmo/i.test(s)) bad.push(`${f}: still has the tip link`);
+    if (m && +m[1] <= 63 && !/Original notes by @waisghaussi\./.test(s)) bad.push(`${f}: no credit`);
+    if (m && +m[1] > 63 && !/Layout from the original notes by @waisghaussi\./.test(s)) bad.push(`${f}: no layout credit`);
+  }
+  for (const f of ["index.html", "exam.html"]) if (!/Days 1 to 63 are based on the original notes by @waisghaussi\./.test(read(f))) bad.push(`${f}: no credit`);
+  assert.deepEqual(bad, []);
+  assert.ok(!/venmo/i.test(read("README.md")));
+});
+
 test("README keeps the credit to the original author", () => {
   const r = read("README.md");
   assert.match(r, /Jeremy's IT Lab/); assert.match(r, /@waisghaussi/);
