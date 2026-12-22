@@ -37,7 +37,9 @@ jobs:
         run: |
           case "${{ matrix.browser }}" in
             chromium|webkit) npx playwright install --with-deps ${{ matrix.browser }} ;;
-            chrome|msedge)   npx playwright install --with-deps --force ${{ matrix.browser }} ;;
+            # GitHub's Ubuntu machines come with Chrome and Edge: use them, download only if missing
+            chrome) if [ -x /opt/google/chrome/chrome ]; then /opt/google/chrome/chrome --version; else npx playwright install --with-deps chrome; fi ;;
+            msedge) if [ -x /opt/microsoft/msedge/msedge ]; then /opt/microsoft/msedge/msedge --version; else npx playwright install --with-deps msedge; fi ;;
             brave)
               npx playwright install-deps chromium
               sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg

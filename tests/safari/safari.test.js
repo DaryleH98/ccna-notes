@@ -13,6 +13,16 @@ const url = p => server.url + p;
 const js = (code, ...args) => driver.executeScript(code, ...args);
 const waitFor = (css, ms = 15000) => driver.wait(until.elementLocated(By.css(css)), ms);
 const text = async css => (await driver.findElement(By.css(css))).getText();
+// In the iPhone simulator, taps sent through safaridriver do not reach the page, so tap and type through JavaScript there.
+// That still runs the app in iPhone Safari's engine and storage, which is what this test is for.
+const SIM = !!process.env.SAFARI_SIMULATOR;
+// tap() takes a locator (By...) or an element already found
+const tap = async loc => { const el = loc && loc.using ? await driver.findElement(loc) : await loc; return SIM ? js("arguments[0].scrollIntoView(); arguments[0].click();", el) : el.click(); };
+const typeInto = async (loc, value, submit) => {
+  const el = await driver.findElement(loc);
+  if (!SIM) { await el.clear(); return el.sendKeys(value + (submit ? "\n" : "")); }
+  await js("const e = arguments[0]; e.value = arguments[1]; e.dispatchEvent(new Event('input', { bubbles: true })); if (arguments[2]) e.form.requestSubmit();", el, value, !!submit);
+};
 
 test.before(async () => {
   server = await start(0, { plain: true });
@@ -46,13 +56,13 @@ test("acronyms: the lookbehind pattern works in this Safari", async () => {
 
 test("notes: Today plans by the time you pick, and a knowledge check answer is saved", async () => {
   await driver.get(url("")); await waitFor("#today .plan");
-  await (await driver.findElement(By.id("dayset"))).clear(); await driver.findElement(By.id("dayset")).sendKeys("24");
-  await driver.findElement(By.id("daysave")).click();
-  await driver.findElement(By.css('[data-b="45"]')).click();
+  await typeInto(By.id("dayset"), "24");
+  await tap(By.id("daysave"));
+  await tap(By.css('[data-b="45"]'));
   assert.match(await text("#today .plan"), /Skim Day 25/);
   await driver.get(url("day-13-subnetting-part-1.html")); await waitFor(".q");
   const a = await js('return +document.querySelector(".q").getAttribute("data-a")');
-  await (await driver.findElements(By.css(".q .opt")))[a].click();
+  await tap((await driver.findElements(By.css(".q .opt")))[a]);
   assert.match(await text("#scoreTxt"), /^1 of 8 answered, 1 right/);
   await driver.navigate().refresh(); await waitFor(".q");
   assert.match(await text("#scoreTxt"), /^1 of 8 answered/, "kept after reload");
@@ -61,8 +71,8 @@ test("notes: Today plans by the time you pick, and a knowledge check answer is s
 test("Anki: flip a card and rate it; the rating is saved", async () => {
   await driver.get(url("anki/")); await waitFor("#stage .card");
   const id = await js("return cur.id");
-  await driver.findElement(By.id("show")).click();
-  await driver.findElement(By.css('[data-r="3"]')).click();
+  await tap(By.id("show"));
+  await tap(By.css('[data-r="3"]'));
   assert.equal(await js("return !!JSON.parse(localStorage.getItem('ccna_anki_v1')).cards[arguments[0]]", id), true);
   assert.match(await text(".track"), /Day 24 of 68/, "the course day set on the notes page is shared");
 });
@@ -70,19 +80,19 @@ test("Anki: flip a card and rate it; the rating is saved", async () => {
 test("CLI lab: type a command with Safari's keyboard input", async () => {
   await driver.get(url("cli-lab/")); await waitFor("#stage .card");
   await js('practice(ITEMS.find(i => i.kind === "type" && i.ans === "configure terminal"))');
-  const cmd = await waitFor("#cmd"); await cmd.sendKeys("conf t\n");
+  await waitFor("#cmd"); await typeInto(By.id("cmd"), "conf t", true);
   await driver.wait(async () => /configure terminal/.test(await text("#term")), 5000);
   assert.ok(await js('return !!document.querySelector(".rate")'));
 });
 
 test("practice exam: start, answer, finish, and see the result", async () => {
   await driver.get(url("exam.html")); await waitFor('[data-start="diag"]');
-  await driver.findElement(By.css('[data-start="diag"]')).click(); await waitFor(".qcard");
+  await tap(By.css('[data-start="diag"]')); await waitFor(".qcard");
   const n = await js("return EX.current.items.length");
   for (let k = 0; k < n; k++) {
     const picks = await js("const it = EX.current.items[EX.current.idx]; return BY_ID[it.id].a;");
-    for (const oi of picks) await driver.findElement(By.css(`[data-oi="${oi}"]`)).click();
-    await driver.findElement(By.id("nextq")).click();
+    for (const oi of picks) await tap(By.css(`[data-oi="${oi}"]`));
+    await tap(By.id("nextq"));
   }
   await waitFor(".score-hero");
   assert.match(await text(".score-hero"), /100%/);
@@ -91,11 +101,11 @@ test("practice exam: start, answer, finish, and see the result", async () => {
 
 test("an exam in progress is kept across a reload", async () => {
   await driver.get(url("exam.html")); await waitFor('[data-start="mock"]');
-  await driver.findElement(By.css('[data-start="mock"]')).click(); await waitFor(".qcard");
+  await tap(By.css('[data-start="mock"]')); await waitFor(".qcard");
   const oi = await js("return BY_ID[EX.current.items[0].id].a[0]");
   const multi = await js("return BY_ID[EX.current.items[0].id].a");
-  for (const x of multi) await driver.findElement(By.css(`[data-oi="${x}"]`)).click();
-  await driver.findElement(By.id("nextq")).click();
+  for (const x of multi) await tap(By.css(`[data-oi="${x}"]`));
+  await tap(By.id("nextq"));
   await driver.navigate().refresh(); await waitFor(".qcard");
   assert.match(await text(".qmeta"), /Question 2 of 100/);
   assert.ok(oi >= 0);
