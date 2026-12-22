@@ -135,3 +135,21 @@ test("the split octet reads cleanly on a phone: short lines, nothing spilling ou
     await ctx.close();
   }
 });
+
+test("VLSM: the Day 15 plan card stands alone and lays out the whole plan, fitting a phone", async () => {
+  for (const scheme of ["light", "dark"]) {
+    const { ctx, p } = await anki({ colorScheme: scheme });
+    await showCard(p, 'c.sub && /LAN A already has 192\\.168\\.1\\.0\\/25/.test(c.q)'); await p.click("#show");
+    const box = p.locator("details.math");
+    assert.ok(await box.evaluate(d => d.open));
+    const rows = await box.locator("table.vlsm tr").evaluateAll(trs => trs.slice(1).map(tr => [tr.cells[0].textContent, tr.cells[3].querySelector("b").textContent, tr.cells[3].querySelector("small").textContent]));
+    assert.deepEqual(rows, [["LAN A", ".0/25", ".0 to .127"], ["LAN B", ".128/26", ".128 to .191"], ["LAN C", ".192/27", ".192 to .223"], ["Router link", ".224/30", ".224 to .227"]]);
+    assert.ok(await box.locator("table.vlsm").evaluate(t => t.scrollWidth <= t.clientWidth + 1), `${scheme}: the plan table fits the phone without scrolling`);
+    const t = await box.textContent();
+    assert.match(t, /28 addresses are left over: \.228 to \.255/);
+    assert.equal(await box.locator(".ladder").count(), 1); assert.equal(await box.locator("table.schart").count(), 1);
+    assert.ok(await env.overflow(p) <= 0, `${scheme}: page wider than the phone`);
+    await ctx.close();
+  }
+  assert.deepEqual(env.problems.splice(0), []);
+});

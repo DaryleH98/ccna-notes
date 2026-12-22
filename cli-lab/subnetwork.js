@@ -87,6 +87,7 @@ const SW = (() => {
     stp: "STP root cost = sum of the port costs on the path to the root", bid: "bridge priority = priority (multiple of 4,096) + VLAN ID",
     mac: "tie on priority → the lower MAC address wins", lpm: "the longest prefix that contains the address wins", v6: "IPv6 addresses = 2<sup>128 − prefix</sup>",
     eui: "EUI-64 = MAC split in half + FFFE in the middle, then flip the 7th bit",
+    order: "VLSM: largest first, each subnet starting where the last one ended (always on a multiple of its own block size)",
     nets: "networks = 2<sup>network bits not fixed by the class</sup>"
   };
   const formulas = keys => `<span class="mk">Formulas</span><ul class="formulas">${keys.map(k => `<li>${F[k]}</li>`).join("")}</ul>`;
@@ -147,6 +148,30 @@ const SW = (() => {
       if (p <= 32) { const f = prefixFacts(p); steps.push(...chartStep(p), ...maskSteps(f), ...hostSteps(f)); result.mask = f.mask; result.usable = f.usable; }
     }
     return { title: `${fmt(n)} subnets${base != null ? ` from a /${base}` : ""}`, steps, result };
+  }
+  // VLSM: give each LAN (and each router link, a /30) the smallest subnet that fits, largest first, packed from the base
+  function vlsmWork(ip, base, needs, links) {
+    const start = (ip2n(ip) & maskN(base)) >>> 0, end = start + 2 ** (32 - base), short = base >= 24;
+    const show = n => short ? "." + (n & 255) : n2ip(n);
+    const all = [...needs.map((x, i) => ({ ...x, i })), ...Array.from({ length: links }, (_, k) => ({ name: links > 1 ? `Link ${k + 1}` : "Router link", n: 2, link: true, i: needs.length + k }))];
+    const sorted = [...all].sort((a, b) => b.n - a.n || a.i - b.i);
+    let at = start; const rows = [];
+    for (const x of sorted) {
+      let h = 2; while (2 ** h - 2 < x.n) h++;
+      const size = 2 ** h, net = Math.ceil((at - start) / size) * size + start, bc = net + size - 1, fits = bc < end;
+      rows.push({ name: x.name, n: x.n, link: !!x.link, h, p: 32 - h, size, usable: size - 2, net: n2ip(net), bc: n2ip(bc), lo: net, hi: bc, fits });
+      at = bc + 1;
+    }
+    const ok = rows.every(r => r.fits), left = end - at;
+    const table = `<table class="pwt vlsm"><tr><th>Need</th><th>Hosts</th><th>Block</th><th>Subnet and range</th></tr>${rows.map(r =>
+      `<tr${r.fits ? "" : ' class="bad"'}><td>${r.name}</td><td>${fmt(r.n)}</td><td>${fmt(r.size)}</td><td><b>${show(r.lo)}/${r.p}</b><small>${show(r.lo)} to ${show(r.hi)}</small></td></tr>`).join("")}</table>`;
+    return { title: `VLSM from ${n2ip(start)}/${base}`, steps: [formulas(["need", "h", "order"]),
+      `<span class="mk">Largest first</span>${sorted.map(x => `${x.name} (${fmt(x.n)})`).join(" → ")}. A big block must start on a multiple of its size, so placing small subnets first can leave gaps a big one cannot use.`,
+      `<span class="mk">Size each</span>climb the ladder to the smallest h where ${sup("h")} − 2 fits each need:<span class="vneed">${rows.map(r => `<span>${r.name}: ${fmt(r.n)} → ${sup(r.h)} − 2 = ${fmt(r.usable)} ≥ ${fmt(r.n)} → <b>/${r.p}</b></span>`).join("")}</span>${powers(Math.max(...rows.map(r => r.h)))}`,
+      ...chartStep(rows[0].p).map(c => rows.length > 1 ? c.replace(/(block size <b>\d+<\/b>)/, `$1 for ${rows[0].name}. The others the same way: ${rows.slice(1).filter((r, i, a) => a.findIndex(x => x.p === r.p) === i).map(r => `/${r.p} → block ${fmt(r.size)}`).join(", ")}`) : c),
+      `<span class="mk">Place them</span>start at ${n2ip(start)}; each subnet starts the address after the last one's broadcast:${table}`,
+      `<span class="mk">Check</span>${ok ? `${rows.map(r => short ? `${r.lo & 255} is a multiple of ${fmt(r.size)}` : `${n2ip(r.lo)} starts ${fmt(r.lo - start)} addresses in, a multiple of ${fmt(r.size)}`).join(", ")}${short ? " (last octet)" : ""}. ${left > 0 ? `${fmt(left)} addresses are left over: ${show(at)} to ${show(end - 1)}.` : "The /" + base + " is used up exactly."}` : `<b>It does not fit</b>: the plan needs ${fmt(at - start)} addresses and the /${base} has ${fmt(end - start)}.`}`
+    ], result: { rows: rows.map(({ name, p, net, bc }) => ({ name, p, net, bc })), left, ok } };
   }
   function rangeWork(lo, hi) {
     const a = ip2n(lo), b = ip2n(hi), size = b - a + 1, h = Math.log2(size), ok = Number.isInteger(h) && (a & (size - 1)) === 0;
@@ -303,7 +328,14 @@ const SW = (() => {
     const into = t.match(/into \/(\d{1,2})s?\b/i), fit = t.match(/\/(\d{1,2}) subnets fit in an? \/(\d{1,2})/i);
     if (fit) out.push({ kind: "split", ip: "0.0.0.0", base: +fit[2], p: +fit[1] });
     else if (into && ipps.length && +into[1] > +ipps[0][2]) { out.push({ kind: "split", ip: ipps[0][1], base: +ipps[0][2], p: +into[1] }); used.add(ipps[0][0]); }
-    // hosts needed: "300 hosts", "30 hosts plus a router interface", VLSM lists "LAN A needs 100 hosts, LAN B 50"
+    // a VLSM plan: a base network and two or more LANs with host counts ("LAN A needs 100 hosts, LAN B 50"), maybe router links
+    const lans = [...t.matchAll(/\bLAN ([A-Z]) (?:needs )?(\d[\d,]*)\b/g)].map(m => ({ name: "LAN " + m[1], n: num(m[2]) }));
+    if (lans.length >= 2 && ipps.length) {
+      const lk = t.match(/\b(\d+|a|an|one|two|three) (?:router |point to point |WAN |serial )?links?\b/i);
+      const links = lk ? ({ a: 1, an: 1, one: 1, two: 2, three: 3 }[lk[1].toLowerCase()] || +lk[1]) : 0;
+      return [{ kind: "vlsm", ip: ipps[0][1], base: +ipps[0][2], needs: lans, links }];
+    }
+    // hosts needed: "300 hosts", "30 hosts plus a router interface"
     // "plus a router interface", or a LAN of PCs, whose gateway (the router) needs an address of its own too
     const plus = /plus (?:its |a |the )?(?:gateway|router)/i.test(t) || /\bLAN has \d[\d,]* PCs\b/i.test(t);
     const hostNums = [...t.matchAll(/\b(\d[\d,]*) (?:usable )?(?:hosts|PCs)\b/gi)].map(m => num(m[1]));
@@ -326,6 +358,7 @@ const SW = (() => {
       case "hosts": return hostsWork(task.n, task.plus);
       case "subnets": return subnetsWork(task.n, task.base);
       case "split": return splitWork(task.ip, task.base, task.p);
+      case "vlsm": return vlsmWork(task.ip, task.base, task.needs, task.links);
       case "range": return rangeWork(task.lo, task.hi);
       case "wildcard": return wildcardWork(task.w, task.base);
       case "binary": return binaryWork(task.bits);
@@ -346,6 +379,6 @@ const SW = (() => {
     const ws = tasks(text, { sub, day }).map(work); if (!ws.length) return "";
     return `<details class="math"${open ? " open" : ""}><summary>Show the math</summary>${ws.map(w => `<div class="mtask"><div class="mtitle">${w.title}</div><ol class="msteps">${w.steps.map(s => `<li>${s}</li>`).join("")}</ol></div>`).join("")}</details>`;
   }
-  return { tasks, work, html, prefixFacts, wildcardWork, binaryWork, decimalWork, classWork, ospfCostWork, stpCostWork, stpPriorityWork, macCompareWork, lpmWork, ipv6SizeWork, eui64Work, addressWork, prefixWork, maskWork, hostsWork, subnetsWork, splitWork, rangeWork };
+  return { tasks, work, html, prefixFacts, wildcardWork, binaryWork, decimalWork, classWork, ospfCostWork, stpCostWork, stpPriorityWork, macCompareWork, lpmWork, ipv6SizeWork, eui64Work, addressWork, prefixWork, maskWork, hostsWork, subnetsWork, splitWork, rangeWork, vlsmWork };
 })();
 if (typeof module !== "undefined") module.exports = { SW };

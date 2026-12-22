@@ -188,3 +188,8 @@ ul.formulas{margin:4px 0 0;padding-left:18px;font-size:.88rem}ul.formulas li{mar
 .cmdkeys{display:flex;gap:6px;margin-left:auto}
 /* scroll cue: a glow on whichever side has more columns hidden (the local layers cover it at the very edge) */
 pre.out,pre.term{background:linear-gradient(to right,var(--term) 40%,transparent) left/36px 100% no-repeat local,linear-gradient(to left,var(--term) 40%,transparent) right/36px 100% no-repeat local,linear-gradient(to right,rgba(140,190,255,.35),transparent) left/16px 100% no-repeat scroll,linear-gradient(to left,rgba(140,190,255,.35),transparent) right/16px 100% no-repeat scroll,var(--term)}
+/* VLSM plan: one row per subnet; on a phone the table scrolls inside the math box */
+table.vlsm{display:block;overflow-x:auto;white-space:nowrap}table.vlsm th{border:1px solid var(--line);padding:3px 5px;font-size:.8rem}table.vlsm tr.bad td{color:var(--again,#e5534b)}
+.vneed{display:block;margin:4px 0}.vneed>span{display:block}
+table.vlsm small{display:block;opacity:.8;font-size:.78rem}
+table.vlsm th{white-space:normal}table.vlsm td,table.vlsm th{padding:3px 4px}

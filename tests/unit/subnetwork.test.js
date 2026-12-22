@@ -87,7 +87,7 @@ test("reading the question: each kind of subnet question gets the right work", (
   assert.deepEqual(kinds("You need 1,000 subnets from 10.0.0.0/8. New prefix?"), ["subnets/8:1000"]);
   assert.deepEqual(kinds("Split 192.168.100.0/24 into /27s. What is the 5th subnet?"), ["split/27"]);
   assert.deepEqual(kinds("Are 192.168.1.30/27 and 192.168.1.33/27 in the same subnet?"), ["address/27", "address/27"]);
-  assert.deepEqual(kinds("From 192.168.1.0/24: LAN A needs 100 hosts, LAN B 50, LAN C 20, plus 1 router link."), ["hosts:100", "hosts:50", "hosts:20"]);
+  assert.deepEqual(kinds("From 192.168.1.0/24: LAN A needs 100 hosts, LAN B 50, LAN C 20, plus 1 router link."), ["vlsm/24"], "a whole VLSM plan gets the VLSM layout");
   assert.deepEqual(kinds("How many /27 subnets fit in a /24?"), ["split/27"]);
   assert.deepEqual(kinds("Prefix length for 255.255.240.0?"), ["mask:255.255.240.0"]);
   assert.deepEqual(kinds("show ip int brief shows Gi0/1 up, protocol down. Which layer is failing?"), [], "no math box on a non subnetting question");
@@ -309,4 +309,48 @@ test("the math agrees with the answer on every non subnet math card, and no box 
     for (const t of cardTasks(c)) { const ks = key(t, SW.work(t).result, c); if (ks && ks[0] != null && !ks.some(k => a.includes(String(k).replace(/,/g, "")) || strip(c.a).includes(k))) bad.push(`${strip(c.q).slice(0, 55)} → ${t.kind} says ${ks[0]}`); }
   }
   assert.deepEqual(bad, []);
+});
+
+/* VLSM: a whole plan laid out largest first */
+test("VLSM: the Day 15 plan is laid out largest first, packed, with the leftover range", () => {
+  const t = plain(SW.tasks("From 192.168.1.0/24: LAN A needs 100 hosts, LAN B 50, LAN C 20, plus 1 router link. LAN A already has 192.168.1.0/25. Which subnets do LAN B, LAN C and the link get?"));
+  assert.deepEqual(t, [{ kind: "vlsm", ip: "192.168.1.0", base: 24, needs: [{ name: "LAN A", n: 100 }, { name: "LAN B", n: 50 }, { name: "LAN C", n: 20 }], links: 1 }]);
+  const w = plain(SW.work(t[0]).result);
+  assert.deepEqual(w.rows.map(r => `${r.name} ${r.net}/${r.p}-${r.bc}`), ["LAN A 192.168.1.0/25-192.168.1.127", "LAN B 192.168.1.128/26-192.168.1.191", "LAN C 192.168.1.192/27-192.168.1.223", "Router link 192.168.1.224/30-192.168.1.227"]);
+  assert.equal(w.left, 28); assert.equal(w.ok, true);
+});
+
+test("VLSM: order by size not by name, several links, an exact fit, and a plan that does not fit", () => {
+  const a = plain(SW.vlsmWork("10.0.0.0", 21, [{ name: "LAN A", n: 300 }, { name: "LAN B", n: 200 }, { name: "LAN C", n: 500 }], 2).result);
+  assert.deepEqual(a.rows.map(r => r.name + " " + r.net + "/" + r.p), ["LAN C 10.0.0.0/23", "LAN A 10.0.2.0/23", "LAN B 10.0.4.0/24", "Link 1 10.0.5.0/30", "Link 2 10.0.5.4/30"]);
+  assert.ok(a.ok);
+  assert.equal(plain(SW.vlsmWork("192.168.1.0", 26, [{ name: "LAN A", n: 30 }, { name: "LAN B", n: 30 }], 0).result).left, 0);
+  const no = plain(SW.vlsmWork("10.0.0.0", 22, [{ name: "LAN A", n: 300 }, { name: "LAN B", n: 200 }, { name: "LAN C", n: 500 }], 2).result);
+  assert.equal(no.ok, false);
+  assert.match(SW.html("From 10.0.0.0/22: LAN A needs 300 hosts, LAN B 200, LAN C 500, plus two router links."), /It does not fit<\/b>: the plan needs 1,288 addresses and the \/22 has 1,024/);
+});
+
+test("VLSM: host counts at the edges, where 2^h and 2^h − 2 disagree", () => {
+  const p = n => plain(SW.vlsmWork("10.0.0.0", 16, [{ name: "LAN A", n }, { name: "LAN B", n: 1 }], 0).result).rows[0].p;
+  assert.equal(p(62), 26, "62 hosts fit a /26 exactly"); assert.equal(p(63), 25, "63 needs a /25: a /26 has only 62 usable");
+  assert.equal(p(64), 25); assert.equal(p(126), 25); assert.equal(p(127), 24); assert.equal(p(2), 30); assert.equal(p(3), 29);
+});
+
+test("VLSM: random plans never overlap, always align to their block, and stay in order", () => {
+  for (let k = 0; k < 500; k++) {
+    const base = 16 + r(9), needs = Array.from({ length: 2 + r(4) }, (_, i) => ({ name: "LAN " + "ABCDEF"[i], n: 1 + r(2 ** (32 - base - 2)) })), links = r(3);
+    const w = plain(SW.vlsmWork("172.16.0.0", base, needs, links).result), n = s => s.split(".").reduce((a, o) => a * 256 + +o, 0);
+    let prev = -1;
+    for (const row of w.rows) { const lo = n(row.net), size = 2 ** (32 - row.p);
+      assert.equal(lo % size, 0, `${row.net}/${row.p} is not on its block`); assert.ok(lo > prev, "overlap or out of order"); assert.equal(n(row.bc) - lo + 1, size); prev = n(row.bc); }
+  }
+});
+
+test("no card or drill depends on another one it cannot show", () => {
+  // Cram and Study shuffle, so a question must carry its own numbers and context
+  const re = /\b(same (plan|network|scenario|setup|topology|design|addressing)|the (previous|last|above|earlier) (card|question|plan)|as (before|above)|from above|continu(e|ing) (the|from))\b/i;
+  const anki = load("anki", ANKI), { CLI } = require("../lib/load"), cli = load("cli-lab", CLI);
+  const qs = [...plain(anki.run(`BUILT_IN.map(c => "Anki day " + c.day + ": " + c.q)`)), ...plain(cli.run(`ITEMS.map(i => "CLI lab day " + i.day + ": " + (i.q || i.task || ""))`))];
+  assert.deepEqual(qs.filter(q => re.test(q)), []);
+  assert.ok(re.test("Same plan: after LAN A at .0/25, give LAN B, LAN C and the link."), "the old Day 15 card would fail");
 });
