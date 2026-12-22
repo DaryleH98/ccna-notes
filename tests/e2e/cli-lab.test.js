@@ -143,3 +143,29 @@ test("offline: the CLI lab opens with no connection after one visit", async () =
   assert.ok(await p.locator("#tr-q").textContent());
   await env.offline(false); await ctx.close(); env.problems.splice(0);
 });
+
+test("Cram follows the days you tick, and keeps your progress when they change (as in Anki)", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => { localStorage.setItem("jitl_tracker_v1", JSON.stringify({ done: 22, exam: "2027-02-23", log: {}, daySet: true })); localStorage.setItem("jitl_tracker_v1:at", String(Date.now())); });
+  await p.reload(); await p.waitForSelector("#stage .card");
+  await p.click("#m-cram");
+  if (!(await p.locator("details.picker").evaluate(d => d.open))) await p.click("details.picker > summary");
+  await p.click('[data-q="none"]');
+  const days = [12, 16, 17, 18, 20, 21, 22];
+  for (const d of days) await p.click(`.days [data-d="${d}"]`);
+  assert.match(await p.textContent("#counts"), /Cram\s*Days 12, 16–18, 20–22/);
+  for (let i = 0; i < 5; i++) {
+    const day = await p.evaluate(() => cur && cur.day);
+    assert.ok(days.includes(day), `a Day ${day} drill in a cram of the ticked days`);
+    await p.evaluate(() => rate(3));
+  }
+  const done = async () => +(await p.textContent("#counts")).match(/Done\s*(\d+)/)[1];
+  assert.equal(await done(), 5);
+  await p.click('[data-q="upto"]');
+  assert.match(await p.textContent("#counts"), /Cram\s*Days 1–22/); assert.ok(await done() >= 5);
+  await p.click('[data-q="none"]'); for (const d of days) await p.click(`.days [data-d="${d}"]`);
+  assert.equal(await done(), 5, "back on the 7 days, the same 5 are still done");
+  await p.reload(); await p.waitForSelector("#stage .card"); await p.click("#m-cram");
+  assert.equal(await done(), 5, "and after reopening the app");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
