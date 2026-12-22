@@ -17,10 +17,16 @@ ITEMS.forEach(it => it.id = it.kind[0] + it.day + "_" + hash(JSON.stringify(it.k
 let mode = "study", queue = [], cur = null, run = null;
 // ? and Tab work from every drill's commands, like a real switch or router
 const IOSDB = buildIosDb(ITEMS);
+// command cards whose answer is a command become typing drills (see typedSteps in ios.js); the rest stay flashcards
+ITEMS.forEach(it => { if (it.kind === "recall") it.typed = typedSteps(it, IOSDB); });
+if (ST.typeCards === undefined) ST.typeCards = 1;   // on unless turned off in the picker
+const typedNow = it => it.kind === "recall" && !!it.typed && !!ST.typeCards;
+// drills where you type: with "Typing practice only" on, Study and Cram give only these
+const needsTyping = it => ["type", "build", "lab", "fault"].includes(it.kind) || typedNow(it);
 const S = id => ST.items[id];
-const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && topicOk(it, ST.topic));
+const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && topicOk(it, ST.topic) && (!ST.typeOnly || needsTyping(it)));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
-const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic);
+const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic).filter(it => !ST.typeOnly || needsTyping(it));
 let glq = "";
 const PAGES = ["browse", "today", "gloss", "tools"], MODES = ["study", "cram", ...PAGES];
 const isPage = () => PAGES.includes(mode);
@@ -33,7 +39,7 @@ function build() {
   else queue = studySelect(p, id => S(id), now(), newLeft());
   next();
 }
-function steps(it) { return it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
+function steps(it) { return typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
 function next() {
   cur = queue.shift() || null;
   run = cur ? { step: 0, lines: [], help: null, draft: "", miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
@@ -64,14 +70,15 @@ function undo() {
 function submitLine(val) {
   const st = steps(cur)[run.step];
   if (!val.trim()) return;
-  if (accepts(val, st[1])) {
-    const canon = alts(st[1]).find(a => matchOne(val, a)), exact = norm(val).toLowerCase() === norm(canon).toLowerCase();
+  if (acceptsFilled(val, st[1])) {
+    const canon = alts(st[1]).map(a => hasBlank(a) ? fillBlanks(val, a) : matchOne(val, a) ? a : null).find(Boolean), exact = norm(val).toLowerCase() === norm(canon).toLowerCase();
     run.lines.push({ p: st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2] });
     run.wrong = null; run.help = null; run.draft = ""; run.step++;
     if (run.step >= steps(cur).length) run.done = true;
   } else {
     if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; }
-    run.wrong = { v: val, want: alts(st[1])[0], why: wrongModeHint(IOSDB, modeOf(st[0]), val) };
+    const bh = blankHint(val, st[1]);   // right command, wrong value: say which value
+    run.wrong = { v: val, want: alts(st[1])[0], why: bh ? { msg: bh } : wrongModeHint(IOSDB, modeOf(st[0]), val) };
     run.help = null; run.draft = "";
   }
   render(true);
@@ -89,7 +96,7 @@ function tabComplete() {
   if (done != null) { el.value = done; run.draft = done; }
   el.focus();
 }
-function peek() { const st = steps(cur)[run.step]; if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } run.wrong = { v: "(peeked)", want: alts(st[1])[0] }; render(true); }
+function peek() { const st = steps(cur)[run.step]; if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } const a = alts(st[1])[0]; run.wrong = { v: "(peeked)", want: hasBlank(a) ? `${a}   (for example: ${sampleOf(a)})` : a }; render(true); }
 function suggest() { if (cur.kind === "output") return run.pick === cur.c ? 3 : 1; const n = steps(cur).length + (cur.kind === "fault" ? 1 : 0), m = run.miss; return m === 0 ? 3 : m === 1 && n > 2 ? 2 : 1; }
 // find the fault: a wrong diagnosis counts as one miss, then the fix is typed at the prompts
 function pickFault(i) { if (run.pick != null) return; run.pick = i; if (i !== cur.c) run.miss++; render(true); }
@@ -105,7 +112,7 @@ function termHTML(it) {
   const help = run.help ? `<span class="pr">${esc(curP)}</span>${esc(run.help.v)}\n<span class="helpout">${esc(run.help.lines.join("\n"))}</span>\n` : "";
   return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${w ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(w.v)}</span>\n${iosErr}${hint}<span class="dim">% expected: </span><span class="ok">${esc(w.want)}</span>\n` : ""}${help}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : it.kind === "fault" ? "Fixed" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}</span>` : hist || run.wrong || run.help ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."} ? lists what can come next, Tab finishes a word.</span>`}</pre>
   ${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="submit" aria-label="Enter">↵</button></form>
-  <div class="row foot">${it.kind !== "type" ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}<button class="btn small" id="peek" type="button">Peek</button>${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
+  <div class="row foot">${all.length > 1 ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}<button class="btn small" id="peek" type="button">Peek</button>${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
 }
 function stepList(it) {
   if (it.kind !== "lab" || !ST.showSteps) return "";
@@ -120,14 +127,18 @@ function renderPicker() {
   $("topic").onchange = e => { ST.topic = e.target.value; save(); renderPicker(); isPage() ? render() : build(); };
   $("sel-label").textContent = selLabel(ST.sel) + " · " + pool().length + " drills";
   $("showsteps").checked = !!ST.showSteps;
+  $("typecards").checked = !!ST.typeCards; $("typeonly").checked = !!ST.typeOnly;
 }
 bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); isPage() ? render() : build(); });
 $("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
 $("showsteps").onchange = e => { ST.showSteps = e.target.checked; save(); render(); };
+const setTyping = (k, v) => { ST[k] = v ? 1 : 0; save(); renderPicker(); isPage() ? render() : build(); };
+$("typecards").onchange = e => setTyping("typeCards", e.target.checked);
+$("typeonly").onchange = e => setTyping("typeOnly", e.target.checked);
 function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderCotd(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
   if (mode === "tools") { $("counts").innerHTML = `<span>Tools</span>`; return; }
-  if (mode === "cram") { $("counts").innerHTML = cramCountsHTML(cramDays(), queue.length + (cur ? 1 : 0), cramPool(), ST); $("cram-restart").onclick = () => { cramReset(ST); save(); build(); }; return; }
+  if (mode === "cram") { $("counts").innerHTML = cramCountsHTML(cramDays(), queue.length + (cur ? 1 : 0), cramPool(), ST) + `<button class="btn small" id="typeonly-quick" aria-pressed="${!!ST.typeOnly}" title="Only drills where you type the commands">⌨ Typing only</button>`; $("typeonly-quick").onclick = () => setTyping("typeOnly", !ST.typeOnly); $("cram-restart").onclick = () => { cramReset(ST); save(); build(); }; return; }
   if (mode === "gloss") { $("counts").innerHTML = `<span>Terms <b>${glossarySearch(glq).length}</b></span>`; return; }
   if (isPage()) { $("counts").innerHTML = `<span>Drills <b>${pool().length}</b></span>`; return; }
   $("counts").innerHTML = countsHTML(sessionCounts(cur ? [cur, ...queue] : queue, x => S(x)));
@@ -184,10 +195,12 @@ function render(focus) {
   const it = cur, isNew = !S(it.id);
   const meta = `<div class="meta"><span style="color:${DOMAINS[DAYS[it.day][1]][1]}">Day ${it.day} · ${esc(DAYS[it.day][0])}</span><span>${objTag(it)} <span class="tag">${KIND[it.kind]}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>`;
   let body = "", foot = "";
-  if (it.kind === "type" || it.kind === "build" || it.kind === "lab") {
-    const head = it.kind === "type" ? `<p class="q">${abbrify(esc(it.task))}</p>` : it.kind === "build" ? `<p class="q">${abbrify(esc(it.task))}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="foot">${abbrify(esc(it.g))} ${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
+  if (it.kind === "type" || it.kind === "build" || it.kind === "lab" || typedNow(it)) {
+    const blanks = steps(it).some(x => hasBlank(x[1])) ? `<p class="foot">Capital words are yours to fill in: NAME, PASS, IP, MASK, N, TEXT. Use any valid value.</p>` : "";
+    const head = typedNow(it) ? `<p class="q">${abbrify(esc(it.q))}</p>${blanks}` : it.kind === "type" ? `<p class="q">${abbrify(esc(it.task))}</p>${blanks}` : it.kind === "build" ? `<p class="q">${abbrify(esc(it.task))}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="foot">${abbrify(esc(it.g))} ${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
     body = head + termHTML(it) + stepList(it);
-    if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
+    if (run.done && typedNow(it)) foot = `<p class="foot">Command card · ${esc(it.sec || "")}. Answer: <code>${esc(it.a)}</code></p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
+    else if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "fault") {
     const opts = `<p class="q" style="font-size:1.05rem">${abbrify(esc(it.q))}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-f="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${abbrify(esc(it.o[i]))}</button>`).join("")}</div>`;
     body = `<p class="q">${abbrify(esc(it.task))}</p><p class="foot">${abbrify(esc(it.sym))}</p><pre class="out">${esc(it.x)}</pre>${opts}`;
@@ -201,8 +214,8 @@ function render(focus) {
     if (run.flipped) run.done = true;
   }
   st.innerHTML = `<div class="card">${meta}${body}${foot}</div>
-  <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button>${it.kind === "recall" && !run.flipped ? `<button class="btn primary" id="flip">Show answer</button>` : ""}</div>
-  ${run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" ? 0 : suggest())}</div>` : ""}`;
+  <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button>${it.kind === "recall" && !typedNow(it) && !run.flipped ? `<button class="btn primary" id="flip">Show answer</button>` : ""}</div>
+  ${run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
   $("undo").onclick = undo;
   const fl = $("flip"); if (fl) fl.onclick = () => { run.flipped = true; render(); };
   const form = $("cmdform");
@@ -235,7 +248,7 @@ document.addEventListener("keydown", e => {
   if (run.done && !inField && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (!inField && cur.kind === "output" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) { run.pick = run.order["abcd".indexOf(e.key.toLowerCase())]; render(); }
   else if (!inField && cur.kind === "fault" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) pickFault(run.order["abcd".indexOf(e.key.toLowerCase())]);
-  else if (!inField && cur.kind === "recall" && !run.flipped && (e.code === "Space" || e.key === "Enter")) { e.preventDefault(); run.flipped = true; render(); }
+  else if (!inField && cur.kind === "recall" && !typedNow(cur) && !run.flipped && (e.code === "Space" || e.key === "Enter")) { e.preventDefault(); run.flipped = true; render(); }
 });
 /* command of the day */
 function renderCotd() {

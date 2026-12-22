@@ -49,9 +49,9 @@ test("CLI lab: every drill can be completed with its own answers, and renders cl
       try {
         queue = [it]; next();
         if (it.kind === "output") { run.pick = it.c; render(); if (!run.done) out.push(`${it.id}: not done after the right pick`); continue; }
-        if (it.kind === "recall") { run.flipped = true; render(); continue; }
+        if (it.kind === "recall" && !typedNow(it)) { run.flipped = true; render(); continue; }
         if (it.kind === "fault") pickFault(it.c);
-        for (const [, ans] of steps(it)) submitLine(alts(ans)[0]);
+        for (const [, ans] of steps(it)) submitLine(sampleOf(alts(ans)[0]));   // blanks (hostname NAME) get an example value
         if (!run.done) out.push(`${it.id} day ${it.day} ${it.kind}: stuck at line ${run.step + 1}`);
         if (run.miss) out.push(`${it.id}: its own answers counted as misses`);
         if (!document.querySelector(".rate")) out.push(`${it.id}: no rating buttons when done`);

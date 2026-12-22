@@ -234,4 +234,36 @@ function wrongModeHint(db, mode, line) {
   return { st: "wrong-mode", ios, hint, modes: elsewhere };
 }
 
-if (typeof module !== "undefined") module.exports = { modeOf, isIos, buildIosDb, parseLine, iosHelp, iosComplete, wrongModeHint, classify };
+/* Command cards as typing drills. A card whose answer is a real command (or a short sequence of them, or a PC command)
+   becomes steps at the right prompt: R1#, R1(config)#, SW1(config-if)#, C:\>. Cards that ask what something means
+   (Router> means, route code C, a mask) return null and stay flashcards. Needs match.js (sampleOf). */
+const MODE_ORDER = ["exec", "config", "config-if", "config-if-range", "config-subif", "config-line", "config-router", "config-rtr", "config-vlan", "dhcp-config", "config-std-nacl", "config-ext-nacl", "user"];
+const promptFor = (dev, m) => dev + (m === "user" ? ">" : m === "exec" ? "#" : `(${m})#`);
+function typedSteps(it, db) {
+  if (it.kind !== "recall") return null;
+  const a = String(it.a).replace(/\s*\([^)]*\)\s*$/, "").trim();   // "copy run start (running to startup)": the note is not typed
+  const parts = a.split(/,\s+/).map(x => x.trim());   // steps are ", " apart; "vlan 10,20" is one value list
+  if (!parts.length || parts.some(x => !x)) return null;
+  // a PC command must look like one: ipconfig /all, arp -a, ping IP (not advice such as "ipconfig on the PC")
+  if (parts.every(x => /^(ipconfig|arp|ping|tracert|nslookup)(\s+(\/\w+|-\w|IP|[\w.:-]+\.[\w.:-]+))*$/i.test(x))) return parts.map(x => ["C:\\>", x]);
+  if (parts.some(x => !/^[a-z]/.test(x))) return null;   // commands start lower case; "VLAN 1" is a fact, not a command
+  // which device: the question says router or switch; otherwise switch words mean a switch
+  const qa = it.q + " " + a;
+  const dev = /\bR1\b|\brouter\b|subinterface|dot1q/i.test(it.q) ? "R1" : /switch|\bvlan\b|switchport|\bsw\b|spanning|portfast|bpdu|trunk|\bvtp\b|\bdtp\b|\bf0\//i.test(qa) ? "SW1" : "R1";
+  const steps = []; let prev = null;
+  for (const cmd of parts) {
+    const sample = sampleOf(cmd);
+    let modes = Object.keys(db.modes).filter(m => parseLine(db, m, sample).st === "ok");
+    if (!modes.length && /^(erase|reload|write|copy|show|clear|debug|dir|delete)\b/i.test(cmd)) modes = ["exec"];
+    if (!modes.length && /^banner motd\b/i.test(cmd)) modes = ["config"];
+    // not in the command tree as written (a value list such as vlan 10,20): use the modes where its opening words are known
+    if (!modes.length) { const t = sample.split(/\s+/); for (let k = Math.min(3, t.length - 1); k >= 2 && !modes.length; k--) modes = Object.keys(db.modes).filter(m => ["ok", "incomplete"].includes(parseLine(db, m, t.slice(0, k).join(" ")).st)); }
+    if (modes.length > 1 && /\b(port|interface)\b/i.test(it.q)) { const ifm = modes.filter(m => IF_FAMILY.includes(m)); if (ifm.length) modes = ifm; }
+    if (!modes.length) return null;
+    // in a sequence, stay in the mode the last step was in when the command belongs there
+    const m = (prev && modes.find(x => x === prev || sameFamily(x, prev))) || MODE_ORDER.find(x => modes.includes(x)) || modes[0];
+    steps.push([promptFor(dev, m), cmd]); prev = m;
+  }
+  return steps;
+}
+if (typeof module !== "undefined") module.exports = { modeOf, isIos, buildIosDb, parseLine, iosHelp, iosComplete, wrongModeHint, classify, typedSteps };
