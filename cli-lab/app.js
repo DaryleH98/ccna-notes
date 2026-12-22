@@ -306,7 +306,7 @@ function renderTrainer(body) {
     const lv = TRAIN_LEVELS.find(l => l.id === round.level), misses = round.log.filter(x => !x.ok);
     body.innerHTML = `<div class="card done"><h2>${round.score} right in ${ROUND_SECONDS} seconds</h2><p class="foot">${esc(lv.name)} · ${round.log.length} answered${round.newBest ? " · New best!" : ` · Best ${ST.train.best[lv.id] || 0}`}</p>
       <div class="row"><button class="btn primary" id="tr-again">Go again</button><button class="btn" id="tr-levels">Choose a level</button></div></div>
-      ${misses.length ? `<div class="panel"><h3>To review</h3>${misses.map(m => `<details><summary>${esc(m.q.q.split("\n").slice(-1)[0])}</summary><pre class="out">${esc(m.q.q)}</pre><p>You: <span class="bad">${esc(m.v || "(skipped)")}</span> · Answer: <b class="ok">${esc(m.q.a)}</b></p><p class="foot">${esc(m.q.why)}</p></details>`).join("")}</div>` : ""}`;
+      ${misses.length ? `<div class="panel"><h3>To review</h3>${misses.map(m => `<details><summary>${esc(m.q.q.split("\n").slice(-1)[0])}</summary><pre class="out">${esc(m.q.q)}</pre><p>You: <span class="bad">${esc(m.v || "(skipped)")}</span> · Answer: <b class="ok">${esc(m.q.a)}</b></p><p class="foot">${esc(m.q.why)}</p>${SW.html(m.q.q)}</details>`).join("")}</div>` : ""}`;
     $("tr-again").onclick = () => startRound(round.level);
     $("tr-levels").onclick = () => { round = null; render(); };
     return;
@@ -351,7 +351,7 @@ function answerRound(v) {
   round.log.push({ q: round.q, v, ok });
   if (ok) round.score++;
   $("tr-score").textContent = round.score;
-  $("tr-fb").innerHTML = ok ? `<b class="ok">✓</b> ${esc(round.q.a)}` : `<b class="bad">✗</b> ${esc(round.q.a)}: ${esc(round.q.why)}`;
+  $("tr-fb").innerHTML = (ok ? `<b class="ok">✓</b> ${esc(round.q.a)}` : `<b class="bad">✗</b> ${esc(round.q.a)}: ${esc(round.q.why)}`) + SW.html(round.q.q, { open: false });
   round.q = TRAIN_LEVELS.find(l => l.id === round.level).gen(round.rng);
   showQuestion();
 }

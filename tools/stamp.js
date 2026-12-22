@@ -12,6 +12,9 @@ for (const app of ["anki", "cli-lab"]) {
   const page = fix(fs.readFileSync(path.join(dir, "index.html"), "utf8"));
   fs.writeFileSync(path.join(dir, "index.html"), page);
   let sw = fix(fs.readFileSync(path.join(dir, "sw.js"), "utf8"));
+  // the offline list is rebuilt from what the page loads, so a new script is never left out
+  const refs = [...page.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css)\?v=[0-9a-f]+)"/g)].map(m => m[1]);
+  sw = sw.replace(/const ASSETS = \[[^\]]*\];/, "const ASSETS = " + JSON.stringify(["./", "index.html", ...refs, "manifest.json"]) + ";");
   const versions = [...page.matchAll(/\?v=([0-9a-f]+)/g)].map(m => m[1]).join(",") + sha1(page);
   sw = sw.replace(/const VERSION = "([a-z-]+?)-[0-9a-f]+";/, (m, name) => `const VERSION = "${name}-${sha1(versions).slice(0, 10)}";`);
   fs.writeFileSync(path.join(dir, "sw.js"), sw);

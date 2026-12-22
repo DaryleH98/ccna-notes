@@ -1,0 +1,219 @@
+// Worked subnetting ("Show the math"): the engine's numbers, what it reads from a question, and that it agrees with
+// every subnet flashcard's own answer.
+const test = require("node:test"), assert = require("node:assert/strict");
+const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
+const { load, ANKI, ROOT } = require("../lib/load");
+const { SW } = require("../../anki/subnetwork.js");
+const plain = x => JSON.parse(JSON.stringify(x));
+const rng = (() => { let a = 12345; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+const r = n => Math.floor(rng() * n);
+
+test("the Anki app and the CLI lab share one identical copy", () => {
+  assert.equal(fs.readFileSync(path.join(ROOT, "anki/subnetwork.js"), "utf8"), fs.readFileSync(path.join(ROOT, "cli-lab/subnetwork.js"), "utf8"));
+});
+
+test("address work agrees with Python's ipaddress on 3,000 random addresses and every prefix", () => {
+  const cases = [];
+  for (let p = 1; p <= 32; p++) for (let k = 0; k < 94; k++) {
+    const ip = [r(256), r(256), r(256), r(256)].join("."), w = SW.addressWork(ip, p).result;
+    cases.push({ ip, p, w });
+  }
+  const py = `
+import json, sys, ipaddress
+bad = []
+for c in json.load(sys.stdin):
+    n = ipaddress.ip_network(f"{c['ip']}/{c['p']}", strict=False); w = c["w"]; p = c["p"]
+    exp = {"net": str(n.network_address), "bc": str(n.broadcast_address), "mask": str(n.netmask),
+           "usable": (2 if p == 31 else 1) if p >= 31 else n.num_addresses - 2,
+           "first": str(n.network_address) if p >= 31 else str(n.network_address + 1),
+           "last": str(n.broadcast_address) if p >= 31 else str(n.broadcast_address - 1)}
+    for k, v in exp.items():
+        if w[k] != v: bad.append(f"{c['ip']}/{p} {k}: {w[k]} vs {v}")
+print(json.dumps(bad[:15]))`;
+  assert.deepEqual(JSON.parse(execFileSync("python3", ["-I", "-c", py], { input: JSON.stringify(cases) }).toString()), []);
+});
+
+test("prefix facts: octet index, network bits, block size, mask and wildcard for every prefix", () => {
+  for (let p = 1; p <= 32; p++) {
+    const f = SW.prefixFacts(p), mask = p === 0 ? 0 : (0xffffffff << (32 - p)) >>> 0, octets = [24, 16, 8, 0].map(b => (mask >>> b) & 255);
+    assert.equal(f.mask, octets.join("."), `/${p} mask`);
+    assert.equal(f.wild, octets.map(o => 255 - o).join("."), `/${p} wildcard`);
+    assert.equal(f.h, 32 - p);
+    if (p % 8 && p < 32) {
+      assert.equal(f.k, Math.floor(p / 8), `/${p} octet index`); assert.equal(f.nbits, p % 8);
+      assert.equal(f.block, 256 - octets[f.k], `/${p} block = 256 − mask octet`); assert.equal(f.block, 2 ** (8 - p % 8));
+    }
+  }
+  assert.equal(SW.prefixFacts(21).k, 2, "/21 breaks in the 3rd octet (index 2 counting from 0)");
+  assert.equal(SW.prefixFacts(12).block, 16); assert.equal(SW.prefixFacts(20).block, 16); assert.equal(SW.prefixFacts(27).block, 32);
+});
+
+test("hosts needed: the prefix is the smallest that fits, by brute force, for 1 to 70,000 hosts", () => {
+  for (const n of [1, 2, 3, 6, 7, 14, 15, 30, 31, 32, 50, 62, 63, 100, 126, 127, 254, 255, 300, 500, 510, 511, 1000, 1022, 1023, 4094, 16382, 65534, 65535, 70000]) {
+    const { p, usable } = SW.hostsWork(n, false).result, want = Math.max(...Array.from({ length: 31 }, (_, i) => i + 1).filter(q => 2 ** (32 - q) - 2 >= n));
+    assert.equal(p, want, `${n} hosts`); assert.ok(usable >= n); assert.equal(usable, 2 ** (32 - p) - 2);
+  }
+  assert.equal(SW.hostsWork(30, true).result.p, 26, "30 hosts plus the gateway is 31: needs /26, not /27");
+  assert.equal(SW.tasks("A LAN has 45 PCs. How many usable addresses does its subnet need?")[0].plus, true, "a LAN of PCs needs its gateway's address too");
+});
+
+test("subnets needed: the fewest borrowed bits, and the new prefix from the parent", () => {
+  for (const [n, base, s] of [[2, 24, 1], [3, 24, 2], [4, 24, 2], [5, 24, 3], [14, 24, 4], [16, 24, 4], [17, 24, 5], [500, 16, 9], [1000, 8, 10], [1024, 8, 10], [1025, 8, 11]]) {
+    const w = SW.subnetsWork(n, base).result;
+    assert.equal(w.s, s, `${n} subnets`); assert.equal(w.p, base + s);
+    assert.ok(2 ** s >= n && 2 ** (s - 1) < n);
+  }
+});
+
+test("mask to prefix counts the ones in every valid mask", () => {
+  for (let p = 8; p <= 32; p++) {
+    const m = SW.prefixFacts(p).mask, w = SW.maskWork(m).result;
+    assert.equal(w.p, p, m); assert.equal(w.usable, SW.prefixFacts(p).usable);
+  }
+});
+
+test("split work lists the subnets in order, a block apart", () => {
+  const w = SW.splitWork("192.168.100.0", 24, 27).result;
+  assert.equal(w.count, 8); assert.deepEqual(plain(w.list), [0, 32, 64, 96, 128, 160, 192, 224].map(x => "192.168.100." + x));
+  assert.equal(SW.splitWork("172.16.0.0", 16, 18).result.list[3], "172.16.192.0");
+});
+
+test("reading the question: each kind of subnet question gets the right work", () => {
+  const kinds = q => plain(SW.tasks(q)).map(t => t.kind + (t.p != null ? "/" + t.p : t.base != null ? "/" + t.base : "") + (t.n != null ? ":" + t.n : "") + (t.mask ? ":" + t.mask : ""));
+  assert.deepEqual(kinds("Host 172.16.45.200/21. What are its network and broadcast addresses?"), ["address/21"]);
+  assert.deepEqual(kinds("How many usable host addresses does a /23 have?"), ["prefix/23"]);
+  assert.deepEqual(kinds("How many hosts fit in a subnet with mask 255.255.252.0?"), ["mask:255.255.252.0"]);
+  assert.deepEqual(kinds("One subnet needs 300 hosts. What is the smallest prefix?"), ["hosts:300"]);
+  assert.deepEqual(kinds("You need 1,000 subnets from 10.0.0.0/8. New prefix?"), ["subnets/8:1000"]);
+  assert.deepEqual(kinds("Split 192.168.100.0/24 into /27s. What is the 5th subnet?"), ["split/27"]);
+  assert.deepEqual(kinds("Are 192.168.1.30/27 and 192.168.1.33/27 in the same subnet?"), ["address/27", "address/27"]);
+  assert.deepEqual(kinds("From 192.168.1.0/24: LAN A needs 100 hosts, LAN B 50, LAN C 20, plus 1 router link."), ["hosts:100", "hosts:50", "hosts:20"]);
+  assert.deepEqual(kinds("How many /27 subnets fit in a /24?"), ["split/27"]);
+  assert.deepEqual(kinds("Prefix length for 255.255.240.0?"), ["mask:255.255.240.0"]);
+  assert.deepEqual(kinds("show ip int brief shows Gi0/1 up, protocol down. Which layer is failing?"), [], "no math box on a non subnetting question");
+  assert.equal(SW.html("What does OSPF use to elect a DR?"), "");
+});
+
+test("the math box shows the powers of 2, the octet index and the bit row, and never NaN or undefined", () => {
+  const h = SW.html("Host 172.16.45.200/21. What are its network and broadcast addresses?");
+  assert.match(h, /<summary>Show the math<\/summary>/);
+  assert.match(h, /2<sup>11<\/sup> = 2,048/); assert.match(h, /Octet index<\/span>3rd octet/);
+  assert.match(h, /<table class="bits"/); assert.equal((h.match(/<td class="on/g) || []).length, 10, "5 network bits, shown in both rows");
+  assert.match(h, /45 sits in 40 to 47/); assert.match(h, /172\.16\.40\.0/); assert.match(h, /172\.16\.47\.255/);
+  const needs = SW.html("One subnet needs 300 hosts. What is the smallest prefix?");
+  assert.match(needs, /2<sup>8<\/sup> − 2<\/td><td>254<\/td><td>too small/); assert.match(needs, /2<sup>9<\/sup> − 2<\/td><td>510<\/td><td>✓ fits/);
+  for (let p = 1; p <= 32; p++) for (const q of [`10.20.30.40/${p}`, `/${p}`]) assert.doesNotMatch(SW.html(q + " network?"), /NaN|undefined|Infinity/, q);
+});
+
+test("question text cannot inject HTML into the math box", () => {
+  const h = SW.html('<img src=x onerror=alert(1)> Host 10.0.0.5/24?');
+  assert.doesNotMatch(h, /<img|onerror/);
+});
+
+/* the real flashcards */
+const anki = load("anki", [...ANKI, "subnetwork.js"]);
+const strip = s => String(s).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+const SUB = plain(anki.run(`BUILT_IN.filter(c => [13, 14, 15].includes(c.day) || ([7, 8].includes(c.day) && /\\/\\d\\d?\\b/.test(c.q)))`));
+
+test("most subnet flashcards get worked math, and none of it is broken", () => {
+  const withMath = SUB.filter(c => SW.tasks(c.q).length);
+  assert.ok(withMath.length >= 45, `${withMath.length} of ${SUB.length} cards have math`);
+  for (const c of SUB) assert.doesNotMatch(SW.html(c.q), /NaN|undefined|Infinity/, c.q);
+});
+
+test("the worked math agrees with each flashcard's own answer", () => {
+  // the main result of each piece of work must appear in the card's answer (numbers with or without commas)
+  const has = (a, v) => { const t = strip(a).replace(/(\d),(\d)/g, "$1$2"); return t.includes(String(v)); };
+  const disagree = [];
+  for (const c of SUB) for (const t of SW.tasks(c.q)) {
+    const w = SW.work(t).result, a = c.a;
+    // what the card must say for each kind of work (any correct form counts)
+    const hostTasks = SW.tasks(c.q).filter(x => x.kind === "hosts");
+    const checks = t.kind === "hosts" ? (t === hostTasks[0] ? [[`/${w.p}`, String(t.n + (t.plus ? 1 : 0))]] : [])
+      : t.kind === "subnets" && w.p != null ? [[`/${w.p}`, String(2 ** (32 - w.p))]]
+      : t.kind === "mask" && /CIDR|prefix|mask →|Mask →|\?$/i.test(strip(c.q)) && !/hosts/i.test(strip(c.q)) ? [[`/${w.p}`]]
+      : t.kind === "mask" ? [[String(w.usable), `/${w.p}`]] : [];
+    if (t.kind === "address") {   // whichever addresses the answer names must be the ones the math gives
+      const named = (strip(a).match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g) || []);
+      const known = [w.net, w.bc, w.first, w.last];
+      for (const ip of named) if (!new RegExp("not " + ip.replace(/\./g, "\\.")).test(strip(a)) && ip.startsWith(t.ip.split(".").slice(0, 1)[0] + ".") && !known.includes(ip) && !SW.tasks(c.q).some(x => x.ip === ip)) {
+        // an address in the answer that is none of this subnet's: fine only if another task on the card explains it
+        if (!SW.tasks(c.q).filter(x => x.kind === "address").some(x => { const r = SW.work(x).result; return [r.net, r.bc, r.first, r.last].includes(ip); })) disagree.push(`${c.q.slice(0, 60)} → ${ip} is not ${t.ip}/${t.p}'s network, broadcast, first or last`);
+      }
+    }
+    for (const any of checks) if (!any.some(v => has(a, v))) disagree.push(`${strip(c.q).slice(0, 70)} → math says ${any.join(" or ")}, card says "${strip(a).slice(0, 60)}"`);
+  }
+  assert.deepEqual(disagree, []);
+});
+
+/* the CLI lab speed trainer: every subnetting question gets math, and the math gives exactly the trainer's answer */
+test("speed trainer: 4,000 generated questions, the math box gives the same answer as the trainer every time", () => {
+  const cli = load("cli-lab", ["core.js", "netmath.js", "trainer.js", "subnetwork.js"]);
+  const { TRAIN_LEVELS, makeRng } = cli.run("({ TRAIN_LEVELS, makeRng })");
+  const bad = [];
+  for (const lv of TRAIN_LEVELS.filter(l => l.id !== "acl")) {
+    const g = makeRng(99);
+    for (let k = 0; k < 1000; k++) {
+      const q = lv.gen(g), ts = SW.tasks(q.q);
+      if (!ts.length) { bad.push(`${lv.id}: no math for "${q.q}"`); continue; }
+      const w = SW.work(ts[0]).result, t = q.q;
+      const got = /^Network address|^Which subnet/.test(t) ? w.net : /^Broadcast/.test(t) ? w.bc : /^First usable/.test(t) ? w.first : /^Last usable/.test(t) ? w.last
+        : /^How many usable hosts/.test(t) ? String(w.usable) : /^Dotted mask/.test(t) ? w.mask : /^Prefix length/.test(t) ? String(w.p)
+        : /^Smallest subnet/.test(t) ? String(w.p) : /subnets fit/.test(t) ? String(w.count) : /^Wildcard for (subnet mask|a \/)/.test(t) ? (w.wild || SW.prefixFacts(w.p).wild)
+        : /^Wildcard that matches/.test(t) ? w.wild : null;
+      if (got === null) { bad.push(`${lv.id}: unrecognised "${t}"`); continue; }
+      if (got !== q.a) bad.push(`${lv.id}: "${t}" trainer ${q.a}, math ${got}`);
+    }
+  }
+  assert.deepEqual(bad.slice(0, 15), []);
+});
+
+/* formulas, the subnet chart and the powers of 2 ladder */
+const cellsOf = (h, cls) => [...h.matchAll(new RegExp(`<td class="${cls}">([^<]+)</td>`, "g"))].map(m => m[1]);
+test("the subnet chart highlights the right prefix, mask octet and block size for every prefix from /9 to /32", () => {
+  for (let p = 9; p <= 32; p++) {
+    const h = SW.work({ kind: "prefix", p }).steps.join(""), chart = (h.match(/<table class="schart"[\s\S]*?<\/table>/) || [""])[0];
+    assert.ok(chart, `/${p}: chart missing`);
+    assert.deepEqual(cellsOf(chart, "pick"), [`/${p}`], `/${p}: the highlighted prefix`);
+    const block = 2 ** (8 - ((p - 1) % 8 + 1)), col = cellsOf(chart, "col").map(Number);
+    assert.deepEqual(col, [block, 256 - block], `/${p}: the column read straight up`);
+    const row = p >= 25 ? "4th" : p >= 17 ? "3rd" : "2nd";
+    assert.match(h, new RegExp(`find /${p} in the ${row} octet row and read straight up: mask octet <b>${256 - block}</b>, block size <b>${block}</b>`));
+    if (p % 8) { const f = SW.prefixFacts(p); assert.equal(f.block, block); assert.equal(f.maskOctet, 256 - block); }
+  }
+  assert.doesNotMatch(SW.work({ kind: "prefix", p: 8 }).steps.join(""), /class="schart"/, "/8 is not on the chart");
+});
+
+test("the powers of 2 ladder runs from 2^1 and highlights the rung the answer needs", () => {
+  const rung = h => (h.match(/<span class="hi">2<sup>(\d+)<\/sup>/) || [])[1];
+  assert.equal(rung(SW.work({ kind: "prefix", p: 21 }).steps.join("")), "11");
+  assert.equal(rung(SW.work({ kind: "hosts", n: 300 }).steps.join("")), "9");
+  assert.equal(rung(SW.work({ kind: "subnets", n: 14, base: 24 }).steps.join("")), "4");
+  assert.equal(rung(SW.work({ kind: "range", lo: "10.67.40.0", hi: "10.67.47.255" }).steps.join("")), "11");
+  const lad = SW.work({ kind: "prefix", p: 26 }).steps.join("").match(/<div class="ladder"[\s\S]*?<\/div>/)[0];
+  assert.match(lad, /2<sup>1<\/sup> = 2</); assert.match(lad, /2<sup>8<\/sup> = 256</);
+});
+
+test("every kind of question lists its formulas first", () => {
+  const first = t => SW.work(t).steps[0];
+  assert.match(first({ kind: "address", ip: "10.1.2.3", p: 26 }), /block size = 256 − mask octet[\s\S]*network = ⌊octet ÷ block⌋ × block[\s\S]*broadcast = network \+ block − 1/);
+  assert.match(first({ kind: "prefix", p: 23 }), /usable hosts = 2<sup>h<\/sup> − 2/);
+  assert.match(first({ kind: "hosts", n: 50 }), /2<sup>h<\/sup> − 2 ≥ hosts needed/);
+  assert.match(first({ kind: "subnets", n: 14, base: 24 }), /2<sup>s<\/sup> ≥ subnets needed/);
+  assert.match(first({ kind: "range", lo: "10.0.0.0", hi: "10.0.0.255" }), /wildcard = 255\.255\.255\.255 − mask/);
+  for (const t of [{ kind: "address", ip: "1.2.3.4", p: 20 }, { kind: "prefix", p: 30 }, { kind: "mask", mask: "255.255.240.0" }, { kind: "hosts", n: 9 }, { kind: "subnets", n: 3, base: 24 }, { kind: "split", ip: "10.0.0.0", base: 24, p: 26 }, { kind: "range", lo: "10.0.0.0", hi: "10.0.0.63" }])
+    assert.match(first(t), /<span class="mk">Formulas<\/span>/, t.kind);
+});
+
+test("every subnet flashcard with math gets the formulas, the ladder, and the chart whenever its prefix is on it", () => {
+  const bad = [];
+  for (const c of SUB) {
+    const ts = SW.tasks(c.q); if (!ts.length) continue;
+    const h = SW.html(c.q);
+    if (!/class="formulas"/.test(h)) bad.push(`no formulas: ${strip(c.q).slice(0, 60)}`);
+    if (!/class="ladder"/.test(h) && ts.some(t => t.kind !== "address" || t.p < 31)) bad.push(`no ladder: ${strip(c.q).slice(0, 60)}`);
+    const ps = ts.map(t => SW.work(t).result.p).filter(p => p >= 9 && p <= 32);
+    if (ps.length && !/class="schart"/.test(h)) bad.push(`no chart: ${strip(c.q).slice(0, 60)}`);
+  }
+  assert.deepEqual(bad, []);
+});

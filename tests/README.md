@@ -19,6 +19,10 @@ Needs Node 22 or newer and Python 3 (the subnet maths is checked against Python'
   weighting, no repeats between mocks, Choose 2 scoring, the 85%/75% readiness gate, the exam clock (including an
   app killed mid exam), the Today planner (and that it never says you are behind), and that every page matches
   what the tools produce.
+- `tests/unit/subnetwork.test.js`: the "Show the math" engine: checked against Python's `ipaddress` for every prefix,
+  brute force for host and subnet counts, every subnet flashcard's own answer, 4,000 speed trainer questions, the
+  subnet chart highlight for /9 to /32, the powers of 2 ladder, and the formulas.
+- `tests/e2e/subnet-math.test.js`: the math under subnet flashcards and in the speed trainer, on an iPhone, offline too.
 - `tests/e2e/path-exam.test.js`: Today, skim days and ★ markers, and full practice exams on an iPhone.
 - `tests/e2e/desktop.test.js`: the same apps on a laptop screen with mouse and keyboard.
 - `tests/e2e/`: the three apps on an emulated iPhone 13, served over https at `/ccna-notes/` like GitHub Pages:

@@ -1,0 +1,104 @@
+// End to end: "Show the math" in the Anki app and the CLI lab speed trainer, on an emulated iPhone.
+const test = require("node:test"), assert = require("node:assert/strict");
+const { setup } = require("../lib/browser");
+
+let env;
+test.before(async () => { env = await setup(); });
+test.after(async () => { await env.close(); });
+const anki = async (opts) => { const ctx = await env.phone(opts), p = await ctx.newPage(); await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card"); return { ctx, p }; };
+const showCard = (p, find) => p.evaluate(f => { cur = CARDS.find(new Function("c", "return " + f)); flipped = false; chart = false; render(); return cur.id; }, find);
+
+test("a subnet card shows the formulas, your chart and the ladder under the answer, never before", async () => {
+  const { ctx, p } = await anki();
+  await showCard(p, 'c.sub && /172\\.16\\.45\\.200\\/21/.test(c.q)');
+  assert.equal(await p.locator("details.math").count(), 0, "no math on the question side");
+  await p.click("#show");
+  const box = p.locator("details.math");
+  assert.equal(await box.count(), 1); assert.ok(await box.evaluate(d => d.open), "open by default");
+  const t = await box.textContent();
+  for (const want of ["Formulas", "Subnet chart", "find /21 in the 3rd octet row", "Octets", "Find the block", "45 sits in 40 to 47", "172.16.40.0", "172.16.47.255", "2,046 usable"]) assert.ok(t.includes(want), want);
+  assert.equal(await box.locator("table.schart td.pick").textContent(), "/21");
+  assert.match(await box.locator(".ladder span.hi").textContent(), /^211 = 2,048$/);
+  assert.equal(await box.locator("table.octmap td.split").count(), 1, "the 3rd octet is split 5 net + 3 host");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("a /24 card shows the octet picture and the network ... broadcast listing", async () => {
+  const { ctx, p } = await anki();
+  await showCard(p, 'c.sub && /Usable hosts in a \\/24/.test(c.q)'); await p.click("#show");
+  const t = await p.locator("details.math").textContent();
+  assert.match(t, /3 whole octets are network \(8 \+ 8 \+ 8 = 24\), and the 4th octet is all host bits/);
+  assert.match(t, /192\.168\.1\.0← network \(can't use\)/); assert.match(t, /192\.168\.1\.255← broadcast \(can't use\)/);
+  assert.match(t, /256 − 2 = 254 usable/);
+  assert.equal(await p.locator("table.octmap td.net").count(), 3); assert.equal(await p.locator("table.octmap td.host").count(), 1);
+  await ctx.close();
+});
+
+test("a card that is not about subnetting gets no math box", async () => {
+  const { ctx, p } = await anki();
+  await showCard(p, '!c.sub && c.day === 26'); await p.click("#show");
+  assert.equal(await p.locator("details.math").count(), 0);
+  await ctx.close();
+});
+
+test("every subnet card's math fits an iPhone screen, light and dark", async () => {
+  for (const scheme of ["light", "dark"]) {
+    const { ctx, p } = await anki({ colorScheme: scheme });
+    const bad = await p.evaluate(() => {
+      const out = [];
+      for (const c of CARDS.filter(x => x.sub)) {
+        cur = c; flipped = true; chart = false; render();
+        const box = document.querySelector("details.math"); if (!box) continue;
+        const r = box.getBoundingClientRect();
+        if (r.right > innerWidth + 1) out.push(`${c.id}: math box ${Math.round(r.right - innerWidth)}px too wide`);
+        for (const el of box.querySelectorAll("table,.ladder")) if (el.getBoundingClientRect().right > innerWidth + 1) { out.push(`${c.id}: ${el.className} too wide`); break; }
+        // nothing inside the box may run past its right edge (text cut off)
+        const edge = r.right + 0.5;
+        for (const el of box.querySelectorAll("td,li,span,b")) if (el.getBoundingClientRect().right > edge) { out.push(`${c.id}: "${el.textContent.slice(0, 30)}" runs past the box`); break; }
+        if (/NaN|undefined/.test(box.textContent)) out.push(`${c.id}: NaN or undefined`);
+      }
+      return out;
+    });
+    assert.deepEqual(bad, [], scheme);
+    assert.ok(await env.overflow(p) <= 0);
+    await ctx.close();
+  }
+});
+
+test("Browse shows the math inside each subnet card", async () => {
+  const { ctx, p } = await anki();
+  await p.click("#m-browse");
+  const d = p.locator("#stage details").filter({ hasText: "172.16.45.200/21" }).first();
+  await d.locator("summary").first().click();
+  assert.ok(await d.locator("details.math table.schart").count());
+  await ctx.close();
+});
+
+test("CLI lab speed trainer: the math comes with every answer (folded), and opens in the review list", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card");
+  await p.click("#m-tools"); await p.click('[data-tool="trainer"]'); await p.click('[data-level="s2"]');
+  const q = await p.evaluate(() => round.q.q);
+  await p.fill("#tr-in", "nonsense"); await p.press("#tr-in", "Enter");
+  const fb = p.locator("#tr-fb details.math");
+  assert.equal(await fb.count(), 1, `math after answering "${q}"`);
+  assert.ok(!(await fb.evaluate(d => d.open)), "folded, so the timed round keeps moving");
+  assert.equal(await p.evaluate(() => document.activeElement.id), "tr-in", "the answer box keeps the keyboard");
+  await p.evaluate(() => { round.ends = Date.now(); });
+  await p.waitForSelector("#tr-again");
+  const rev = p.locator("#toolbody details").first(); await rev.locator("summary").first().click();
+  assert.ok(await rev.locator("details.math[open]").count(), "open in the review list");
+  assert.ok(await env.overflow(p) <= 0);
+  await ctx.close();
+});
+
+test("offline: the math still works in Anki with no connection", async () => {
+  const { ctx, p } = await anki();
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await env.offline(true);
+  await p.reload(); await p.waitForSelector("#stage .card");
+  await showCard(p, 'c.sub && /mask 255\\.255\\.252\\.0/.test(c.q)'); await p.click("#show");
+  assert.match(await p.locator("details.math").textContent(), /\/22/);
+  await env.offline(false); await ctx.close(); env.problems.splice(0);
+});
