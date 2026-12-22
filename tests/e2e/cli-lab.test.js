@@ -169,3 +169,24 @@ test("Cram follows the days you tick, and keeps your progress when they change (
   assert.equal(await done(), 5, "and after reopening the app");
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("trunk encapsulation: the 3560 and 2960 fault drills play through, and Ask Claude follows", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => { window.__copied.push(t); return Promise.resolve(); } } }); });
+  await drill(p, 'i.kind === "fault" && /3560 will not come up/.test(i.task)');
+  assert.match(await p.textContent("#stage"), /encapsulation is "Auto" can not be configured to "trunk" mode/);
+  assert.equal(await p.locator("#askclaude").count(), 0, "no Ask Claude before you answer");
+  await p.evaluate(() => pickFault(cur.c));
+  await type(p, "int g0/1"); await type(p, "sw tr enc dot1q"); await type(p, "sw mode trunk");
+  assert.match(await p.textContent("#stage"), /Pick the label, then open the trunk|pick the label first/i);
+  await p.click("#askclaude");
+  const sent = await p.evaluate(() => window.__copied[0]);
+  assert.match(sent, /The trunk on a 3560 will not come up/); assert.match(sent, /Output on the card:\nSW1\(config\)#interface g0\/1/);
+  assert.match(sent, /Answer on the card: The switch supports both 802\.1Q and ISL/);
+  await drill(p, 'i.kind === "fault" && /fails on a 2960/.test(i.task)');
+  assert.match(await p.textContent("#stage"), /\^\s*% Invalid input detected/);
+  await p.evaluate(() => pickFault(cur.c));
+  await type(p, "int g0/1"); await type(p, "switchport mode trunk");
+  assert.equal(await p.locator("#askclaude").count(), 1);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

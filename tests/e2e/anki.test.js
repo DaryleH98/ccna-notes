@@ -205,3 +205,32 @@ test("Cram follows the days you tick in the picker", async () => {
   assert.equal(await done(), 6, "and after closing and reopening the app");
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("hints one at a time, the honest rating, and Ask Claude", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.addInitScript(() => { window.__copied = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: t => { window.__copied.push(t); return Promise.resolve(); } } }); });
+  await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+  await p.evaluate(() => { cur = CARDS.find(c => /Name the four conditions for an SVI/.test(c.q)); flipped = false; render(); });
+  assert.equal(await p.locator(".hintlist li").count(), 0); assert.match(await p.textContent("#hintbtn"), /Hint \(1 of 3\)/);
+  await p.click("#hintbtn");
+  assert.equal(await p.locator(".hintlist li").count(), 1, "one hint, and the card did not flip");
+  assert.equal(await p.locator("#show").count(), 1);
+  await p.keyboard.press("h");
+  assert.equal(await p.locator(".hintlist li").count(), 2, "h shows the next hint");
+  assert.match(await p.locator(".hintlist li").nth(1).textContent(), /V___ __ e_____/);
+  await p.click("#show");
+  assert.match(await p.textContent(".suggest"), /You used 2 of 3 hints: Hard is the honest rating/);
+  assert.match(await p.getAttribute('[data-r="2"]', "class"), /\bsugg\b/);
+  await p.click("#askclaude");
+  const sent = await p.evaluate(() => window.__copied[0]);
+  assert.match(sent, /Question: Check 37: interface vlan 40 shows down\/down/); assert.match(sent, /I needed 2 of 3 hints/);
+  assert.match(await p.textContent("#askmsg"), /Copied/);
+  assert.equal(await p.inputValue(".askbox"), sent, "what it sends is shown");
+  // a new card starts with no hints and no suggestion
+  await p.click('[data-r="2"]');
+  assert.equal(await p.locator(".hintlist li").count(), 0); assert.equal(await p.locator(".suggest").count(), 0);
+  // no hints used: no suggestion after flipping
+  await p.click("#show"); assert.equal(await p.locator(".suggest").count(), 0); assert.equal(await p.locator(".btn.sugg").count(), 0);
+  assert.ok(await env.overflow(p) <= 0);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

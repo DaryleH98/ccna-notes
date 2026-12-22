@@ -229,10 +229,18 @@ function render(focus) {
     body = `<p class="q">${abbrify(esc(it.q))}</p>${run.flipped ? `<div class="a"><pre class="term">${esc(it.a)}</pre><span class="foot">${esc(it.sec)}</span></div>` : `<div class="hint">Say or write the command, then tap Show answer.</div>`}`;
     if (run.flipped) run.done = true;
   }
-  st.innerHTML = `<div class="card">${meta}${body}${foot}</div>
+  const asking = run.done || run.flipped;   // once you have answered: the step by step chat is a tap away
+  st.innerHTML = `<div class="card">${meta}${body}${foot}${asking ? askHTML() : ""}</div>
   <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button>${it.kind === "recall" && !typedNow(it) && !run.flipped ? `<button class="btn primary" id="flip">Show answer</button>` : ""}</div>
   ${run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
   $("undo").onclick = undo;
+  // Ask Claude: the drill, what it showed, its answer, and how it went
+  if (asking) bindAsk(st, () => {
+    const lines = steps(it) ? steps(it).map(x => x[0] + " " + sampleOf(alts(x[1])[0])).join("\n") : "";
+    const answer = it.kind === "output" ? `${it.o[it.c]}. ${it.why || ""}` : it.kind === "fault" ? `${it.o[it.c]}. Fix:\n${lines}\n${it.why || ""}` : it.kind === "recall" && !typedNow(it) ? it.a : `${lines}${it.why ? "\n" + it.why : ""}`;
+    return askClaudePrompt({ app: "CCNA CLI lab", day: it.day, title: DAYS[it.day][0], obj: it.obj && it.obj !== OFF ? it.obj : "", q: [it.task, it.sym, it.q].filter(Boolean).join(" "), out: it.x, a: answer,
+      note: run.miss ? `I missed ${run.miss} time${run.miss > 1 ? "s" : ""} on this drill.` : "" });
+  });
   const fl = $("flip"); if (fl) fl.onclick = () => { run.flipped = true; render(); };
   const form = $("cmdform");
   if (form) {

@@ -24,7 +24,7 @@ $("deck-file").onchange = e => {
     .catch(err => alert("Couldn't import the decks: " + err.message)).finally(() => e.target.value = "");
 };
 
-let mode = "study", queue = [], cur = null, flipped = false, chart = false;
+let mode = "study", queue = [], cur = null, flipped = false, chart = false, hintsUsed = 0, hintFor = null;
 const S = id => ST.cards[id];
 const pool = () => CARDS.filter(c => ST.sel[c.day] && ST.kinds[c.kind] && topicOk(c, ST.topic));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
@@ -120,20 +120,27 @@ function render() {
     return;
   }
   const c = cur, isNew = !S(c.id);
+  if (hintFor !== c.id) { hintFor = c.id; hintsUsed = 0; }   // a new card starts with no hints shown
+  const ladder = hintLadder(c), sugg = flipped ? hintRating(hintsUsed, ladder.length) : 0;
   st.innerHTML = `<div class="card flip" id="card" tabindex="0" role="button" aria-label="Flashcard, press Space to flip">
     <div class="meta"><span style="color:${DOMAINS[DAYS[c.day][1]][1]}">Day ${c.day} · ${esc(DAYS[c.day][0])}</span><span>${objTag(c)} <span class="tag">${KIND[c.kind]}${c.deck ? " · " + esc(c.deck) : ""}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>
     ${chart ? `<p class="q" style="font-size:1rem">${abbrify(c.q)}</p>${chartHTML()}` : `<p class="q">${abbrify(c.q)}</p>`}
     ${outHTML(c)}
-    ${flipped ? answerHTML(c) : `${c.hint ? `<details class="hintbox" onclick="event.stopPropagation()"><summary>Show hint</summary><p>${abbrify(c.hint)}</p></details>` : ""}<div class="hint">Say the answer out loud, then tap or press Space to check.</div>`}
+    ${flipped ? answerHTML(c) : `<div class="hints">${hintsUsed ? `<ol class="hintlist">${ladder.slice(0, hintsUsed).map(h => `<li>${esc(h)}</li>`).join("")}</ol>` : ""}${hintsUsed < ladder.length ? `<button class="btn small" id="hintbtn" type="button">${hintsUsed ? "Another hint" : "Hint"} (${hintsUsed + 1} of ${ladder.length})</button>` : ""}</div><div class="hint">Say the answer out loud, then tap or press Space to check. Stuck? Take a hint, one at a time.</div>`}
   </div>
   <div class="row" style="margin-top:10px;justify-content:space-between">
     <div class="row">${c.sub ? `<button class="btn" id="chart" aria-pressed="${chart}">Subnet chart</button>` : ""}<button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button></div>
     ${flipped ? "" : `<button class="btn primary" id="show">Show answer</button>`}
   </div>
-  ${flipped ? `<div class="rate" style="margin-top:10px">${RATES.map(([k, l, r]) => `<button class="btn ${k}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(c.id), r).i)}</small></button>`).join("")}</div>` : ""}`;
-  $("card").onclick = e => { if (e.target.closest("a,details")) return; if (!flipped) { flipped = true; chart = false; render(); } };
+  ${flipped ? askHTML() : ""}
+  ${sugg ? `<p class="foot suggest">You used ${hintsUsed} of ${ladder.length} hints: <b>${sugg === 1 ? "Again" : "Hard"}</b> is the honest rating${sugg === 1 ? ", since the last hint gives away half the answer" : ""}. Your call.</p>` : ""}
+  ${flipped ? `<div class="rate" style="margin-top:10px">${RATES.map(([k, l, r]) => `<button class="btn ${k}${sugg === r ? " sugg" : ""}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(c.id), r).i)}</small></button>`).join("")}</div>` : ""}`;
+  $("card").onclick = e => { if (e.target.closest("a,details,.hints")) return; if (!flipped) { flipped = true; chart = false; render(); } };
   const sh = $("show"); if (sh) sh.onclick = () => { flipped = true; chart = false; render(); };
   const ch = $("chart"); if (ch) ch.onclick = () => { chart = !chart; render(); };
+  const hb = $("hintbtn"); if (hb) hb.onclick = e => { e.stopPropagation(); hintsUsed++; render(); };
+  bindAsk(st, () => askClaudePrompt({ app: "CCNA Anki deck", day: c.day, title: DAYS[c.day][0], obj: c.obj !== OFF ? c.obj : "", q: c.q, out: c.out, a: c.a,
+    note: hintsUsed ? `I needed ${hintsUsed} of ${ladder.length} hints before I looked at the answer.` : "" }));
   $("undo").onclick = undo;
   st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
 }
@@ -149,6 +156,7 @@ document.addEventListener("keydown", e => {
   if (e.code === "Space" || e.key === "Enter") { if (!flipped) { e.preventDefault(); flipped = true; chart = false; render(); } }
   else if (flipped && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (e.key === "u") undo();
+  else if (e.key === "h" && !flipped) { const hb = $("hintbtn"); if (hb) hb.click(); }
 });
 bindAcronyms(document); mountNav("anki"); loadCards(); renderTop(); renderPicker(); build();
 // bring back anything the phone lost when the app was closed (see recoverSaved in core.js)
