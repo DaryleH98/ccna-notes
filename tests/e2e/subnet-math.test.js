@@ -117,3 +117,21 @@ test("offline: the math still works in Anki with no connection", async () => {
   assert.match(await p.locator("details.math").textContent(), /\/22/);
   await env.offline(false); await ctx.close(); env.problems.splice(0);
 });
+
+test("the split octet reads cleanly on a phone: short lines, nothing spilling out, and a bar of its 8 bits", async () => {
+  for (const scheme of ["light", "dark"]) {
+    const ctx = await env.phone({ colorScheme: scheme }), p = await ctx.newPage();
+    await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+    await showCard(p, 'c.sub && /10\\.1\\.5\\.0\\/22 a valid host/.test(c.q)'); await p.click("#show");
+    const split = p.locator("table.octmap td.split");
+    assert.equal(await split.count(), 1);
+    assert.deepEqual(await split.locator("span").allTextContents(), ["8 bits", "6 net", "2 host"]);
+    assert.equal(await split.locator(".bitbar i.on").count(), 6); assert.equal(await split.locator(".bitbar > i").count(), 8);
+    const cells = await p.locator("table.octmap td").evaluateAll(tds => tds.map(td => ({
+      spill: td.scrollWidth > td.clientWidth + 1 || td.scrollHeight > td.clientHeight + 1,
+      wrapped: [...td.querySelectorAll("span")].some(s => s.getClientRects().length > 1 || s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5) })));
+    assert.deepEqual(cells.filter(c => c.spill || c.wrapped), [], `${scheme}: a cell spills or a line wraps`);
+    assert.ok(await env.overflow(p) <= 0);
+    await ctx.close();
+  }
+});

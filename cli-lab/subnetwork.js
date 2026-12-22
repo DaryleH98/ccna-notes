@@ -34,7 +34,12 @@ const SW = (() => {
   function octetMap(f, ip) {
     const vals = ip ? ip.split(".") : ["x", "x", "x", "x"];
     const cell = i => { const net = Math.max(0, Math.min(8, f.p - 8 * i)); return net === 8 ? ["net", "network"] : net === 0 ? ["host", "host"] : ["split", `${net} net + ${8 - net} host`]; };
-    return `<table class="octmap" aria-label="Network and host bits by octet"><tr>${vals.map((v, i) => `<td class="${cell(i)[0]}"><b>${v}</b><span>8 bits</span><span>${cell(i)[1]}</span></td>`).join("")}</tr></table>` +
+    // a split octet: the words on two short lines (they never wrap mid phrase on a phone) and a bar of 8 bits, n of them filled
+    const td = (v, i) => { const n = Math.max(0, Math.min(8, f.p - 8 * i)), [cls, words] = cell(i);
+      const text = cls === "split" ? `<span>${n} net</span><span>${8 - n} host</span>` : `<span>${words}</span>`;
+      const bar = cls === "split" ? `<i class="bitbar" aria-hidden="true">${Array.from({ length: 8 }, (_, k) => `<i class="${k < n ? "on" : ""}"></i>`).join("")}</i>` : "";
+      return `<td class="${cls}"><b>${v}</b><span>8 bits</span>${text}${bar}</td>`; };
+    return `<table class="octmap" aria-label="Network and host bits by octet"><tr>${vals.map(td).join("")}</tr></table>` +
       `<span class="small">${f.p} network bits + ${f.h} host bits = 32</span>`;
   }
   // network, first host, …, last host, broadcast: why it is 2^h − 2

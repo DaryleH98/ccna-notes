@@ -168,8 +168,10 @@ table.pwt tr.hi td{font-weight:700;background:rgba(127,127,127,.12)}
 table.octmap{border-collapse:separate;border-spacing:4px;margin:6px 0 2px;width:100%;max-width:420px;table-layout:fixed}
 table.octmap td{border-radius:8px;padding:5px 2px;text-align:center;font-size:.8rem;line-height:1.25;border:1px solid var(--line)}
 table.octmap td b{display:block;font-family:var(--mono,ui-monospace,monospace);font-size:.95rem}table.octmap td span{display:block;opacity:.8}
-table.octmap td.net{background:var(--accent);color:#fff;border-color:var(--accent)}table.octmap td.split{background:linear-gradient(90deg,var(--accent) 50%,transparent 50%);color:inherit}
-table.octmap td.split b,table.octmap td.split span{background:var(--bg);border-radius:4px}
+table.octmap td.net{background:var(--accent);color:#fff;border-color:var(--accent)}table.octmap td.split{border:2px solid var(--accent);color:inherit}
+table.octmap td{vertical-align:top}table.octmap td span{overflow-wrap:anywhere}
+/* the split octet's 8 bits: network bits filled, host bits empty */
+.bitbar{display:flex;gap:2px;margin:5px 3px 1px}.bitbar i{flex:1;height:7px;border-radius:2px;border:1px solid var(--accent)}.bitbar i.on{background:var(--accent)}
 table.listing{border-collapse:collapse;margin:6px 0;font-family:var(--mono,ui-monospace,monospace);font-size:.85rem}table.listing td{padding:1px 8px 1px 0;white-space:nowrap;vertical-align:top}table.listing td+td{white-space:normal;padding-right:0}
 table.schart{border-collapse:collapse;margin:6px 0;font-size:.74rem;font-variant-numeric:tabular-nums;width:100%;max-width:460px}
 table.schart th,table.schart td{border:1px solid var(--line);padding:3px 1px;text-align:center}table.schart th{text-align:left;font-weight:600;padding-left:4px;width:58px;line-height:1.15}
