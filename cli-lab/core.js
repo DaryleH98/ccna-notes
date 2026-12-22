@@ -261,8 +261,15 @@ const guideBox = d => { const n = typeof GUIDE_NOTES !== "undefined" && GUIDE_NO
 
 /* Cram, the same in both apps: every card or drill from day 1 to the course day, of the kinds switched on and in the exam topic filter.
    The day picker is ignored on purpose, and ratings in Cram never change the schedule. */
-const cramSelect = (list, done, kinds, topic) => list.filter(x => x.day >= 1 && x.day <= done && kinds[x.kind] && topicOk(x, topic));
-const cramLabel = done => "Days 1–" + done;
+// Cram: the days ticked in the picker, up to your course day (sel left out: every day up to it)
+const cramDayList = (done, sel) => Array.from({ length: Math.max(0, done) }, (_, i) => i + 1).filter(d => !sel || sel[d]);
+const cramSelect = (list, done, kinds, topic, sel) => list.filter(x => x.day >= 1 && x.day <= done && (!sel || sel[x.day]) && kinds[x.kind] && topicOk(x, topic));
+// "Days 1–22" when every day up to your course day is ticked, else the ticked ones as ranges: "Days 12, 16–18, 20–22"
+function cramLabel(done, sel) {
+  const ds = cramDayList(done, sel); if (!ds.length) return "no days up to Day " + done;
+  const parts = []; for (let i = 0; i < ds.length; i++) { let j = i; while (j + 1 < ds.length && ds[j + 1] === ds[j] + 1) j++; parts.push(i === j ? String(ds[i]) : ds[i] + "–" + ds[j]); i = j; }
+  return (ds.length === 1 ? "Day " : "Days ") + parts.join(", ");
+}
 /* A Cram pass carries over. Cards you get through (Hard, Good or Easy) are kept in st.cram.seen, so pressing Cram
    again, switching modes, changing a filter or reopening the app carries on where you were; Left only starts over
    when you finish the pass or tap Start over. Again keeps the card in the pass. It never touches the schedule. */

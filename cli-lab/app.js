@@ -27,12 +27,12 @@ const needsTyping = it => ["type", "build", "lab", "fault"].includes(it.kind) ||
 const S = id => ST.items[id];
 const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && topicOk(it, ST.topic) && (!ST.typeOnly || needsTyping(it)));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
-const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic).filter(it => !ST.typeOnly || needsTyping(it));
+const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic, ST.sel).filter(it => !ST.typeOnly || needsTyping(it));
 let glq = "";
 const PAGES = ["browse", "today", "gloss", "tools"], MODES = ["study", "cram", ...PAGES];
 const isPage = () => PAGES.includes(mode);
 const newLeft = () => newLeftToday(ST.newPerDay || 25, ST.newLog, todayKey());
-const cramDays = () => cramLabel(tracker().done);
+const cramDays = () => cramLabel(tracker().done, ST.sel);
 const isDue = it => S(it.id) && S(it.id).due <= now();
 function build() {
   const p = pool();

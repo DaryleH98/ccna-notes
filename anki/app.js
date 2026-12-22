@@ -28,11 +28,11 @@ let mode = "study", queue = [], cur = null, flipped = false, chart = false;
 const S = id => ST.cards[id];
 const pool = () => CARDS.filter(c => ST.sel[c.day] && ST.kinds[c.kind] && topicOk(c, ST.topic));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
-const cramPool = () => cramSelect(CARDS, tracker().done, ST.kinds, ST.topic);
+const cramPool = () => cramSelect(CARDS, tracker().done, ST.kinds, ST.topic, ST.sel);
 let glq = "";
 const isPage = () => ["browse", "today", "gloss"].includes(mode);
 const newLeft = () => newLeftToday(ST.newPerDay || 30, ST.newLog, todayKey());
-const cramDays = () => cramLabel(tracker().done);
+const cramDays = () => cramLabel(tracker().done, ST.sel);
 const isDue = c => S(c.id) && S(c.id).due <= now();
 function build() {
   const p = pool();

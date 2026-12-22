@@ -176,3 +176,32 @@ test("offline: the app opens and works with no connection after one visit", asyn
   assert.ok(Object.keys((await saved(p)).cards).length >= 1);
   await env.offline(false); await ctx.close(); env.problems.splice(0);
 });
+
+test("Cram follows the days you tick in the picker", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+  await p.evaluate(() => { localStorage.setItem("jitl_tracker_v1", JSON.stringify({ done: 22, exam: "2027-02-23", log: {}, daySet: true })); localStorage.setItem("jitl_tracker_v1:at", String(Date.now())); });
+  await p.reload(); await p.waitForSelector("#stage .card");
+  await p.click("#m-cram");
+  const picker = p.locator("details.picker"); if (!(await picker.evaluate(d => d.open))) await p.click("details.picker > summary");
+  await p.click('[data-q="none"]');
+  for (const d of [12, 16, 17, 18, 20, 21, 22]) await p.click(`.days [data-d="${d}"]`);
+  assert.match(await p.textContent("#counts"), /Cram\s*Days 12, 16–18, 20–22/);
+  for (let i = 0; i < 6; i++) {
+    const day = await p.evaluate(() => cur && cur.day);
+    assert.ok([12, 16, 17, 18, 20, 21, 22].includes(day), `a Day ${day} card in a cram of the ticked days`);
+    await p.evaluate(() => { flipped = true; render(); }); await p.click('[data-r="3"]');
+  }
+  const done = async () => +(await p.textContent("#counts")).match(/Done\s*(\d+)/)[1];
+  assert.equal(await done(), 6, "6 cards done in the ticked days");
+  // progress is kept when the days change: the wider range includes those 6, and going back shows them again
+  await p.click('[data-q="upto"]');
+  assert.match(await p.textContent("#counts"), /Cram\s*Days 1–22/);
+  assert.ok(await done() >= 6, "the 6 still count in Days 1 to 22");
+  await p.click('[data-q="none"]');
+  for (const d of [12, 16, 17, 18, 20, 21, 22]) await p.click(`.days [data-d="${d}"]`);
+  assert.equal(await done(), 6, "back on the 7 days, the same 6 are still done");
+  await p.reload(); await p.waitForSelector("#stage .card"); await p.click("#m-cram");
+  assert.equal(await done(), 6, "and after closing and reopening the app");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

@@ -113,6 +113,19 @@ test("Cram covers day 1 to the course day, carries over, and Again keeps a card 
   cramReset(st); assert.equal(cramLeft(pool, st).length, 4);
 });
 
+test("Cram follows the days ticked in the picker, never past the course day, and says which days", () => {
+  const { cramSelect, cramLabel } = fresh().run("({ cramSelect, cramLabel })");
+  const list = [1, 12, 15, 16, 17, 18, 20, 21, 22, 30].map(d => ({ id: "c" + d, day: d, kind: "scenario", obj: "1.1" }));
+  const sel = Object.fromEntries([12, 16, 17, 18, 20, 21, 22, 30].map(d => [d, 1]));
+  assert.deepEqual(plain(cramSelect(list, 22, { scenario: 1 }, "all", sel).map(x => x.day)), [12, 16, 17, 18, 20, 21, 22], "day 30 is past the course day");
+  assert.equal(cramLabel(22, sel), "Days 12, 16–18, 20–22");
+  const all = Object.fromEntries([...Array(68)].map((_, i) => [i + 1, 1]));
+  assert.equal(cramLabel(22, all), "Days 1–22"); assert.equal(cramLabel(22), "Days 1–22");
+  assert.equal(cramLabel(22, { 7: 1 }), "Day 7");
+  assert.equal(cramLabel(22, { 30: 1 }), "no days up to Day 22");
+  assert.equal(cramSelect(list, 22, { scenario: 1 }, "all", { 30: 1 }).length, 0);
+});
+
 test("exam topic filter: v2 hides dropped topics, a topic number matches its cards", () => {
   const ctx = fresh(), { topicOk, OFF } = ctx.run("({ topicOk, OFF })");
   assert.equal(topicOk({ obj: OFF }, "v2"), false); assert.equal(topicOk({ obj: OFF }, "all"), true);
