@@ -217,3 +217,96 @@ test("every subnet flashcard with math gets the formulas, the ladder, and the ch
   }
   assert.deepEqual(bad, []);
 });
+
+/* ---------- the other CCNA math ---------- */
+test("binary and decimal: every value 0 to 255 both ways", () => {
+  for (let n = 0; n <= 255; n++) {
+    const b = n.toString(2).padStart(8, "0");
+    assert.equal(SW.binaryWork(b).result.n, n); assert.equal(SW.decimalWork(n).result.bin, b);
+  }
+});
+
+test("wildcards: every valid wildcard gives the right mask, prefix and block size", () => {
+  for (let p = 8; p <= 32; p++) {
+    const mask = p === 0 ? 0 : (0xffffffff << (32 - p)) >>> 0, w = [24, 16, 8, 0].map(b => 255 - ((mask >>> b) & 255)).join(".");
+    const r = SW.wildcardWork(w).result;
+    assert.equal(r.p, p, w); assert.equal(r.size, 2 ** (32 - p), w);
+  }
+  assert.equal(SW.wildcardWork("0.0.0.3").result.p, 30);
+});
+
+test("classes, OSPF cost, IPv6 sizes and the STP priority split", () => {
+  assert.deepEqual([["A", 16777214], ["B", 65534], ["C", 254]].map(([c]) => SW.classWork(c).result.usable), [16777214, 65534, 254]);
+  assert.deepEqual(plain(SW.ospfCostWork([10, 100, 1000, 10000]).result.costs), [10, 1, 1, 1], "100 ÷ bandwidth, never below 1");
+  assert.match(SW.ospfCostWork([1000, 10000]).steps.join(""), /100,000 ÷ 1,000 = 100[\s\S]*100,000 ÷ 10,000 = 10/);
+  assert.equal(SW.ipv6SizeWork(126).result.size, 4); assert.equal(SW.ipv6SizeWork(120).result.size, 256);
+  assert.deepEqual(plain(SW.stpPriorityWork([32769, 24586, 4097]).result.parts), [[32768, 1], [24576, 10], [4096, 1]]);
+});
+
+test("MAC comparison agrees with a numeric comparison on 2,000 random pairs", () => {
+  const hex = () => Array.from({ length: 12 }, () => "0123456789ABCDEF"[r(16)]).join("").replace(/(.{4})(?=.)/g, "$1.");
+  for (let k = 0; k < 2000; k++) {
+    const a = hex(), b = k % 10 ? hex() : a, na = BigInt("0x" + a.replace(/\./g, "")), nb = BigInt("0x" + b.replace(/\./g, ""));
+    assert.equal(SW.macCompareWork(a, b).result.lower, na === nb ? null : na < nb ? a : b, `${a} vs ${b}`);
+  }
+});
+
+test("longest prefix match agrees with brute force on 2,000 random tables", () => {
+  const ip = () => [r(4) + 10, r(4), r(256), r(256)].join("."), n = s => s.split(".").reduce((a, o) => a * 256 + +o, 0);
+  for (let k = 0; k < 2000; k++) {
+    const dest = ip(), routes = Array.from({ length: 2 + r(4) }, () => [k % 3 ? dest : ip(), [8, 12, 16, 20, 24, 28, 32][r(7)]]).map(([a, p]) => { const m = n(a) - (n(a) % 2 ** (32 - p)); return [[24, 16, 8, 0].map(b => Math.floor(m / 2 ** b) % 256).join("."), p]; });
+    const want = routes.filter(([a, p]) => Math.floor(n(a) / 2 ** (32 - p)) === Math.floor(n(dest) / 2 ** (32 - p))).sort((x, y) => y[1] - x[1])[0];
+    assert.equal(SW.lpmWork(dest, routes).result.best, want ? `${want[0]}/${want[1]}` : null, JSON.stringify({ dest, routes }));
+  }
+});
+
+test("EUI-64: split, insert FFFE, flip the 7th bit, checked against Python", () => {
+  const macs = Array.from({ length: 300 }, (_, k) => k ? Array.from({ length: 12 }, () => "0123456789abcdef"[r(16)]).join("").replace(/(.{4})(?=.)/g, "$1.") : "0050.56AB.CDEF");
+  const ours = macs.map(m => SW.eui64Work(m).result.id);
+  const py = `
+import json, sys
+out = []
+for m in json.load(sys.stdin):
+    d = m.replace(".", "").upper(); b = bytes.fromhex(d)
+    e = bytes([b[0] ^ 2]) + b[1:3] + bytes.fromhex("FFFE") + b[3:]
+    out.append(":".join(e.hex().upper()[i:i+4] for i in range(0, 16, 4)))
+print(json.dumps(out))`;
+  assert.deepEqual(ours, JSON.parse(execFileSync("python3", ["-I", "-c", py], { input: JSON.stringify(macs) }).toString()));
+  assert.equal(ours[0], "0250:56FF:FEAB:CDEF");
+});
+
+/* every card in the deck */
+const ALL = plain(anki.run(`BUILT_IN.map(c => ({ ...c, sub: [13, 14, 15].includes(c.day) || ([7, 8].includes(c.day) && /\\/\\d\\d?\\b/.test(c.q)) }))`));
+const cardHTML = c => SW.html(c.q + (c.out ? "\n" + c.out : ""), { sub: c.sub, day: c.day });
+const cardTasks = c => SW.tasks(c.q + (c.out ? "\n" + c.out : ""), { sub: c.sub, day: c.day });
+
+test("the math cards outside the subnet days all get worked math", () => {
+  const must = [/Convert 11011100 to decimal/, /Convert 192 to binary/, /Class B network/, /wildcard 0\.0\.0\.3 match/, /What wildcard matches 172\.16\.32\.0\/20/,
+    /network 10\.0\.0\.0 0\.0\.0\.255 under router eigrp/, /Why are Gigabit and 10 Gig links equal cost/, /How is OSPF cost calculated/, /Cost of a 1 Gbps link/,
+    /Default STP costs for 10, 100 and 1000/, /steps of 4096/, /Valid STP priority values/, /both have priority 32769/, /Which priority was configured/,
+    /A packet goes to 10\.1\.1\.9/, /IPv6 \/126/, /bits in each group/, /EUI-64 to make the interface ID/, /Which class allows/];
+  const missing = must.filter(re => { const c = ALL.find(x => re.test(strip(x.q))); return !c || !cardHTML(c); }).map(String);
+  assert.deepEqual(missing, []);
+});
+
+test("cards that are not about math get no math box (no clutter)", () => {
+  const none = [/^ROAS is set/, /Two OSPF paths to 10\.9\.9\.0\/24 have the same cost/, /Can OSPF load balance over unequal cost/, /two equal cost paths to the root\. Tie/,
+    /4 parallel 1 Gbps links/, /HSRP priority 110/, /Router on a stick: subinterface/, /Which command shows IPv6 addresses/, /Priority 0\?/, /New router with priority 255/];
+  const noisy = none.map(re => ALL.find(x => re.test(strip(x.q)))).filter(Boolean).filter(c => cardHTML(c)).map(c => strip(c.q).slice(0, 60));
+  assert.deepEqual(noisy, []);
+  assert.ok(none.filter(re => ALL.some(x => re.test(strip(x.q)))).length >= 8, "the guard cards still exist in the deck");
+});
+
+test("the math agrees with the answer on every non subnet math card, and no box is broken", () => {
+  const key = (t, w, c) => ({ binary: [String(w.n)], decimal: [w.bin], class: [String(w.usable), String(w.nets)], wildcard: [`/${w.p}`, String(w.size), w.mask, w.hi], prefix: [w.wild],
+    maccmp: [w.lower, (strip(c.q).match(new RegExp("(\\w+)'s(?: MAC)? is " + w.lower)) || [])[1]], lpm: [w.best, w.best && "/" + w.best.split("/")[1]], ipv6size: [String(w.size)], ipv6group: ["16"], eui64: [w.id && w.id.replace(/:/g, "").slice(0, 4)] })[t.kind];
+  const bad = [];
+  for (const c of ALL) {
+    const h = cardHTML(c); if (!h) continue;
+    if (/NaN|undefined|Infinity/.test(h)) bad.push(`broken: ${strip(c.q).slice(0, 50)}`);
+    if (c.sub) continue;
+    const a = strip(c.a).replace(/(\d),(\d)/g, "$1$2");
+    for (const t of cardTasks(c)) { const ks = key(t, SW.work(t).result, c); if (ks && ks[0] != null && !ks.some(k => a.includes(String(k).replace(/,/g, "")) || strip(c.a).includes(k))) bad.push(`${strip(c.q).slice(0, 55)} → ${t.kind} says ${ks[0]}`); }
+  }
+  assert.deepEqual(bad, []);
+});

@@ -41,12 +41,12 @@ test("a card that is not about subnetting gets no math box", async () => {
   await ctx.close();
 });
 
-test("every subnet card's math fits an iPhone screen, light and dark", async () => {
+test("every card's math fits an iPhone screen, light and dark", async () => {
   for (const scheme of ["light", "dark"]) {
     const { ctx, p } = await anki({ colorScheme: scheme });
     const bad = await p.evaluate(() => {
       const out = [];
-      for (const c of CARDS.filter(x => x.sub)) {
+      for (const c of CARDS) {   // every card: subnet days and the other math cards alike
         cur = c; flipped = true; chart = false; render();
         const box = document.querySelector("details.math"); if (!box) continue;
         const r = box.getBoundingClientRect();
@@ -63,6 +63,21 @@ test("every subnet card's math fits an iPhone screen, light and dark", async () 
     assert.ok(await env.overflow(p) <= 0);
     await ctx.close();
   }
+});
+
+test("other CCNA math: OSPF cost, STP priority from the exhibit, EUI-64, with no box on a behaviour question", async () => {
+  const { ctx, p } = await anki();
+  await showCard(p, '/Why are Gigabit and 10 Gig links equal cost/.test(c.q)'); await p.click("#show");
+  let t = await p.locator("details.math").textContent();
+  assert.match(t, /100 ÷ 1,000 = 0\.10/); assert.match(t, /never below 1/); assert.match(t, /auto-cost reference-bandwidth 100000/);
+  await showCard(p, '/Which priority was configured/.test(c.q)'); await p.click("#show");
+  t = await p.locator("details.math").textContent();
+  assert.match(t, /24586 ÷ 4,096 = 6 remainder 10 → configured priority 24576 \+ VLAN 10/);
+  await showCard(p, '/EUI-64 to make the interface ID/.test(c.q)'); await p.click("#show");
+  assert.match(await p.locator("details.math").textContent(), /0250:56FF:FEAB:CDEF/);
+  await showCard(p, '/Two OSPF paths to .* have the same cost/.test(c.q)'); await p.click("#show");
+  assert.equal(await p.locator("details.math").count(), 0, "a behaviour question gets no math box");
+  await ctx.close();
 });
 
 test("Browse shows the math inside each subnet card", async () => {

@@ -89,7 +89,7 @@ function renderCounts() {
     return `<div class="lrow"><div class="t">${notesAnchor(d, `Day ${d} · ${esc(DAYS[d][0])}`)}<span>${mat + lrn}/${cs.length}${due ? ` · ${due} due` : ""}</span></div><div class="meter"><i style="width:${mat / t * 100}%;background:var(--good)"></i><i style="width:${lrn / t * 100}%;background:var(--accent)"></i></div></div>`;
   }).join("") || `<p class="foot">Choose days to see progress.</p>`;
 }
-const answerHTML = c => `<div class="a">${c.kind === "jitl" ? `<div>${abbrify(c.a)}</div>` : `<p>${abbrify(c.a)}</p>`}${c.sub ? SW.html(c.q) : ""}${c.diag && DIAG[c.diag] ? `<div class="diag">${DIAG[c.diag]}</div>` : ""}${guideBox(c.day)}${notesAnchor(c.day, `Day ${c.day} notes →`)}</div>`;
+const answerHTML = c => `<div class="a">${c.kind === "jitl" ? `<div>${abbrify(c.a)}</div>` : `<p>${abbrify(c.a)}</p>`}${SW.html(c.q + (c.out ? "\n" + c.out : ""), { sub: !!c.sub, day: c.day })}${c.diag && DIAG[c.diag] ? `<div class="diag">${DIAG[c.diag]}</div>` : ""}${guideBox(c.day)}${notesAnchor(c.day, `Day ${c.day} notes →`)}</div>`;
 const outHTML = c => c.out ? `<pre class="out">${esc(c.out)}</pre>` : "";
 function render() {
   renderCounts(); renderLedger();

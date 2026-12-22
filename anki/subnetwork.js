@@ -77,7 +77,12 @@ const SW = (() => {
     h: "h = 32 − prefix (host bits)", usable: "usable hosts = 2<sup>h</sup> − 2", block: "block size = 256 − mask octet",
     net: "network = ⌊octet ÷ block⌋ × block", bc: "broadcast = network + block − 1", subnets: "subnets = 2<sup>borrowed bits</sup>",
     need: "smallest h with 2<sup>h</sup> − 2 ≥ hosts needed", needS: "smallest s with 2<sup>s</sup> ≥ subnets needed",
-    size: "range size = 2<sup>h</sup>", wild: "wildcard = 255.255.255.255 − mask"
+    size: "range size = 2<sup>h</sup>", wild: "wildcard = 255.255.255.255 − mask", wildmask: "mask = 255.255.255.255 − wildcard",
+    place: "binary place values: 128 64 32 16 8 4 2 1", ospf: "OSPF cost = reference bandwidth ÷ interface bandwidth (whole number, minimum 1)",
+    stp: "STP root cost = sum of the port costs on the path to the root", bid: "bridge priority = priority (multiple of 4,096) + VLAN ID",
+    mac: "tie on priority → the lower MAC address wins", lpm: "the longest prefix that contains the address wins", v6: "IPv6 addresses = 2<sup>128 − prefix</sup>",
+    eui: "EUI-64 = MAC split in half + FFFE in the middle, then flip the 7th bit",
+    nets: "networks = 2<sup>network bits not fixed by the class</sup>"
   };
   const formulas = keys => `<span class="mk">Formulas</span><ul class="formulas">${keys.map(k => `<li>${F[k]}</li>`).join("")}</ul>`;
   function hostSteps(f, net, bc) {
@@ -157,10 +162,129 @@ const SW = (() => {
     ], result: { count, list: Array.from({ length: Math.min(count, 64) }, (_, i) => n2ip((net + i * step) >>> 0)) } };
   }
 
+  /* ---------- other CCNA math: wildcards, binary, classes, OSPF and STP costs, STP priority, MACs, longest match, IPv6, EUI-64 ---------- */
+  const hex2 = n => n.toString(16).toUpperCase().padStart(2, "0");
+  const bin8 = n => n.toString(2).padStart(8, "0");
+  const placeTable = (n, label) => `<table class="bits"><tr><th>bit</th>${BITS.map(b => `<td class="${n & b ? "on" : ""}">${b}</td>`).join("")}</tr><tr><th>${label}</th>${BITS.map(b => `<td class="${n & b ? "on" : ""}">${n & b ? 1 : 0}</td>`).join("")}</tr></table>`;
+  function wildcardWork(w, base) {
+    const o = w.split(".").map(Number), m = o.map(x => 255 - x).join("."), p = prefixOfMask(m), f = prefixFacts(p), h = 32 - p;
+    const lo = base ? n2ip((ip2n(base) & maskN(p)) >>> 0) : null, hi = base ? n2ip(((ip2n(base) & maskN(p)) | (~maskN(p) >>> 0)) >>> 0) : null;
+    const odd = o.findIndex(x => x !== 0 && x !== 255);
+    return { title: `wildcard ${w}`, steps: [formulas(["wildmask", "size", "h"]),
+      `<span class="mk">Invert</span>255 − each octet: ${o.map(x => `255 − ${x} = ${255 - x}`).join(", ")} → mask <b>${m}</b> = <b>/${p}</b>`,
+      ...(odd >= 0 ? [`<span class="mk">The 1s</span>${o[odd]} = ${bin8(o[odd])}: the 1s are the bits that may be anything (host bits).${placeTable(o[odd], "wild")}`] : []),
+      `<span class="mk">How many</span>${h} host bits → ${sup(h)} = <b>${fmt(2 ** h)}</b> addresses${h <= 30 ? ` (a /${p} block)` : ""}.${powers(h)}`,
+      ...(lo ? [`<span class="mk">Range</span>${base} ${w} matches <b>${lo} to ${hi}</b>: every address whose bits under the wildcard's 0s match ${base}.`] : []), ...chartStep(p)
+    ], result: { p, size: 2 ** h, mask: m, lo, hi } };
+  }
+  function binaryWork(bits) {
+    const n = parseInt(bits, 2), parts = BITS.filter(b => n & b);
+    return { title: `${bits} to decimal`, steps: [formulas(["place"]), `<span class="mk">Place values</span>add the values under each 1:${placeTable(n, "bits")}${parts.join(" + ")} = <b>${n}</b>`], result: { n } };
+  }
+  function decimalWork(n) {
+    let left = n; const rows = BITS.map(b => { const take = left >= b; const before = left; if (take) left -= b; return `<tr><td>${b}</td><td>${before} ≥ ${b}?</td><td>${take ? `yes → 1, ${before} − ${b} = ${left}` : "no → 0"}</td></tr>`; });
+    return { title: `${n} to binary`, steps: [formulas(["place"]), `<span class="mk">Subtract</span>go down the place values, writing 1 when it fits:<table class="pwt">${rows.join("")}</table>`, `<span class="mk">Result</span>${n} = <b>${bin8(n)}</b>${placeTable(n, "bits")}`], result: { bin: bin8(n) } };
+  }
+  function classWork(c) {
+    const p = { A: 8, B: 16, C: 24 }[c], f = prefixFacts(p), first = { A: "0", B: "10", C: "110" }[c], range = { A: "1 to 126", B: "128 to 191", C: "192 to 223" }[c];
+    const nbits = p - first.length, nets = 2 ** nbits;
+    return { title: `Class ${c}`, steps: [formulas(["h", "usable", "nets"]), `<span class="mk">Class ${c}</span>first octet ${range} (leading bits ${first}), default mask /${p} = ${f.mask}.`,
+      `<span class="mk">Networks</span>${p} network bits − ${first.length} fixed leading bit${first.length > 1 ? "s" : ""} (${first}) = ${nbits} → ${sup(nbits)} = <b>${fmt(nets)}</b> class ${c} networks.`, ...hostSteps(f)], result: { p, usable: f.usable, nets } };
+  }
+  const SPEEDS = { 10: "10 Mb/s", 100: "100 Mb/s (FastEthernet)", 1000: "1 Gb/s (Gigabit)", 10000: "10 Gb/s", 40000: "40 Gb/s", 100000: "100 Gb/s" };
+  function ospfCostWork(speeds) {
+    const sp = speeds.length ? speeds : [100, 1000, 10000];
+    const row = (ref, bw) => { const raw = ref / bw, c = Math.max(1, Math.floor(raw)); return `<tr><td>${SPEEDS[bw] || bw + " Mb/s"}</td><td>${fmt(ref)} ÷ ${fmt(bw)} = ${raw < 1 ? raw.toFixed(raw < 0.01 ? 3 : 2) : fmt(raw)}</td><td><b>${c}</b>${raw < 1 ? " (never below 1)" : ""}</td></tr>`; };
+    const costs = sp.map(bw => Math.max(1, Math.floor(100 / bw)));
+    return { title: "OSPF cost", steps: [formulas(["ospf"]),
+      `<span class="mk">Default</span>reference bandwidth 100 Mb/s:<table class="pwt"><tr><td>link</td><td>100 ÷ bandwidth</td><td>cost</td></tr>${sp.map(bw => row(100, bw)).join("")}</table>${new Set(costs).size < sp.length ? "Anything 100 Mb/s or faster costs 1, so OSPF cannot tell those links apart." : ""}`,
+      `<span class="mk">The fix</span><code>auto-cost reference-bandwidth 100000</code> (in Mb/s, on every router):<table class="pwt">${sp.map(bw => row(100000, bw)).join("")}</table>The path cost is the sum of the outgoing interface costs along the path; the lowest total wins.`
+    ], result: { costs } };
+  }
+  function stpCostWork() {
+    const t = [[10, 100], [100, 19], [1000, 4], [10000, 2]];
+    return { title: "STP port cost", steps: [formulas(["stp"]),
+      `<span class="mk">Cost table</span>a lookup (IEEE 802.1D short costs), not a division:<table class="pwt">${t.map(([s, c]) => `<tr><td>${SPEEDS[s]}</td><td><b>${c}</b></td></tr>`).join("")}</table>The old formula, 1,000 ÷ Mb/s, would make Gigabit cost 1 and leave nothing for faster links, so it was replaced by this table.`,
+      `<span class="mk">Root cost</span>add the cost of each link on the way to the root: for example a 100 Mb/s link then a 1 Gb/s link = 19 + 4 = <b>23</b>. The lowest total picks the root port.`
+    ], result: {} };
+  }
+  function stpPriorityWork(nums) {
+    const steps = [formulas(["bid"]), `<span class="mk">The field</span>the bridge priority is 16 bits: 4 bits you set, then 12 bits for the VLAN ID (the extended system ID). The 12 bits give ${sup(12)} = 4,096 VLAN values, so each step of the 4 bits is worth <b>4,096</b>: 0, 4096, 8192 … 61440 (${sup(4)} = 16 values).`];
+    for (const n of nums) { const base = n - (n % 4096), v = n % 4096; steps.push(`<span class="mk">${n}</span>${n} ÷ 4,096 = ${Math.floor(n / 4096)} remainder ${v} → configured priority <b>${base}</b> + VLAN <b>${v}</b>${v ? "" : " (no VLAN part: a value you type)"}.`); }
+    return { title: "STP bridge priority", steps, result: { parts: nums.map(n => [n - (n % 4096), n % 4096]) } };
+  }
+  function macCompareWork(a, b) {
+    const da = a.replace(/\./g, "").toUpperCase(), db = b.replace(/\./g, "").toUpperCase();
+    let i = 0; while (i < 12 && da[i] === db[i]) i++;
+    const lower = i === 12 ? null : parseInt(da[i], 16) < parseInt(db[i], 16) ? a : b;
+    return { title: "Lowest MAC wins the tie", steps: [formulas(["mac"]),
+      `<span class="mk">Compare</span>hex digit by digit from the left: ${a} vs ${b}. ${i === 12 ? "They are equal." : `The first difference is digit ${i + 1}: <b>${da[i]}</b> (${parseInt(da[i], 16)}) vs <b>${db[i]}</b> (${parseInt(db[i], 16)}). Hex A to F mean 10 to 15.`}`,
+      `<span class="mk">Result</span>${lower ? `<b>${lower}</b> is lower, so it wins.` : "No winner."}`], result: { lower } };
+  }
+  function lpmWork(dest, routes) {
+    const d = ip2n(dest), rows = routes.map(([ip, p]) => { const ok = ((d ^ ip2n(ip)) & maskN(p)) >>> 0 === 0; return { ip, p, ok }; });
+    const best = rows.filter(r => r.ok).sort((x, y) => y.p - x.p)[0];
+    return { title: `Longest match for ${dest}`, steps: [formulas(["lpm"]),
+      `<span class="mk">Which match</span>keep the routes whose network contains ${dest}:<table class="pwt">${rows.map(r => `<tr class="${best && r === best ? "hi" : ""}"><td>${r.ip}/${r.p}</td><td>${r.ok ? `covers ${n2ip((ip2n(r.ip) & maskN(r.p)) >>> 0)} to ${n2ip(((ip2n(r.ip) & maskN(r.p)) | (~maskN(r.p) >>> 0)) >>> 0)} ✓` : "does not contain it"}</td></tr>`).join("")}</table>`,
+      `<span class="mk">Longest wins</span>${best ? `<b>${best.ip}/${best.p}</b>: the most network bits (/${best.p}) is the most specific match. AD and metric only matter between routes of the same length.` : "No route matches: the default route, if any, is used."}`], result: { best: best ? `${best.ip}/${best.p}` : null } };
+  }
+  function ipv6SizeWork(p) {
+    const h = 128 - p;
+    return { title: `IPv6 /${p}`, steps: [formulas(["v6"]), `<span class="mk">Host bits</span>128 − ${p} = <b>${h}</b> → ${sup(h)} = <b>${h <= 40 ? fmt(2 ** h) : "about " + (2 ** h).toExponential(2)}</b> addresses.`,
+      `<span class="mk">No minus 2</span>IPv6 has no broadcast address, so ${h <= 3 ? "all of them are usable" : "you do not subtract 2"}.`], result: { size: h <= 40 ? 2 ** h : null } };
+  }
+  function eui64Work(mac) {
+    const d = mac.replace(/[.:-]/g, "").toUpperCase(), b1 = parseInt(d.slice(0, 2), 16), f1 = b1 ^ 2;
+    const id = (hex2(f1) + d.slice(2, 6) + "FFFE" + d.slice(6)).match(/.{4}/g).join(":");
+    return { title: `EUI-64 from ${mac}`, steps: [formulas(["eui"]),
+      `<span class="mk">Split</span>${d.slice(0, 6)} | ${d.slice(6)} (24 bits each), insert FFFE in the middle → ${d.slice(0, 6)}FFFE${d.slice(6)}`,
+      `<span class="mk">Flip bit 7</span>first byte ${d.slice(0, 2)} = ${bin8(b1)}. The 7th bit from the left is worth 2: flip it → ${bin8(f1)} = <b>${hex2(f1)}</b>.${placeTable(f1, "after")}`,
+      `<span class="mk">Interface ID</span><b>${id}</b>`], result: { id } };
+  }
+
   /* reading the question: which kinds of work it needs, most specific first */
   const num = s => +String(s).replace(/,/g, "");
-  function tasks(text) {
+  function otherTasks(t, day) {
+    const out = [], v6 = /IPv6|::|\bFE80|2001:/i.test(t);
+    const mac = [...t.matchAll(/\b([0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4})\b/g)].map(m => m[1]);
+    if (/EUI/i.test(t) && mac.length) out.push({ kind: "eui64", mac: mac[0] });
+    else if (mac.length >= 2 && /root|lower|wins|elect/i.test(t)) out.push({ kind: "maccmp", a: mac[0], b: mac[1] });
+    const wild = t.match(/(?:\b(\d{1,3}(?:\.\d{1,3}){3}) )?\b(0\.\d{1,3}\.\d{1,3}\.\d{1,3})\b/);
+    if (wild && /wildcard|network \d|access-list|permit|deny/i.test(t) && maskOk(wild[2].split(".").map(x => 255 - x).join("."))) out.push({ kind: "wildcard", w: wild[2], base: wild[1] && ipOk(wild[1]) && !/^0\./.test(wild[1]) ? wild[1] : null });
+    for (const m of t.matchAll(/\b([01]{8})\b/g)) out.push({ kind: "binary", bits: m[1] });
+    const dec = t.match(/Convert (\d{1,3}) to binary/i); if (dec && +dec[1] <= 255) out.push({ kind: "decimal", n: +dec[1] });
+    for (const m of t.matchAll(/\bClass ([ABC])\b/g)) if (/hosts?|how many|usable/i.test(t)) out.push({ kind: "class", c: m[1] });
+    if (/Which class allows/i.test(t)) for (const c of "ABC") if (!out.some(x => x.c === c)) out.push({ kind: "class", c });
+    // the card's day says which protocol a bare "cost" or "priority" is about
+    const ospf = (/OSPF|reference bandwidth|auto-cost/i.test(t) || [26, 27, 28].includes(day)) && /cost/i.test(t), stp = /\bSTP\b|spanning|root cost|port cost|\bRSTP\b/i.test(t) || [20, 21, 22].includes(day);
+    const speeds = [...t.matchAll(/\b(10|40|100)\s?(?:Gbps|Gb\/s|Gig(?:abit)?|G)\b|\b(10|100|1000)\s?(?:Mbps|Mb\/s)\b|\b(1)\s?(?:Gbps|Gb\/s)\b/gi)].map(m => m[1] ? +m[1] * 1000 : m[2] ? +m[2] : 1000);
+    if (/\bGigabit\b/i.test(t) && !speeds.includes(1000)) speeds.unshift(1000);
+    if (/FastEthernet|Fast Ethernet/i.test(t) && !speeds.includes(100)) speeds.unshift(100);
+    // cost math only when the question is about working a cost out, not about what happens on a tie
+    if (ospf && (speeds.length || /reference|calculat|bandwidth/i.test(t))) out.push({ kind: "ospfcost", speeds: [...new Set(speeds)].sort((a, b) => a - b) });
+    else if (!ospf && stp && /\bcosts?\b/i.test(t) && !/tie/i.test(t)) out.push({ kind: "stpcost" });
+    const pri = [...t.matchAll(/\b(\d{4,5})\b/g)].map(m => +m[1]).filter(n => n > 4096 && n <= 65535 && n % 4096 !== 0);   // displayed values like 32769: priority + VLAN
+    if (/priority|4096|extended system ID|sys-id/i.test(t) && (stp || /4096|bridge|root/i.test(t)) && !/HSRP|VRRP|OSPF|DR\b/.test(t)) out.push({ kind: "stpprio", nums: [...new Set(pri)] });
+    const routes = [...t.matchAll(/\b(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})\b/g)].filter(m => ipOk(m[1])).map(m => [m[1], +m[2]]);
+    const dest = t.match(/(?:goes to|destined (?:for|to)|packet (?:for|to)) (\d{1,3}(?:\.\d{1,3}){3})\b(?!\/)/i);
+    if (dest && ipOk(dest[1]) && routes.length >= 2) out.push({ kind: "lpm", dest: dest[1], routes });
+    const v6p = t.match(/\/(1[01]\d|12[0-8]|[4-9]\d)\b/);
+    if (v6 && v6p && /how many|usable|addresses/i.test(t)) out.push({ kind: "ipv6size", p: +v6p[1] });
+    if (/bits in each group/i.test(t)) out.push({ kind: "ipv6group" });
+    return out;
+  }
+  function tasks(text, opts = {}) {
     const t = String(text).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+    const other = otherTasks(t, opts.day);
+    // IPv6 questions and the other kinds of math are not read as IPv4 subnetting
+    if (/IPv6|::|\bFE80|2001:/i.test(t) || other.some(x => ["lpm", "wildcard", "eui64", "ospfcost"].includes(x.kind))) return other.slice(0, 4);
+    // "What wildcard matches X/20?": the prefix work, which ends with the wildcard
+    const sub = subnetTasks(t).map(x => x.kind === "address" && /wildcard/i.test(t) ? { kind: "prefix", p: x.p } : x);
+    // outside the subnetting days, IPv4 subnet math only when the question asks about it
+    const asks = opts.sub !== false || /subnet|network address|broadcast|host range|usable|valid host|first host|last host|how many hosts|prefix length|CIDR|wildcard|which mask|\bmask\b/i.test(t);
+    return [...(asks ? sub : []), ...other].slice(0, 4);
+  }
+  function subnetTasks(t) {
     const out = [], used = new Set();
     const range = t.match(/\b(\d{1,3}(?:\.\d{1,3}){3}) to (\d{1,3}(?:\.\d{1,3}){3})\b/);
     if (range && ipOk(range[1]) && ipOk(range[2]) && ip2n(range[2]) >= ip2n(range[1])) return [{ kind: "range", lo: range[1], hi: range[2] }];
@@ -198,13 +322,25 @@ const SW = (() => {
       case "subnets": return subnetsWork(task.n, task.base);
       case "split": return splitWork(task.ip, task.base, task.p);
       case "range": return rangeWork(task.lo, task.hi);
+      case "wildcard": return wildcardWork(task.w, task.base);
+      case "binary": return binaryWork(task.bits);
+      case "decimal": return decimalWork(task.n);
+      case "class": return classWork(task.c);
+      case "ospfcost": return ospfCostWork(task.speeds);
+      case "stpcost": return stpCostWork();
+      case "stpprio": return stpPriorityWork(task.nums);
+      case "maccmp": return macCompareWork(task.a, task.b);
+      case "lpm": return lpmWork(task.dest, task.routes);
+      case "ipv6size": return ipv6SizeWork(task.p);
+      case "ipv6group": return { title: "IPv6 groups", steps: [formulas(["v6"]), `<span class="mk">Divide</span>128 bits ÷ 8 groups = <b>16</b> bits per group = 4 hex digits (each hex digit is 4 bits: 4 × 4 = 16).`], result: { bits: 16 } };
+      case "eui64": return eui64Work(task.mac);
     }
   }
   // the box under an answer: empty when the question has no subnetting math in it
-  function html(text, { open = true } = {}) {
-    const ws = tasks(text).map(work); if (!ws.length) return "";
+  function html(text, { open = true, sub = true, day } = {}) {
+    const ws = tasks(text, { sub, day }).map(work); if (!ws.length) return "";
     return `<details class="math"${open ? " open" : ""}><summary>Show the math</summary>${ws.map(w => `<div class="mtask"><div class="mtitle">${w.title}</div><ol class="msteps">${w.steps.map(s => `<li>${s}</li>`).join("")}</ol></div>`).join("")}</details>`;
   }
-  return { tasks, work, html, prefixFacts, addressWork, prefixWork, maskWork, hostsWork, subnetsWork, splitWork, rangeWork };
+  return { tasks, work, html, prefixFacts, wildcardWork, binaryWork, decimalWork, classWork, ospfCostWork, stpCostWork, stpPriorityWork, macCompareWork, lpmWork, ipv6SizeWork, eui64Work, addressWork, prefixWork, maskWork, hostsWork, subnetsWork, splitWork, rangeWork };
 })();
 if (typeof module !== "undefined") module.exports = { SW };
