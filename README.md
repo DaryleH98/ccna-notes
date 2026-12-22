@@ -6,7 +6,7 @@ offline Home Screen app.
 
 ## Credit
 
-**The original notes (Days 1 to 63) were written by their original author, who published
+**The original notes (Days 1 to 63) were written by their original author (@waisghaussi), who published
 them as "CCNA notes: all days", unofficial study notes made to go with
 [Jeremy's IT Lab](https://www.youtube.com/@JeremysITLab).** The layout, design, labs and
 knowledge checks are their work.
