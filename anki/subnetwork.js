@@ -231,10 +231,21 @@ const SW = (() => {
       `<span class="mk">The fix</span><code>auto-cost reference-bandwidth 100000</code> (in Mb/s, on every router):<table class="pwt">${sp.map(bw => row(100000, bw)).join("")}</table>The path cost is the sum of the outgoing interface costs along the path; the lowest total wins.`
     ], result: { costs } };
   }
+  // link speed and cost, side by side: STP's costs are a fixed table, OSPF's are worked out (100 Mb/s reference by default)
+  const LINKS = [["Ethernet", "10 Mb/s", 100, 10], ["Fast Ethernet", "100 Mb/s", 19, 1], ["Gigabit Ethernet", "1 Gb/s", 4, 1], ["10 Gigabit Ethernet", "10 Gb/s", 2, 1]];
+  const costTable = () => `<table class="pwt costs"><tr><th>Link</th><th>Speed</th><th>STP cost</th><th>OSPF cost</th></tr>${LINKS.map(([n, sp, stp, ospf]) => `<tr><td>${n}</td><td class="nw">${sp}</td><td><b>${stp}</b></td><td>${ospf}</td></tr>`).join("")}</table>` +
+    `<span class="costnote">STP: say it as 100, 19, 4, 2, slowest to fastest. Bits, not bytes: Gigabit is 1,000 Mb/s. OSPF: 100 Mb/s ÷ speed, never below 1, so everything from 100 Mb/s up costs 1 until you raise the reference bandwidth. Cisco's long STP costs (<code>spanning-tree pathcost method long</code>) are 2,000,000, 200,000, 20,000 and 2,000.</span>`;
+  function stpTieWork() {
+    const rounds = [["1", "Total cost to the root (the sum of the port costs along the path)", "Lowest cost"], ["2", "The neighbor's bridge ID: priority first, then MAC address", "Lowest bridge ID"], ["3", "The neighbor's port ID: port priority, then port number", "Lowest port ID"], ["4", "Your own port ID (only when two of your ports reach the same neighbor port, for example through a hub)", "Lowest port ID"]];
+    return { title: "STP: choosing the root port", steps: [
+      `<span class="mk">The rule</span>compare round by round and stop at the first difference. Lowest wins every round. Equal cost means round 1 already tied, so the answer starts at round 2.<table class="pwt rounds"><tr><th>#</th><th>Compare (lowest wins)</th></tr>${rounds.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`,
+      `<span class="mk">Neighbor</span>the switch at the other end of the cable, the one sending the BPDU. Never compare your own bridge ID here. Round 2 only ties when both cables go to the same neighbor; then its port numbers decide.`,
+      `<span class="mk">Costs</span>round 1 adds these up along the path:${costTable()}`
+    ], result: { rounds: rounds.length } };
+  }
   function stpCostWork() {
-    const t = [[10, 100], [100, 19], [1000, 4], [10000, 2]];
     return { title: "STP port cost", steps: [formulas(["stp"]),
-      `<span class="mk">Cost table</span>a lookup (IEEE 802.1D short costs), not a division:<table class="pwt">${t.map(([s, c]) => `<tr><td>${SPEEDS[s]}</td><td><b>${c}</b></td></tr>`).join("")}</table>The old formula, 1,000 ÷ Mb/s, would make Gigabit cost 1 and leave nothing for faster links, so it was replaced by this table.`,
+      `<span class="mk">Cost table</span>a lookup (IEEE 802.1D short costs), not a division:${costTable()}The old formula, 1,000 ÷ Mb/s, would make Gigabit cost 1 and leave nothing for faster links, so it was replaced by this table.`,
       `<span class="mk">Root cost</span>add the cost of each link on the way to the root: for example a 100 Mb/s link then a 1 Gb/s link = 19 + 4 = <b>23</b>. The lowest total picks the root port.`
     ], result: {} };
   }
@@ -293,6 +304,8 @@ const SW = (() => {
     // cost math only when the question is about working a cost out, not about what happens on a tie
     if (ospf && (speeds.length || /reference|calculat|bandwidth/i.test(t))) out.push({ kind: "ospfcost", speeds: [...new Set(speeds)].sort((a, b) => a - b) });
     else if (!ospf && stp && /\bcosts?\b/i.test(t) && !/tie/i.test(t)) out.push({ kind: "stpcost" });
+    // root port questions, and ties: the rounds of the election, with the cost table
+    if (!ospf && stp && (/tie.?break|\btie\b|equal cost|which port becomes|\belect|blocks?\b|blocking/i.test(t) || /root port/i.test(t) && /cost|path/i.test(t)) && !/HSRP|VRRP|OSPF|EtherChannel/i.test(t)) out.push({ kind: "stptie" });
     const pri = [...t.matchAll(/\b(\d{4,5})\b/g)].map(m => +m[1]).filter(n => n > 4096 && n <= 65535 && n % 4096 !== 0);   // displayed values like 32769: priority + VLAN
     if (/priority|4096|extended system ID|sys-id/i.test(t) && (stp || /4096|bridge|root/i.test(t)) && !/HSRP|VRRP|OSPF|DR\b/.test(t)) out.push({ kind: "stpprio", nums: [...new Set(pri)] });
     const routes = [...t.matchAll(/\b(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})\b/g)].filter(m => ipOk(m[1])).map(m => [m[1], +m[2]]);
@@ -366,6 +379,7 @@ const SW = (() => {
       case "class": return classWork(task.c);
       case "ospfcost": return ospfCostWork(task.speeds);
       case "stpcost": return stpCostWork();
+      case "stptie": return stpTieWork();
       case "stpprio": return stpPriorityWork(task.nums);
       case "maccmp": return macCompareWork(task.a, task.b);
       case "lpm": return lpmWork(task.dest, task.routes);
@@ -379,6 +393,6 @@ const SW = (() => {
     const ws = tasks(text, { sub, day }).map(work); if (!ws.length) return "";
     return `<details class="math"${open ? " open" : ""}><summary>Show the math</summary>${ws.map(w => `<div class="mtask"><div class="mtitle">${w.title}</div><ol class="msteps">${w.steps.map(s => `<li>${s}</li>`).join("")}</ol></div>`).join("")}</details>`;
   }
-  return { tasks, work, html, prefixFacts, wildcardWork, binaryWork, decimalWork, classWork, ospfCostWork, stpCostWork, stpPriorityWork, macCompareWork, lpmWork, ipv6SizeWork, eui64Work, addressWork, prefixWork, maskWork, hostsWork, subnetsWork, splitWork, rangeWork, vlsmWork };
+  return { tasks, work, html, prefixFacts, wildcardWork, binaryWork, decimalWork, classWork, ospfCostWork, stpCostWork, stpPriorityWork, macCompareWork, lpmWork, ipv6SizeWork, eui64Work, addressWork, prefixWork, maskWork, hostsWork, subnetsWork, splitWork, rangeWork, vlsmWork, stpTieWork };
 })();
 if (typeof module !== "undefined") module.exports = { SW };

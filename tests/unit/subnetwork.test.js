@@ -290,11 +290,12 @@ test("the math cards outside the subnet days all get worked math", () => {
 });
 
 test("cards that are not about math get no math box (no clutter)", () => {
-  const none = [/^ROAS is set/, /Two OSPF paths to 10\.9\.9\.0\/24 have the same cost/, /Can OSPF load balance over unequal cost/, /two equal cost paths to the root\. Tie/,
-    /4 parallel 1 Gbps links/, /HSRP priority 110/, /Router on a stick: subinterface/, /Which command shows IPv6 addresses/, /Priority 0\?/, /New router with priority 255/];
+  const none = [/^ROAS is set/, /Two OSPF paths to 10\.9\.9\.0\/24 have the same cost/, /Can OSPF load balance over unequal cost/,
+    /HSRP priority 110/, /Router on a stick: subinterface/, /Which command shows IPv6 addresses/, /Priority 0\?/, /New router with priority 255/];
   const noisy = none.map(re => ALL.find(x => re.test(strip(x.q)))).filter(Boolean).filter(c => cardHTML(c)).map(c => strip(c.q).slice(0, 60));
   assert.deepEqual(noisy, []);
-  assert.ok(none.filter(re => ALL.some(x => re.test(strip(x.q)))).length >= 8, "the guard cards still exist in the deck");
+  assert.ok(none.filter(re => ALL.some(x => re.test(strip(x.q)))).length >= 7, "the guard cards still exist in the deck");
+  // STP tie and parallel link cards now get the election rounds and the cost table, on purpose (no arithmetic, but the reference to answer)
 });
 
 test("the math agrees with the answer on every non subnet math card, and no box is broken", () => {
@@ -354,4 +355,23 @@ test("no card or drill depends on another one it cannot show", () => {
     ...require("../../scenario-bank.js").SCENARIO_BANK.map(q => "Scenario " + q.id + ": " + q.q)];
   assert.deepEqual(qs.filter(q => re.test(q)), []);
   assert.ok(re.test("Same plan: after LAN A at .0/25, give LAN B, LAN C and the link."), "the old Day 15 card would fail");
+});
+
+test("STP: tie breaker questions get the election rounds and the speed and cost table", () => {
+  const h = SW.html("A non root switch has two equal cost paths to the root. Tie breakers for its root port?", { day: 20, sub: false });
+  const txt = strip(h);
+  assert.match(txt, /STP: choosing the root port/);
+  // the rounds, in order
+  const order = ["Total cost to the root", "The neighbor's bridge ID", "The neighbor's port ID", "Your own port ID"].map(s => txt.indexOf(s));
+  assert.ok(order.every(i => i > 0) && order.every((v, i) => !i || v > order[i - 1]), "rounds 1 to 4 in order");
+  assert.match(txt, /Equal cost means round 1 already tied/);
+  // the cost table: name, speed, STP cost, OSPF cost
+  for (const [n, sp, stp, ospf] of [["Ethernet", "10 Mb/s", 100, 10], ["Fast Ethernet", "100 Mb/s", 19, 1], ["Gigabit Ethernet", "1 Gb/s", 4, 1], ["10 Gigabit Ethernet", "10 Gb/s", 2, 1]])
+    assert.match(h, new RegExp(`<tr><td>${n}</td><td class="nw">${sp.replace("/", "\\/")}</td><td><b>${stp}</b></td><td>${ospf}</td></tr>`), n);
+  assert.match(txt, /Bits, not bytes/);
+  // cost questions keep their own box, now with the same table; role questions get no rounds
+  assert.match(SW.html("Default STP costs for 10, 100 and 1000 Mbps links?", { day: 20, sub: false }), /<table class="pwt costs">/);
+  assert.equal(SW.tasks("Does the root bridge have a root port?", { day: 20, sub: false }).filter(t => t.kind === "stptie").length, 0);
+  assert.equal(SW.tasks("Which RSTP role backs up the root port?", { day: 22, sub: false }).filter(t => t.kind === "stptie").length, 0);
+  assert.equal(SW.tasks("R1 should be HSRP active. Which router wins the tie?", { day: 29, sub: false }).filter(t => t.kind === "stptie").length, 0);
 });

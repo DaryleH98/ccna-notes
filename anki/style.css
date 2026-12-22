@@ -193,3 +193,6 @@ table.vlsm{display:block;overflow-x:auto;white-space:nowrap}table.vlsm th{border
 .vneed{display:block;margin:4px 0}.vneed>span{display:block}
 table.vlsm small{display:block;opacity:.8;font-size:.78rem}
 table.vlsm th{white-space:normal}table.vlsm td,table.vlsm th{padding:3px 4px}
+/* STP rounds and the link speed and cost table */
+table.costs th,table.rounds th{border:1px solid var(--line);padding:3px 5px;font-size:.8rem}table.rounds td{text-align:left}table.rounds td:first-child{text-align:center}.costnote{display:block;font-size:.82rem;opacity:.85;margin-top:4px}
+table.costs td.nw{white-space:nowrap}
