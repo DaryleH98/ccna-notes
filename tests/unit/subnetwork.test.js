@@ -350,7 +350,8 @@ test("no card or drill depends on another one it cannot show", () => {
   // Cram and Study shuffle, so a question must carry its own numbers and context
   const re = /\b(same (plan|network|scenario|setup|topology|design|addressing)|the (previous|last|above|earlier) (card|question|plan)|as (before|above)|from above|continu(e|ing) (the|from))\b/i;
   const anki = load("anki", ANKI), { CLI } = require("../lib/load"), cli = load("cli-lab", CLI);
-  const qs = [...plain(anki.run(`BUILT_IN.map(c => "Anki day " + c.day + ": " + c.q)`)), ...plain(cli.run(`ITEMS.map(i => "CLI lab day " + i.day + ": " + (i.q || i.task || ""))`))];
+  const qs = [...plain(anki.run(`BUILT_IN.map(c => "Anki day " + c.day + ": " + c.q)`)), ...plain(cli.run(`ITEMS.map(i => "CLI lab day " + i.day + ": " + (i.q || i.task || ""))`)),
+    ...require("../../scenario-bank.js").SCENARIO_BANK.map(q => "Scenario " + q.id + ": " + q.q)];
   assert.deepEqual(qs.filter(q => re.test(q)), []);
   assert.ok(re.test("Same plan: after LAN A at .0/25, give LAN B, LAN C and the link."), "the old Day 15 card would fail");
 });

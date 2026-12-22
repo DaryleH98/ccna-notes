@@ -6,7 +6,9 @@ const DOMAIN_NAMES = { 1: "1.0 Network Infrastructure and Connectivity", 2: "2.0
 const PASS = { overall: 85, domain: 75 };            // the readiness gate: two full mocks in a row at these marks
 const EXAMS = {
   diag: { name: "Diagnostic", n: 30, minutes: 36, about: "30 questions from Day 1 to your course day, weighted like the exam. About 35 minutes." },
-  mock: { name: "Full mock", n: 100, minutes: 120, about: "100 questions from all of v2.0, weighted 25/25/20/20/10 by domain. 120 minutes, like the real exam." }
+  mock: { name: "Full mock", n: 100, minutes: 120, about: "100 questions from all of v2.0, weighted 25/25/20/20/10 by domain. 120 minutes, like the real exam." },
+  // harder, multi step questions (scenario-bank.js): their own bank, and not part of the readiness gate
+  scen: { name: "Scenario exam", n: 20, minutes: 40, bank: "scenario", about: "20 harder questions from a set of 40, weighted by domain: a topology, output from more than one device, a requirement to meet, and options that are almost right. 40 minutes. The review shows how to work each one and why every option is right or wrong." }
 };
 
 /* Days Cisco dropped from v2.0: a 10 minute skim of what the tested topics still need. The full page stays, marked optional. */

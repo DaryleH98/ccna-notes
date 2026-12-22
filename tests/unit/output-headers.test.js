@@ -6,7 +6,8 @@ const plain = x => JSON.parse(JSON.stringify(x));
 const anki = load("anki", ANKI), cli = load("cli-lab", CLI);
 const snippets = [
   ...plain(anki.run(`BUILT_IN.filter(c => c.out).map(c => ({ where: "Anki day " + c.day + ": " + c.q, text: c.out }))`)),
-  ...plain(cli.run(`ITEMS.filter(i => i.x).map(i => ({ where: "CLI lab day " + i.day + ": " + (i.q || i.task), text: i.x }))`))
+  ...plain(cli.run(`ITEMS.filter(i => i.x).map(i => ({ where: "CLI lab day " + i.day + ": " + (i.q || i.task), text: i.x }))`)),
+  ...require("../../scenario-bank.js").SCENARIO_BANK.filter(q => q.x).map(q => ({ where: "Scenario " + q.id, text: q.x }))
 ];
 // [what kind of row, a row of that table, the header IOS prints above it]
 const TABLES = [

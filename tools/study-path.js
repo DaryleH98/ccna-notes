@@ -23,6 +23,7 @@ const EXAM_CSS = `.gatebox.met,.score-hero.met{border-color:var(--ok);background
 .qprog{height:4px;background:var(--line);border-radius:4px;margin:8px 0 12px;overflow:hidden}.qprog i{display:block;height:100%;background:var(--accent)}
 .exhibit{font-size:12.5px;white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:4px}.exwrap{position:relative;margin:10px 0}.exwrap.wide::after{content:"";position:absolute;top:0;right:0;bottom:4px;width:28px;border-radius:0 10px 10px 0;background:linear-gradient(90deg,transparent,rgba(15,23,36,.9));pointer-events:none}.exwrap.wide.end::after{display:none}.swipe{display:none;font-size:12.5px;color:var(--muted);margin:0 0 8px}.exwrap.wide+.swipe{display:block}.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.qnav .check{margin-top:0;min-width:110px}
 .dbars{display:grid;gap:12px}.dl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.track{position:relative;height:10px;background:var(--line);border-radius:6px;margin:4px 0 2px}.track i{display:block;height:100%;background:var(--ok);border-radius:6px}.dbar.low .track i{background:var(--bad)}.track s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.45}
+.exlabel{margin:12px 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.revopts .wo{display:block;font-size:13.5px;color:var(--muted);margin:2px 0 4px}.rev ol.steps{padding-left:22px}.rev ol.steps li{margin:3px 0}.rev.got summary{color:var(--ok)}
 .score-hero h2{font-size:34px;margin:2px 0}.revisit li{margin:6px 0}.rev{border-bottom:1px solid var(--line);padding:8px 0}.rev summary{color:var(--ink);font-weight:600;font-size:15px}.revopts{padding-left:20px}.revopts li.right{color:var(--ok);font-weight:600}.revopts li.wrong{color:var(--bad)}
 .keyhint{display:none}@media (hover:hover) and (pointer:fine){.keyhint{display:block}}.hist{font-size:14px}.hist td,.hist th{padding:6px 4px}.qt em{font-weight:400;color:var(--muted)}`;
 const addCss = (s, css) => s.replace("</style>", M("\n" + css + "\n") + "</style>");
@@ -68,7 +69,7 @@ write("exam.html", addCss(head, EXAM_CSS) + `<body class="practice"><div class="
 <p class="lede">Questions weighted like the real exam, a score for each domain, and the days to revisit.</p></header>
 <main id="exam"><section><p class="muted">Loading…</p></section></main>
 ${foot}</div>
-<script src="anki/core.js?v=0"></script><script src="exam-bank.js?v=0"></script><script src="coach.js?v=0"></script><script src="exam.js?v=0"></script>
+<script src="anki/core.js?v=0"></script><script src="scenario-bank.js?v=0"></script><script src="exam-bank.js?v=0"></script><script src="coach.js?v=0"></script><script src="exam.js?v=0"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>
 `);
 console.log("study path applied:", nStar, "high value days,", nSkim, "skim days,", STAR_LABS.length, "weekend labs");
