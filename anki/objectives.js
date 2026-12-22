@@ -12,6 +12,8 @@ const OBJ = {
 const OFF = "off";
 // keyword rules, checked first, in order: [day filter or null, regex on the text, objective]
 const RULES = [
+ [[56],/sniffer|only captures|monitor mode|scans? channels|rogue/i,OFF],   // AP sniffer and monitor modes are not v2.0 topics (checked first)
+ [[62],/underlay|overlay|VXLAN|\bLISP\b|edge node|border node|control plane node|fabric/i,OFF],   // SD-Access internals are not v2.0 topics; controller based management is (5.3)
  [[19],/best practice|mode trunk|nonegotiate|mode access/i,"2.1"],
  [[56],/autonomous|lightweight|standalone/i,"2.2"],
  [[32],/2000::\/3|FE80::\/10|unique local/i,"1.4"],
@@ -48,6 +50,8 @@ const RULES = [
  [[53],/ipsec|\bESP\b|\bIKE\b|\bVPN|tunnel mode|transport mode|site.to.site|remote access/i,"4.5"],[[53],/.*/,OFF],
  [[54],/VRF|SaaS|PaaS|IaaS|NIST|public|private|community|hybrid/i,OFF],
  [[56,58],/access port|trunk|switch port|channel-group|LAG|portfast|switchport/i,"2.2"],
+ [[56],/flexconnect|switch(es|ing)? traffic locally|local switching/i,"2.2"],   // FlexConnect decides access port or trunk for the AP (2.2.b)
+ [[58],/WPA2|WPA3|\bPSK\b|\bSAE\b|802\.1X/i,"1.5"],   // WLAN security protocols (1.5.c, and 1.6 wireless security parameters)
  [[59],/data plane|control plane|management plane|northbound|southbound|controller|traditional/i,"5.3"],
  [[60],/YAML/i,"5.5"],
  [[62],/Catalyst Center|DNA Center|controller|traditional management/i,"5.3"],

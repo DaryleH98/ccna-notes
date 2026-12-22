@@ -103,3 +103,18 @@ test("syslog: exactly the messages at severity 4 or more severe are keyed", () =
   const q = Q("s5-syslog-trap");
   assert.deepEqual(q.a, q.o.map((o, i) => +o.match(/-(\d)-/)[1] <= 4 ? i : -1).filter(i => i >= 0));
 });
+
+test("course days 56, 58, 62 and 63 carry only their v2.0 parts, per Cisco's official topics", () => {
+  const tag = (day, text) => anki.run(`objOf(${day}, ${JSON.stringify(text)})`);
+  const want = [
+    [56, "Which AP mode serves clients but switches traffic locally at a branch? FlexConnect", "2.2"],
+    [56, "Which AP mode only captures traffic for analysis? Sniffer", OFF],
+    [58, "Steps to create a WPA2 PSK WLAN on a WLC GUI", "1.5"],
+    [58, "Which QoS profile is for voice? Platinum", OFF],
+    [62, "Catalyst Center vs traditional management", "5.3"],
+    [62, "What is the difference between the underlay and the overlay? VXLAN", OFF],
+    [63, "Which Ansible module runs show commands? ios_command", "5.5"],
+    [63, "Terraform describes infrastructure as code", "5.3"],
+    [63, "What are Chef configuration files called? Recipes and cookbooks", OFF]];
+  assert.deepEqual(want.map(([d, t]) => tag(d, t)), want.map(w => w[2]));
+});
