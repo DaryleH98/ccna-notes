@@ -9,8 +9,7 @@ offline Home Screen app.
 **The original notes (Days 1 to 63) were written by their original author, who published
 them as "CCNA notes: all days", unofficial study notes made to go with
 [Jeremy's IT Lab](https://www.youtube.com/@JeremysITLab).** The layout, design, labs and
-knowledge checks are their work. If these notes help you, please support them with a tip on
-Venmo: [@waisghaussi](https://venmo.com/u/waisghaussi).
+knowledge checks are their work.
 
 Please also support Jeremy's IT Lab, whose free CCNA course these notes follow.
 
