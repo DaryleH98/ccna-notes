@@ -1,0 +1,35 @@
+// End to end: the wide, real IOS tables on Anki cards and CLI lab drills keep their columns on a phone.
+const test = require("node:test"), assert = require("node:assert/strict");
+const { setup } = require("../lib/browser");
+
+let env;
+test.before(async () => { env = await setup(); });
+test.after(async () => { await env.close(); });
+
+test("Anki: the SVI card shows the show ip interface brief header, lined up, and scrolls inside its box", async () => {
+  for (const scheme of ["light", "dark"]) {
+    const ctx = await env.phone({ colorScheme: scheme }), p = await ctx.newPage();
+    await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+    await p.evaluate(() => { cur = CARDS.find(c => /^The SVI line/.test(c.q)); flipped = false; render(); });
+    const box = p.locator("#stage pre.out").first();
+    const lines = (await box.textContent()).split("\n");
+    assert.match(lines[0], /^Interface\s+IP-Address\s+OK\? Method Status\s+Protocol$/);
+    assert.match(lines[1], /^Vlan20\s+10\.2\.2\.1\s+YES manual up\s+down$/);
+    assert.equal(lines[0].indexOf("Status"), lines[1].indexOf("up"), "Status lines up over its column");
+    assert.equal(await box.evaluate(e => getComputedStyle(e).whiteSpace), "pre", "rows never wrap");
+    assert.ok(await box.evaluate(e => e.scrollWidth > e.clientWidth), "the table scrolls sideways inside the box");
+    assert.ok(await env.overflow(p) <= 0, `${scheme}: page wider than the phone`);
+    await ctx.close();
+  }
+  assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("CLI lab: the up/down drill shows the full header and row", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card");
+  await p.evaluate(() => practice(ITEMS.find(i => i.kind === "output" && i.q === "What does up/down mean?")));
+  const text = await p.locator("#stage pre.out").first().textContent();
+  assert.match(text, /^Interface\s+IP-Address\s+OK\? Method Status\s+Protocol\nSerial0\/0\/0\s+10\.9\.9\.1\s+YES manual up\s+down$/);
+  assert.ok(await env.overflow(p) <= 0);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

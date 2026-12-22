@@ -184,3 +184,5 @@ ul.formulas{margin:4px 0 0;padding-left:18px;font-size:.88rem}ul.formulas li{mar
 .term .cmdinfo{color:#8fd3b0;font-style:italic;white-space:pre-wrap;word-break:break-word}
 /* ? Tab ↑ ↓ ↵ stay together; on a narrow phone they move under the input instead of squeezing it */
 .cmdkeys{display:flex;gap:6px;margin-left:auto}
+/* scroll cue: a glow on whichever side has more columns hidden (the local layers cover it at the very edge) */
+pre.out,pre.term{background:linear-gradient(to right,var(--term) 40%,transparent) left/36px 100% no-repeat local,linear-gradient(to left,var(--term) 40%,transparent) right/36px 100% no-repeat local,linear-gradient(to right,rgba(140,190,255,.35),transparent) left/16px 100% no-repeat scroll,linear-gradient(to left,rgba(140,190,255,.35),transparent) right/16px 100% no-repeat scroll,var(--term)}
