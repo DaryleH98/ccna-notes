@@ -1,0 +1,77 @@
+// End to end: device output and command descriptions in the CLI lab terminal, on an emulated iPhone.
+const test = require("node:test"), assert = require("node:assert/strict");
+const { setup } = require("../lib/browser");
+
+let env;
+test.before(async () => { env = await setup(); });
+test.after(async () => { await env.close(); });
+const open = async (opts) => { const ctx = await env.phone(opts), p = await ctx.newPage(); await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card"); return { ctx, p }; };
+const drill = (p, find) => p.evaluate(src => practice(ITEMS.find(new Function("i", "return " + src))), find);
+const type = async (p, t) => { await p.fill("#cmd", t); await p.press("#cmd", "Enter"); };
+
+test("a correct show command prints the device's output and what the command is for", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "type" && /show ip interface brief/.test(i.ans)');
+  await type(p, "sh ip int br");
+  const out = await p.locator("#term .devout").textContent();
+  assert.match(out, /Interface\s+IP-Address\s+OK\? Method Status\s+Protocol/); assert.match(out, /GigabitEthernet0\/0\s+10\.0\.12\.1/);
+  assert.match(await p.locator("#term .cmdinfo").textContent(), /^! One line per interface[\s\S]*\(Day 7\)$/);
+  assert.ok(await p.locator("#term .devout").evaluate(e => getComputedStyle(e).whiteSpace === "pre"), "show output keeps its columns");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("a sequence: each line's own output and description, and the log messages wrap", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "recall" && /^Give G0\\/0 an IP/.test(i.q)');
+  await type(p, "int g0/0");
+  assert.match(await p.locator("#term .cmdinfo").last().textContent(), /Selects interface GigabitEthernet0\/0/);
+  await type(p, "ip address 10.0.12.1 255.255.255.0");
+  await type(p, "no shut");
+  const msgs = p.locator("#term .devout.devmsg");
+  assert.match(await msgs.last().textContent(), /%LINK-3-UPDOWN: Interface GigabitEthernet0\/0, changed state to up[\s\S]*%LINEPROTO-5-UPDOWN/);
+  assert.ok(await msgs.last().evaluate(e => getComputedStyle(e).whiteSpace === "pre-wrap" && getComputedStyle(e).display === "inline"), "messages wrap and are not laid out like the page");
+  assert.equal(await p.locator("#term .cmdinfo").count(), 3, "one description per line");
+  await ctx.close();
+});
+
+test("a wrong line prints no output and no description", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "type" && i.ans === "configure terminal"');
+  await type(p, "configure network");
+  assert.equal(await p.locator("#term .devout").count(), 0); assert.equal(await p.locator("#term .cmdinfo").count(), 0);
+  await type(p, "conf t");
+  assert.match(await p.locator("#term .devout").textContent(), /Enter configuration commands, one per line\.\s+End with CNTL\/Z\./);
+  await ctx.close();
+});
+
+test("the switch turns the descriptions off, and the choice is remembered", async () => {
+  const { ctx, p } = await open();
+  await p.click("details.picker > summary"); await p.uncheck("#cmdinfo");
+  await drill(p, 'i.kind === "type" && /show ip route$/.test(i.ans)');
+  await type(p, "show ip route");
+  assert.equal(await p.locator("#term .cmdinfo").count(), 0);
+  assert.match(await p.locator("#term .devout").textContent(), /Gateway of last resort/, "the device output still shows");
+  await p.reload(); await p.waitForSelector("#stage .card");
+  assert.ok(!(await p.isChecked("#cmdinfo")));
+  await p.click("details.picker > summary"); await p.check("#cmdinfo");
+  await ctx.close();
+});
+
+test("? help lists options with descriptions, like a real switch", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "type" && /switchport trunk encapsulation dot1q/.test(i.ans)');
+  await p.fill("#cmd", "switchport trunk encapsulation "); await p.locator("#cmd").pressSequentially("?");
+  assert.match(await p.locator(".helpout").textContent(), /dot1q\s+Interface uses only 802\.1q trunking encapsulation when trunking/);
+  await ctx.close();
+});
+
+test("the terminal never makes the page wider than the phone, light and dark", async () => {
+  for (const scheme of ["light", "dark"]) {
+    const { ctx, p } = await open({ colorScheme: scheme });
+    await drill(p, 'i.kind === "type" && /show running-config$/.test(i.ans)');
+    await type(p, "show run");
+    assert.ok(await env.overflow(p) <= 0, `${scheme}: page wider than the screen`);
+    assert.ok(await p.locator("#term").evaluate(e => e.scrollWidth >= e.clientWidth), "the terminal scrolls inside itself");
+    await ctx.close();
+  }
+});

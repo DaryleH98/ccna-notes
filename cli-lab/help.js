@@ -109,4 +109,89 @@ const IOS_HELP = {
 };
 const IF_HELP = { gigabitethernet: "GigabitEthernet interface", fastethernet: "FastEthernet interface", ethernet: "Ethernet interface", serial: "Serial interface",
   tengigabitethernet: "TenGigabitEthernet interface", "port-channel": "EtherChannel interface", loopback: "Loopback interface", tunnel: "Tunnel interface", vlan: "VLAN interface (SVI)" };
-if (typeof module !== "undefined") module.exports = { IOS_HELP, IF_HELP };
+/* ? help for options further into a command. KW_PATH: the words before it and the option (the meaning depends on the
+   command); KW_HELP: an option whose meaning is the same wherever it appears. Used only when IOS_HELP has nothing. */
+const KW_PATH = {
+  "switchport trunk encapsulation dot1q": "Interface uses only 802.1q trunking encapsulation when trunking",
+  "switchport trunk allowed vlan": "Set the VLANs allowed on this trunk", "switchport trunk allowed vlan add": "Add VLANs to the current allowed list",
+  "switchport trunk native vlan": "Set the native (untagged) VLAN of this trunk", "switchport mode dynamic desirable": "Actively ask the neighbor to form a trunk (DTP)",
+  "switchport port-security violation restrict": "Drop frames from unknown MACs and count and log the violation", "switchport port-security mac-address sticky": "Learn secure MACs and save them to the running config",
+  "switchport port-security aging time": "Minutes before a learned secure MAC is removed",
+  "channel-group mode": "Etherchannel mode of the interface", "channel-group mode active": "Enable LACP unconditionally", "channel-group mode passive": "Enable LACP only if a LACP device is detected",
+  "channel-group mode desirable": "Enable PAgP unconditionally", "channel-group mode on": "Enable Etherchannel only (no negotiation)",
+  "spanning-tree vlan cost": "Change the STP port cost for this VLAN", "spanning-tree vlan priority": "Set the bridge priority for this VLAN (multiples of 4096)",
+  "spanning-tree vlan root": "Configure switch as root (lowers the priority)", "spanning-tree vlan root primary": "Become the root bridge (priority 24576 or lower)",
+  "spanning-tree vlan root secondary": "Become the backup root (priority 28672)", "spanning-tree portfast bpduguard default": "Enable BPDU guard on every PortFast port",
+  "standby ip": "Enable HSRP and set the virtual IP address", "standby priority": "Priority level (default 100; highest becomes active)", "standby preempt": "Overthrow a lower priority active router",
+  "vrrp ip": "Enable VRRP and set the virtual IP address", "vrrp priority": "Priority level (default 100; highest becomes master)",
+  "ip nat inside source": "Source address translation (inside to outside)", "ip nat inside source list": "Translate sources permitted by this access list",
+  "ip nat inside source static": "One to one static translation", "ip nat inside source list interface": "Translate to this interface's address",
+  "ip nat inside source list pool": "Translate to addresses from this pool", "ip nat pool netmask": "Mask of the pool's addresses", "ip nat pool prefix-length": "Prefix length of the pool's addresses",
+  "ip access-group in": "Filter packets arriving on this interface", "ip access-group out": "Filter packets leaving this interface", "access-class in": "Filter incoming connections to these lines",
+  "ip ospf area": "Set the OSPF area ID", "ip ospf network point-to-point": "Treat the link as point to point (no DR or BDR election)", "ipv6 ospf area": "Set the OSPFv3 area ID",
+  "ip dhcp snooping trust": "DHCP server messages are allowed on this port", "ip dhcp snooping vlan": "Enable DHCP snooping in these VLANs", "ip dhcp snooping limit rate": "Packets per second before the port is err-disabled",
+  "ip arp inspection vlan": "Enable Dynamic ARP Inspection in these VLANs", "ip arp inspection trust": "ARP is not inspected on this port",
+  "ip arp inspection validate": "Extra checks on ARP packet addresses", "ip arp inspection limit rate": "ARP packets per second before the port is err-disabled", "ip arp inspection filter": "Check ARP against an ARP ACL",
+  "ipv6 nd raguard policy": "Create an RA guard policy", "ipv6 nd raguard attach-policy": "Apply an RA guard policy to this port",
+  "ipv6 address eui-64": "Build the interface ID from the MAC address (EUI-64)", "ipv6 address link-local": "Use this address as the link local address",
+  "aaa authentication login default": "The method list used when no other is named", "aaa authorization exec default": "The method list used when no other is named",
+  "aaa accounting commands default start-stop": "Record when a command starts and stops",
+  "snmp-server community ro": "Read only access with this community", "snmp-server community rw": "Read write access with this community",
+  "snmp-server host version": "SNMP version used for traps to this host", "snmp-server enable traps snmp linkdown": "Trap when a link goes down", "snmp-server enable traps snmp linkup": "Trap when a link comes up",
+  "logging trap debugging": "Send every level, 0 to 7, to the server", "logging trap warnings": "Send levels 0 to 4 to the server", "logging facility local5": "Use syslog facility local5",
+  "service timestamps log datetime": "Time stamp log messages with the date and time", "service timestamps log datetime msec": "Include milliseconds",
+  "crypto key generate rsa": "Generate RSA keys (needed for SSH)", "crypto key generate rsa modulus": "Key size in bits (2048 recommended)", "crypto key generate rsa general-keys": "One key pair for everything",
+  "errdisable recovery cause": "Which err-disable reason to recover from automatically", "errdisable recovery interval": "Seconds before err-disabled ports are recovered",
+  "username privilege": "Privilege level for this user (15 is full access)", "username secret": "Password stored as a hash",
+  "vtp mode client": "Take VLANs from a VTP server; cannot change them", "vtp mode server": "Create and change VLANs and advertise them", "vtp mode transparent": "Keep local VLANs and forward VTP adverts without using them",
+  "power inline auto": "Give power to a device that asks for it", "mls qos trust cos": "Trust the CoS marking on frames arriving here",
+  "port-channel load-balance src-dst-ip": "Pick the member link by source and destination IP", "ntp authentication-key md5": "Use an MD5 key", "ntp server prefer": "Use this server first",
+  "match dscp ef": "Expedited forwarding, the usual voice marking (46)", "clock timezone": "Name and offset from UTC",
+  "show running-config | include": "Show only lines that contain this text", "show ip route static": "Static routes only", "show ip route eigrp": "EIGRP routes only",
+  "show ip interface brief": "Brief summary of IP status and configuration", "show ip ospf neighbor": "Neighbor list", "show ip ospf interface": "Interface information",
+  "show ip ospf interface brief": "Brief summary of OSPF interfaces", "show ip ospf database": "Database summary", "show ip nat translations": "Translation entries", "show ip nat statistics": "Translation statistics",
+  "show ip dhcp snooping binding": "DHCP snooping binding table", "show ip dhcp binding": "DHCP address bindings", "show ipv6 interface brief": "Brief summary of IPv6 status", "show ip eigrp neighbors": "EIGRP neighbors",
+  "show cdp neighbors detail": "Show detailed information", "show interfaces status err-disabled": "Ports that are err-disabled", "show mac address-table address": "Entries for one MAC address", "show mac address-table interface": "Entries learned on one interface",
+  "clear mac address-table dynamic": "Clear the dynamically learned entries", "clear ip nat translation": "Clear NAT translations", "clear ip ospf process": "Restart the OSPF process",
+  "ping repeat": "Number of pings to send", "ping size": "Packet size in bytes", "ping df-bit": "Set the Don't Fragment bit", "ping source": "Send from this interface or address",
+  "encapsulation dot1q native": "Make this the native (untagged) VLAN", "ip scp server enable": "Allow SCP copies to and from this device", "boot system": "Image to boot from"
+};
+const KW_HELP = {
+  "access": "Set trunking mode to ACCESS unconditionally", "trunk": "Set trunking mode to TRUNK unconditionally", "dynamic": "Set trunking mode to dynamically negotiate access or trunk mode",
+  "desirable": "Actively ask to trunk (DTP)", "auto": "Trunk only if the other side asks", "nonegotiate": "Do not send DTP frames",
+  "active": "Enable LACP unconditionally", "passive": "Enable LACP only if a LACP device is detected", "on": "Enable Etherchannel only", "mode": "Set the mode",
+  "primary": "Configure this switch as primary root for this spanning tree", "secondary": "Configure switch as secondary root",
+  "brief": "Brief summary", "detail": "Detailed information", "summary": "Summary", "statistics": "Counters", "status": "Status", "neighbors": "Neighbor list", "neighbor": "Neighbor list",
+  "in": "Inbound packets", "out": "Outbound packets", "inside": "Inside interface or address", "outside": "Outside interface or address", "overload": "Overload an address (PAT: many hosts share one address)",
+  "any": "Any address", "host": "A single host address", "eq": "Match only packets on this port number", "tcp": "Transmission Control Protocol", "udp": "User Datagram Protocol", "icmp": "Internet Control Message Protocol", "ip": "Any Internet Protocol",
+  "permit": "Specify packets to forward", "deny": "Specify packets to reject", "list": "Use an access list", "pool": "Use a pool of addresses", "interface": "Use an interface", "static": "Static entry",
+  "area": "Set the OSPF area ID", "cost": "Set the path cost", "priority": "Set the priority", "preempt": "Take over when this priority is higher", "root": "Configure the switch as root",
+  "trust": "Trust this port", "vlan": "VLAN IDs", "rate": "Packets per second", "limit": "Set a limit", "validate": "Extra address checks", "filter": "Use a filter",
+  "default": "The default method list", "group": "Use a server group", "local": "Use the local username database", "tacacs+": "Use TACACS+ servers", "exec": "Authorize starting a shell (EXEC)",
+  "login": "Authentication for logins", "commands": "Record or authorize commands", "start-stop": "Record when it starts and stops", "accounting": "Accounting", "authentication": "Authentication", "authorization": "Authorization",
+  "ro": "Read only access", "rw": "Read write access", "version": "Version", "2c": "SNMP version 2c", "traps": "SNMP traps", "linkdown": "Link down trap", "linkup": "Link up trap",
+  "debugging": "Debugging messages (severity 7)", "warnings": "Warning conditions (severity 4)", "datetime": "Date and time", "msec": "Include milliseconds", "log": "Log messages",
+  "rsa": "RSA keys", "modulus": "Key size in bits", "general-keys": "General purpose keys", "generate": "Generate keys",
+  "sticky": "Learn and save secure MACs", "restrict": "Drop and count violations", "violation": "What to do on a violation", "aging": "Remove secure MACs after a time", "time": "Time",
+  "client": "VTP client", "server": "VTP server", "transparent": "VTP transparent", "eui-64": "Use the EUI-64 interface ID", "link-local": "Link local address",
+  "netmask": "Mask", "prefix-length": "Prefix length", "source": "Source", "repeat": "Repeat count", "size": "Datagram size", "df-bit": "Set the Don't Fragment bit",
+  "attach-policy": "Apply a policy", "policy": "Policy", "native": "Native VLAN", "allowed": "Allowed VLANs", "add": "Add to the list", "encapsulation": "Trunk encapsulation", "dot1q": "IEEE 802.1Q tagging",
+  "include": "Show matching lines", "dscp": "Match a DSCP value", "ef": "Expedited forwarding (46)", "cos": "Class of service", "qos": "Quality of service",
+  "prefer": "Prefer this server", "md5": "MD5 authentication", "cause": "Error reason", "interval": "Time interval", "psecure-violation": "Port security violation",
+  "privilege": "Privilege level", "secret": "Password stored as a hash", "src-dst-ip": "Source and destination IP", "load-balance": "Load balancing method",
+  "address": "Address", "address-table": "MAC address table", "dynamic-learned": "Dynamic entries", "translation": "Translations", "translations": "Translations", "process": "Process",
+  "database": "Database", "binding": "Binding table", "snooping": "DHCP snooping", "inspection": "ARP inspection", "err-disabled": "Err-disabled ports", "switchport": "Switchport settings",
+  "point-to-point": "Point to point network type", "network": "Network type", "run": "Running config", "running-config": "Current operating configuration", "startup-config": "Startup configuration",
+  "flash:": "Flash file system", "scp:": "Copy with SCP", "sftp:": "Copy with SFTP", "tftp:": "Copy with TFTP", "ftp:": "Copy with FTP", "scp": "Copy with SCP", "sftp": "Copy with SFTP", "tftp": "Copy with TFTP", "ftp": "Copy with FTP", "flash": "Flash file system",
+  "timestamps": "Time stamp messages", "facility": "Syslog facility", "local5": "Local use 5", "inline": "Power over Ethernet", "general": "General", "information": "Information", "option": "Option 82",
+  "range": "A range of interfaces", "-": "Range of interfaces", "*": "All entries", "binding-table": "Binding table",
+  "src-mac": "Check the source MAC address", "dst-mac": "Check the destination MAC address", "auth-port": "UDP port for RADIUS authentication", "acct-port": "UDP port for RADIUS accounting",
+  "mac": "MAC address", "snmp": "SNMP traps"
+};
+// "do show ip route" and "no ip nat ..." take the help of the command without do or no
+const helpFor = (path, kw) => {
+  const p = String(path || "").replace(/ <[^>]+>/g, "").replace(/ if:\S+/g, "").replace(/^(do|no) /, "").replace(/^(do|no)$/, "").trim();
+  if (/^show running-config \| include/.test(p)) return "Text to match";
+  return KW_PATH[(p ? p + " " : "") + kw] || (typeof IOS_HELP !== "undefined" && (IOS_HELP[(p ? p + " " : "") + kw] || (!p && IOS_HELP[kw]) || (p.split(" ").length === 1 && IOS_HELP[p + " " + kw]))) || KW_HELP[kw] || "";
+};
+if (typeof module !== "undefined") module.exports = { IOS_HELP, IF_HELP, KW_PATH, KW_HELP, helpFor };

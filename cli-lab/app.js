@@ -20,6 +20,7 @@ const IOSDB = buildIosDb(ITEMS);
 // command cards whose answer is a command become typing drills (see typedSteps in ios.js); the rest stay flashcards
 ITEMS.forEach(it => { if (it.kind === "recall") it.typed = typedSteps(it, IOSDB); });
 if (ST.typeCards === undefined) ST.typeCards = 1;   // on unless turned off in the picker
+if (ST.cmdInfo === undefined) ST.cmdInfo = 1;       // print what each command does after you type it
 const typedNow = it => it.kind === "recall" && !!it.typed && !!ST.typeCards;
 // drills where you type: with "Typing practice only" on, Study and Cram give only these
 const needsTyping = it => ["type", "build", "lab", "fault"].includes(it.kind) || typedNow(it);
@@ -42,7 +43,7 @@ function build() {
 function steps(it) { return typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
 function next() {
   cur = queue.shift() || null;
-  run = cur ? { step: 0, lines: [], help: null, draft: "", miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
+  run = cur ? { dev: steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0]))) : null, step: 0, lines: [], help: null, draft: "", miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
   render();
 }
 function rate(r) {
@@ -72,7 +73,9 @@ function submitLine(val) {
   if (!val.trim()) return;
   if (acceptsFilled(val, st[1])) {
     const canon = alts(st[1]).map(a => hasBlank(a) ? fillBlanks(val, a) : matchOne(val, a) ? a : null).find(Boolean), exact = norm(val).toLowerCase() === norm(canon).toLowerCase();
-    run.lines.push({ p: st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2] });
+    let out = [], info = null; try { out = DEV.run(run.dev, modeOf(st[0]), val); } catch (e) { out = []; }   // never let the simulation break a drill
+    try { info = ST.cmdInfo ? describe(val, modeOf(st[0])) : null; } catch (e) { info = null; }
+    run.lines.push({ p: st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2], out, info, table: /^\s*(do\s+)?sh/i.test(val) });   // show output keeps its columns; messages wrap
     run.wrong = null; run.help = null; run.draft = ""; run.step++;
     if (run.step >= steps(cur).length) run.done = true;
   } else {
@@ -104,7 +107,7 @@ const rateKeys = sug => `<div class="rate">${RATES.map(([k, l, r]) => `<button c
 
 function termHTML(it) {
   const all = steps(it), memory = it.kind === "lab" && !ST.showSteps;
-  const hist = run.lines.map(l => `<span class="pr">${esc(l.p)}</span>${esc(l.v)}${l.canon ? `   <span class="dim">= ${esc(l.canon)}</span>` : ""}`).join("\n");
+  const hist = run.lines.map(l => `<span class="pr">${esc(l.p)}</span>${esc(l.v)}${l.canon ? `   <span class="dim">= ${esc(l.canon)}</span>` : ""}${l.out && l.out.length ? `\n<span class="devout${l.table ? "" : " devmsg"}">${esc(l.out.join("\n"))}</span>` : ""}${l.info ? `\n<span class="cmdinfo">! ${esc(l.info.text)}${l.info.day ? ` (Day ${l.info.day})` : ""}</span>` : ""}`).join("\n");
   const curP = run.done ? "" : all[run.step][0];
   const w = run.wrong, why = w && w.why;
   const iosErr = why && why.ios ? why.ios.map(l => `<span class="err">${esc(l.startsWith(" ") || l === "^" ? " ".repeat(curP.length) + l : l)}</span>`).join("\n") + "\n" : "";
@@ -127,7 +130,7 @@ function renderPicker() {
   $("topic").onchange = e => { ST.topic = e.target.value; save(); renderPicker(); isPage() ? render() : build(); };
   $("sel-label").textContent = selLabel(ST.sel) + " · " + pool().length + " drills";
   $("showsteps").checked = !!ST.showSteps;
-  $("typecards").checked = !!ST.typeCards; $("typeonly").checked = !!ST.typeOnly;
+  $("typecards").checked = !!ST.typeCards; $("typeonly").checked = !!ST.typeOnly; $("cmdinfo").checked = !!ST.cmdInfo;
 }
 bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); isPage() ? render() : build(); });
 $("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
@@ -135,6 +138,7 @@ $("showsteps").onchange = e => { ST.showSteps = e.target.checked; save(); render
 const setTyping = (k, v) => { ST[k] = v ? 1 : 0; save(); renderPicker(); isPage() ? render() : build(); };
 $("typecards").onchange = e => setTyping("typeCards", e.target.checked);
 $("typeonly").onchange = e => setTyping("typeOnly", e.target.checked);
+$("cmdinfo").onchange = e => { ST.cmdInfo = e.target.checked ? 1 : 0; save(); };
 function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderCotd(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
   if (mode === "tools") { $("counts").innerHTML = `<span>Tools</span>`; return; }

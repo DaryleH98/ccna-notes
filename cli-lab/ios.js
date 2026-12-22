@@ -152,7 +152,8 @@ function descOf(k, parentPath) {
   // the full path first (show ip route), then the word before it (ip route); a bare keyword only at the start of a line,
   // so show ip interface never borrows the help for the interface command
   const last = parentPath ? parentPath.split(" ").slice(-1)[0] : "";
-  return IOS_HELP[(parentPath ? parentPath + " " : "") + k.kw] || (parentPath.split(" ").length === 1 && IOS_HELP[last + " " + k.kw]) || (!parentPath && IOS_HELP[k.kw]) || "";
+  return IOS_HELP[(parentPath ? parentPath + " " : "") + k.kw] || (parentPath.split(" ").length === 1 && IOS_HELP[last + " " + k.kw]) || (!parentPath && IOS_HELP[k.kw])
+    || (typeof helpFor === "function" && helpFor(parentPath, k.kw)) || "";   // options further in (help.js KW_PATH, KW_HELP)
 }
 const sortKids = ks => ks.sort((a, b) => (a.ph ? 1 : 0) - (b.ph ? 1 : 0) || labelOf(a).localeCompare(labelOf(b)));
 
