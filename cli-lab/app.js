@@ -43,7 +43,7 @@ function build() {
 function steps(it) { return typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
 function next() {
   cur = queue.shift() || null;
-  run = cur ? { dev: steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0]))) : null, step: 0, lines: [], help: null, draft: "", miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
+  run = cur ? { dev: steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0]))) : null, step: 0, lines: [], help: null, draft: "", hist: [], hi: null, miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
   render();
 }
 function rate(r) {
@@ -71,6 +71,9 @@ function undo() {
 function submitLine(val) {
   const st = steps(cur)[run.step];
   if (!val.trim()) return;
+  // command history, as on a router: every line typed in this drill, right or wrong, for Up and Down
+  if (run.hist[run.hist.length - 1] !== val.trim()) run.hist.push(val.trim());
+  run.hi = null;
   if (acceptsFilled(val, st[1])) {
     const canon = alts(st[1]).map(a => hasBlank(a) ? fillBlanks(val, a) : matchOne(val, a) ? a : null).find(Boolean), exact = norm(val).toLowerCase() === norm(canon).toLowerCase();
     let out = [], info = null; try { out = DEV.run(run.dev, modeOf(st[0]), val); } catch (e) { out = []; }   // never let the simulation break a drill
@@ -99,6 +102,15 @@ function tabComplete() {
   if (done != null) { el.value = done; run.draft = done; }
   el.focus();
 }
+// Up (Ctrl+P) goes back through the lines typed in this drill, Down (Ctrl+N) forward again; past the newest is what you were typing
+function histMove(dir) {
+  const el = $("cmd"); if (!el || !run.hist.length) { if (el) el.focus(); return; }
+  if (run.hi == null) { if (dir > 0) { el.focus(); return; } run.saved = el.value; run.hi = run.hist.length; }
+  run.hi = Math.max(0, run.hi + dir);
+  const v = run.hi >= run.hist.length ? (run.hi = null, run.saved || "") : run.hist[run.hi];
+  el.value = v; run.draft = v; run.help = null;
+  el.focus(); el.setSelectionRange(v.length, v.length);
+}
 function peek() { const st = steps(cur)[run.step]; if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } const a = alts(st[1])[0]; run.wrong = { v: "(peeked)", want: hasBlank(a) ? `${a}   (for example: ${sampleOf(a)})` : a }; render(true); }
 function suggest() { if (cur.kind === "output") return run.pick === cur.c ? 3 : 1; const n = steps(cur).length + (cur.kind === "fault" ? 1 : 0), m = run.miss; return m === 0 ? 3 : m === 1 && n > 2 ? 2 : 1; }
 // find the fault: a wrong diagnosis counts as one miss, then the fix is typed at the prompts
@@ -114,7 +126,7 @@ function termHTML(it) {
   const hint = why && (why.hint || why.msg) ? `<span class="hint-line">${esc(why.hint || why.msg)}</span>\n` : "";
   const help = run.help ? `<span class="pr">${esc(curP)}</span>${esc(run.help.v)}\n<span class="helpout">${esc(run.help.lines.join("\n"))}</span>\n` : "";
   return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${w ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(w.v)}</span>\n${iosErr}${hint}<span class="dim">% expected: </span><span class="ok">${esc(w.want)}</span>\n` : ""}${help}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : it.kind === "fault" ? "Fixed" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}</span>` : hist || run.wrong || run.help ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."} ? lists what can come next, Tab finishes a word.</span>`}</pre>
-  ${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="submit" aria-label="Enter">↵</button></form>
+  ${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><span class="cmdkeys"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="button" id="histup" title="Previous command (Up arrow or Ctrl+P)" aria-label="Previous command"${run.hist.length ? "" : " disabled"}>↑</button><button class="btn small" type="button" id="histdown" title="Next command (Down arrow or Ctrl+N)" aria-label="Next command"${run.hist.length ? "" : " disabled"}>↓</button><button class="btn small" type="submit" aria-label="Enter">↵</button></span></form>
   <div class="row foot">${all.length > 1 ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}<button class="btn small" id="peek" type="button">Peek</button>${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
 }
 function stepList(it) {
@@ -228,7 +240,12 @@ function render(focus) {
     cmd.value = run.draft || "";
     form.onsubmit = e => { e.preventDefault(); submitLine(cmd.value); };
     cmd.oninput = () => { if (cmd.value.endsWith("?")) askHelp(cmd.value); else run.draft = cmd.value; };
-    cmd.onkeydown = e => { if (e.key === "Tab") { e.preventDefault(); tabComplete(); } };
+    cmd.onkeydown = e => {
+      if (e.key === "Tab") { e.preventDefault(); tabComplete(); }
+      else if (e.key === "ArrowUp" || (e.ctrlKey && (e.key === "p" || e.key === "P"))) { e.preventDefault(); histMove(-1); }
+      else if (e.key === "ArrowDown" || (e.ctrlKey && (e.key === "n" || e.key === "N"))) { e.preventDefault(); histMove(1); }
+    };
+    $("histup").onclick = () => histMove(-1); $("histdown").onclick = () => histMove(1);
     $("qhelp").onclick = () => askHelp(cmd.value);
     $("tabkey").onclick = tabComplete;
     if (focus || !("ontouchstart" in window)) { cmd.focus({ preventScroll: !focus }); cmd.setSelectionRange(cmd.value.length, cmd.value.length); }

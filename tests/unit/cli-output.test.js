@@ -115,3 +115,8 @@ test("? help has a description for every option the lab knows", () => {
   assert.deepEqual(plain(cli.run(`iosHelp(IOSDB, "config-if", "switchport trunk encapsulation ?").lines`)), ["  dot1q  Interface uses only 802.1q trunking encapsulation when trunking"]);
   assert.match(plain(cli.run(`iosHelp(IOSDB, "config", "do show ip ?").lines.join("\\n")`)), /route\s+\S/);
 });
+
+test("every read the output and find the fault drill explains its answer", () => {
+  const miss = plain(cli.run(`ITEMS.filter(i => (i.kind === "output" || i.kind === "fault") && !(i.why && i.why.trim().length >= 40)).map(i => i.q || i.task)`));
+  assert.deepEqual(miss, []);
+});

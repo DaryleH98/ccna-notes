@@ -102,8 +102,8 @@ pre.term{max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-wo
 pre.term .pr,.cmdrow .pr{color:#7fb4ff}
 pre.term .dim{color:#8392a8} pre.term .ok{color:#6fd49a} pre.term .bad{color:#ff8b80;text-decoration:line-through}
 pre.term .err{color:#ff8b80} pre.term .hint-line{color:#ffd27a} pre.term .helpout{color:#d6e2f0}
-.cmdrow{display:flex;align-items:center;gap:8px;background:var(--term);border-radius:10px;padding:8px 10px;font-family:var(--mono);font-size:.9rem}
-.cmd{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--termink);font:inherit;font-size:16px;caret-color:#6fd49a}
+.cmdrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--term);border-radius:10px;padding:8px 10px;font-family:var(--mono);font-size:.9rem}
+.cmd{flex:1 1 10em;min-width:0;background:transparent;border:0;outline:0;color:var(--termink);font:inherit;font-size:16px;caret-color:#6fd49a}
 .cmd::placeholder{color:#5d6b80}
 .opts{display:grid;gap:8px}
 .opt{justify-content:flex-start;text-align:left;font-weight:500;padding:10px 12px;line-height:1.35}
@@ -182,3 +182,5 @@ ul.formulas{margin:4px 0 0;padding-left:18px;font-size:.88rem}ul.formulas li{mar
 .term .devout.devmsg{white-space:pre-wrap;word-break:break-word}   /* log messages wrap (not .wrap: that is the page layout class) */
 /* what the command does: an IOS style comment under it */
 .term .cmdinfo{color:#8fd3b0;font-style:italic;white-space:pre-wrap;word-break:break-word}
+/* ? Tab ↑ ↓ ↵ stay together; on a narrow phone they move under the input instead of squeezing it */
+.cmdkeys{display:flex;gap:6px;margin-left:auto}

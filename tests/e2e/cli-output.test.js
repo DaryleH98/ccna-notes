@@ -75,3 +75,28 @@ test("the terminal never makes the page wider than the phone, light and dark", a
     await ctx.close();
   }
 });
+
+test("command history: Up and Down, Ctrl+P and Ctrl+N, and the ↑ ↓ buttons, like a router", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "recall" && /^Give G0\\/0 an IP/.test(i.q)');
+  assert.ok(await p.isDisabled("#histup"), "nothing to recall yet");
+  await type(p, "int g0/0");
+  await type(p, "ip adress 10.0.12.1 255.255.255.0");   // a typo
+  await p.fill("#cmd", "ip add");                       // half typed, kept for when you come back down
+  await p.press("#cmd", "ArrowUp"); assert.equal(await p.inputValue("#cmd"), "ip adress 10.0.12.1 255.255.255.0");
+  await p.press("#cmd", "ArrowUp"); assert.equal(await p.inputValue("#cmd"), "int g0/0");
+  await p.press("#cmd", "ArrowUp"); assert.equal(await p.inputValue("#cmd"), "int g0/0", "stops at the oldest");
+  await p.press("#cmd", "Control+n"); assert.equal(await p.inputValue("#cmd"), "ip adress 10.0.12.1 255.255.255.0");
+  await p.press("#cmd", "ArrowDown"); assert.equal(await p.inputValue("#cmd"), "ip add", "past the newest is what you were typing");
+  await p.press("#cmd", "Control+p");
+  // fix the recalled typo and send it
+  await p.fill("#cmd", (await p.inputValue("#cmd")).replace("adress", "address")); await p.press("#cmd", "Enter");
+  await p.click("#histup"); assert.equal(await p.inputValue("#cmd"), "ip address 10.0.12.1 255.255.255.0");
+  await p.click("#histdown"); assert.equal(await p.inputValue("#cmd"), "");
+  const w = await p.evaluate(() => document.getElementById("cmd").getBoundingClientRect().width);
+  assert.ok(w >= 150, `the input keeps room to type on a phone (${w}px)`);
+  // a new drill starts with an empty history
+  await drill(p, 'i.kind === "type" && i.ans === "configure terminal"');
+  assert.ok(await p.isDisabled("#histup"));
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
