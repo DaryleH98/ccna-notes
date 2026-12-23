@@ -9,7 +9,7 @@ test.before(async () => { env = await setup(); });
 test.after(async () => { await env.close(); });
 // no share sheet (a computer), so files download; or a stub share sheet that records what it is given
 const noShare = () => { Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true }); };
-const page = async (path, init) => { const ctx = await env.phone(), p = await ctx.newPage(); if (init) await p.addInitScript(init); await p.goto(env.url + path); return { ctx, p }; };
+const page = async (path, init) => { const ctx = await env.phone(), p = await ctx.newPage(); if (init) await (Array.isArray(init) ? p.addInitScript(init[0], init[1]) : p.addInitScript(init)); await p.goto(env.url + path); return { ctx, p }; };
 const SEED = {
   ccna_anki_v1: JSON.stringify({ cards: { k16_test: { due: 1, ivl: 3, ease: 2.5, r: 3, t: 1 } } }),
   ccna_cli_v1: JSON.stringify({ items: { cli_test: { due: 1, ivl: 2, r: 3, t: 1 } } }),
@@ -46,9 +46,10 @@ test("Back up everything: one file with every app and the notes pages, restored 
 });
 
 test("on a phone the backup goes through the share sheet; cancelling saves nothing", async () => {
-  const stub = mode => () => { window.__shared = []; window.__mode = mode;
+  // runs in the page, so the mode is passed in as an argument, not taken from this file
+  const stub = mode => [m => { window.__shared = []; window.__mode = m;
     Object.defineProperty(navigator, "canShare", { value: d => !!(d && d.files), configurable: true });
-    Object.defineProperty(navigator, "share", { value: d => { window.__shared.push(d); return window.__mode === "cancel" ? Promise.reject(Object.assign(new Error("cancelled"), { name: "AbortError" })) : Promise.resolve(); }, configurable: true }); };
+    Object.defineProperty(navigator, "share", { value: d => { window.__shared.push(d); return window.__mode === "cancel" ? Promise.reject(Object.assign(new Error("cancelled"), { name: "AbortError" })) : Promise.resolve(); }, configurable: true }); }, mode];
   let { ctx, p } = await page("anki/", stub("ok")); await p.waitForSelector(".backupbox");
   const downloads = []; p.on("download", d => downloads.push(d));
   await p.click("#backupall");

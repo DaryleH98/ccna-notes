@@ -269,3 +269,18 @@ test("hints help you reason: context first, then only written hints, never fill 
   assert.match(p, /Answer on the card: A 2960 supports only 802\.1Q\./); assert.match(p, /I needed 1 of 3 hints/);
   assert.match(p, /hints one at a time/); assert.match(p, /Don't give the final answer until I've tried/); assert.match(p, /wrong or incomplete for v2\.0/);
 });
+
+/* ---------- Keep studying after Done for now ---------- */
+test("keep studying: more new cards past the limit, or the reviews due soonest; nothing offered when there is nothing", () => {
+  const { moreNew, reviewAhead, keepStudyingHTML } = fresh().run("({ moreNew, reviewAhead, keepStudyingHTML })");
+  const NOW = 1e12, day = 864e5;
+  const list = ["a", "b", "c", "d", "e", "f"].map(id => ({ id }));
+  const st = { a: { due: NOW + 3 * day, i: 3 }, b: { due: NOW + day, i: 1 }, c: { due: NOW - day, i: 1 }, d: { due: NOW + 30 * 60000, i: 0 } };   // i 0 = still learning
+  const S = id => st[id];
+  assert.deepEqual(plain(moreNew(list, S, 10).map(x => x.id)), ["e", "f"], "only cards never seen");
+  assert.deepEqual(plain(moreNew(list, S, 1).map(x => x.id)), ["e"], "at most n");
+  assert.deepEqual(plain(reviewAhead(list, S, NOW, 10).map(x => x.id)), ["b", "a"], "not yet due, soonest first; due and learning cards are left out");
+  assert.equal(keepStudyingHTML(0, 0), "", "no buttons when there is nothing to study");
+  assert.match(keepStudyingHTML(10, 2), /id="morenew">Learn 10 more new<.*id="ahead">Review 2 ahead of schedule</);
+  assert.doesNotMatch(keepStudyingHTML(0, 3), /morenew/);
+});

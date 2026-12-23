@@ -190,3 +190,14 @@ test("trunk encapsulation: the 3560 and 2960 fault drills play through, and Ask 
   assert.equal(await p.locator("#askclaude").count(), 1);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("CLI lab: Done for now offers Keep studying, as in Anki", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => { ST.newPerDay = 1; Object.keys(ST.sel).forEach(d => ST.sel[d] = +d === 16 ? 1 : 0); save(); build(); });
+  for (let i = 0; i < 10 && !(await p.locator("#morenew").count()); i++) await p.evaluate(() => { if (cur) { run.done = true; run.flipped = true; rate(4); } });
+  assert.match(await p.textContent("#stage"), /Done for now/);
+  assert.match(await p.textContent("#morenew"), /^Learn \d+ more new$/);
+  await p.click("#morenew");
+  assert.equal(await p.evaluate(() => cur && cur.day), 16);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

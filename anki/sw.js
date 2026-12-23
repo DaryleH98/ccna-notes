@@ -1,6 +1,6 @@
 // Offline cache for CCNA Anki. The build script changes VERSION whenever a file changes.
-const VERSION = "anki-637257ce9e";
-const ASSETS = ["./","index.html","style.css?v=4adcbca6","core.js?v=0cc27e2f","objectives.js?v=e65b86d4","notes.js?v=eb6e1391","glossary.js?v=e06c8a4a","diag.js?v=df155c2e","cards.js?v=fbef03c4","subnetwork.js?v=317c0396","app.js?v=794b8528","manifest.json"];
+const VERSION = "anki-e490477b15";
+const ASSETS = ["./","index.html","style.css?v=4adcbca6","core.js?v=6609b2d5","objectives.js?v=e65b86d4","notes.js?v=eb6e1391","glossary.js?v=e06c8a4a","diag.js?v=df155c2e","cards.js?v=fbef03c4","subnetwork.js?v=317c0396","hints.js?v=63bc5515","app.js?v=4ea0b9cf","manifest.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("anki-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

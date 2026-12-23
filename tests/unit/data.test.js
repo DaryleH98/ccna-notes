@@ -94,3 +94,24 @@ test("reference sheets name real days, and the mask table is right", () => {
     assert.equal(h.split(" ")[0], n >= 31 ? (n === 31 ? "2" : "1") : String(2 ** (32 - n) - 2), p);
   }
 });
+
+/* reasoning hints (anki/hints.js): every card has two, none is a fill in the blank, none gives the answer away */
+test("every Anki card has two reasoning hints that point at the concept, never the answer", () => {
+  const { HINTS } = require("../../anki/hints.js");
+  const cards = plain(anki.run(`BUILT_IN.filter(c => DAYS[c.day]).map(c => ({ id: "k" + c.day + "_" + hash(c.kind + c.q), q: stripTags(c.q) + " " + (c.out || ""), a: stripTags(c.a) }))`));
+  const norm = s => s.toLowerCase().replace(/\s+/g, " ").trim(), bad = [];
+  // the answer's own numbers, prefixes and addresses, when the question does not hold them (method constants allowed)
+  const keyTokens = (q, a) => (a.match(/(?<![\w\/])\/\d{1,3}\b|\b\d+(?:\.\d+){1,3}\b|\b\d{2,}\b|\b0x[0-9a-f]+\b/gi) || []).filter(t => !q.includes(t) && !/^802(\.|$)/.test(t) && !["255", "256"].includes(t));
+  for (const c of cards) {
+    const hs = HINTS[c.id];
+    if (!Array.isArray(hs) || hs.length !== 2) { bad.push(`${c.id}: needs two hints`); continue; }
+    for (const h of hs) {
+      if (h.length < 15) bad.push(`${c.id}: too short`);
+      if (/_{2,}/.test(h)) bad.push(`${c.id}: a fill in the blank`);
+      if (norm(c.a).length > 3 && norm(h).includes(norm(c.a))) bad.push(`${c.id}: holds the whole answer`);
+      for (const t of keyTokens(c.q, c.a)) if (h.replace(/128 64 32 16 8 4 2 1/g, "").includes(t)) bad.push(`${c.id}: gives away ${t}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+  assert.equal(Object.keys(HINTS).filter(id => !cards.some(c => c.id === id)).length, 0, "no hints for cards that no longer exist");
+});

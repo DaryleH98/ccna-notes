@@ -204,8 +204,10 @@ function render(focus) {
       return;
     }
     const p = pool();
-    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (newLeft() === 0 ? `You have studied today's ${ST.newPerDay || 25} new ones (change it at the bottom). ` : "") + "Cram for another pass, or rerun a lab from memory." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>` : ""}</div>`;
+    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (newLeft() === 0 ? `You have studied today's ${ST.newPerDay || 25} new ones (change it at the bottom). ` : "") + "Cram for another pass, or rerun a lab from memory." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>${keepStudyingHTML(moreNew(p, id => S(id), 10).length, reviewAhead(p, id => S(id), now(), 10).length)}` : ""}</div>`;
     const b = $("again"); if (b) { b.onclick = () => setMode("cram"); $("totoday").onclick = () => setMode("today"); }
+    const mn = $("morenew"); if (mn) mn.onclick = () => { queue = moreNew(p, id => S(id), 10); next(); };
+    const ah = $("ahead"); if (ah) ah.onclick = () => { queue = reviewAhead(p, id => S(id), now(), 10); next(); };
     return;
   }
   const it = cur, isNew = !S(it.id);

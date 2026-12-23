@@ -143,7 +143,10 @@ test("export then import brings progress back after a reset", async () => {
   assert.equal(j.app, "ccna_anki_v1"); assert.ok(JSON.parse(j.data).cards[id]);
   await p.click("#reset"); await p.click("#reset-yes");
   assert.equal(Object.keys((await saved(p)).cards).length, 0);
+  // the reset is newer than the file, so the app asks before replacing it: answer Yes, as you would after a deliberate reset
+  const asked = []; p.on("dialog", d => { asked.push(d.message()); d.accept(); });
   await Promise.all([p.waitForNavigation(), p.setInputFiles("#import", file)]);
+  assert.match(asked.join(), /your progress here is newer/);
   await p.waitForSelector("#stage .card");
   assert.ok((await saved(p)).cards[id], "progress restored from the file");
   await ctx.close();
@@ -211,7 +214,8 @@ test("hints one at a time, the honest rating, and Ask Claude", async () => {
   await p.addInitScript(() => { window.__copied = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: t => { window.__copied.push(t); return Promise.resolve(); } } }); });
   await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
   // a card with no written hints: only the context hint, and no rating suggestion for it
-  await p.evaluate(() => { cur = CARDS.find(c => !c.hint && !(c.hints && c.hints.length) && /Name the four conditions for an SVI/.test(c.q)) || CARDS.find(c => !c.hint && !c.hints); flipped = false; render(); });
+  // every built in card has written hints now; a card you add yourself has none, so it gets only the context hint
+  await p.evaluate(() => { const base = CARDS.find(c => /Name the four conditions for an SVI/.test(c.q)); cur = { ...base, id: "custom_nohints", hint: undefined, hints: undefined }; flipped = false; render(); });
   assert.match(await p.textContent("#hintbtn"), /Hint \(1 of 1\)/);
   await p.click("#hintbtn");
   assert.equal(await p.locator(".hintlist li").count(), 1); assert.ok(!/_/.test(await p.textContent(".hintlist")), "no fill in the blanks");
@@ -237,5 +241,39 @@ test("hints one at a time, the honest rating, and Ask Claude", async () => {
   // no hints used: no suggestion after flipping
   await p.click("#show"); assert.equal(await p.locator(".suggest").count(), 0); assert.equal(await p.locator(".btn.sugg").count(), 0);
   assert.ok(await env.overflow(p) <= 0);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("Done for now offers Keep studying: more new cards, or reviews ahead; ratings still count", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+  await p.evaluate(() => { ST.newPerDay = 2; Object.keys(ST.sel).forEach(d => ST.sel[d] = +d === 16 ? 1 : 0); save(); build(); });
+  for (let i = 0; i < 8 && await p.locator("#show").count(); i++) { await p.click("#show"); await p.click('[data-r="4"]'); }
+  assert.match(await p.textContent("#stage"), /Done for now/);
+  assert.match(await p.textContent("#morenew"), /^Learn 10 more new$/);
+  assert.match(await p.textContent("#ahead"), /^Review 2 ahead of schedule$/);
+  const before = await p.evaluate(() => Object.keys(ST.cards).length);
+  await p.click("#morenew");
+  assert.equal(await p.evaluate(() => cur && cur.day), 16, "a new Day 16 card, past today's limit");
+  await p.click("#show"); await p.click('[data-r="3"]');
+  assert.equal(await p.evaluate(() => Object.keys(ST.cards).length), before + 1, "the rating counted");
+  // review ahead: the soonest due card comes up early
+  await p.evaluate(() => { queue = []; next(); });
+  await p.click("#ahead");
+  const early = await p.evaluate(() => ({ id: cur.id, due: ST.cards[cur.id].due }));
+  assert.ok(early.due > Date.now(), "a card that was not due yet");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("Cram done: one tap starts another pass", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+  await p.evaluate(() => { localStorage.setItem("jitl_tracker_v1", JSON.stringify({ done: 22, exam: "2027-02-23", log: {}, daySet: true })); Object.keys(ST.sel).forEach(d => ST.sel[d] = +d === 22 ? 1 : 0); save(); });
+  await p.reload(); await p.waitForSelector("#stage .card"); await p.click("#m-cram");
+  for (let i = 0; i < 40 && await p.locator("#show").count(); i++) { await p.click("#show"); await p.click('[data-r="3"]'); }
+  assert.match(await p.textContent("#stage"), /Cram done: Day 22/);
+  await p.click("#again");
+  assert.equal(await p.locator("#show").count(), 1, "a new pass started");
+  assert.match(await p.textContent("#counts"), /Done\s*0/);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });

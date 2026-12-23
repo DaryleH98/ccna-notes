@@ -29,9 +29,11 @@ async function setup() {
     return ctx;
   }
   function watch(p) {
-    p.on("pageerror", e => problems.push(`${p.url()}: ${e.message}`));
-    p.on("console", m => { if (m.type() === "error" && !/fonts\.(googleapis|gstatic)/.test(m.text())) problems.push(`${p.url()}: console: ${m.text()}`); });
-    p.on("requestfailed", r => { const u = r.url(); if (!/fonts\.(googleapis|gstatic)/.test(u) && !/net::ERR_ABORTED/.test(r.failure()?.errorText || "")) problems.push(`request failed: ${u} ${r.failure()?.errorText}`); });
+    // the browser's own pages (Edge's download panel, chrome:// pages) are not the app: their errors are not ours
+    const own = u => /^(edge|chrome|about):/.test(u || "");
+    p.on("pageerror", e => { if (!own(p.url())) problems.push(`${p.url()}: ${e.message}`); });
+    p.on("console", m => { if (m.type() === "error" && !own(p.url()) && !/fonts\.(googleapis|gstatic)/.test(m.text())) problems.push(`${p.url()}: console: ${m.text()}`); });
+    p.on("requestfailed", r => { const u = r.url(); if (!own(u) && !own(p.url()) && !/fonts\.(googleapis|gstatic)/.test(u) && !/net::ERR_ABORTED/.test(r.failure()?.errorText || "")) problems.push(`request failed: ${u} ${r.failure()?.errorText}`); });
     p.on("response", r => { if (r.status() >= 400 && r.url().startsWith(server.url)) problems.push(`${r.status()} ${r.url()}`); });
   }
   // the page's horizontal overflow in CSS pixels (0 = nothing wider than the screen)

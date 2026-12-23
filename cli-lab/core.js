@@ -387,6 +387,11 @@ function studySelect(list, stateOf, nowMs, newLeft) {
   const byDue = (a, b) => stateOf(a.id).due - stateOf(b.id).due;
   return [...due.sort(byDue), ...fresh.slice(0, Math.max(0, newLeft)), ...learning.sort(byDue)];
 }
+// Keep studying after Done for now: more new cards past today's limit, or the reviews due soonest, studied early.
+// Ratings count as usual, so the schedule stays honest.
+const moreNew = (list, stateOf, n) => list.filter(x => !stateOf(x.id)).slice(0, n);
+const reviewAhead = (list, stateOf, nowMs, n) => list.filter(x => { const s = stateOf(x.id); return s && !isLearning(s) && s.due > nowMs; }).sort((a, b) => stateOf(a.id).due - stateOf(b.id).due).slice(0, n);
+const keepStudyingHTML = (nNew, nAhead) => nNew || nAhead ? `<div class="row keep">${nNew ? `<button class="btn" id="morenew">Learn ${nNew} more new</button>` : ""}${nAhead ? `<button class="btn" id="ahead">Review ${nAhead} ahead of schedule</button>` : ""}</div><p class="foot">Keep studying: your ratings count as usual. Reviewing early helps a little less than waiting until a card is due.</p>` : "";
 // the counter: what is left in this session, so New + Learning + Due always equals Left
 function sessionCounts(items, stateOf) {
   const n = { new: 0, learning: 0, due: 0, left: items.length };

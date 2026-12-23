@@ -12,7 +12,8 @@ let CARDS = [];
 function loadCards() {
   const imported = store(DECK_KEY, null);
   const jitl = imported && imported.decks ? imported.decks.flatMap(dk => dk.cards.map(c => ({ day: dk.day, kind: "jitl", q: c.q, a: c.a, deck: dk.name }))) : [];
-  CARDS = [...BUILT_IN, ...jitl].filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }));
+  CARDS = [...BUILT_IN, ...jitl].filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }))
+    .map(c => typeof HINTS !== "undefined" && HINTS[c.id] ? { ...c, hints: HINTS[c.id] } : c);   // reasoning hints (hints.js)
   const isSub = c => [13, 14, 15].includes(c.day) || ([7, 8].includes(c.day) && /\/\d\d?\b/.test(c.q));
   CARDS.forEach(c => { c.sub = isSub(c); c.obj = objOf(c.day, stripTags(c.q) + " " + stripTags(c.a) + " " + (c.out || "")); });
   $("deckinfo").innerHTML = jitl.length ? `<b>${jitl.length}</b> cards from ${imported.decks.length} JITL decks on this device. <button class="btn small" id="deck-rm">Remove</button>` : "No JITL decks on this device yet.";
@@ -115,8 +116,10 @@ function render() {
       return;
     }
     const p = pool(), upcoming = p.filter(c => S(c.id)).map(c => S(c.id).due).sort((a, b) => a - b)[0];
-    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (upcoming ? `Next card is due ${new Date(upcoming).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. ` : "") + (newLeft() === 0 ? `You have studied today's ${ST.newPerDay || 30} new ones (change it at the bottom). ` : "") + "Cram for another pass anyway, or check today's results." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>` : ""}</div>`;
+    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (upcoming ? `Next card is due ${new Date(upcoming).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. ` : "") + (newLeft() === 0 ? `You have studied today's ${ST.newPerDay || 30} new ones (change it at the bottom). ` : "") + "Cram for another pass anyway, or check today's results." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>${keepStudyingHTML(moreNew(p, id => S(id), 10).length, reviewAhead(p, id => S(id), now(), 10).length)}` : ""}</div>`;
     const b = $("again"); if (b) { b.onclick = () => setMode("cram"); $("totoday").onclick = () => setMode("today"); }
+    const mn = $("morenew"); if (mn) mn.onclick = () => { queue = moreNew(p, id => S(id), 10); next(); };
+    const ah = $("ahead"); if (ah) ah.onclick = () => { queue = reviewAhead(p, id => S(id), now(), 10); next(); };
     return;
   }
   const c = cur, isNew = !S(c.id);
