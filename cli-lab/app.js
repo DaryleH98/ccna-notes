@@ -269,7 +269,8 @@ MODES.forEach(m => $("m-" + m).onclick = () => setMode(m));
 $("reset").onclick = () => { $("confirm").hidden = false; };
 $("reset-yes").onclick = () => { ST.items = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
 $("export").onclick = () => exportProgress(KEY, "ccna-cli-progress");
-$("import").onchange = e => { const f = e.target.files[0]; if (f) importProgress(KEY, f, () => location.reload()); };
+$("import").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(KEY, f, () => location.reload()); };
+mountBackup($("export").parentElement);   // the full backup: every app and the notes, in one file
 $("newper").value = ST.newPerDay || 25; $("newper").onchange = e => { ST.newPerDay = Math.max(1, +e.target.value || 25); save(); build(); };
 document.addEventListener("keydown", e => {
   if (!cur || isPage()) return;

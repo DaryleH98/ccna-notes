@@ -273,12 +273,62 @@ const CHART = [["Block size", [128, 64, 32, 16, 8, 4, 2, 1]], ["Mask octet", [12
 const chartHTML = () => `<table class="subchart" aria-label="Subnet chart">${CHART.map(([n, v], r) => `<tr><th>${n}</th>${v.map(x => `<td${r < 2 ? ' class="hi"' : ""}>${x}</td>`).join("")}</tr>`).join("")}</table>`;
 
 /* backup: export and import this app's progress as a file, to move it to another device */
-function exportProgress(key, name) {
-  const blob = new Blob([JSON.stringify({ app: key, at: new Date().toISOString(), data: localStorage.getItem(key), tracker: localStorage.getItem(TRACK_KEY) })], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name + "-" + todayKey() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+/* ---------- one backup for everything on this device ---------- */
+// Every key the apps save: Anki, CLI lab, practice exams, custom decks, the course day, and every notes page key
+// (knowledge checks, lab checklists, the Today time budget). A full backup file holds them all; restore accepts it
+// or an older one app file, and asks before replacing progress that is newer than the file.
+const BACKUP_FMT = "ccna_all_v1", BACKUP_AT = "ccnanotes.backup_at", APP_KEYS = ["ccna_anki_v1", "ccna_cli_v1", "ccna_exam_v1", "jitl_decks_v1", TRACK_KEY];
+const backupKey = k => (APP_KEYS.includes(k) || /^ccnanotes\./.test(k)) && k !== BACKUP_AT;
+function backupAll() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (backupKey(k)) data[k] = localStorage.getItem(k); }
+  return { app: BACKUP_FMT, at: new Date().toISOString(), data };
 }
+const fmtDay = ms => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const newestLocal = keys => Math.max(0, ...keys.map(savedAt));
+// save a file: the share sheet on a phone or tablet (Save to Files, iCloud Drive), a download elsewhere
+function saveFile(name, obj, done) {
+  const json = JSON.stringify(obj);
+  const download = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); if (done) done("download"); };
+  let file = null; try { file = new File([json], name, { type: "application/json" }); } catch (e) { file = null; }
+  const touch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+  let share = false; try { share = !!(touch && file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { share = false; }
+  if (!share) return download();
+  navigator.share({ files: [file], title: name }).then(() => { if (done) done("shared"); }, e => { if (!e || e.name !== "AbortError") download(); });   // cancelled: nothing saved
+}
+function exportProgress(key, name) {
+  saveFile(name + "-" + todayKey() + ".json", { app: key, at: new Date().toISOString(), data: localStorage.getItem(key), tracker: localStorage.getItem(TRACK_KEY) });
+}
+// restore a full backup, or one app's file; ask first when what is here is newer than the file
 function importProgress(key, file, done) {
-  file.text().then(t => { const o = JSON.parse(t); if (o.app !== key) throw new Error("This backup is from the other app."); putRaw(key, o.data); if (o.tracker) putRaw(TRACK_KEY, o.tracker); done(); }).catch(e => alert("Couldn't import: " + e.message));
+  file.text().then(t => {
+    const o = JSON.parse(t), when = Date.parse(o.at) || 0;
+    let put = [];
+    if (o.app === BACKUP_FMT && o.data && typeof o.data === "object") put = Object.entries(o.data).filter(([k, v]) => backupKey(k) && typeof v === "string");
+    else if (APP_KEYS.includes(o.app) && (o.app === key || key === BACKUP_FMT)) { put = [[o.app, o.data]]; if (o.tracker) put.push([TRACK_KEY, o.tracker]); }
+    else if (APP_KEYS.includes(o.app)) throw new Error("This backup is from the other app. Use Restore a backup, or that app's Import.");
+    else throw new Error("This is not a backup from these apps.");
+    const mine = newestLocal(put.map(([k]) => k));
+    if (when && mine > when && !confirm(`This backup is from ${fmtDay(when)}; your progress here is newer (${fmtDay(mine)}). Replace it?`)) return;
+    for (const [k, v] of put) putRaw(k, v);
+    done();
+  }).catch(e => alert("Couldn't import: " + e.message));
+}
+function backupPanelHTML() {
+  const at = +localStorage.getItem(BACKUP_AT) || 0, d = at ? Math.floor((Date.now() - at) / 864e5) : null;
+  return `<div class="backup"><button class="btn small" id="backupall" type="button">Back up everything</button><label class="btn small">Restore a backup<input type="file" id="restoreall" accept=".json,application/json" hidden></label>` +
+    `<span class="backupage${d == null || d >= 7 ? " stale" : ""}">${d == null ? "No full backup yet" : d === 0 ? "Last full backup: today" : `Last full backup: ${d} day${d > 1 ? "s" : ""} ago`}</span></div>`;
+}
+// a self contained backup panel after an element (Anki, CLI lab, the notes home page)
+function mountBackup(after) {
+  if (!after) return null;
+  const box = document.createElement("div"); box.className = "backupbox"; after.insertAdjacentElement("afterend", box);
+  const draw = () => {
+    box.innerHTML = backupPanelHTML();
+    box.querySelector("#backupall").onclick = () => saveFile(`ccna-backup-${todayKey()}.json`, backupAll(), () => { try { localStorage.setItem(BACKUP_AT, String(Date.now())); } catch (e) { } draw(); });
+    box.querySelector("#restoreall").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(BACKUP_FMT, f, () => location.reload()); };
+  };
+  draw(); return box;
 }
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 

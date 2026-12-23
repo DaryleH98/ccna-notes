@@ -20,6 +20,7 @@ function renderToday() {
     `<span><b>Set your course day</b> (the last Jeremy's IT Lab day you finished):</span><input type="number" id="dayset" min="0" max="${TOTAL_DAYS}" inputmode="numeric" value="${t.done}" aria-label="Course day"><button class="check" id="daysave">Save</button>`}</div>`;
   el.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { localStorage.setItem(BUDGET_KEY, b.dataset.b); renderToday(); });
   const plus = $("dayplus"); if (plus) plus.onclick = () => { const x = tracker(); if (x.done >= TOTAL_DAYS) return; x.done++; x.daySet = true; x.log = x.log || {}; x.log[todayKey()] = (x.log[todayKey()] || 0) + 1; put(TRACK_KEY, x); renderToday(); };
+  mountBackup(el.querySelector(".course"));   // back up everything: the course day lives here, so does the backup
   const sv = $("daysave"); if (sv) sv.onclick = () => { const n = setDayValue($("dayset").value); if (n == null) { $("dayset").value = tracker().done; return; } const x = tracker(); x.done = n; x.daySet = true; put(TRACK_KEY, x); renderToday(); };
 }
 renderToday();

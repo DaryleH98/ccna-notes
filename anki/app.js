@@ -149,7 +149,8 @@ function setMode(m) { mode = m; ["study", "cram", "browse", "today", "gloss"].fo
 $("reset").onclick = () => { $("confirm").hidden = false; };
 $("reset-yes").onclick = () => { ST.cards = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
 $("export").onclick = () => exportProgress(KEY, "ccna-anki-progress");
-$("import").onchange = e => { const f = e.target.files[0]; if (f) importProgress(KEY, f, () => location.reload()); };
+$("import").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(KEY, f, () => location.reload()); };
+mountBackup($("export").parentElement);   // the full backup: every app and the notes, in one file
 $("newper").value = ST.newPerDay || 30; $("newper").onchange = e => { ST.newPerDay = Math.max(1, +e.target.value || 30); save(); build(); };
 document.addEventListener("keydown", e => {
   if (isPage() || !cur || e.target.closest("input,textarea,select")) return;
