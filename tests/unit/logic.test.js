@@ -252,19 +252,17 @@ test("blockNote names the right octet", () => {
 });
 
 /* ---------- hints made from the answer, and Ask Claude ---------- */
-test("hint ladder: context, then first letters, then half; digits hidden; never just the answer", () => {
+test("hints help you reason: context first, then only written hints, never fill in the blanks", () => {
   const { hintLadder, hintRating, askClaudePrompt } = fresh().run("({ hintLadder, hintRating, askClaudePrompt })");
-  const long = plain(hintLadder({ a: "1. VLAN 40 exists. 2. At least one access port in it is up/up. 3. The VLAN isn't shut down. 4. The SVI isn't shut down.", obj: "2.1" }));
-  assert.equal(long.length, 3);
-  assert.match(long[0], /Exam topic 2\.1: .*The answer has 4 parts\./);
-  assert.match(long[1], /^1\. V___ __ e_____\. 2\. At l____ one a_____ p___/);   // list numbers stay, digits and longer words hidden
-  assert.ok(!/40|exists|access/.test(long[1]), "hint 2 hides the words and numbers");
-  assert.match(long[2], /^1\. VLAN 40 exists\. 2\. At least one access port/); assert.match(long[2], /The SVI i____ s___ d___\.$/);
-  const short = plain(hintLadder({ a: "/30, 2 hosts. A /31 also works where both ends support it.", obj: "1.3" }));
-  assert.equal(short[1], "/__, _ h____. A /__ also w____ w____ both e___ s______ it.", "the prefix is not given away");
-  assert.equal(plain(hintLadder({ a: "<b>/30</b>" })).length, 1, "a one word answer gets only the context hint");
-  assert.equal(plain(hintLadder({ a: "Lowest neighbor bridge ID", hint: "Who sent the BPDU?" }))[0].startsWith("Who sent the BPDU?"), true, "a written hint comes first");
-  assert.deepEqual([hintRating(0, 3), hintRating(1, 3), hintRating(2, 3), hintRating(3, 3), hintRating(1, 1)], [0, 2, 2, 1, 2]);
+  const card = { a: "1. VLAN 40 exists. 2. At least one access port in it is up/up. 3. The VLAN isn't shut down. 4. The SVI isn't shut down.", obj: "2.1" };
+  const only = plain(hintLadder(card));
+  assert.deepEqual(only.length, 1, "no hints made from the answer's words");
+  assert.match(only[0], /Exam topic 2\.1: .*The answer has 4 parts\./);
+  assert.ok(!/_/.test(only.join(" ")), "no blanks");
+  const written = plain(hintLadder({ ...card, hint: "Exists, live port, VLAN on, SVI on.", hints: ["What has to exist before an SVI can come up?", "Think of the ports in the VLAN."] }));
+  assert.equal(written.length, 3); assert.match(written[0], /^Exists, live port/); assert.equal(written[1], "What has to exist before an SVI can come up?");
+  // the context hint alone suggests nothing; a written hint, Hard; the whole ladder of three or more, Again
+  assert.deepEqual([hintRating(0, 1), hintRating(1, 1), hintRating(1, 3), hintRating(2, 3), hintRating(3, 3), hintRating(2, 2)], [0, 0, 0, 2, 1, 2]);
   const p = askClaudePrompt({ app: "CCNA Anki deck", day: 17, title: "VLANs 2", obj: "2.1", q: "On a 2960, <code>switchport trunk encapsulation dot1q</code> gives Invalid input. Why?", a: "A 2960 supports <b>only 802.1Q</b>.", note: "I needed 1 of 3 hints before I looked at the answer." });
   assert.match(p, /CCNA 200-301 v2\.0/); assert.match(p, /Day 17: VLANs 2, exam topic 2\.1/);
   assert.match(p, /Question: On a 2960, switchport trunk encapsulation dot1q gives Invalid input\. Why\?/, "HTML removed");

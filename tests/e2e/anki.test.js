@@ -210,20 +210,25 @@ test("hints one at a time, the honest rating, and Ask Claude", async () => {
   const ctx = await env.phone(), p = await ctx.newPage();
   await p.addInitScript(() => { window.__copied = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: t => { window.__copied.push(t); return Promise.resolve(); } } }); });
   await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
-  await p.evaluate(() => { cur = CARDS.find(c => /Name the four conditions for an SVI/.test(c.q)); flipped = false; render(); });
-  assert.equal(await p.locator(".hintlist li").count(), 0); assert.match(await p.textContent("#hintbtn"), /Hint \(1 of 3\)/);
+  // a card with no written hints: only the context hint, and no rating suggestion for it
+  await p.evaluate(() => { cur = CARDS.find(c => !c.hint && !(c.hints && c.hints.length) && /Name the four conditions for an SVI/.test(c.q)) || CARDS.find(c => !c.hint && !c.hints); flipped = false; render(); });
+  assert.match(await p.textContent("#hintbtn"), /Hint \(1 of 1\)/);
   await p.click("#hintbtn");
-  assert.equal(await p.locator(".hintlist li").count(), 1, "one hint, and the card did not flip");
-  assert.equal(await p.locator("#show").count(), 1);
-  await p.keyboard.press("h");
+  assert.equal(await p.locator(".hintlist li").count(), 1); assert.ok(!/_/.test(await p.textContent(".hintlist")), "no fill in the blanks");
+  assert.equal(await p.locator("#hintbtn").count(), 0); assert.equal(await p.locator("#show").count(), 1, "the card did not flip");
+  await p.click("#show"); assert.equal(await p.locator(".suggest").count(), 0);
+  // the deleted VLAN card has written reasoning hints
+  await p.evaluate(() => { cur = CARDS.find(c => /VLAN 30 is deleted while ports/.test(c.q)); flipped = false; render(); });
+  assert.match(await p.textContent("#hintbtn"), /Hint \(1 of 3\)/);
+  await p.click("#hintbtn"); await p.keyboard.press("h");
   assert.equal(await p.locator(".hintlist li").count(), 2, "h shows the next hint");
-  assert.match(await p.locator(".hintlist li").nth(1).textContent(), /V___ __ e_____/);
+  assert.match(await p.locator(".hintlist li").nth(1).textContent(), /^What does an access port need before it can forward frames\?/);
   await p.click("#show");
   assert.match(await p.textContent(".suggest"), /You used 2 of 3 hints: Hard is the honest rating/);
   assert.match(await p.getAttribute('[data-r="2"]', "class"), /\bsugg\b/);
   await p.click("#askclaude");
   const sent = await p.evaluate(() => window.__copied[0]);
-  assert.match(sent, /Question: Check 37: interface vlan 40 shows down\/down/); assert.match(sent, /I needed 2 of 3 hints/);
+  assert.match(sent, /Question: VLAN 30 is deleted while ports are still assigned/); assert.match(sent, /I needed 2 of 3 hints/);
   assert.match(await p.textContent("#askmsg"), /Copied/);
   assert.equal(await p.inputValue(".askbox"), sent, "what it sends is shown");
   // a new card starts with no hints and no suggestion

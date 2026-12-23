@@ -233,24 +233,16 @@ function bindDayChips(root, sel, onChange) {
 const selLabel = sel => { const on = DAY_IDS.filter(d => sel[d]); return !on.length ? "No days" : on.length === DAY_IDS.length ? "All 68 days" : on.length <= 5 ? "Day" + (on.length > 1 ? "s " : " ") + on.join(", ") : on.length + " days"; };
 
 /* ---------- hints made from a card's own answer, and "Ask Claude" ---------- */
-// Few cards have a written hint, so the ladder is built from the answer: 1 the topic and how many parts, 2 first letters
-// of the longer words, 3 half the answer in full. Each gives away a little more; short answers get fewer, so a hint
-// is never just the answer.
+// Hints that help you reason, never fill in the blanks: 1 the exam topic and how many parts the answer has, plus the
+// card's written hint; then any written reasoning hints (c.hints), each pointing at the concept, not the wording.
 const plainText = s => String(s == null ? "" : s).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-const HINT_KEEP = new Set("then than when with that this from into only your have each also both just they them what which there their".split(" "));
-// longer words keep their first letter; digits are hidden but keep their shape (/30 is /__); list numbers like "1." stay
-const maskWords = s => s.split(" ").map(t => /^\d\.$/.test(t) ? t : t.replace(/[A-Za-z][A-Za-z'’]{3,}/g, m => HINT_KEEP.has(m.toLowerCase()) ? m : m[0] + "_".repeat(Math.min(m.length - 1, 8))).replace(/\d/g, "_")).join(" ");
 function hintLadder(c) {
-  const a = plainText(c.a), words = a ? a.split(" ") : [], n = words.length;
-  const numbered = (a.match(/(^|\s)\d\.\s/g) || []).length, parts = numbered || a.split(/[.;]\s+(?=[A-Z0-9(])/).filter(x => x.trim()).length;
+  const a = plainText(c.a), numbered = (a.match(/(^|\s)\d\.\s/g) || []).length, parts = numbered || a.split(/[.;]\s+(?=[A-Z0-9(])/).filter(x => x.trim()).length;
   const topic = typeof OBJ !== "undefined" && OBJ[c.obj] ? `Exam topic ${c.obj}: ${OBJ[c.obj]}. ` : "";
-  const out = [(c.hint ? plainText(c.hint) + " " : "") + topic + (parts > 1 ? `The answer has ${parts} parts.` : n <= 3 ? "The answer is a few words." : "The answer is one idea.")];
-  if (n >= 3) out.push(maskWords(a));
-  if (n >= 8) { const k = Math.ceil(n / 2); out.push(words.slice(0, k).join(" ") + " " + maskWords(words.slice(k).join(" "))); }
-  return out;
+  return [(c.hint ? plainText(c.hint) + " " : "") + topic + (parts > 1 ? `The answer has ${parts} parts.` : "The answer is one idea."), ...(c.hints || []).map(plainText)];
 }
-// the rating hints point to: none used, your call; some, Hard; all of a ladder of two or three, Again
-const hintRating = (used, total) => !used ? 0 : used >= total && total >= 2 ? 1 : 2;
+// the rating hints point to: the context hint alone, your call; a written hint, Hard; all of two or more, Again
+const hintRating = (used, total) => used <= 1 ? 0 : used >= total && total >= 3 ? 1 : 2;
 // a prompt for a Claude chat that teaches the card step by step, the way a tutor would
 function askClaudePrompt(o) {
   return ["I'm studying for the CCNA 200-301 v2.0 exam. Act as a patient CCNA tutor.", "",
