@@ -277,3 +277,24 @@ test("Cram done: one tap starts another pass", async () => {
   assert.match(await p.textContent("#counts"), /Done\s*0/);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("Study due: unticking days hides their cards but keeps every schedule, through widening and reopening", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+  if (!(await p.locator("details.picker").evaluate(d => d.open))) await p.click("details.picker > summary");
+  await p.click('[data-q="none"]'); await p.click('.days [data-d="16"]'); await p.click('.days [data-d="17"]');
+  // rate until both days have progress
+  for (let i = 0; i < 40 && !(await p.evaluate(() => [16, 17].every(d => CARDS.some(c => c.day === d && ST.cards[c.id])))); i++) { await p.click("#show"); await p.click('[data-r="3"]'); }
+  const before = await p.evaluate(() => JSON.stringify(ST.cards));
+  const day17 = await p.evaluate(() => CARDS.filter(c => c.day === 17 && ST.cards[c.id]).map(c => c.id));
+  assert.ok(day17.length >= 1);
+  await p.click('.days [data-d="17"]');   // narrow to Day 16 only
+  assert.equal(await p.evaluate(() => [cur, ...queue].filter(Boolean).every(c => c.day === 16)), true, "only Day 16 cards shown");
+  assert.equal(await p.evaluate(() => JSON.stringify(ST.cards)), before, "no schedule changed");
+  await p.click('.days [data-d="17"]');   // widen again
+  await p.reload(); await p.waitForSelector("#stage .card");
+  const after = await p.evaluate(ids => ({ all: JSON.stringify(ST.cards), kept: ids.every(id => ST.cards[id]) }), day17);
+  assert.ok(after.kept, "Day 17 progress is still there after reopening");
+  assert.equal(after.all, before, "every schedule exactly as it was");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

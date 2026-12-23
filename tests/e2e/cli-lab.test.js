@@ -201,3 +201,17 @@ test("CLI lab: Done for now offers Keep studying, as in Anki", async () => {
   assert.equal(await p.evaluate(() => cur && cur.day), 16);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("CLI lab Study due: unticking days hides their drills but keeps every schedule, through reopening", async () => {
+  const { ctx, p } = await open();
+  if (!(await p.locator("details.picker").evaluate(d => d.open))) await p.click("details.picker > summary");
+  await p.click('[data-q="none"]'); await p.click('.days [data-d="16"]'); await p.click('.days [data-d="17"]');
+  for (let i = 0; i < 40 && !(await p.evaluate(() => [16, 17].every(d => ITEMS.some(it => it.day === d && ST.items[it.id])))); i++) await p.evaluate(() => { if (cur) { run.done = true; run.flipped = true; rate(3); } });
+  const before = await p.evaluate(() => JSON.stringify(ST.items));
+  await p.click('.days [data-d="17"]');
+  assert.equal(await p.evaluate(() => [cur, ...queue].filter(Boolean).every(i => i.day === 16)), true, "only Day 16 drills shown");
+  await p.click('.days [data-d="17"]');
+  await p.reload(); await p.waitForSelector("#stage .card");
+  assert.equal(await p.evaluate(() => JSON.stringify(ST.items)), before, "every schedule exactly as it was");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

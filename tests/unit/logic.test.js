@@ -284,3 +284,25 @@ test("keep studying: more new cards past the limit, or the reviews due soonest; 
   assert.match(keepStudyingHTML(10, 2), /id="morenew">Learn 10 more new<.*id="ahead">Review 2 ahead of schedule</);
   assert.doesNotMatch(keepStudyingHTML(0, 3), /morenew/);
 });
+
+/* ---------- the day picker filters what is shown; progress is per card and never touched by it ---------- */
+test("narrowing the days hides cards but keeps every schedule and Cram mark; widening brings them back unchanged", () => {
+  const { studySelect, cramSelect, cramLeft, cramMark } = fresh().run("({ studySelect, cramSelect, cramLeft, cramMark })");
+  const NOW = 1e12, day = 864e5;
+  const list = [16, 16, 17, 17, 18].map((d, k) => ({ id: "c" + k, day: d, kind: "scenario", obj: "2.1" }));
+  const states = { c0: { due: NOW - day, i: 2 }, c2: { due: NOW - day, i: 3 }, c4: { due: NOW + day, i: 5 } };
+  const snapshot = JSON.stringify(states), S = id => states[id];
+  const only = days => list.filter(x => days.includes(x.day));
+  // Study due over three days, then one day, then three again
+  const ids = q => plain(q.map(x => x.id));
+  assert.deepEqual(ids(studySelect(only([16, 17, 18]), S, NOW, 30)), ["c0", "c2", "c1", "c3"]);
+  assert.deepEqual(ids(studySelect(only([16]), S, NOW, 30)), ["c0", "c1"], "only Day 16 shown");
+  assert.deepEqual(ids(studySelect(only([16, 17, 18]), S, NOW, 30)), ["c0", "c2", "c1", "c3"], "Day 17 back, due as before");
+  assert.equal(JSON.stringify(states), snapshot, "no schedule was changed by the picker");
+  // Cram: marks survive narrowing and widening
+  const st = {}, kinds = { scenario: 1 }, all = { 16: 1, 17: 1, 18: 1 };
+  ["c0", "c2", "c4"].forEach(id => cramMark(st, id, 3));
+  assert.deepEqual(ids(cramLeft(cramSelect(list, 22, kinds, "all", { 16: 1 }), st)), ["c1"], "Day 16: one left");
+  assert.deepEqual(ids(cramLeft(cramSelect(list, 22, kinds, "all", all), st)), ["c1", "c3"], "all days: the Day 17 and 18 marks were kept");
+  assert.deepEqual(Object.keys(st.cram.seen).sort(), ["c0", "c2", "c4"]);
+});
