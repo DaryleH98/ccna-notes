@@ -49,7 +49,7 @@ const roundFor = it => mode === "study" && typedDrill(it) ? learnRound(ST.stage,
 function next() {
   cur = queue.shift() || null;
   run = cur ? { dev: steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0]))) : null, step: 0, lines: [], help: null, draft: "", hist: [], hi: null, miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
-  if (run) { run.round = roundFor(cur); run.peeked = new Set(); }
+  if (run) { run.round = roundFor(cur); run.peeked = new Set(); run.asked = new Set(); run.secs = 0; run.lineT = Date.now(); }
   render();
 }
 // start the same drill again in another round (after round 1)
@@ -62,7 +62,7 @@ function rate(r) {
     const prev = S(cur.id), n = ivl(prev, r);
     ST.undo = { id: cur.id, prev: prev || null };
     if (!prev) ST.newLog = logNew(ST.newLog, todayKey(), 1);
-    ST.items[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r, miss: run.miss };
+    ST.items[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r, miss: run.miss, asks: run.asked ? run.asked.size : 0, secs: Math.round(run.secs || 0) };
     save();
   }
   noteStudy(renderTop);
@@ -91,6 +91,8 @@ function submitLine(val) {
     try { info = ST.cmdInfo ? describe(val, modeOf(st[0])) : null; } catch (e) { info = null; }
     run.lines.push({ p: st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2], out, info, table: /^\s*(do\s+)?sh/i.test(val) });   // show output keeps its columns; messages wrap
     run.wrong = null; run.help = null; run.draft = "";
+    if (!run.retry && run.lineT) { run.secs += Math.min(LINE_CAP_SECS, (Date.now() - run.lineT) / 1000); }
+    run.lineT = Date.now();
     if (run.retry) { run.retryAt++; if (run.retryAt < run.retry.length) run.step = run.retry[run.retryAt]; else run.done = true; }
     else {
       run.step++;
@@ -109,6 +111,7 @@ function submitLine(val) {
 function askHelp(val) {
   const st = steps(cur)[run.step], line = val.replace(/\?+$/, "");
   run.help = { v: line + "?", lines: iosHelp(IOSDB, modeOf(st[0]), line + "?").lines };
+  if (run.asked && !run.retry) run.asked.add(run.step);   // ? is allowed; how often you need it shapes the suggestion
   run.draft = line; run.wrong = null;
   render(true);
 }
@@ -128,7 +131,8 @@ function histMove(dir) {
   el.focus(); el.setSelectionRange(v.length, v.length);
 }
 function peek() { const st = steps(cur)[run.step]; if (run.round !== 3 || run.retry) return; if (run.peeked) run.peeked.add(run.step); if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } const a = alts(st[1])[0]; run.wrong = { v: "(peeked)", want: hasBlank(a) ? `${a}   (for example: ${sampleOf(a)})` : a }; render(true); }
-function suggest() { if (cur.kind === "output") return run.pick === cur.c ? 3 : 1; const n = steps(cur).length + (cur.kind === "fault" ? 1 : 0), m = run.miss; return m === 0 ? 3 : m === 1 && n > 2 ? 2 : 1; }
+const typedResult = () => suggestTyped({ miss: run.miss, lines: steps(cur).length, fault: cur.kind === "fault", asked: run.asked ? run.asked.size : 0, secs: run.secs || 0 });
+function suggest() { if (cur.kind === "output") return run.pick === cur.c ? 3 : 1; return typedResult().r; }
 // find the fault: a wrong diagnosis counts as one miss, then the fix is typed at the prompts
 function pickFault(i) { if (run.pick != null) return; run.pick = i; if (i !== cur.c) run.miss++; render(true); }
 const rateKeys = sug => `<div class="rate">${RATES.map(([k, l, r]) => `<button class="btn ${k}${r === sug ? " suggest" : ""}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(cur.id), r).i)}</small></button>`).join("")}</div>`;
@@ -141,7 +145,7 @@ function termHTML(it) {
   const iosErr = why && why.ios ? why.ios.map(l => `<span class="err">${esc(l.startsWith(" ") || l === "^" ? " ".repeat(curP.length) + l : l)}</span>`).join("\n") + "\n" : "";
   const hint = why && (why.hint || why.msg) ? `<span class="hint-line">${esc(why.hint || why.msg)}</span>\n` : "";
   const help = run.help ? `<span class="pr">${esc(curP)}</span>${esc(run.help.v)}\n<span class="helpout">${esc(run.help.lines.join("\n"))}</span>\n` : "";
-  return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${w ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(w.v)}</span>\n${iosErr}${hint}<span class="dim">% expected: </span><span class="ok">${esc(w.want)}</span>\n` : ""}${help}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : it.kind === "fault" ? "Fixed" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}</span>` : hist || run.wrong || run.help ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."} ? lists what can come next, Tab finishes a word.</span>`}</pre>
+  return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${w ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(w.v)}</span>\n${iosErr}${hint}<span class="dim">% expected: </span><span class="ok">${esc(w.want)}</span>\n` : ""}${help}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : it.kind === "fault" ? "Fixed" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}${run.asked && run.asked.size ? ` · ? on ${run.asked.size} of ${all.length}` : ""}${run.secs ? ` · ${fmtSecs(run.secs)}` : ""}</span>${run.round !== 1 && typedResult().why ? `\n<span class="dim">Hard suggested: ${esc(typedResult().why)}.</span>` : ""}` : hist || run.wrong || run.help ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."} ? lists what can come next, Tab finishes a word.</span>`}</pre>
   ${run.done ? "" : roundCue(it)}${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><span class="cmdkeys"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="button" id="histup" title="Previous command (Up arrow or Ctrl+P)" aria-label="Previous command"${run.hist.length ? "" : " disabled"}>↑</button><button class="btn small" type="button" id="histdown" title="Next command (Down arrow or Ctrl+N)" aria-label="Next command"${run.hist.length ? "" : " disabled"}>↓</button><button class="btn small" type="submit" aria-label="Enter">↵</button></span></form>
   <div class="row foot">${all.length > 1 ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}${run.round === 3 && !run.retry ? `<button class="btn small" id="peek" type="button">Peek</button>` : ""}${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
 }

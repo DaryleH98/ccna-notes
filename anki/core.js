@@ -401,6 +401,18 @@ function purposeCue(line, mode, note) {
   if (note && !givesAway(line, note)) { const n = String(note).replace(/[.\s]*$/, "."); return n.length < 25 ? n + " Start with ? at this prompt to find the command." : n; }
   return "Work it out from the task: at this prompt, start with ? to see the commands you can use.";
 }
+// The suggested rating for a typed drill. Misses first, as before; a run with no misses is still Hard when you needed
+// ? on most lines (at least 2), or took over 25 seconds a line on average (each line's time is capped at a minute,
+// so walking away doesn't count). Returns the rating and, for Hard after a clean run, the reason.
+const SLOW_LINE_SECS = 25, LINE_CAP_SECS = 60;
+function suggestTyped({ miss, lines, fault, asked = 0, secs = 0 }) {
+  const n = lines + (fault ? 1 : 0);
+  if (miss) return { r: miss === 1 && n > 2 ? 2 : 1, why: "" };
+  if (asked >= 2 && asked * 2 >= lines) return { r: 2, why: `you needed ? on ${asked} of ${lines} lines` };
+  if (lines && secs / lines > SLOW_LINE_SECS) return { r: 2, why: `about ${Math.round(secs / lines)} seconds a line` };
+  return { r: 3, why: "" };
+}
+const fmtSecs = s => s < 60 ? `${Math.round(s)}s` : `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s`;
 // Keep studying after Done for now: more new cards past today's limit, or the reviews due soonest, studied early.
 // Ratings count as usual, so the schedule stays honest.
 const moreNew = (list, stateOf, n) => list.filter(x => !stateOf(x.id)).slice(0, n);

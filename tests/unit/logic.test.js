@@ -328,3 +328,20 @@ test("round 2's cue never holds every word of the command", () => {
   assert.match(cue("speed 100", "Fix the mismatch the far end reports"), /Fix the mismatch/);
   assert.match(cue("speed 100"), /start with \?/);
 });
+
+/* ---------- the suggested rating counts ? use and time, not only misses ---------- */
+test("suggested rating: misses first; a clean run is Hard when ? was needed on most lines or it was slow", () => {
+  const { suggestTyped, fmtSecs } = fresh().run("({ suggestTyped, fmtSecs })");
+  const r = o => suggestTyped(o).r;
+  assert.equal(r({ miss: 0, lines: 4 }), 3, "clean and quick: Good");
+  assert.equal(r({ miss: 1, lines: 4 }), 2); assert.equal(r({ miss: 1, lines: 2 }), 1); assert.equal(r({ miss: 2, lines: 6 }), 1, "misses work as before");
+  assert.equal(r({ miss: 0, lines: 4, asked: 2 }), 2, "? on half the lines: Hard");
+  assert.equal(r({ miss: 0, lines: 6, asked: 2 }), 3, "? on a third: still Good");
+  assert.equal(r({ miss: 0, lines: 1, asked: 1 }), 3, "one ? on a one line card: still Good");
+  assert.equal(r({ miss: 0, lines: 3, secs: 90 }), 2, "30 seconds a line: Hard");
+  assert.equal(r({ miss: 0, lines: 3, secs: 60 }), 3, "20 seconds a line: Good");
+  assert.match(suggestTyped({ miss: 0, lines: 4, asked: 3 }).why, /\? on 3 of 4 lines/);
+  assert.match(suggestTyped({ miss: 0, lines: 2, secs: 80 }).why, /40 seconds a line/);
+  assert.equal(suggestTyped({ miss: 1, lines: 4, asked: 4 }).why, "", "with a miss, the miss is the reason");
+  assert.equal(fmtSecs(42), "42s"); assert.equal(fmtSecs(95), "1m 35s");
+});
