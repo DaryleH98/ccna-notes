@@ -204,3 +204,5 @@ table.costs td.nw{white-space:nowrap}
 .backupbox .backup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.backupbox .btn{display:inline-block;white-space:nowrap}.backupage{font-size:.82rem;opacity:.8}.backupage.stale{color:var(--hard,#e3a008);opacity:1}
 /* learning rounds: the cue above the prompt */
 .roundcue{margin:8px 0 6px;font-size:.92rem;line-height:1.5}.roundcue code{white-space:pre-wrap;overflow-wrap:anywhere}
+/* day chips: the lecture works by ear */
+.days .chip .ear{margin-left:4px;font-size:.72rem;line-height:1;vertical-align:1px}

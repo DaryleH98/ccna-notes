@@ -215,11 +215,14 @@ const streakHTML = () => { const t = tracker(), n = streakCount(t.active), today
   return `<div class="tk"><span class="eyebrow">Streak</span><b>${n} day${n === 1 ? "" : "s"}</b><span class="foot">${today ? "Done today" : n ? "Study today to keep it" : "Study today to start one"}</span></div>`; };
 
 /* day picker: 68 compact chips coloured by v2.0 domain, plus quick picks */
+// JITL lecture videos that work by ear: concepts and explanations, not subnetting math, topologies or command output.
+// Lab videos (Packet Tracer) need a screen on every day. Days 64 to 68 are this app's own v2.0 additions, with no video.
+const AUDIO_DAYS = new Set([1, 3, 24, 25, 29, 30, 36, 37, 38, 39, 40, 41, 42, 43, 46, 47, 48, 52, 53, 54, 55, 56, 57, 59, 60, 61, 62, 63]);
 function dayChipsHTML(sel, has) {
   const t = tracker();
   return `<div class="quick"><button class="btn" data-q="all">All days</button><button class="btn" data-q="upto">Up to my day (${t.done})</button><button class="btn" data-q="v2">v2.0 topics only</button><button class="btn" data-q="v2upto">v2.0 up to my day</button><button class="btn" data-q="none">None</button></div>
-  <div class="days">${DAY_IDS.map(d => `<button class="chip${has && !has[d] ? " empty" : ""}" data-d="${d}" aria-pressed="${!!sel[d]}" title="Day ${d}: ${esc(DAYS[d][0])} · ${DOMAINS[DAYS[d][1]][0]}"><span class="dot" style="background:${DOMAINS[DAYS[d][1]][1]}"></span>${d}</button>`).join("")}</div>
-  <p class="foot" style="margin:0">Grey days are mostly topics Cisco dropped from v2.0. Each card is tagged with its v2.0 exam topic, so the filter below decides what you study.</p><div class="legend">${Object.entries(DOMAINS).map(([k, [n, c]]) => `<span><span class="dot" style="background:${c}"></span>${n}</span>`).join("")}</div>`;
+  <div class="days">${DAY_IDS.map(d => `<button class="chip${has && !has[d] ? " empty" : ""}" data-d="${d}" aria-pressed="${!!sel[d]}" title="Day ${d}: ${esc(DAYS[d][0])} · ${DOMAINS[DAYS[d][1]][0]}${AUDIO_DAYS.has(d) ? " · the lecture works by ear" : ""}"><span class="dot" style="background:${DOMAINS[DAYS[d][1]][1]}"></span>${d}${AUDIO_DAYS.has(d) ? '<span class="ear" aria-label="lecture works by ear">🎧</span>' : ""}</button>`).join("")}</div>
+  <p class="foot" style="margin:0">Grey days are mostly topics Cisco dropped from v2.0. Each card is tagged with its v2.0 exam topic, so the filter below decides what you study. 🎧 = the JITL lecture works by ear (lab videos still need a screen).</p><div class="legend">${Object.entries(DOMAINS).map(([k, [n, c]]) => `<span><span class="dot" style="background:${c}"></span>${n}</span>`).join("")}</div>`;
 }
 function bindDayChips(root, sel, onChange) {
   root.onclick = e => {

@@ -324,3 +324,20 @@ test("a clean, quick run with no ? still suggests Good, with no reason line", as
   assert.equal(await p.locator(".rate .good.suggest").count(), 1);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("day picker: 🎧 marks the days whose lecture works by ear, inside the chip, in both apps", async () => {
+  for (const app of ["cli-lab/", "anki/"]) {
+    const ctx = await env.phone(), p = await ctx.newPage();
+    await p.goto(env.url + app); await p.waitForSelector("#stage .card");
+    if (!(await p.locator("details.picker").evaluate(d => d.open))) await p.click("details.picker > summary");
+    assert.equal(await p.locator(".days .ear").count(), 28);
+    assert.equal(await p.locator('.days [data-d="38"] .ear').count(), 1, "DNS: by ear");
+    assert.equal(await p.locator('.days [data-d="14"] .ear').count(), 0, "subnetting: needs a screen");
+    // the marker sits inside its chip
+    const inside = await p.evaluate(() => [...document.querySelectorAll(".days .ear")].every(e => { const r = e.getBoundingClientRect(), c = e.closest(".chip").getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; }));
+    assert.ok(inside, "every marker inside its chip");
+    assert.equal(await env.overflow(p), 0, "nothing wider than the screen");
+    await ctx.close();
+  }
+  assert.deepEqual(env.problems.splice(0), []);
+});

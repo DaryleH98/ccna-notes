@@ -1,6 +1,6 @@
 // Offline cache for CCNA CLI lab. The build script changes VERSION whenever a file changes.
-const VERSION = "cli-lab-7110b963a4";
-const ASSETS = ["./","index.html","style.css?v=80d294a7","core.js?v=030b2998","objectives.js?v=e65b86d4","notes.js?v=eb6e1391","glossary.js?v=e06c8a4a","match.js?v=a573583d","help.js?v=177dedaf","ios.js?v=3f15bb29","netmath.js?v=81872ecd","explain.js?v=99eeb783","trainer.js?v=1232fabc","refs.js?v=bcc765fc","drills.js?v=b9c02538","subnetwork.js?v=317c0396","cmdinfo.js?v=0c685200","devsim.js?v=a713ad5d","app.js?v=402450a7","manifest.json"];
+const VERSION = "cli-lab-abdb557efc";
+const ASSETS = ["./","index.html","style.css?v=db48e5e6","core.js?v=9514a9c1","objectives.js?v=e65b86d4","notes.js?v=eb6e1391","glossary.js?v=e06c8a4a","match.js?v=a573583d","help.js?v=177dedaf","ios.js?v=3f15bb29","netmath.js?v=81872ecd","explain.js?v=99eeb783","trainer.js?v=1232fabc","refs.js?v=bcc765fc","drills.js?v=b9c02538","subnetwork.js?v=317c0396","cmdinfo.js?v=0c685200","devsim.js?v=a713ad5d","app.js?v=402450a7","manifest.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("cli-lab-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

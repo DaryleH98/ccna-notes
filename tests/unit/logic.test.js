@@ -345,3 +345,12 @@ test("suggested rating: misses first; a clean run is Hard when ? was needed on m
   assert.equal(suggestTyped({ miss: 1, lines: 4, asked: 4 }).why, "", "with a miss, the miss is the reason");
   assert.equal(fmtSecs(42), "42s"); assert.equal(fmtSecs(95), "1m 35s");
 });
+
+/* ---------- 🎧 days whose JITL lecture works by ear ---------- */
+test("the by ear marker: concept days only; no subnetting, STP or OSPF days, and none of the app's own Days 64 to 68", () => {
+  const c = fresh(), days = plain(c.run("[...AUDIO_DAYS]")), html = c.run("dayChipsHTML({}, null)");
+  for (const d of [7, 8, 13, 14, 15, 20, 21, 22, 23, 26, 27, 28, 34, 35, 64, 65, 66, 67, 68]) assert.ok(!days.includes(d), `Day ${d} needs a screen`);
+  for (const d of [1, 38, 39, 55, 61]) assert.ok(days.includes(d), `Day ${d} works by ear`);
+  assert.equal((html.match(/class="ear"/g) || []).length, days.length, "one marker per by ear day");
+  assert.match(html, /🎧 = the JITL lecture works by ear \(lab videos still need a screen\)/);
+});
