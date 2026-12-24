@@ -181,3 +181,9 @@ test("Day 63's practice exam questions keep their ids after the Puppet and Chef 
   assert.deepEqual(ids, ["q63-1", "q63-2", "q63-3", "q63-5", "q63-7", "q63-8"]);
   assert.ok(EXAM_BANK.every(q => !(q.day === 63 && /pull model with agents|Chef configuration files/i.test(q.q))));
 });
+
+test("Day 63 teaches Ansible and Terraform only: no Puppet or Chef outside the video's title", () => {
+  const f = fs.readdirSync(path.join(__dirname, "../..")).find(n => n.startsWith("day-63-"));
+  const body = fs.readFileSync(path.join(__dirname, "../..", f), "utf8").replace(/<title>[\s\S]*?<\/title>/, "").replace(/<h1>[\s\S]*?<\/h1>/, "");
+  assert.doesNotMatch(body, /puppet|chef/i);
+});
