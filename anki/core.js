@@ -416,6 +416,8 @@ function suggestTyped({ miss, lines, fault, asked = 0, secs = 0 }) {
   return { r: 3, why: "" };
 }
 const fmtSecs = s => s < 60 ? `${Math.round(s)}s` : `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s`;
+// Cards deleted from the deck (Puppet and Chef are not v2.0 topics). Their saved progress is removed, and never counted as due.
+const REMOVED_CARDS = new Set(["k63_1vs3rd4", "k63_1x1f5hr"]);
 // Keep studying after Done for now: more new cards past today's limit, or the reviews due soonest, studied early.
 // Ratings count as usual, so the schedule stays honest.
 const moreNew = (list, stateOf, n) => list.filter(x => !stateOf(x.id)).slice(0, n);

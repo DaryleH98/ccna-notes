@@ -12,6 +12,7 @@ let CARDS = [];
 function loadCards() {
   const imported = store(DECK_KEY, null);
   const jitl = imported && imported.decks ? imported.decks.flatMap(dk => dk.cards.map(c => ({ day: dk.day, kind: "jitl", q: c.q, a: c.a, deck: dk.name }))) : [];
+  if (ST.cards) { let gone = 0; REMOVED_CARDS.forEach(id => { if (ST.cards[id]) { delete ST.cards[id]; gone++; } }); if (gone) save(); }   // progress for deleted cards
   CARDS = [...BUILT_IN, ...jitl].filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }))
     .map(c => typeof HINTS !== "undefined" && HINTS[c.id] ? { ...c, hints: HINTS[c.id] } : c);   // reasoning hints (hints.js)
   const isSub = c => [13, 14, 15].includes(c.day) || ([7, 8].includes(c.day) && /\/\d\d?\b/.test(c.q));

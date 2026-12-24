@@ -207,3 +207,7 @@ test("the pages are exactly what the tools produce (nothing edited by hand, noth
   fs.rmSync(tmp, { recursive: true, force: true });
   assert.deepEqual(differ, [], "run: node tools/study-path.js && node tools/build-bank.js && node tools/stamp.js");
 });
+
+test("cards deleted from the deck are never counted as due", () => {
+  assert.equal(C.dueCount({ k63_1vs3rd4: { due: 1 }, k63_1x1f5hr: { due: 1 }, k1_abc: { due: 1 } }, 10), 1);
+});

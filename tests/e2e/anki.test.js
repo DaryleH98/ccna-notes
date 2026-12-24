@@ -298,3 +298,14 @@ test("Study due: unticking days hides their cards but keeps every schedule, thro
   assert.equal(after.all, before, "every schedule exactly as it was");
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("deleted Puppet and Chef cards: their saved progress is removed when Anki opens, and they are not in the deck", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("ccna_anki_v1") || "{}"); s.cards = s.cards || {}; s.cards.k63_1vs3rd4 = { due: 1, i: 3, e: 2.5, n: 2 }; s.cards.k63_1x1f5hr = { due: 1, i: 3, e: 2.5, n: 2 }; localStorage.setItem("ccna_anki_v1", JSON.stringify(s)); });
+  await p.reload(); await p.waitForSelector("#stage .card");
+  const s = await p.evaluate(() => JSON.parse(localStorage.getItem("ccna_anki_v1")).cards);
+  assert.equal(s.k63_1vs3rd4, undefined); assert.equal(s.k63_1x1f5hr, undefined);
+  assert.equal(await p.evaluate(() => CARDS.filter(c => /puppet|chef/i.test(c.q + " " + c.a)).length), 0);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
