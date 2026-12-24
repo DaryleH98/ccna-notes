@@ -22,7 +22,8 @@ function build() {
       const why = q.match(/<div class="why" hidden><p class="verdict"><\/p><p>([\s\S]*?)<\/p><\/div>/)[1];
       const o = objOf(day, stripTags(text + " " + opts.join(" ") + " " + why));
       if (o === OFF) { dropped.quiz++; return; }
-      bank.push({ id: `q${day}-${i + 1}`, day, dom: +o[0], obj: o, src: "quiz", q: text, x: null, o: opts, a, why });
+      const n = q.match(/^data-n="(\d+)"/);   // a question removed from a page leaves the others their original ids
+      bank.push({ id: `q${day}-${(n ? +n[1] : i) + 1}`, day, dom: +o[0], obj: o, src: "quiz", q: text, x: null, o: opts, a, why });
     });
   }
   for (const it of cli.get("ITEMS")) {

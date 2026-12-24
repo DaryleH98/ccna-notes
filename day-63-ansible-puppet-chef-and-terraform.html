@@ -182,36 +182,28 @@ ansible_connection=network_cli</pre></div></details>
 <section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
     <p class="muted">Pick an answer to see whether it is right and why. Your score is saved on this device.</p>
     <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
-    <div class="q" data-a="2" data-multi="0">
+    <div class="q" data-n="0" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">1.</span> Which tool is agentless and uses SSH?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Puppet</span></button><button class="opt" data-i="1"><span class="key">B</span><span>None</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Ansible</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Chef</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Ansible pushes over SSH with no agent.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>Ansible pushes over SSH with no agent.</p></div></div><div class="q" data-n="1" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">2.</span> Which language are Ansible playbooks written in?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Ruby</span></button><button class="opt" data-i="1"><span class="key">B</span><span>YAML</span></button><button class="opt" data-i="2"><span class="key">C</span><span>HCL</span></button><button class="opt" data-i="3"><span class="key">D</span><span>JSON</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Playbooks are YAML.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>Playbooks are YAML.</p></div></div><div class="q" data-n="2" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">3.</span> Which tool is mainly used to provision infrastructure with HCL?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Chef</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Terraform</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Puppet</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Ansible</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Terraform builds infrastructure from HCL files.</p></div></div><div class="q" data-a="1" data-multi="0">
-      <p class="qt"><span class="qn">4.</span> Which tools use a pull model with agents?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Ansible and Terraform</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Puppet and Chef</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Ansible and Chef</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Terraform and Puppet</span></button></div>
-      
-      <div class="why" hidden><p class="verdict"></p><p>Agents check in with the server to pull configuration.</p></div></div><div class="q" data-a="1" data-multi="0">
-      <p class="qt"><span class="qn">5.</span> What problem does configuration management solve?</p>
+      <div class="why" hidden><p class="verdict"></p><p>Terraform builds infrastructure from HCL files.</p></div></div><div class="q" data-n="4" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">4.</span> What problem does configuration management solve?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Routing loops</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Configuration drift</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Packet loss</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Duplex mismatches</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>It keeps devices matching the defined standard.</p></div></div><div class="q" data-a="1" data-multi="0">
-      <p class="qt"><span class="qn">6.</span> What are Chef configuration files called?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Playbooks</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Recipes and cookbooks</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Templates</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Manifests</span></button></div>
-      
-      <div class="why" hidden><p class="verdict"></p><p>Chef uses recipes grouped in cookbooks.</p></div></div><div class="q" data-a="1" data-multi="0">
-      <p class="qt"><span class="qn">7.</span> Which Terraform command shows changes without making them?</p>
+      <div class="why" hidden><p class="verdict"></p><p>It keeps devices matching the defined standard.</p></div></div><div class="q" data-n="6" data-a="1" data-multi="0">
+      <p class="qt"><span class="qn">5.</span> Which Terraform command shows changes without making them?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>terraform show</span></button><button class="opt" data-i="1"><span class="key">B</span><span>terraform plan</span></button><button class="opt" data-i="2"><span class="key">C</span><span>terraform apply</span></button><button class="opt" data-i="3"><span class="key">D</span><span>terraform init</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>plan previews, apply executes.</p></div></div><div class="q" data-a="0" data-multi="0">
-      <p class="qt"><span class="qn">8.</span> Terraform describes the end state you want rather than the steps. This is:</p>
+      <div class="why" hidden><p class="verdict"></p><p>plan previews, apply executes.</p></div></div><div class="q" data-n="7" data-a="0" data-multi="0">
+      <p class="qt"><span class="qn">6.</span> Terraform describes the end state you want rather than the steps. This is:</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Declarative</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Imperative scripting</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Push only</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Procedural</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Terraform is declarative.</p></div></div></section>
@@ -228,7 +220,8 @@ ansible_connection=network_cli</pre></div></details>
   document.querySelectorAll('.ds[data-day]').forEach(function (el) {
     var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
     var n = +el.getAttribute('data-n'), done = 0, right = 0;
-    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    var keys = (el.getAttribute('data-keys') || '').split(',').filter(Boolean);   // questions still on the page, when some were removed
+    Object.keys(s).forEach(function (k) { if (keys.length && keys.indexOf(String(k)) < 0) return; done++; if (s[k]) right++; });
     if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
   });
   if (!day) return;
@@ -243,11 +236,17 @@ ansible_connection=network_cli</pre></div></details>
 
   // knowledge check
   var qs = [].slice.call(document.querySelectorAll('.q'));
+  // a question keeps its saved answer by data-n (its original number) when others are removed; else by position
+  var keyOf = function (q, pos) { return q.getAttribute('data-n') || String(pos); };
+  var live = qs.map(keyOf);
+  // forget answers to questions no longer on the page, so the home page count stays right
+  var pruned = false;
+  [store.get('quiz.' + day) || {}, store.get('picks.' + day) || {}].forEach(function (o, w) { Object.keys(o).forEach(function (k) { if (live.indexOf(String(k)) < 0) { delete o[k]; pruned = true; } }); if (pruned) store.set((w ? 'picks.' : 'quiz.') + day, o); });
   var saved = store.get('quiz.' + day) || {};
   var picks = store.get('picks.' + day) || {};
   function score() {
     var done = 0, right = 0;
-    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    Object.keys(saved).forEach(function (k) { if (live.indexOf(String(k)) < 0) return; done++; if (saved[k]) right++; });
     var t = document.getElementById('scoreTxt');
     if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
   }
@@ -267,8 +266,8 @@ ansible_connection=network_cli</pre></div></details>
     v.className = 'verdict ' + (ok ? 'ok' : 'no');
     if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
   }
-  qs.forEach(function (q, idx) {
-    var multi = +q.getAttribute('data-multi'), chosen = [];
+  qs.forEach(function (q, pos) {
+    var idx = keyOf(q, pos), multi = +q.getAttribute('data-multi'), chosen = [];
     var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
     opts.forEach(function (o, j) {
       o.addEventListener('click', function () {

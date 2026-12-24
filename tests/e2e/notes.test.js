@@ -106,3 +106,25 @@ test("offline: after one visit, every notes page opens with no connection", asyn
   await env.offline(false); await ctx.close();
   env.problems.splice(0); // offline requests are expected to fail
 });
+
+test("Day 63: the Puppet and Chef questions are gone, and answers saved before stay on their own questions", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage(), page = DAY_FILES.find(f => f.startsWith("day-63-"));
+  await p.goto(env.url + page);
+  // answers saved under the old numbering: Q4 and Q6 (removed) right, Q5 (configuration drift, original index 4) wrong
+  await p.evaluate(() => { localStorage.setItem("ccnanotes.quiz.63", JSON.stringify({ 3: true, 4: false, 5: true })); localStorage.setItem("ccnanotes.picks.63", JSON.stringify({ 3: [1], 4: [0], 5: [1] })); });
+  await p.reload();
+  assert.equal(await p.locator(".q").count(), 6);
+  const texts = await p.locator(".q .qt").allTextContents();
+  assert.ok(texts.every(t => !/pull model with agents|Chef configuration files/i.test(t)), "the two questions are removed");
+  assert.deepEqual(texts.map(t => t.match(/^\d+/)[0]), ["1", "2", "3", "4", "5", "6"], "numbered 1 to 6");
+  const drift = p.locator(".q").nth(3);
+  assert.match(await drift.locator(".qt").textContent(), /configuration management solve/);
+  assert.equal(await drift.locator(".verdict.no").count(), 1, "its saved wrong answer is still on it");
+  assert.match(await p.textContent("#scoreTxt"), /^1 of 6 answered, 0 right/, "answers to the removed questions don't count");
+  assert.deepEqual(Object.keys(await p.evaluate(() => JSON.parse(localStorage.getItem("ccnanotes.quiz.63")))), ["4"], "the removed questions' answers are forgotten");
+  // the home page counts only questions on the page, even before Day 63 is opened again
+  await p.evaluate(() => localStorage.setItem("ccnanotes.quiz.63", JSON.stringify({ 3: true, 4: true, 5: true })));
+  await p.goto(env.url + "index.html");
+  assert.equal(await p.locator('.ds[data-day="63"]').textContent(), "1 / 6");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

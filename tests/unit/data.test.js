@@ -174,3 +174,10 @@ test("reworded CLI drills keep their ids, and their practice exam questions keep
   const { EXAM_BANK } = require("../../exam-bank.js");
   assert.ok(EXAM_BANK.some(q => q.id === o.eid), "the practice exam still uses that id");
 });
+
+test("Day 63's practice exam questions keep their ids after the Puppet and Chef questions were removed", () => {
+  const { EXAM_BANK } = require("../../exam-bank.js");
+  const ids = EXAM_BANK.filter(q => q.day === 63 && q.src === "quiz").map(q => q.id);
+  assert.deepEqual(ids, ["q63-1", "q63-2", "q63-3", "q63-5", "q63-7", "q63-8"]);
+  assert.ok(EXAM_BANK.every(q => !(q.day === 63 && /pull model with agents|Chef configuration files/i.test(q.q))));
+});

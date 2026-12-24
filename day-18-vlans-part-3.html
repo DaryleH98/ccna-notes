@@ -231,7 +231,8 @@ ip route 10.1.20.0 255.255.255.0 10.0.0.2</pre></div></details>
   document.querySelectorAll('.ds[data-day]').forEach(function (el) {
     var s = store.get('quiz.' + el.getAttribute('data-day')) || {};
     var n = +el.getAttribute('data-n'), done = 0, right = 0;
-    Object.keys(s).forEach(function (k) { done++; if (s[k]) right++; });
+    var keys = (el.getAttribute('data-keys') || '').split(',').filter(Boolean);   // questions still on the page, when some were removed
+    Object.keys(s).forEach(function (k) { if (keys.length && keys.indexOf(String(k)) < 0) return; done++; if (s[k]) right++; });
     if (done) { el.textContent = right + ' / ' + n; if (done === n && right === n) el.classList.add('full'); }
   });
   if (!day) return;
@@ -246,11 +247,17 @@ ip route 10.1.20.0 255.255.255.0 10.0.0.2</pre></div></details>
 
   // knowledge check
   var qs = [].slice.call(document.querySelectorAll('.q'));
+  // a question keeps its saved answer by data-n (its original number) when others are removed; else by position
+  var keyOf = function (q, pos) { return q.getAttribute('data-n') || String(pos); };
+  var live = qs.map(keyOf);
+  // forget answers to questions no longer on the page, so the home page count stays right
+  var pruned = false;
+  [store.get('quiz.' + day) || {}, store.get('picks.' + day) || {}].forEach(function (o, w) { Object.keys(o).forEach(function (k) { if (live.indexOf(String(k)) < 0) { delete o[k]; pruned = true; } }); if (pruned) store.set((w ? 'picks.' : 'quiz.') + day, o); });
   var saved = store.get('quiz.' + day) || {};
   var picks = store.get('picks.' + day) || {};
   function score() {
     var done = 0, right = 0;
-    Object.keys(saved).forEach(function (k) { done++; if (saved[k]) right++; });
+    Object.keys(saved).forEach(function (k) { if (live.indexOf(String(k)) < 0) return; done++; if (saved[k]) right++; });
     var t = document.getElementById('scoreTxt');
     if (t) t.textContent = done < qs.length ? done + ' of ' + qs.length + ' answered, ' + right + ' right' : 'Finished: ' + right + ' of ' + qs.length + ' right' + (right === qs.length ? '. Nice work.' : '. Read the explanations for the ones you missed, then try again.');
   }
@@ -270,8 +277,8 @@ ip route 10.1.20.0 255.255.255.0 10.0.0.2</pre></div></details>
     v.className = 'verdict ' + (ok ? 'ok' : 'no');
     if (!silent) { saved[idx] = ok; picks[idx] = chosen; store.set('quiz.' + day, saved); store.set('picks.' + day, picks); score(); }
   }
-  qs.forEach(function (q, idx) {
-    var multi = +q.getAttribute('data-multi'), chosen = [];
+  qs.forEach(function (q, pos) {
+    var idx = keyOf(q, pos), multi = +q.getAttribute('data-multi'), chosen = [];
     var opts = q.querySelectorAll('.opt'), check = q.querySelector('.check');
     opts.forEach(function (o, j) {
       o.addEventListener('click', function () {
