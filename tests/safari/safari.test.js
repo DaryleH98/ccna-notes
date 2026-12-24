@@ -79,7 +79,8 @@ test("Anki: flip a card and rate it; the rating is saved", async () => {
 
 test("CLI lab: type a command with Safari's keyboard input", async () => {
   await driver.get(url("cli-lab/")); await waitFor("#stage .card");
-  await js('practice(ITEMS.find(i => i.kind === "type" && i.ans === "configure terminal"))');
+  // this checks Safari's keyboard input from memory, so the learning rounds are off (they have their own tests)
+  await js('ST.rounds = 0; practice(ITEMS.find(i => i.kind === "type" && i.ans === "configure terminal"))');
   await waitFor("#cmd"); await typeInto(By.id("cmd"), "conf t", true);
   await driver.wait(async () => /configure terminal/.test(await text("#term")), 5000);
   assert.ok(await js('return !!document.querySelector(".rate")'));
