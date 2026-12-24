@@ -12,7 +12,8 @@ async function lab(day = 22) {
   await p.reload(); await p.waitForSelector("#stage .card");
   return { ctx, p };
 }
-const show = (p, re) => p.evaluate(src => { const it = ITEMS.find(i => i.kind === "recall" && new RegExp(src).test(i.q)); practice(it); return it.id; }, re);
+// these tests check typing from memory, so the learning rounds are off here
+const show = (p, re) => p.evaluate(src => { ST.rounds = 0; const it = ITEMS.find(i => i.kind === "recall" && new RegExp(src).test(i.q)); practice(it); return it.id; }, re);
 const type = async (p, t) => { await p.fill("#cmd", t); await p.press("#cmd", "Enter"); };
 // walk a whole Cram pass: how many drills had a prompt, a Show answer button, or answer choices
 const walk = p => p.evaluate(() => { const t = { prompt: 0, flash: 0, choice: 0 }; let n = 0;

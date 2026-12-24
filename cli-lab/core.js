@@ -387,6 +387,20 @@ function studySelect(list, stateOf, nowMs, newLeft) {
   const byDue = (a, b) => stateOf(a.id).due - stateOf(b.id).due;
   return [...due.sort(byDue), ...fresh.slice(0, Math.max(0, newLeft)), ...learning.sort(byDue)];
 }
+// Learning a new typed drill in three rounds: 1 copy it (shown, no miss counted), 2 type it from its purpose with ? and
+// Tab but no Peek, 3 from memory. A drill with a schedule already, or with the rounds off, is in round 3.
+const learnRound = (stages, id, scheduled, on) => !on ? 3 : (stages && stages[id]) || (scheduled ? 3 : 1);
+// after round 2: no misses moves it to round 3, otherwise it stays in round 2; round 1 always leads to round 2
+const roundAfter = (round, miss) => round === 1 ? 2 : round === 2 ? (miss ? 2 : 3) : 3;
+// round 2's cue: what the command does, unless that text holds every word of the command (then it would be copying):
+// then the drill's own note for the step, if it doesn't give it away either, else a pointer to ?
+const givesAway = (line, text) => !!text && line.toLowerCase().split(/\s+/).filter(Boolean).every(w => text.toLowerCase().includes(w));
+function purposeCue(line, mode, note) {
+  let d = null; try { d = describe(line, mode); } catch (e) { d = null; }
+  if (d && d.text && !givesAway(line, d.text)) return d.text.replace(/[.\s]*$/, ".");
+  if (note && !givesAway(line, note)) { const n = String(note).replace(/[.\s]*$/, "."); return n.length < 25 ? n + " Start with ? at this prompt to find the command." : n; }
+  return "Work it out from the task: at this prompt, start with ? to see the commands you can use.";
+}
 // Keep studying after Done for now: more new cards past today's limit, or the reviews due soonest, studied early.
 // Ratings count as usual, so the schedule stays honest.
 const moreNew = (list, stateOf, n) => list.filter(x => !stateOf(x.id)).slice(0, n);

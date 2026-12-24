@@ -21,6 +21,8 @@ const IOSDB = buildIosDb(ITEMS);
 ITEMS.forEach(it => { if (it.kind === "recall") it.typed = typedSteps(it, IOSDB); });
 if (ST.typeCards === undefined) ST.typeCards = 1;   // on unless turned off in the picker
 if (ST.cmdInfo === undefined) ST.cmdInfo = 1;       // print what each command does after you type it
+if (ST.rounds === undefined) ST.rounds = 1;         // learn new typed drills in three rounds: copy, from its purpose, from memory
+ST.stage = ST.stage || {};
 const typedNow = it => it.kind === "recall" && !!it.typed && !!ST.typeCards;
 // drills where you type: with "Typing practice only" on, Study and Cram give only these
 const needsTyping = it => ["type", "build", "lab", "fault"].includes(it.kind) || typedNow(it);
@@ -41,10 +43,18 @@ function build() {
   next();
 }
 function steps(it) { return typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
+// typed drills: command cards, sequences, builds, labs and fault fixes (not output questions or flashcards)
+const typedDrill = it => !!it && it.kind !== "output" && it.kind !== "recall" || (!!it && typedNow(it));
+const roundFor = it => mode === "study" && typedDrill(it) ? learnRound(ST.stage, it.id, !!S(it.id), ST.rounds) : 3;
 function next() {
   cur = queue.shift() || null;
   run = cur ? { dev: steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0]))) : null, step: 0, lines: [], help: null, draft: "", hist: [], hi: null, miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
+  if (run) { run.round = roundFor(cur); run.peeked = new Set(); }
   render();
+}
+// start the same drill again in another round (after round 1)
+function learnAgain(n) {
+  const it = cur; ST.stage[it.id] = n; save(); queue.unshift(it); next();
 }
 function rate(r) {
   if (!cur) return;
@@ -57,6 +67,7 @@ function rate(r) {
   }
   noteStudy(renderTop);
   if (mode === "cram") { cramMark(ST, cur.id, r); save(); }
+  if (run && run.round === 2) { ST.stage[cur.id] = roundAfter(2, run.miss); save(); }
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);
   next();
 }
@@ -79,10 +90,15 @@ function submitLine(val) {
     let out = [], info = null; try { out = DEV.run(run.dev, modeOf(st[0]), val); } catch (e) { out = []; }   // never let the simulation break a drill
     try { info = ST.cmdInfo ? describe(val, modeOf(st[0])) : null; } catch (e) { info = null; }
     run.lines.push({ p: st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2], out, info, table: /^\s*(do\s+)?sh/i.test(val) });   // show output keeps its columns; messages wrap
-    run.wrong = null; run.help = null; run.draft = ""; run.step++;
-    if (run.step >= steps(cur).length) run.done = true;
+    run.wrong = null; run.help = null; run.draft = "";
+    if (run.retry) { run.retryAt++; if (run.retryAt < run.retry.length) run.step = run.retry[run.retryAt]; else run.done = true; }
+    else {
+      run.step++;
+      // lines you peeked come back once more, from memory, before the drill is done
+      if (run.step >= steps(cur).length) { if (run.peeked && run.peeked.size) { run.retry = [...run.peeked].sort((a, b) => a - b); run.retryAt = 0; run.step = run.retry[0]; } else run.done = true; }
+    }
   } else {
-    if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; }
+    if (run.round !== 1 && !run.retry && !run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; }
     const bh = blankHint(val, st[1]);   // right command, wrong value: say which value
     run.wrong = { v: val, want: alts(st[1])[0], why: bh ? { msg: bh } : wrongModeHint(IOSDB, modeOf(st[0]), val) };
     run.help = null; run.draft = "";
@@ -111,7 +127,7 @@ function histMove(dir) {
   el.value = v; run.draft = v; run.help = null;
   el.focus(); el.setSelectionRange(v.length, v.length);
 }
-function peek() { const st = steps(cur)[run.step]; if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } const a = alts(st[1])[0]; run.wrong = { v: "(peeked)", want: hasBlank(a) ? `${a}   (for example: ${sampleOf(a)})` : a }; render(true); }
+function peek() { const st = steps(cur)[run.step]; if (run.round !== 3 || run.retry) return; if (run.peeked) run.peeked.add(run.step); if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } const a = alts(st[1])[0]; run.wrong = { v: "(peeked)", want: hasBlank(a) ? `${a}   (for example: ${sampleOf(a)})` : a }; render(true); }
 function suggest() { if (cur.kind === "output") return run.pick === cur.c ? 3 : 1; const n = steps(cur).length + (cur.kind === "fault" ? 1 : 0), m = run.miss; return m === 0 ? 3 : m === 1 && n > 2 ? 2 : 1; }
 // find the fault: a wrong diagnosis counts as one miss, then the fix is typed at the prompts
 function pickFault(i) { if (run.pick != null) return; run.pick = i; if (i !== cur.c) run.miss++; render(true); }
@@ -126,8 +142,17 @@ function termHTML(it) {
   const hint = why && (why.hint || why.msg) ? `<span class="hint-line">${esc(why.hint || why.msg)}</span>\n` : "";
   const help = run.help ? `<span class="pr">${esc(curP)}</span>${esc(run.help.v)}\n<span class="helpout">${esc(run.help.lines.join("\n"))}</span>\n` : "";
   return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${w ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(w.v)}</span>\n${iosErr}${hint}<span class="dim">% expected: </span><span class="ok">${esc(w.want)}</span>\n` : ""}${help}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : it.kind === "fault" ? "Fixed" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}</span>` : hist || run.wrong || run.help ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."} ? lists what can come next, Tab finishes a word.</span>`}</pre>
-  ${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><span class="cmdkeys"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="button" id="histup" title="Previous command (Up arrow or Ctrl+P)" aria-label="Previous command"${run.hist.length ? "" : " disabled"}>↑</button><button class="btn small" type="button" id="histdown" title="Next command (Down arrow or Ctrl+N)" aria-label="Next command"${run.hist.length ? "" : " disabled"}>↓</button><button class="btn small" type="submit" aria-label="Enter">↵</button></span></form>
-  <div class="row foot">${all.length > 1 ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}<button class="btn small" id="peek" type="button">Peek</button>${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
+  ${run.done ? "" : roundCue(it)}${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><span class="cmdkeys"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="button" id="histup" title="Previous command (Up arrow or Ctrl+P)" aria-label="Previous command"${run.hist.length ? "" : " disabled"}>↑</button><button class="btn small" type="button" id="histdown" title="Next command (Down arrow or Ctrl+N)" aria-label="Next command"${run.hist.length ? "" : " disabled"}>↓</button><button class="btn small" type="submit" aria-label="Enter">↵</button></span></form>
+  <div class="row foot">${all.length > 1 ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}${run.round === 3 && !run.retry ? `<button class="btn small" id="peek" type="button">Peek</button>` : ""}${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
+}
+// what the round shows above the prompt: the command to copy, its purpose, or a reminder that this line was peeked
+function roundCue(it) {
+  const st = steps(it)[run.step]; if (!st) return "";
+  const a = alts(st[1])[0], line = hasBlank(a) ? sampleOf(a) : a;
+  if (run.retry) return `<p class="roundcue">From memory: you peeked this line. Type it without help (line ${run.retryAt + 1} of ${run.retry.length} to redo).</p>`;
+  if (run.round === 1) return `<p class="roundcue"><b>Round 1 of 3 · copy it.</b> Type this: <code>${esc(line)}</code></p>`;
+  if (run.round === 2) return `<p class="roundcue"><b>Round 2 of 3 · from its purpose.</b> ${esc(purposeCue(line, modeOf(st[0]), st[2]))} Use ? and Tab to find the words; there is no Peek.</p>`;
+  return "";
 }
 function stepList(it) {
   if (it.kind !== "lab" || !ST.showSteps) return "";
@@ -142,7 +167,7 @@ function renderPicker() {
   $("topic").onchange = e => { ST.topic = e.target.value; save(); renderPicker(); isPage() ? render() : build(); };
   $("sel-label").textContent = selLabel(ST.sel) + " · " + pool().length + " drills";
   $("showsteps").checked = !!ST.showSteps;
-  $("typecards").checked = !!ST.typeCards; $("typeonly").checked = !!ST.typeOnly; $("cmdinfo").checked = !!ST.cmdInfo;
+  $("typecards").checked = !!ST.typeCards; $("typeonly").checked = !!ST.typeOnly; $("cmdinfo").checked = !!ST.cmdInfo; $("rounds").checked = !!ST.rounds;
 }
 bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); isPage() ? render() : build(); });
 $("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
@@ -151,6 +176,7 @@ const setTyping = (k, v) => { ST[k] = v ? 1 : 0; save(); renderPicker(); isPage(
 $("typecards").onchange = e => setTyping("typeCards", e.target.checked);
 $("typeonly").onchange = e => setTyping("typeOnly", e.target.checked);
 $("cmdinfo").onchange = e => { ST.cmdInfo = e.target.checked ? 1 : 0; save(); };
+$("rounds").onchange = e => { ST.rounds = e.target.checked ? 1 : 0; save(); build(); };
 function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderCotd(); renderPicker(); if (mode === "cram") build(); }); }
 function renderCounts() {
   if (mode === "tools") { $("counts").innerHTML = `<span>Tools</span>`; return; }
@@ -234,7 +260,7 @@ function render(focus) {
   const asking = run.done || run.flipped;   // once you have answered: the step by step chat is a tap away
   st.innerHTML = `<div class="card">${meta}${body}${foot}${asking ? askHTML() : ""}</div>
   <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button>${it.kind === "recall" && !typedNow(it) && !run.flipped ? `<button class="btn primary" id="flip">Show answer</button>` : ""}</div>
-  ${run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
+  ${run.done && run.round === 1 ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="round2">Round 2: from its purpose →</button></div><p class="foot">Copying doesn't change your schedule. Round 2 asks for each line from what it does.</p>` : run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
   $("undo").onclick = undo;
   // Ask Claude: the drill, what it showed, its answer, and how it went
   if (asking) bindAsk(st, () => {
@@ -261,6 +287,7 @@ function render(focus) {
     if (focus || !("ontouchstart" in window)) { cmd.focus({ preventScroll: !focus }); cmd.setSelectionRange(cmd.value.length, cmd.value.length); }
   }
   const pk = $("peek"); if (pk) pk.onclick = peek;
+  const r2 = $("round2"); if (r2) r2.onclick = () => learnAgain(2);
   st.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { run.pick = +b.dataset.o; render(); });
   st.querySelectorAll("[data-f]").forEach(b => b.onclick = () => pickFault(+b.dataset.f));
   st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));

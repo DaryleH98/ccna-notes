@@ -8,7 +8,8 @@ test.after(async () => { await env.close(); });
 const open = async (opts) => { const ctx = await env.phone(opts), p = await ctx.newPage(); await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card"); return { ctx, p }; };
 const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem("ccna_cli_v1") || "{}"));
 // put a chosen drill on screen, the way "Practice it" does
-const drill = (p, find) => p.evaluate(f => { const it = ITEMS.find(new Function("i", "return " + f)); practice(it); return it.id; }, find);
+// these tests check scoring from memory, so the learning rounds are off here (the rounds have their own tests below)
+const drill = (p, find) => p.evaluate(f => { ST.rounds = 0; const it = ITEMS.find(new Function("i", "return " + f)); practice(it); return it.id; }, find);
 const type = async (p, text) => { await p.fill("#cmd", text); await p.press("#cmd", "Enter"); };
 
 test("opens cleanly and fits the screen in light and dark mode", async () => {
@@ -61,6 +62,8 @@ test("build a config line by line, with Peek counting as a miss", async () => {
   const lines = await p.evaluate(() => cur.s.map(s => alts(s[1])[0]));
   await p.click("#peek");
   for (const l of lines) await type(p, l);
+  assert.match(await p.textContent(".roundcue"), /you peeked this line/, "the peeked line comes back once, from memory");
+  await type(p, lines[0]);
   assert.equal(await p.locator("#cmd").count(), 0);
   assert.ok(!(await p.locator(".rate .good.suggest").count()), "a peek is not a clean run");
   await p.click('[data-r="2"]');
@@ -213,5 +216,84 @@ test("CLI lab Study due: unticking days hides their drills but keeps every sched
   await p.click('.days [data-d="17"]');
   await p.reload(); await p.waitForSelector("#stage .card");
   assert.equal(await p.evaluate(() => JSON.stringify(ST.items)), before, "every schedule exactly as it was");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
+/* learning rounds: copy, then from its purpose with ? but no Peek, then from memory; peeked lines come back */
+const fresh2 = p => p.evaluate(() => { const it = ITEMS.find(i => i.kind === "recall" && /^Give G0\/0 an IP/.test(i.q)); delete ST.items[it.id]; delete ST.stage[it.id]; setMode("study"); queue = [it]; next(); return it.id; });
+const g00 = ["int g0/0", "ip address 10.0.12.1 255.255.255.0", "no shut"];
+
+test("learning rounds: round 1 shows the command to copy and counts no misses; round 2 hides Peek", async () => {
+  const { ctx, p } = await open();
+  const id = await fresh2(p);
+  assert.match(await p.textContent(".roundcue"), /Round 1 of 3 · copy it\. Type this: int g0\/0/);
+  assert.equal(await p.locator("#peek").count(), 0, "no Peek while copying");
+  await type(p, "interface fa0/9");   // a wrong line while copying is not a miss
+  for (const l of g00) await type(p, l);
+  assert.equal(await p.evaluate(() => run.miss), 0);
+  assert.equal(await p.locator("[data-r]").count(), 0, "copying is not rated");
+  assert.equal((await saved(p)).items?.[id], undefined, "and does not touch the schedule");
+  await p.click("#round2");
+  const cue = await p.textContent(".roundcue");
+  assert.match(cue, /Round 2 of 3 · from its purpose\./);
+  assert.doesNotMatch(cue, /int g0\/0/, "the command itself is not shown");
+  assert.equal(await p.locator("#peek").count(), 0, "no Peek in round 2");
+  await p.fill("#cmd", "interface ?"); await p.click("#qhelp");
+  assert.ok((await p.textContent(".helpout")).length > 0, "? still works");
+  for (const l of g00) await type(p, l);
+  assert.equal(await p.locator("[data-r]").count(), 4, "round 2 is rated");
+  await p.click('[data-r="3"]');
+  const s = await saved(p);
+  assert.equal(s.stage[id], 3, "a clean round 2 moves it to round 3");
+  assert.ok(s.items[id], "and it is on the schedule");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("learning rounds: a miss in round 2 keeps it in round 2; round 3 brings peeked lines back from memory", async () => {
+  const { ctx, p } = await open();
+  const id = await fresh2(p);
+  await p.evaluate(i => { ST.stage[i] = 2; queue = [ITEMS.find(x => x.id === i)]; next(); }, id);
+  await type(p, "ip address 1.1.1.1 255.0.0.0");   // wrong line: a miss
+  for (const l of g00) await type(p, l);
+  await p.click('[data-r="1"]');
+  assert.equal((await saved(p)).stage[id], 2, "stays in round 2");
+  // round 3: Peek is back; a peeked line is asked again at the end, from memory
+  await p.evaluate(i => { ST.stage[i] = 3; queue = [ITEMS.find(x => x.id === i)]; next(); }, id);
+  assert.equal(await p.locator(".roundcue").count(), 0, "no cue in round 3");
+  await type(p, g00[0]);
+  await p.click("#peek");
+  await type(p, g00[1]); await type(p, g00[2]);
+  assert.equal(await p.locator("[data-r]").count(), 0, "not done yet");
+  assert.match(await p.textContent(".roundcue"), /From memory: you peeked this line/);
+  assert.equal(await p.locator("#peek").count(), 0, "no Peek when redoing it");
+  assert.equal(await p.evaluate(() => steps(cur)[run.step][1]).then(a => /ip address/.test(a)), true, "the peeked line");
+  await type(p, g00[1]);
+  assert.equal(await p.locator("[data-r]").count(), 4, "done after the redo");
+  assert.equal(await p.evaluate(() => run.miss), 1, "the peek still counts once");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("learning rounds: off in Settings, or in Cram, drills go straight to memory with Peek", async () => {
+  const { ctx, p } = await open();
+  const id = await fresh2(p);
+  await p.evaluate(() => { ST.rounds = 0; save(); });
+  await p.evaluate(i => { queue = [ITEMS.find(x => x.id === i)]; next(); }, id);
+  assert.equal(await p.locator(".roundcue").count(), 0); assert.equal(await p.locator("#peek").count(), 1);
+  await p.evaluate(() => { ST.rounds = 1; save(); setMode("cram"); });
+  await p.evaluate(i => { queue = [ITEMS.find(x => x.id === i)]; next(); }, id);
+  assert.equal(await p.evaluate(() => run.round), 3, "Cram is always from memory");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
+test("learning rounds: every drill line has a round 2 cue, and none gives the command away", async () => {
+  const { ctx, p } = await open();
+  const bad = await p.evaluate(() => { const out = [];
+    for (const it of ITEMS) { if (it.kind === "output") continue; const st = steps(it); if (!st) continue;
+      for (const x of st) { const a = alts(x[1])[0], line = hasBlank(a) ? sampleOf(a) : a;
+        let cue = ""; try { cue = purposeCue(line, modeOf(x[0]), x[2]); } catch (e) { out.push(`${it.id}: ${e.message}`); continue; }
+        if (!cue || cue.length < 10) out.push(`${it.id}: no cue for ${line}`);
+        else if (givesAway(line, cue)) out.push(`${it.id}: gives away ${line}`); } }
+    return out; });
+  assert.deepEqual(bad, []);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });

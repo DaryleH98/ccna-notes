@@ -306,3 +306,25 @@ test("narrowing the days hides cards but keeps every schedule and Cram mark; wid
   assert.deepEqual(ids(cramLeft(cramSelect(list, 22, kinds, "all", all), st)), ["c1", "c3"], "all days: the Day 17 and 18 marks were kept");
   assert.deepEqual(Object.keys(st.cram.seen).sort(), ["c0", "c2", "c4"]);
 });
+
+/* ---------- CLI lab learning rounds: copy, from its purpose, from memory ---------- */
+test("learning rounds: new drills start at round 1, round 2 needs a clean run, scheduled drills and the switch off mean round 3", () => {
+  const { learnRound, roundAfter } = fresh().run("({ learnRound, roundAfter })");
+  assert.equal(learnRound({}, "x", false, 1), 1, "never seen: copy it first");
+  assert.equal(learnRound({}, "x", true, 1), 3, "already on the schedule: from memory");
+  assert.equal(learnRound({ x: 2 }, "x", false, 1), 2, "remembers its round");
+  assert.equal(learnRound({ x: 2 }, "x", false, 0), 3, "switch off: always from memory");
+  assert.equal(roundAfter(1, 0), 2); assert.equal(roundAfter(1, 3), 2, "copying never fails");
+  assert.equal(roundAfter(2, 0), 3, "a clean run moves on"); assert.equal(roundAfter(2, 1), 2, "a miss stays in round 2");
+  assert.equal(roundAfter(3, 2), 3);
+});
+test("round 2's cue never holds every word of the command", () => {
+  const { givesAway, purposeCue } = fresh().run("({ givesAway, purposeCue })");
+  assert.equal(givesAway("speed 100", "Speed is set to 100"), true);
+  assert.equal(givesAway("switchport mode trunk", "Makes the port carry many VLANs, tagged"), false);
+  // with no description available, the step's note is used only if it doesn't give the command away
+  const cue = (line, note) => purposeCue(line, "config-if", note);
+  assert.doesNotMatch(cue("speed 100", "Speed 100"), /Speed 100/);
+  assert.match(cue("speed 100", "Fix the mismatch the far end reports"), /Fix the mismatch/);
+  assert.match(cue("speed 100"), /start with \?/);
+});

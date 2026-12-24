@@ -45,6 +45,7 @@ test("CLI lab: every drill can be completed with its own answers, and renders cl
   await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card");
   const bad = await p.evaluate(() => {
     const out = [];
+    ST.rounds = 0;   // from memory here; the learning rounds are swept in cli-lab.test.js
     for (const it of ITEMS) {
       try {
         queue = [it]; next();
