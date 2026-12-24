@@ -170,7 +170,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Strips it and builds a new frame for the next link</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Changes the destination IP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Forwards it unchanged</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Changes only the destination MAC</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The router removes the Layer 2 header and trailer and builds a new one for the outgoing interface.</p></div></div><div class="q" data-a="3" data-multi="0">
-      <p class="qt"><span class="qn">4.</span> On the link between R1 and R2, what is the source MAC of PC A's packet?</p>
+      <p class="qt"><span class="qn">4.</span> PC A, on R1's LAN, sends a packet to a host behind R2. On the link between R1 and R2, what is the frame's source MAC?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>PC A's MAC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>R2's MAC</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The switch MAC</span></button><button class="opt" data-i="3"><span class="key">D</span><span>R1's outgoing interface MAC</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>R1 builds the new frame, so its outgoing interface is the source MAC.</p></div></div><div class="q" data-a="3" data-multi="0">
@@ -178,7 +178,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A switch</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The destination host</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Any router</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A router doing NAT</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Normal routing leaves IPs alone. NAT changes them on purpose.</p></div></div><div class="q" data-a="1" data-multi="0">
-      <p class="qt"><span class="qn">6.</span> Why is the second ping faster than the first?</p>
+      <p class="qt"><span class="qn">6.</span> A PC pings a host across two routers: the first ping is slow and loses a reply, the second one right after is fast. Why?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The router uses a shorter route</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ARP entries are already cached</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The switch learned the IP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The TTL is higher</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The first ping triggered ARP on each link. The second reuses the cached MACs.</p></div></div><div class="q" data-a="1" data-multi="0">

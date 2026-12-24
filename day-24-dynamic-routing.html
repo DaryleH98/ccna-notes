@@ -180,7 +180,7 @@ R2(config)# ip route 192.168.1.0 255.255.255.0 10.0.21.1 130</pre></div></detail
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>AD</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Metric</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Hop count limit</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Process ID</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The format is [AD/metric].</p></div></div><div class="q" data-a="3" data-multi="0">
-      <p class="qt"><span class="qn">5.</span> Which command creates a static route that backs up an OSPF route?</p>
+      <p class="qt"><span class="qn">5.</span> R1 learns 10.0.0.0/8 from OSPF. Which command creates a static route via 10.1.1.1 that backs up the OSPF route?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip route 10.0.0.0 255.0.0.0 10.1.1.1 100</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip route 10.0.0.0 255.0.0.0 10.1.1.1 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip route 10.0.0.0 255.0.0.0 10.1.1.1 1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip route 10.0.0.0 255.0.0.0 10.1.1.1 115</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The AD must be higher than OSPF's 110 for the static to stay hidden while OSPF works.</p></div></div><div class="q" data-a="1" data-multi="0">

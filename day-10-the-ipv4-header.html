@@ -185,7 +185,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>40 bytes</span></button><button class="opt" data-i="1"><span class="key">B</span><span>60 bytes</span></button><button class="opt" data-i="2"><span class="key">C</span><span>20 bytes</span></button><button class="opt" data-i="3"><span class="key">D</span><span>8 bytes</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>IHL 5 × 4 bytes = 20 bytes. Options can extend it to 60.</p></div></div><div class="q" data-a="0" data-multi="0">
-      <p class="qt"><span class="qn">5.</span> Which field is used for QoS marking?</p>
+      <p class="qt"><span class="qn">5.</span> Which IPv4 header field carries the QoS marking?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>DSCP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>TTL</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Identification</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Protocol</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The DSCP bits in the old ToS byte carry the QoS marking.</p></div></div><div class="q" data-a="0" data-multi="0">
@@ -197,7 +197,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Clears the DF bit</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Fragments it anyway</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Sends it on a different interface</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Drops it</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>DF forbids fragmentation, so the router drops it and signals the sender with ICMP.</p></div></div><div class="q" data-a="0" data-multi="0">
-      <p class="qt"><span class="qn">8.</span> Which field changes at every router hop?</p>
+      <p class="qt"><span class="qn">8.</span> Which IPv4 header field changes at every router hop?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TTL</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Source IP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Version</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Destination IP</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>TTL is decremented at each hop (and so the header checksum is recalculated). The addresses stay the same.</p></div></div></section>

@@ -30,7 +30,7 @@ function build() {
     const o = objOf(it.day, it.kind === "output" ? it.x + " " + it.q + " " + it.o.join(" ") : it.task + " " + (it.g || "") + " " + it.s.map(s => s[1]).join(" "));
     if (o === OFF) { dropped.cli++; continue; }
     const q = it.kind === "fault" ? `${esc(it.sym)} ${esc(it.q)}` : esc(it.q);
-    bank.push({ id: `${it.kind[0]}${it.day}-${h8(it.x + it.q)}`, day: it.day, dom: +o[0], obj: o, src: it.kind, q, x: it.x, o: it.o.map(esc), a: [it.c], why: it.why ? esc(it.why) : `The answer is: ${esc(it.o[it.c])}. Day ${it.day} explains why.` });   // 36 drills have no written explanation
+    bank.push({ id: it.eid || `${it.kind[0]}${it.day}-${h8(it.x + it.q)}`, day: it.day, dom: +o[0], obj: o, src: it.kind, q, x: it.x, o: it.o.map(esc), a: [it.c], why: it.why ? esc(it.why) : `The answer is: ${esc(it.o[it.c])}. Day ${it.day} explains why.` });   // 36 drills have no written explanation
   }
   return { bank, dropped };
 }

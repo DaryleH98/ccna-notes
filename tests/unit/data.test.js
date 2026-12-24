@@ -140,3 +140,37 @@ test("reworded cards keep their schedule: the two floating static cards keep the
   assert.match(byId["k24_jbddgh"] || "", /^R1 runs OSPF and also has ip route 10\.5\.0\.0/);
   assert.match(byId["k24_b0qnnd"] || "", /^R1 runs OSPF and learns 172\.16\.0\.0\/24/);
 });
+
+/* CLI lab: a drill states every value you must type, so you never have to guess from a study guide you can't see */
+test("every CLI lab drill shows the values its answer needs (or ones you work out from it), and labs state full requirements", () => {
+  const items = plain(cli.run(`ITEMS`));
+  const shown = it => [it.task, it.g, it.q, it.sym, it.p, it.x, ...(it.s || []).map(s => s[0] + " " + (s[2] || ""))].filter(Boolean).join(" ").toLowerCase();
+  const tok = a => [...(a.match(/\b\d+(?:\.\d+){1,3}\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}(?:\/\d+)?|\b\d{2,}\b/gi) || []), ...(a.match(/\b[A-Z][A-Z0-9_-]{2,}\b/g) || [])].filter(t => !/^[a-f]+$/i.test(t) || /\d/.test(t));
+  // values the task lets you work out: a port from its protocol, a range from a count, a unit conversion, a subinterface from interface + VLAN
+  const derived = { "443": /https/, "15": /16 vty|all 16|vty lines/, "10000": /10 gbps/, "255": /highest/, "40": /default timers/, "1.00": /1%/, "2.00": /2%/, "0.10": /vlan 10/, "0.20": /vlan 20/, "192.168.10.1": /\.1 to \.10|gateway \.1/, "192.168.10.10": /\.1 to \.10|to \.10/ };
+  const bad = [];
+  for (const it of items) {
+    if (it.kind === "output" || it.kind === "recall") continue;
+    const see = shown(it), steps = it.kind === "type" ? [[it.p, it.ans]] : it.s;
+    for (const [, ans] of steps) for (const t of tok(ans.split(" | ")[0])) {
+      if (see.includes(t.toLowerCase()) || /^(255\.|0\.0\.)/.test(t) || /^(2048|768)$/.test(t)) continue;   // masks and wildcards are worked out
+      if (derived[t] && derived[t].test(see)) continue;
+      bad.push(`${it.kind} day ${it.day}: needs ${t} | ${String(it.task || it.g).slice(0, 60)}`);
+    }
+    if (it.kind === "build" && /type it from memory/i.test(it.task)) bad.push(`build day ${it.day}: no requirements, only 'type it from memory'`);
+    if (it.kind === "lab" && String(it.g || "").length < 60) bad.push(`lab day ${it.day}: the requirement is too short to configure from`);
+    if (/^(name|bundle|allow|add|use) (it|them)\b/i.test(it.task || "")) bad.push(`${it.kind} day ${it.day}: refers to an earlier drill: ${it.task}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("reworded CLI drills keep their ids, and their practice exam questions keep their exam ids", () => {
+  const items = plain(cli.run(`ITEMS`)), ids = items.map(i => i.id).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length, "pinned ids are unique");
+  const b = items.find(i => i.id === "b7_12hxorf");
+  assert.match(b && b.task || "", /10\.255\.255\.254\/8/, "the Day 7 build drill kept its id with its new requirement");
+  const o = items.find(i => i.id === "o4_13i0p0d");
+  assert.ok(o && o.eid, "a reworded output drill carries its exam id");
+  const { EXAM_BANK } = require("../../exam-bank.js");
+  assert.ok(EXAM_BANK.some(q => q.id === o.eid), "the practice exam still uses that id");
+});

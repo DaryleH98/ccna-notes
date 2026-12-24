@@ -198,7 +198,7 @@ ip route 0.0.0.0 0.0.0.0 10.0.0.1</pre></details>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A low priority route</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The router's own interface address as a /32</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A route learned by LDP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A loopback network</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Local routes are the exact interface addresses, added automatically with each connected route.</p></div></div><div class="q" data-a="2" data-multi="0">
-      <p class="qt"><span class="qn">4.</span> PC-A can reach R2 but not PC-B. R1 has a route to PC-B's LAN. What is the most likely problem?</p>
+      <p class="qt"><span class="qn">4.</span> PC-A is on R1's LAN and PC-B on R2's LAN. PC-A can reach R2 but not PC-B, and R1 has a route to PC-B's LAN. What is the most likely problem?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>PC-B has the wrong mask</span></button><button class="opt" data-i="1"><span class="key">B</span><span>R1 needs a default route</span></button><button class="opt" data-i="2"><span class="key">C</span><span>R2 has no route back to PC-A's LAN</span></button><button class="opt" data-i="3"><span class="key">D</span><span>R1 interface is shut down</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Traffic needs routes in both directions. The replies cannot get back.</p></div></div><div class="q" data-a="0" data-multi="0">

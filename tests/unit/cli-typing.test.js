@@ -38,7 +38,7 @@ test("about 80 command cards become typing drills, and every step accepts its ow
 });
 
 test("cards that ask what something means stay flashcards", () => {
-  for (const re of [/^Router> means/, /^Route code C/, /^Mask for \/24/, /^Default VLAN on every port/, /^PC can't reach its gateway: first/, /runs at which prompt/, /^Default bridge priority/, /^Root port/])
+  for (const re of [/^Router> means/, /^Route code C/, /^Mask for \/24/, /^Default VLAN on every port/, /^A PC can't reach its gateway: what do you check first/, /runs at which prompt/, /^Default bridge priority/, /^Root port/])
     assert.equal(card(re) && card(re).steps, null, String(re));
 });
 
