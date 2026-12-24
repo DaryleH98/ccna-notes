@@ -115,14 +115,14 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 <div class="chips"><span class="chip">5.5 Use configuration management mechanisms such as Ansible to execute commands</span><span class="chip">5.3 Describe network management approaches (device, cloud, controller, automation based, IaC)</span></div>
 <p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
 <section class="terms"><h2>Words to know first</h2><dl><dt>Configuration drift</dt><dd>devices slowly diverging from the standard through one-off changes</dd><dt>Agent</dt><dd>software installed on the managed device</dd><dt>Infrastructure as code</dt><dd>describing infrastructure in text files that a tool builds</dd></dl></section>
-<main id="notes"><section><h2>Why these tools</h2><p>One-off fixes accumulate until no two switches match. Configuration management stores the intended config in files (ideally in version control such as Git) and applies it consistently, so every change is tracked and repeatable.</p></section><section><h2>The tools</h2><table><thead><tr><th></th><th>Ansible</th><th>Puppet</th><th>Chef</th><th>Terraform</th></tr></thead><tbody>
-<tr><td>Agent</td><td>no (agentless)</td><td>yes (or a proxy for network devices)</td><td>yes</td><td>no</td></tr>
-<tr><td>Model</td><td>push</td><td>pull</td><td>pull</td><td>push (applies a plan)</td></tr>
-<tr><td>Transport</td><td>SSH (also NETCONF, APIs)</td><td>TCP 8140</td><td>TCP 10002</td><td>provider APIs</td></tr>
-<tr><td>Files</td><td>playbooks in YAML, inventory, Jinja2 templates</td><td>manifests (Ruby based DSL)</td><td>recipes and cookbooks (Ruby)</td><td>configuration in HCL</td></tr>
-<tr><td>Main job</td><td>configuration management</td><td>configuration management</td><td>configuration management</td><td>provisioning infrastructure</td></tr>
-<tr><td>Style</td><td>procedural (tasks in order)</td><td>declarative</td><td>procedural</td><td>declarative</td></tr></tbody></table>
-<div class="think"><p>Ansible is a manager who walks round every desk handing out instructions. Puppet and Chef are staff phoning head office every half hour asking "anything new for me?". Terraform is the architect's drawing the builders follow.</p></div></section><section><h2>An Ansible playbook</h2><pre>---
+<main id="notes"><section><h2>Why these tools</h2><p>One-off fixes accumulate until no two switches match. Configuration management stores the intended config in files (ideally in version control such as Git) and applies it consistently, so every change is tracked and repeatable.</p></section><section><h2>The tools</h2><table><thead><tr><th></th><th>Ansible</th><th>Terraform</th></tr></thead><tbody>
+<tr><td>Agent</td><td>no (agentless)</td><td>no</td></tr>
+<tr><td>Model</td><td>push</td><td>push (applies a plan)</td></tr>
+<tr><td>Transport</td><td>SSH (also NETCONF, APIs)</td><td>provider APIs</td></tr>
+<tr><td>Files</td><td>playbooks in YAML, inventory, Jinja2 templates</td><td>configuration in HCL</td></tr>
+<tr><td>Main job</td><td>configuration management</td><td>provisioning infrastructure</td></tr>
+<tr><td>Style</td><td>procedural (tasks in order)</td><td>declarative</td></tr></tbody></table>
+<div class="think"><p>Ansible is a manager who walks round every desk handing out instructions: nothing has to be installed at the desks. Terraform is the architect's drawing the builders follow: you describe the finished building, not the steps.</p></div></section><section><h2>An Ansible playbook</h2><pre>---
 - name: Add printer VLAN
   hosts: access_switches
   gather_facts: no
@@ -134,7 +134,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
             name: PRINTERS
         state: merged</pre>
 <p>The inventory file lists the devices (and groups such as access_switches). Jinja2 templates fill per-device values into config text.</p></section><section><h2>Terraform</h2><p>Declarative: describe the end state, Terraform works out the steps. Workflow: <code>terraform init</code>, <code>plan</code> (show what would change), <code>apply</code>. It keeps a state file of what it built.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Ansible: agentless, push, SSH, YAML playbooks, Python based.</li><li>Puppet and Chef: agent based, pull. Puppet uses manifests, Chef uses recipes and cookbooks.</li><li>Terraform: provisioning, declarative, HCL, init/plan/apply.</li><li>Configuration management solves configuration drift and gives version controlled, repeatable changes.</li><li>Blueprint 6.6 names Ansible and Terraform specifically, so prioritise those two.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Ansible: agentless, push, SSH, YAML playbooks, Python based.</li><li>Terraform: provisioning, declarative, HCL, init/plan/apply.</li><li>Configuration management solves configuration drift and gives version controlled, repeatable changes.</li><li>v2.0 topic 5.5 is Ansible: use it to execute commands. Terraform falls under topic 5.3, network management approaches, as the classic infrastructure as code tool.</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ansible-playbook -i inventory.ini vlan.yml</code></td><td>runs a playbook against the inventory</td></tr><tr><td><code>terraform init / plan / apply</code></td><td>prepare, preview, build</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Write a playbook and a Terraform file</h2>
     <div class="labmeta"><span>CLI Lab app Blueprint exercises (Ansible and Terraform), or Ansible on Linux/WSL against a lab router</span><span>About 30 minutes</span></div>
@@ -172,7 +172,7 @@ ansible_connection=network_cli</pre></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Read this HCL and say what it builds: <code>resource "aws_vpc" "lab" { cidr_block = "10.10.0.0/16" }</code></div>
     
     <details class="sol"><summary>Show the answer</summary><div><p>An AWS VPC named lab with the address range 10.10.0.0/16. Terraform describes the end state (declarative).</p></div></details>
-    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Fill the table from memory: agent or not, push or pull, file language, for Ansible, Puppet, Chef and Terraform. Check against the notes.</div>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Fill the table from memory: agent or not, push or pull, file language, main job and style, for Ansible and Terraform. Check against the notes.</div>
     
     
     <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol>
