@@ -98,7 +98,7 @@ test("reference sheets name real days, and the mask table is right", () => {
 /* reasoning hints (anki/hints.js): every card has two, none is a fill in the blank, none gives the answer away */
 test("every Anki card has two reasoning hints that point at the concept, never the answer", () => {
   const { HINTS } = require("../../anki/hints.js");
-  const cards = plain(anki.run(`BUILT_IN.filter(c => DAYS[c.day]).map(c => ({ id: "k" + c.day + "_" + hash(c.kind + c.q), q: stripTags(c.q) + " " + (c.out || ""), a: stripTags(c.a) }))`));
+  const cards = plain(anki.run(`BUILT_IN.filter(c => DAYS[c.day]).map(c => ({ id: c.id || "k" + c.day + "_" + hash(c.kind + c.q), q: stripTags(c.q) + " " + (c.out || ""), a: stripTags(c.a) }))`));
   const norm = s => s.toLowerCase().replace(/\s+/g, " ").trim(), bad = [];
   // the answer's own numbers, prefixes and addresses, when the question does not hold them (method constants allowed)
   const keyTokens = (q, a) => (a.match(/(?<![\w\/])\/\d{1,3}\b|\b\d+(?:\.\d+){1,3}\b|\b\d{2,}\b|\b0x[0-9a-f]+\b/gi) || []).filter(t => !q.includes(t) && !/^802(\.|$)/.test(t) && !["255", "256"].includes(t));
@@ -114,4 +114,29 @@ test("every Anki card has two reasoning hints that point at the concept, never t
   }
   assert.deepEqual(bad, []);
   assert.equal(Object.keys(HINTS).filter(id => !cards.some(c => c.id === id)).length, 0, "no hints for cards that no longer exist");
+});
+
+/* every card states what it asks: you should never need someone to explain what a question means */
+test("every Anki card asks a clear question or gives an instruction, shows any output it refers to, and stands on its own", () => {
+  const cards = plain(anki.run(`BUILT_IN.filter(c => DAYS[c.day]).map(c => ({ id: c.id || "k" + c.day + "_" + hash(c.kind + c.q), q: stripTags(c.q).replace(/\\s+/g, " ").trim(), out: c.out || "" }))`));
+  const VERB = "configure|Configure|Write|Create|Copy|Convert|Shorten|Split|Make|Set|Give|Turn|Enable|Back up|Block|Allow|Restrict|Send|Insert|Delete|Clear|Stop|Use|Recite|List|Name|Map|Match|Define|define|Build|Capture|Bundle|Put|Compare|name|Describe|Find|Fix";
+  const asks = q => /\?(\s*\([^)]*\))?\s*$/.test(q) || /\?\s/.test(q) || new RegExp(`(^|[.:]\\s+|,\\s+)(${VERB})\\b`).test(q);
+  const bad = [];
+  for (const c of cards) {
+    if (!asks(c.q)) bad.push(`${c.id}: asks nothing: ${c.q.slice(0, 60)}`);
+    if (/_{2,}/.test(c.q)) bad.push(`${c.id}: a fill in the blank question`);
+    if (/\b(this|these) (output|JSON|log|entry|ACE|message|playbook|task|capture|counters?)\b|\bthe line below\b/i.test(c.q) && !c.out) bad.push(`${c.id}: refers to output it does not show`);
+    if (/\b(that same|the same (frame|packet|card)|previous card|the card above)\b/i.test(c.q)) bad.push(`${c.id}: depends on another card`);
+  }
+  assert.deepEqual(bad, []);
+  // a card that was reworded keeps its old id, so its schedule and hints stay attached
+  const ids = cards.map(c => c.id);
+  assert.equal(new Set(ids).size, ids.length, "card ids are unique");
+});
+
+test("reworded cards keep their schedule: the two floating static cards keep their original ids and their new wording", () => {
+  const cards = plain(anki.run(`BUILT_IN.map(c => ({ id: c.id, q: stripTags(c.q).replace(/\\s+/g, " ") }))`));
+  const byId = Object.fromEntries(cards.filter(c => c.id).map(c => [c.id, c.q]));
+  assert.match(byId["k24_jbddgh"] || "", /^R1 runs OSPF and also has ip route 10\.5\.0\.0/);
+  assert.match(byId["k24_b0qnnd"] || "", /^R1 runs OSPF and learns 172\.16\.0\.0\/24/);
 });

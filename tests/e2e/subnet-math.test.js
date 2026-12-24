@@ -67,7 +67,7 @@ test("every card's math fits an iPhone screen, light and dark", async () => {
 
 test("other CCNA math: OSPF cost, STP priority from the exhibit, EUI-64, with no box on a behaviour question", async () => {
   const { ctx, p } = await anki();
-  await showCard(p, '/Why are Gigabit and 10 Gig links equal cost/.test(c.q)'); await p.click("#show");
+  await showCard(p, '/does OSPF give Gigabit and 10 Gig links the same cost/.test(c.q)'); await p.click("#show");
   let t = await p.locator("details.math").textContent();
   assert.match(t, /100 ÷ 1,000 = 0\.10/); assert.match(t, /never below 1/); assert.match(t, /auto-cost reference-bandwidth 100000/);
   await showCard(p, '/Which priority was configured/.test(c.q)'); await p.click("#show");

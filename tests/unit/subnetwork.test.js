@@ -282,7 +282,7 @@ const cardTasks = c => SW.tasks(c.q + (c.out ? "\n" + c.out : ""), { sub: c.sub,
 
 test("the math cards outside the subnet days all get worked math", () => {
   const must = [/Convert 11011100 to decimal/, /Convert 192 to binary/, /Class B network/, /wildcard 0\.0\.0\.3 match/, /What wildcard matches 172\.16\.32\.0\/20/,
-    /network 10\.0\.0\.0 0\.0\.0\.255 under router eigrp/, /Why are Gigabit and 10 Gig links equal cost/, /How is OSPF cost calculated/, /Cost of a 1 Gbps link/,
+    /network 10\.0\.0\.0 0\.0\.0\.255 under router eigrp/, /does OSPF give Gigabit and 10 Gig links the same cost/, /How is OSPF cost calculated/, /Default STP cost of a 1 Gbps link/,
     /Default STP costs for 10, 100 and 1000/, /steps of 4096/, /Valid STP priority values/, /both have priority 32769/, /Which priority was configured/,
     /A packet goes to 10\.1\.1\.9/, /IPv6 \/126/, /bits in each group/, /EUI-64 to make the interface ID/, /Which class allows/];
   const missing = must.filter(re => { const c = ALL.find(x => re.test(strip(x.q))); return !c || !cardHTML(c); }).map(String);
@@ -291,7 +291,7 @@ test("the math cards outside the subnet days all get worked math", () => {
 
 test("cards that are not about math get no math box (no clutter)", () => {
   const none = [/^ROAS is set/, /Two OSPF paths to 10\.9\.9\.0\/24 have the same cost/, /Can OSPF load balance over unequal cost/,
-    /HSRP priority 110/, /Router on a stick: subinterface/, /Which command shows IPv6 addresses/, /Priority 0\?/, /New router with priority 255/];
+    /HSRP priority 110/, /Router on a stick: subinterface/, /Which command shows IPv6 addresses/, /OSPF interface priority of 0/, /New router with priority 255/];
   const noisy = none.map(re => ALL.find(x => re.test(strip(x.q)))).filter(Boolean).filter(c => cardHTML(c)).map(c => strip(c.q).slice(0, 60));
   assert.deepEqual(noisy, []);
   assert.ok(none.filter(re => ALL.some(x => re.test(strip(x.q)))).length >= 7, "the guard cards still exist in the deck");
