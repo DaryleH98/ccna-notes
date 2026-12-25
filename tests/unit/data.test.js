@@ -187,3 +187,13 @@ test("Day 63 teaches Ansible and Terraform only: no Puppet or Chef outside the v
   const body = fs.readFileSync(path.join(__dirname, "../..", f), "utf8").replace(/<title>[\s\S]*?<\/title>/, "").replace(/<h1>[\s\S]*?<\/h1>/, "");
   assert.doesNotMatch(body, /puppet|chef/i);
 });
+
+test("v2.0 1.1 cable cards: categories and their speeds, attenuation, crosstalk and EMI, all tagged 1.1", () => {
+  const cards = plain(anki.run(`BUILT_IN.filter(c => c.day === 2).map(c => ({ q: stripTags(c.q), a: stripTags(c.a), obj: objOf(c.day, stripTags(c.q) + " " + stripTags(c.a)) }))`));
+  const find = re => cards.find(c => re.test(c.q));
+  assert.match(find(/minimum for 1000BASE-T/).a, /Cat 5e/);
+  assert.match(find(/10GBASE-T link to a server 80 m/).a, /Cat 6a/);
+  assert.match(find(/90 m of Cat 6/).a, /55 m/);
+  for (const re of [/minimum for 1000BASE-T/, /80 m away/, /90 m of Cat 6/, /What is attenuation/, /crosstalk failures/, /large motors/]) assert.equal(find(re).obj, "1.1", String(re));
+  assert.ok(cards.every(c => !/twists per inch/i.test(c.q + c.a)), "categories are defined by tested performance, not twist counts");
+});
