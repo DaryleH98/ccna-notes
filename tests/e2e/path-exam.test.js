@@ -138,7 +138,9 @@ test("full mock: wrong answers show in the review, days to revisit link to real 
   const links = await p.locator(".revisit a").evaluateAll(as => as.map(a => a.getAttribute("href")));
   assert.ok(links.length > 0 && links.every(h => /^day-\d\d-.*\.html$/.test(h)));
   const r = await p.request.get(env.url + links[0]); assert.equal(r.status(), 200);
-  await p.locator(".rev summary").first().click();
+  // the first missed multiple choice question (the other formats are reviewed in their own layout)
+  const k = await p.evaluate(() => EX.last.items.filter(i => marksFor(BY_ID[i.id], EX.last.answers[i.id]) < marksOf(BY_ID[i.id])).findIndex(i => !BY_ID[i.id].type || BY_ID[i.id].type === "mc"));
+  await p.locator(".rev summary").nth(k).click();
   assert.ok(await p.locator(".rev[open] .revopts li.right").count() >= 1); assert.ok(await p.locator(".rev[open] .revopts li.wrong").count() >= 1);
   await p.click("#tohome");
   await runMock(0); assert.match(await p.textContent(".score-hero"), /in a row: 1 of 2/);

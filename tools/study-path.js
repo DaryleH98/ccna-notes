@@ -27,6 +27,7 @@ const EXAM_CSS = `.matchq{display:grid;gap:8px;margin:10px 0}.mrow{display:grid;
 .labterm{background:var(--code);color:#d7e3f4;border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:13.5px}.termlog{background:none;color:inherit;padding:0;margin:0;max-height:min(55vh,460px);overflow:auto;white-space:pre;-webkit-overflow-scrolling:touch;font-size:13px}
 .termrow{display:flex;gap:6px;align-items:center;margin-top:4px}.termp{white-space:nowrap;color:#8fb5ff}.termrow input{flex:1;min-width:0;font:inherit;color:#fff;background:transparent;border:0;outline:0;padding:4px 0;font-size:16px}
 .devtabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.devbtn{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:4px 14px;cursor:pointer}.devbtn.on{border-color:var(--accent);background:var(--accent2);color:var(--accent)}
+.askexam .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:6px}
 .steps li.right{color:var(--ok)}.steps li.wrong{color:var(--bad)}
 .gatebox.met,.score-hero.met{border-color:var(--ok);background:var(--okbg)}.qmeta{display:flex;justify-content:space-between;font-weight:600;color:var(--muted);font-size:14px}.clock{font-variant-numeric:tabular-nums}.clock.low{color:var(--bad)}
 .qprog{height:4px;background:var(--line);border-radius:4px;margin:8px 0 12px;overflow:hidden}.qprog i{display:block;height:100%;background:var(--accent)}

@@ -193,9 +193,52 @@ function finish() {
   render(); scrollTo(0, 0);
 }
 
+/* ---------- review an exam with Claude: the results as text, every missed question with its options and both answers ---------- */
+const P = x => plainText(String(x == null ? "" : x));
+const LETTERS = "ABCDEFG";
+function questionText(q, it, ans, k) {
+  const out = [`${k}. [Day ${q.day}${q.obj ? `, topic ${q.obj}` : ""}] ${q.type && q.type !== "mc" ? typeName(q) + ": " : ""}${P(q.q)}`];
+  if (q.topo) out.push("Topology:", String(q.topo));
+  if (q.x && q.type !== "simlet") out.push("Exhibit:", String(q.x));
+  if (!q.type || q.type === "mc") {
+    const mine = Array.isArray(ans) ? ans : [];
+    it.order.forEach((oi, j) => out.push(`  ${LETTERS[j]}) ${P(q.o[oi])}`));
+    const letters = arr => arr.map(oi => LETTERS[it.order.indexOf(oi)]).join(", ");
+    out.push(`My answer: ${mine.length ? letters(mine) : "not answered"}. Correct: ${letters(q.a)}.`);
+  } else if (q.type === "match") {
+    q.pairs.forEach((p, i) => { const m = ans ? ans[i] : null; out.push(`  ${P(p[0])} -> correct: ${P(p[1])}; mine: ${m == null ? "none" : P(q.pairs[m][1])}${m === i ? " (right)" : ""}`); });
+  } else if (q.type === "order") {
+    out.push(`Correct order: ${q.steps.map(P).join(" > ")}`, `My order: ${ans && ans.length ? ans.map(j => P(q.steps[j])).join(" > ") : "not answered"}`);
+  } else if (q.type === "simlet") {
+    out.push("Exhibit:", String(q.x));
+    q.subs.forEach((sq, si) => { const mine = (ans && ans[si]) || [], ord = it.order[si];
+      out.push(`  ${si + 1}. ${P(sq.q)}`, ...ord.map((oi, j) => `     ${LETTERS[j]}) ${P(sq.o[oi])}`), `     My answer: ${mine.length ? mine.map(oi => LETTERS[ord.indexOf(oi)]).join(", ") : "not answered"}. Correct: ${sq.a.map(oi => LETTERS[ord.indexOf(oi)]).join(", ")}.${sameAnswer(mine, sq.a) ? " (right)" : ""}`, `     Why: ${P(sq.why)}`); });
+  } else if (q.type === "lab") {
+    const pass = (ans && ans.pass) || q.checks.map(() => false), lines = (ans && ans.lines) || [];
+    if (q.pre && q.pre.length) out.push("Fault that was configured:", ...q.pre.map(([p, l]) => "  " + p + l));
+    out.push("Checks on my device:", ...q.checks.map((ch, j) => `  ${pass[j] ? "PASS" : "FAIL"}: ${ch.why} (${ch.show})`), "What I typed:", ...(lines.length ? lines.map(l => "  " + labLine(l)) : ["  (nothing)"]), "A model answer:", ...q.sol.map(l => "  " + labLine(l)));
+  }
+  if (q.why) out.push(`Explanation: ${P(q.why)}`);
+  return out.join("\n");
+}
+function examText(all) {
+  const { rec, items, answers } = EX.last;
+  const list = items.filter(i => BY_ID[i.id] && (all || marksFor(BY_ID[i.id], answers[i.id]) < marksOf(BY_ID[i.id])));
+  const doms = Object.entries(rec.dom).filter(([, x]) => x.total).map(([d, x]) => `  ${DOMAIN_NAMES[d]}: ${x.right} of ${x.total} (${x.pct}%)`);
+  return ["I'm studying for the CCNA 200-301 v2.0 exam. Act as a patient CCNA tutor and review this practice exam with me.", "",
+    `${EXAMS[rec.kind].name}, ${new Date(rec.at).toLocaleString()}: ${rec.pct}% (${rec.right} of ${rec.total}). The bar I am aiming for is ${PASS.overall}% overall with every domain at ${PASS.domain}% or more.`,
+    "By domain:", ...doms, "", all ? `All ${list.length} questions:` : `The ${list.length === 1 ? "question" : list.length + " questions"} I missed:`, "",
+    list.map((i, k) => questionText(BY_ID[i.id], i, answers[i.id], k + 1)).join("\n\n"), "",
+    "Go through the missed questions one at a time. For each: ask me first why I think I chose my answer, then point out the clue I missed, explain why the right answer is right and mine is wrong, and give me one similar question to try. Correct me clearly when I'm wrong.",
+    "At the end, tell me what pattern you see in my mistakes (facts I did not know, or questions I misread), which days and topics to study next, and anything in these questions that is wrong or unclear for v2.0."].join("\n");
+}
+function downloadText(name, text) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
 /* ---------- results ---------- */
 function renderResult(m) {
-  const { rec, items, answers } = EX.last, g = gate(EX.history), ok = meetsBar(rec), scen = EXAMS[rec.kind] && ["scenario", "format"].includes(EXAMS[rec.kind].bank);
+  const { rec, items, answers } = EX.last, g = gate(EX.history), ok = meetsBar(rec), scen = EXAMS[rec.kind] && ["scenario", "format", "ticket"].includes(EXAMS[rec.kind].bank);
   const missed = items.filter(i => BY_ID[i.id] && marksFor(BY_ID[i.id], answers[i.id]) < marksOf(BY_ID[i.id]));
   m.innerHTML = `<section class="score-hero ${ok ? "met" : ""}"><p class="kicker">${EXAMS[rec.kind].name} · ${new Date(rec.at).toLocaleString()}</p><h2>${rec.pct}% <span class="muted">(${rec.right} of ${rec.total})</span></h2>
     <p>${ok ? `At the bar: ${PASS.overall}%+ overall and every domain ${PASS.domain}%+.` : `Below the bar of ${PASS.overall}% overall with every domain at ${PASS.domain}% or more.`}${rec.kind === "mock" ? ` Full mocks at the bar in a row: <b>${g.streak} of 2</b>${g.met ? ". You are ready." : "."}` : ""}</p></section>
@@ -204,8 +247,16 @@ function renderResult(m) {
   <section><h2>Review: ${missed.length} missed${scen ? ` of ${items.length}` : ""}</h2>${scen ? `<p class="muted small">Every question is here: the ones you got right too, with the method and a reason for each option.</p>` : ""}${(scen ? items : missed).map((i, k) => { const q = BY_ID[i.id], yours = answers[i.id] || [], got = marksFor(q, answers[i.id]) === marksOf(q);
     if (q.type && q.type !== "mc") return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}<span class="muted">${typeName(q)}:</span> ${esc(q.q)}</summary>${reviewFormat(q, i, answers[i.id])}${q.why ? `<p>${esc(q.why)}</p>` : ""}<p>${dayLink(q.day)}</p></details>`;
     return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}${q.q}</summary>${topology(q)}${exhibit(q.x)}<ul class="revopts">${i.order.map(oi => `<li class="${q.a.includes(oi) ? "right" : yours.includes(oi) ? "wrong" : ""}">${q.o[oi]}${q.a.includes(oi) ? " ✓" : yours.includes(oi) ? " ✗ your answer" : ""}${q.wo && q.wo[oi] ? `<span class="wo">${q.wo[oi]}</span>` : ""}</li>`).join("")}</ul>${yours.length ? "" : `<p class="muted small">Not answered.</p>`}<p>${q.why}</p>${q.steps && q.steps.length ? `<p class="exlabel">How to work it</p><ol class="steps">${q.steps.map(s => `<li>${s}</li>`).join("")}</ol>` : ""}<p>${dayLink(q.day)}</p></details>`; }).join("") || `<p class="muted">Nothing to review.</p>`}</section>
+  <section class="askexam"><h2>Review it with Claude</h2><p class="muted small">Sends ${missed.length ? (missed.length === 1 ? "the question you missed" : `the ${missed.length} questions you missed`) : "your results"}, each with its options, your answer, the right one and the explanation, with instructions to tutor you through them. ${claudeShares() ? "Pick Claude in the share sheet." : "It is copied to your clipboard, ready to paste into a Claude chat."}</p>
+    <div class="row"><button class="check" id="askexam" type="button">${claudeShares() ? "Review with Claude" : "Copy for Claude"}</button><button class="linkbtn" id="askall" type="button">Include every question</button><button class="linkbtn" id="dlexam" type="button">Download the results</button></div><div id="askmsg" hidden></div></section>
   <p><button class="check" id="tohome">Back to practice exams</button></p>`;
   $("tohome").onclick = () => { view = "home"; render(); scrollTo(0, 0); };
+  const sendIt = all => { const text = examText(all), ok = sendToClaude(text), msg = $("askmsg"); msg.hidden = false;
+    msg.innerHTML = `<p class="muted small">${copiedMsg(ok)}</p><details${ok ? "" : " open"}><summary>What it sends</summary><textarea readonly rows="10" style="width:100%;font:13px var(--mono)"></textarea></details>`;
+    msg.querySelector("textarea").value = text; };
+  $("askexam").onclick = () => sendIt(false);
+  $("askall").onclick = () => sendIt(true);
+  $("dlexam").onclick = () => downloadText(`ccna-${rec.kind}-${new Date(rec.at).toISOString().slice(0, 10)}-${rec.pct}pct.txt`, examText(true));
   m.querySelectorAll("details.rev").forEach(d => d.addEventListener("toggle", () => markWide(d)));
 }
 const sameAnswer = (a, b) => a.length === b.length && a.every(x => b.includes(x));

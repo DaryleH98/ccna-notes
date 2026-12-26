@@ -67,8 +67,11 @@ test("troubleshooting: 8 tickets with a hidden fault, fixed through the terminal
   }
   await p.waitForSelector(".score-hero");
   assert.match(await p.textContent(".score-hero"), /\(7 of 8\)/);
-  const first = p.locator("details.rev").first(); await first.locator("summary").click();
-  assert.match(await first.textContent(), /The fault that was configured[\s\S]*What you typed[\s\S]*A model answer/);
+  assert.equal(await p.locator("details.rev").count(), 8, "every ticket is reviewed, the fixed ones too");
+  // a ticket whose fault is a configured line shows it in the review (one whose fault is a missing line has none to show)
+  const withFault = await p.evaluate(() => EX.last.items.findIndex(i => (BY_ID[i.id].pre || []).length));
+  const rev = p.locator("details.rev").nth(Math.max(0, withFault)); await rev.locator("summary").click();
+  assert.match(await rev.textContent(), withFault >= 0 ? /The fault that was configured[\s\S]*What you typed[\s\S]*A model answer/ : /What you typed[\s\S]*A model answer/);
   // a ticket on two switches: the device buttons switch the prompt, and the fix on SW2 passes
   await p.click("#tohome");
   await p.evaluate(() => { const q = FORMAT_BANK.find(x => x.id === "f-t12"); EX.current = { kind: "trouble", items: [itemFor(q, seededRng(1))], answers: {}, idx: 0, used: 0, runningSince: null, started: Date.now(), lab: {} }; draft = null; term = null; saveEx(); render(); });
@@ -82,5 +85,45 @@ test("troubleshooting: 8 tickets with a hidden fault, fixed through the terminal
   await p.waitForSelector(".score-hero");
   assert.match(await p.textContent(".score-hero"), /100% \(1 of 1\)/);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("after an exam, Review with Claude sends every missed question with its options and both answers, and the results download", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]");
+  await p.click('[data-start="fmt"]');
+  for (let n = 0; n < 15; n++) { await p.waitForSelector("#nextq"); await answerOne(p, n >= 3); }   // the first three wrong
+  await p.waitForSelector(".score-hero");
+  const missed = await p.evaluate(() => EX.last.items.filter(i => marksFor(BY_ID[i.id], EX.last.answers[i.id]) < marksOf(BY_ID[i.id])).map(i => BY_ID[i.id]));
+  assert.equal(missed.length, 3);
+  await p.click("#askexam");
+  const text = await p.locator("#askmsg textarea").inputValue();
+  assert.match(text, /^I'm studying for the CCNA 200-301 v2\.0 exam\. Act as a patient CCNA tutor and review this practice exam with me\./);
+  assert.match(text, /Exam formats, .*: \d+% \(\d+ of \d+\)/); assert.match(text, /By domain:\n  [1-5]\.0 /);
+  assert.match(text, /The 3 questions I missed:/);
+  for (const q of missed) assert.ok(text.includes(q.q.slice(0, 40)), "has the missed question: " + q.id);
+  if (missed.some(q => !q.type || q.type === "mc" || q.type === "simlet")) assert.match(text, /My answer: [A-G]/);
+  assert.doesNotMatch(text, /<\/?[a-z]+>/, "plain text, no HTML tags");
+  assert.match(text, /Go through the missed questions one at a time/);
+  await p.click("#askall");
+  assert.match(await p.locator("#askmsg textarea").inputValue(), /All 15 questions:/);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#dlexam")]);
+  assert.match(dl.suggestedFilename(), /^ccna-fmt-\d{4}-\d\d-\d\d-\d+pct\.txt$/);
+  assert.ok(await env.overflow(p) <= 0);
+  await ctx.close();
+});
+
+test("on a computer the button is Copy for Claude: it copies to the clipboard and opens no share window", async () => {
+  const ctx = await env.browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"] }), p = await ctx.newPage();
+  await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]");
+  await p.evaluate(() => { navigator.share = () => { window.__shared = true; return Promise.resolve(); }; });   // a share sheet exists, but a computer must not use it
+  await p.click('[data-start="fmt"]');
+  for (let n = 0; n < 15; n++) { await p.waitForSelector("#nextq"); await answerOne(p, n > 0); }
+  await p.waitForSelector("#askexam");
+  assert.equal((await p.textContent("#askexam")).trim(), "Copy for Claude");
+  await p.click("#askexam");
+  assert.match(await p.textContent("#askmsg"), /Copied to your clipboard\. Paste it into a Claude chat/);
+  assert.match(await p.evaluate(() => navigator.clipboard.readText()), /^I'm studying for the CCNA 200-301 v2\.0 exam\.[\s\S]*The question I missed:/);
+  assert.equal(await p.evaluate(() => !!window.__shared), false, "no share window on a computer");
   await ctx.close();
 });

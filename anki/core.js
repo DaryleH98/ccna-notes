@@ -254,20 +254,23 @@ function askClaudePrompt(o) {
     "Teach it step by step: point out the clue in the question, work the first step with me, then let me try the next step myself, with hints one at a time, smallest first. Keep a short \"worked out so far\" list. Don't give the final answer until I've tried, and correct me clearly when I'm wrong.",
     "At the end, give me a memory hook and tell me whether to rate the card Again, Hard, Good or Easy. Also tell me if anything on the card is wrong or incomplete for v2.0."].join("\n");
 }
-// copy the prompt, and offer the share sheet where there is one (on an iPhone it can go straight to the Claude app)
+// a phone or tablet offers its share sheet (on an iPhone it can go straight to the Claude app); a computer only copies
+const claudeShares = () => typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches && typeof navigator !== "undefined" && !!navigator.share;
+const copiedMsg = ok => !ok ? "Copy the text below into a Claude chat." : claudeShares() ? "Copied. Paste it into a Claude chat, or pick Claude in the share sheet." : "Copied to your clipboard. Paste it into a Claude chat (Ctrl+V, or Cmd+V on a Mac).";
+// copy the prompt, and on a phone offer the share sheet too
 function sendToClaude(text) {
   let ok = false;
   try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).catch(() => {}); ok = true; } } catch (e) { ok = false; }
   if (!ok) { const t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); try { ok = document.execCommand("copy"); } catch (e) { ok = false; } t.remove(); }
-  try { if (navigator.share) navigator.share({ text }).catch(() => {}); } catch (e) { /* no share sheet */ }
+  try { if (claudeShares()) navigator.share({ text }).catch(() => {}); } catch (e) { /* no share sheet */ }
   return ok;
 }
-const askHTML = () => `<div class="ask"><button class="btn" id="askclaude" type="button">Ask Claude about this card</button><div id="askmsg" hidden></div></div>`;
+const askHTML = () => `<div class="ask"><button class="btn" id="askclaude" type="button">${claudeShares() ? "Ask Claude about this card" : "Copy this card for Claude"}</button><div id="askmsg" hidden></div></div>`;
 function bindAsk(root, makeText) {
   const b = root.querySelector("#askclaude"); if (!b) return;
   b.onclick = e => { e.stopPropagation(); const text = makeText(), ok = sendToClaude(text), m = root.querySelector("#askmsg");
     m.hidden = false;
-    m.innerHTML = `<p class="foot">${ok ? "Copied. Paste it into a Claude chat, or pick Claude in the share sheet." : "Copy the text below into a Claude chat."}</p><details${ok ? "" : " open"}><summary class="foot">What it sends</summary><textarea class="askbox" readonly rows="8"></textarea></details>`;
+    m.innerHTML = `<p class="foot">${copiedMsg(ok)}</p><details${ok ? "" : " open"}><summary class="foot">What it sends</summary><textarea class="askbox" readonly rows="8"></textarea></details>`;
     m.querySelector("textarea").value = text; };
 }
 
