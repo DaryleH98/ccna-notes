@@ -187,7 +187,7 @@ const DEV = (() => {
     if (has(/^ipv6 unicast-routing/)) d.v6routing = false;
     if (has(/^(ntp|clock timezone) /)) d.ntp = { servers: [], master: null };
     if (has(/^(class-map|policy-map) /)) d.qos = { cmaps: {}, pmaps: {} };
-    if (has(/^channel-group /)) d.chan = {};
+    if (has(/^channel-group /)) { d.chan = {}; d.chanSeed = false; }
     if (has(/^ip dhcp snooping/) && d.snoop) d.snoop = { on: false, vlans: [], opt82: true };
     if (has(/^ip arp inspection/) && d.dai) d.dai = { vlans: [], validate: [] };
     if (has(/^switchport trunk encapsulation/) && d.kind === "switch") d.model = 3560;
