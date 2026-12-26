@@ -209,5 +209,5 @@ table.costs td.nw{white-space:nowrap}
 /* CLI lab: a lab's full requirements, in normal text */
 .labreq{margin:6px 0 4px;line-height:1.5}
 /* CLI lab on a computer: use the width, and give the terminal room so long show output needs less scrolling */
-@media (min-width:1100px){body.clilab .wrap{max-width:1240px}body.clilab .term{max-height:min(72vh,760px);font-size:.88rem}}
-@media (min-width:1600px){body.clilab .wrap{max-width:1440px}}
+@media (min-width:1100px){.wrap,.appnav{max-width:1240px}.card p,.card .foot{max-width:84ch}body.clilab .term{max-height:min(72vh,760px);font-size:.88rem}}
+@media (min-width:1600px){.wrap,.appnav{max-width:1440px}}

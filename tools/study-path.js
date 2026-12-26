@@ -9,10 +9,13 @@ const { load } = require("../tests/lib/load");
 const DAYS = load("anki", ["core.js"]).get("DAYS");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const M = s => `<!--path-->${s}<!--/path-->`;
-const strip = s => s.replace(/<!--path-->[\s\S]*?<!--\/path-->/g, "");
+// CSS gets CSS comment markers: an HTML comment inside <style> is read as part of a selector and drops the rule after it
+const strip = s => s.replace(/<!--path-->[\s\S]*?<!--\/path-->/g, "").replace(/\/\*path\*\/[\s\S]*?\/\*\/path\*\//g, "");
+const MC = s => `/*path*/${s}/*/path*/`;
 const file = d => DAYS[d][2] + ".html";
 
-const PATH_CSS = `.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}.badge.star{background:var(--warnbg);color:var(--warn)}.badge.skim{background:var(--line);color:var(--muted)}
+const PATH_CSS = `@media (min-width:1100px){.wrap{max-width:1240px}main p,main li,.lede,.qt{max-width:84ch}.daylist{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}}@media (min-width:1600px){.wrap{max-width:1440px}.daylist{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}.badge.star{background:var(--warnbg);color:var(--warn)}.badge.skim{background:var(--line);color:var(--muted)}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}`;
 const HOME_CSS = `.backupbox .backup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.backupbox .btn{display:inline-block;white-space:nowrap;font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;cursor:pointer}.backupage{font-size:13px;color:var(--muted)}.backupage.stale{color:var(--warn)}
@@ -36,7 +39,7 @@ const EXAM_CSS = `.matchq{display:grid;gap:8px;margin:10px 0}.mrow{display:grid;
 .exlabel{margin:12px 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.revopts .wo{display:block;font-size:13.5px;color:var(--muted);margin:2px 0 4px}.rev ol.steps{padding-left:22px}.rev ol.steps li{margin:3px 0}.rev.got summary{color:var(--ok)}
 .score-hero h2{font-size:34px;margin:2px 0}.revisit li{margin:6px 0}.rev{border-bottom:1px solid var(--line);padding:8px 0}.rev summary{color:var(--ink);font-weight:600;font-size:15px}.revopts{padding-left:20px}.revopts li.right{color:var(--ok);font-weight:600}.revopts li.wrong{color:var(--bad)}
 .keyhint{display:none}@media (hover:hover) and (pointer:fine){.keyhint{display:block}}.hist{font-size:14px}.hist td,.hist th{padding:6px 4px}.qt em{font-weight:400;color:var(--muted)}`;
-const addCss = (s, css) => s.replace("</style>", M("\n" + css + "\n") + "</style>");
+const addCss = (s, css) => s.replace("</style>", MC("\n" + css + "\n") + "</style>");
 
 const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
 const addIcon = s => s.replace('<link rel="manifest"', ICON + '<link rel="manifest"');

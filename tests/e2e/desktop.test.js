@@ -15,10 +15,12 @@ test("every app and a sample of day pages load cleanly on a laptop screen, light
     for (const u of ["", "exam.html", "anki/", "cli-lab/", "day-09-switch-interfaces.html", "day-13-subnetting-part-1.html", "day-25-rip-and-eigrp.html", "day-68-agentic-ai-and-prompts.html"]) {
       const r = await p.goto(env.url + u); assert.equal(r.status(), 200, u);
       assert.ok(await env.overflow(p) <= 0, `${scheme} ${u || "index"}: wider than the window`);
-      const w = await p.evaluate(() => { const el = document.querySelector(".wrap"); return el ? el.getBoundingClientRect().width : 0; });
-      // reading pages keep a readable width; the CLI lab uses more of a computer screen for terminal output
-      const max = /cli-lab/.test(u) ? 1300 : 1000;
-      assert.ok(w > 0 && w <= max, `${u}: content keeps a sensible width (${w}px, at most ${max})`);
+      // every page uses a computer screen's width (1240px here), while long paragraphs keep a readable line length
+      const { w, wide } = await p.evaluate(() => { const el = document.querySelector(".wrap"), ps = [...document.querySelectorAll("main p, .lede, .card p")].filter(x => x.offsetParent);
+        // a paragraph wider than 1000px must be capped in characters (84ch), so its lines stay readable at any font size
+        return { w: el ? el.getBoundingClientRect().width : 0, wide: ps.filter(x => x.getBoundingClientRect().width > 1000 && getComputedStyle(x).maxWidth === "none").map(x => x.textContent.slice(0, 40)) }; });
+      assert.ok(w >= 1200 && w <= 1300, `${u || "index"}: the page uses the screen (${w}px)`);
+      assert.deepEqual(wide, [], `${u || "index"}: paragraphs stay readable`);
     }
     await ctx.close();
   }
