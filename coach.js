@@ -5,8 +5,10 @@ const WEIGHTS = { 1: 25, 2: 25, 3: 20, 4: 20, 5: 10 };
 const DOMAIN_NAMES = { 1: "1.0 Network Infrastructure and Connectivity", 2: "2.0 Switching and Network Access", 3: "3.0 IP Routing", 4: "4.0 Network Services and Security", 5: "5.0 AI, and Network Operations and Management" };
 const PASS = { overall: 85, domain: 75 };            // the readiness gate: two full mocks in a row at these marks
 const EXAMS = {
-  diag: { name: "Diagnostic", n: 30, minutes: 36, about: "30 questions from Day 1 to your course day, weighted like the exam. About 35 minutes." },
-  mock: { name: "Full mock", n: 100, minutes: 120, about: "100 questions from all of v2.0, weighted 25/25/20/20/10 by domain. 120 minutes, like the real exam." },
+  diag: { name: "Diagnostic", n: 30, minutes: 36, formats: 3, about: "30 questions from Day 1 to your course day, weighted like the exam, a few of them in the exam's other formats. About 35 minutes." },
+  mock: { name: "Full mock", n: 100, minutes: 120, formats: 12, about: "100 questions from all of v2.0, weighted 25/25/20/20/10 by domain. Like the real exam, some are choose two, drag and drop, ordering, several questions on one output, or a lab you configure. 120 minutes." },
+  // the formats themselves, to practice them: their own bank, and not part of the readiness gate
+  fmt: { name: "Exam formats", n: 15, minutes: 35, bank: "format", about: "15 questions in the formats besides single answer multiple choice: choose two, drag and drop matching, ordering, several questions on one output (a simlet), and labs you configure in a terminal and are graded on. 35 minutes. The review explains every one." },
   // harder, multi step questions (scenario-bank.js): their own bank, and not part of the readiness gate
   scen: { name: "Scenario exam", n: 20, minutes: 40, bank: "scenario", about: "20 harder questions from a set of 50 covering every v2.0 topic, weighted by domain: a topology, output from more than one device, a requirement to meet, and options that are almost right. 40 minutes. The review shows how to work each one and why every option is right or wrong." }
 };
@@ -66,33 +68,56 @@ function quotas(n, have) {
   }
   return out;
 }
-// pick an exam: the questions you have seen least come first, so mocks vary; option order is shuffled
-function buildExam(bank, kind, done, seen, rng) {
+// pick an exam: the questions you have seen least come first, so mocks vary; option order is shuffled. formats (optional) is
+// the bank of the exam's other formats (format-bank.js): an exam whose spec has formats takes that many from it, by domain
+function buildExam(bank, kind, done, seen, rng, formats) {
   const spec = EXAMS[kind]; seen = seen || {};
-  let pool = kind === "diag" ? bank.filter(q => q.day <= Math.max(1, done)) : bank.slice();
-  const have = {}; pool.forEach(q => have[q.dom] = (have[q.dom] || 0) + 1);
-  const want = quotas(spec.n, have), picked = [];
-  for (const d of Object.keys(want).map(Number)) {
-    const mine = shuffled(pool.filter(q => q.dom === d), rng).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0));
-    picked.push(...mine.slice(0, want[d]));
-  }
-  return shuffled(picked, rng).map(q => ({ id: q.id, order: shuffled(q.o.map((_, i) => i), rng) }));
+  const inRange = b => kind === "diag" ? b.filter(q => q.day <= Math.max(1, done)) : b.slice();
+  const haveOf = pool => { const h = {}; pool.forEach(q => h[q.dom] = (h[q.dom] || 0) + 1); return h; };
+  const take = (pool, want) => Object.keys(want).map(Number).flatMap(d => shuffled(pool.filter(q => q.dom === d), rng).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)).slice(0, Math.max(0, want[d])));
+  const base = inRange(bank), more = spec.formats && formats ? inRange(formats) : [];
+  const extra = more.length ? take(more, quotas(spec.formats, haveOf(more))) : [];
+  // each domain keeps its share of the whole exam: the regular questions fill what the format questions leave
+  const want = quotas(spec.n, haveOf([...base, ...more])), got = haveOf(extra);
+  Object.keys(want).forEach(d => want[d] -= got[d] || 0);
+  const picked = [...take(base, want), ...extra];
+  return shuffled(picked, rng).map(q => itemFor(q, rng));
+}
+// what an exam keeps for each question: its id, and the order its choices are shown in
+function itemFor(q, rng) {
+  const idx = n => shuffled([...Array(n).keys()], rng);
+  if (q.type === "match") return { id: q.id, order: idx(q.pairs.length) };
+  if (q.type === "order") return { id: q.id, order: idx(q.steps.length) };
+  if (q.type === "simlet") return { id: q.id, order: q.subs.map(s => idx(s.o.length)) };
+  if (q.type === "lab") return { id: q.id };
+  return { id: q.id, order: idx(q.o.length) };
+}
+// how many marks a question is worth (each question of a simlet is one), and how many of them an answer earns
+const marksOf = q => q.type === "simlet" ? q.subs.length : 1;
+function marksFor(q, ans) {
+  if (ans == null) return 0;
+  if (q.type === "match") return Array.isArray(ans) && ans.length === q.pairs.length && ans.every((v, i) => v === i) ? 1 : 0;
+  if (q.type === "order") return Array.isArray(ans) && ans.length === q.steps.length && ans.every((v, i) => v === i) ? 1 : 0;
+  if (q.type === "simlet") return q.subs.reduce((n, s, k) => n + (Array.isArray(ans[k]) && sameSet(ans[k], s.a) ? 1 : 0), 0);
+  if (q.type === "lab") return ans && Array.isArray(ans.pass) && ans.pass.length && ans.pass.every(Boolean) ? 1 : 0;
+  return Array.isArray(ans) && sameSet(ans, q.a) ? 1 : 0;
 }
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 // score: a question is right only when exactly the right options are chosen (Choose 2 is all or nothing)
 function scoreExam(items, answers, byId) {
   const dom = {}, missed = [], days = {};
   Object.keys(WEIGHTS).forEach(d => dom[d] = { right: 0, total: 0, pct: 0 });
-  let right = 0;
+  let right = 0, total = 0;
   for (const it of items) {
     const q = byId[it.id]; if (!q) continue;
-    const ok = sameSet(answers[it.id] || [], q.a);
-    dom[q.dom].total++;
-    if (ok) { right++; dom[q.dom].right++; } else { missed.push(it.id); days[q.day] = (days[q.day] || 0) + 1; }
+    const worth = marksOf(q), got = marksFor(q, answers[it.id]);
+    dom[q.dom].total += worth; total += worth;
+    right += got; dom[q.dom].right += got;
+    if (got < worth) { missed.push(it.id); days[q.day] = (days[q.day] || 0) + worth - got; }
   }
   Object.values(dom).forEach(x => x.pct = pct(x.right, x.total));
   const revisit = Object.entries(days).map(([d, n]) => ({ day: +d, missed: n })).sort((a, b) => b.missed - a.missed || a.day - b.day);
-  return { right, total: items.length, pct: pct(right, items.length), dom, missed, revisit };
+  return { right, total, pct: pct(right, total), dom, missed, revisit };
 }
 // a result meets the bar when the overall mark and every domain that had questions are high enough
 const meetsBar = r => r.pct >= PASS.overall && Object.values(r.dom).every(x => !x.total || x.pct >= PASS.domain);
@@ -154,4 +179,4 @@ function planToday(budget, ctx) {
   return steps;
 }
 
-if (typeof module !== "undefined") module.exports = { WEIGHTS, DOMAIN_NAMES, PASS, EXAMS, SKIM, STAR, STAR_LABS, quotas, buildExam, scoreExam, meetsBar, gate, weakest, planToday, nextDays, dueCount, labDone, clockStart, clockStop, clockUsed, clockLeft, clockBeat, clockRecover, fmtClock, seededRng, shuffled };
+if (typeof module !== "undefined") module.exports = { WEIGHTS, DOMAIN_NAMES, PASS, EXAMS, SKIM, STAR, STAR_LABS, quotas, buildExam, itemFor, marksOf, marksFor, scoreExam, meetsBar, gate, weakest, planToday, nextDays, dueCount, labDone, clockStart, clockStop, clockUsed, clockLeft, clockBeat, clockRecover, fmtClock, seededRng, shuffled };

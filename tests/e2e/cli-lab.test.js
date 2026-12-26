@@ -62,7 +62,7 @@ test("build a config line by line, with Peek counting as a miss", async () => {
   const lines = await p.evaluate(() => cur.s.map(s => alts(s[1])[0]));
   await p.click("#peek");
   for (const l of lines) await type(p, l);
-  assert.match(await p.textContent(".roundcue"), /you peeked this line/, "the peeked line comes back once, from memory");
+  assert.match(await p.textContent(".roundcue"), /You peeked at this line/, "the peeked line comes back once, from memory");
   await type(p, lines[0]);
   assert.equal(await p.locator("#cmd").count(), 0);
   assert.ok(!(await p.locator(".rate .good.suggest").count()), "a peek is not a clean run");
@@ -226,7 +226,7 @@ const g00 = ["int g0/0", "ip address 10.0.12.1 255.255.255.0", "no shut"];
 test("learning rounds: round 1 shows the command to copy and counts no misses; round 2 hides Peek", async () => {
   const { ctx, p } = await open();
   const id = await fresh2(p);
-  assert.match(await p.textContent(".roundcue"), /Round 1 of 3 · copy it\. Type this: int g0\/0/);
+  assert.match(await p.textContent(".roundcue"), /Round 1 of 3: Copy the command\. Type exactly this: int g0\/0/);
   assert.equal(await p.locator("#peek").count(), 0, "no Peek while copying");
   await type(p, "interface fa0/9");   // a wrong line while copying is not a miss
   for (const l of g00) await type(p, l);
@@ -235,7 +235,7 @@ test("learning rounds: round 1 shows the command to copy and counts no misses; r
   assert.equal((await saved(p)).items?.[id], undefined, "and does not touch the schedule");
   await p.click("#round2");
   const cue = await p.textContent(".roundcue");
-  assert.match(cue, /Round 2 of 3 · from its purpose\./);
+  assert.match(cue, /Round 2 of 3: Work out the command from what it does\. This line: /);
   assert.doesNotMatch(cue, /int g0\/0/, "the command itself is not shown");
   assert.equal(await p.locator("#peek").count(), 0, "no Peek in round 2");
   await p.fill("#cmd", "interface ?"); await p.click("#qhelp");
@@ -264,7 +264,7 @@ test("learning rounds: a miss in round 2 keeps it in round 2; round 3 brings pee
   await p.click("#peek");
   await type(p, g00[1]); await type(p, g00[2]);
   assert.equal(await p.locator("[data-r]").count(), 0, "not done yet");
-  assert.match(await p.textContent(".roundcue"), /From memory: you peeked this line/);
+  assert.match(await p.textContent(".roundcue"), /Round 3: From memory\. You peeked at this line/);
   assert.equal(await p.locator("#peek").count(), 0, "no Peek when redoing it");
   assert.equal(await p.evaluate(() => steps(cur)[run.step][1]).then(a => /ip address/.test(a)), true, "the peeked line");
   await type(p, g00[1]);

@@ -85,12 +85,9 @@ test("skim days open with the skim box, link onward, and mark the lab optional",
 
 /* ---------- practice exams ---------- */
 // answer the question on screen: right (the real answer) or wrong (the first wrong option)
-async function answer(p, right) {
-  const { a, n } = await p.evaluate(() => { const it = EX.current.items[EX.current.idx], q = BY_ID[it.id]; return { a: q.a, n: q.o.length }; });
-  const picks = right ? a : [[...Array(n).keys()].find(i => !a.includes(i)), ...(a.length > 1 ? a.slice(1) : [])];
-  for (const oi of picks) await p.click(`[data-oi="${oi}"]`);
-  await p.click("#nextq");
-}
+// (any format: the diagnostic and the mock include drag and drop, ordering, simlets and labs). Returns its marks.
+const { answerOne } = require("../lib/exam");
+const answer = (p, right) => answerOne(p, right).then(r => r.worth);
 
 test("diagnostic: all right scores 100%, every domain shown, and history and streak are saved", async () => {
   const ctx = await env.phone(), p = await ctx.newPage();
@@ -131,10 +128,12 @@ test("full mock: wrong answers show in the review, days to revisit link to real 
   const runMock = async wrongEvery => {
     await p.click('[data-start="mock"]');
     assert.deepEqual(await p.evaluate(() => { const o = {}; EX.current.items.forEach(i => { const d = BY_ID[i.id].dom; o[d] = (o[d] || 0) + 1; }); return o; }), { 1: 25, 2: 25, 3: 20, 4: 20, 5: 10 });
-    for (let k = 0; k < 100; k++) await answer(p, wrongEvery ? k % wrongEvery !== 0 : true);
+    let right = 0, total = 0;
+    for (let k = 0; k < 100; k++) { const ok = wrongEvery ? k % wrongEvery !== 0 : true, worth = await answer(p, ok); total += worth; if (ok) right += worth; }
+    return { right, total };
   };
-  await runMock(4);                                                   // 25 wrong: 75%
-  assert.match(await p.textContent(".score-hero"), /75%/); assert.match(await p.textContent(".score-hero"), /Below the bar/);
+  const m1 = await runMock(4);                                        // 25 of 100 questions wrong: about 75% (a simlet is several marks)
+  assert.match(await p.textContent(".score-hero"), new RegExp(`${Math.round(m1.right / m1.total * 100)}% \\(${m1.right} of ${m1.total}\\)`)); assert.match(await p.textContent(".score-hero"), /Below the bar/);
   assert.match(await p.textContent("main"), /Review: 25 missed/);
   const links = await p.locator(".revisit a").evaluateAll(as => as.map(a => a.getAttribute("href")));
   assert.ok(links.length > 0 && links.every(h => /^day-\d\d-.*\.html$/.test(h)));
@@ -174,11 +173,11 @@ test("an exam in progress survives closing the app, and the clock does not count
 test("when time runs out the exam ends and unanswered questions count as wrong", async () => {
   const ctx = await env.phone(), p = await ctx.newPage();
   await p.goto(env.url + "exam.html"); await p.click('[data-start="diag"]');
-  await answer(p, true);
+  const worth = await answer(p, true);
   await p.evaluate(() => { EX.current.used = 999 * 60000; });
   await p.waitForSelector(".score-hero", { timeout: 5000 });
   const h = await p.evaluate(() => EX.history[EX.history.length - 1]);
-  assert.equal(h.right, 1); assert.equal(h.total, await p.evaluate(() => EX.last.items.length));
+  assert.equal(h.right, worth); assert.equal(h.total, await p.evaluate(() => EX.last.items.reduce((n, i) => n + marksOf(BY_ID[i.id]), 0)));
   await ctx.close();
 });
 

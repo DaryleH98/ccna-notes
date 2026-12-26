@@ -20,7 +20,14 @@ const HOME_CSS = `.backupbox .backup{display:flex;flex-wrap:wrap;gap:8px;align-i
 .plan{list-style:none;padding:0;display:grid;gap:8px;margin:10px 0 4px}.step{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);margin:0}.step.weak{border-color:var(--warn);background:var(--warnbg)}.slinks{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:4px}
 .course{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.course input{width:72px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}.course .check{margin-top:0}
 .path ul{list-style:none;padding:0}.path li{margin:8px 0}`;
-const EXAM_CSS = `.gatebox.met,.score-hero.met{border-color:var(--ok);background:var(--okbg)}.qmeta{display:flex;justify-content:space-between;font-weight:600;color:var(--muted);font-size:14px}.clock{font-variant-numeric:tabular-nums}.clock.low{color:var(--bad)}
+const EXAM_CSS = `.matchq{display:grid;gap:8px;margin:10px 0}.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.mleft{font-weight:600}.mrow select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0}
+@media (max-width:600px){.mrow{grid-template-columns:1fr}}
+.ordered{background:var(--bg);border-radius:10px;padding:8px 8px 8px 32px;margin:8px 0}.opt:disabled{opacity:.45;cursor:default}
+.simq{border-top:1px dashed var(--line);padding-top:6px;margin-top:10px}
+.labterm{background:var(--code);color:#d7e3f4;border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:13.5px}.termlog{background:none;color:inherit;padding:0;margin:0;max-height:min(55vh,460px);overflow:auto;white-space:pre;-webkit-overflow-scrolling:touch;font-size:13px}
+.termrow{display:flex;gap:6px;align-items:center;margin-top:4px}.termp{white-space:nowrap;color:#8fb5ff}.termrow input{flex:1;min-width:0;font:inherit;color:#fff;background:transparent;border:0;outline:0;padding:4px 0;font-size:16px}
+.steps li.right{color:var(--ok)}.steps li.wrong{color:var(--bad)}
+.gatebox.met,.score-hero.met{border-color:var(--ok);background:var(--okbg)}.qmeta{display:flex;justify-content:space-between;font-weight:600;color:var(--muted);font-size:14px}.clock{font-variant-numeric:tabular-nums}.clock.low{color:var(--bad)}
 .qprog{height:4px;background:var(--line);border-radius:4px;margin:8px 0 12px;overflow:hidden}.qprog i{display:block;height:100%;background:var(--accent)}
 .exhibit{font-size:12.5px;white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:4px}.exwrap{position:relative;margin:10px 0}.exwrap.wide::after{content:"";position:absolute;top:0;right:0;bottom:4px;width:28px;border-radius:0 10px 10px 0;background:linear-gradient(90deg,transparent,rgba(15,23,36,.9));pointer-events:none}.exwrap.wide.end::after{display:none}.swipe{display:none;font-size:12.5px;color:var(--muted);margin:0 0 8px}.exwrap.wide+.swipe{display:block}.qnav{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.qnav .check{margin-top:0;min-width:110px}
 .dbars{display:grid;gap:12px}.dl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.track{position:relative;height:10px;background:var(--line);border-radius:6px;margin:4px 0 2px}.track i{display:block;height:100%;background:var(--ok);border-radius:6px}.dbar.low .track i{background:var(--bad)}.track s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.45}
@@ -49,7 +56,7 @@ for (const d of Object.keys(DAYS).map(Number)) {
 /* ---------- home page ---------- */
 let h = strip(read("index.html"));
 h = addIcon(addCss(addCss(h, PATH_CSS), HOME_CSS));
-h = h.replace('<a href="cli-lab/">', M('<a href="exam.html"><b>Practice exams →</b><span>Diagnostic and full mock, weighted like v2.0, with a score for each domain</span></a>') + '<a href="cli-lab/">');
+h = h.replace('<a href="cli-lab/">', M('<a href="exam.html"><b>Practice exams →</b><span>Diagnostic and full mock, weighted like v2.0, with labs, drag and drop and the other exam formats</span></a>') + '<a href="cli-lab/">');
 h = h.replace("</header>", "</header>" + M('<section class="today" id="today"><h2>Today</h2><p class="muted">Loading your plan…</p></section>'));
 const nStar = Object.keys(STAR).length, nSkim = Object.keys(SKIM).length;
 h = h.replace('<ol class="daylist">', M(`<section class="path" id="path"><h2>Your v2.0 study path</h2><p>Keep Jeremy's order: each day builds on the one before. What changes is how much time each day gets.</p><ul>
@@ -70,7 +77,7 @@ write("exam.html", addCss(head, EXAM_CSS) + `<body class="practice"><div class="
 <p class="lede">Questions weighted like the real exam, a score for each domain, and the days to revisit.</p></header>
 <main id="exam"><section><p class="muted">Loading…</p></section></main>
 ${foot}</div>
-<script src="anki/core.js?v=0"></script><script src="scenario-bank.js?v=0"></script><script src="exam-bank.js?v=0"></script><script src="coach.js?v=0"></script><script src="exam.js?v=0"></script>
+<script src="anki/core.js?v=0"></script><script src="scenario-bank.js?v=0"></script><script src="exam-bank.js?v=0"></script><script src="format-bank.js?v=0"></script><script src="cli-lab/match.js?v=0"></script><script src="cli-lab/devsim.js?v=0"></script><script src="exam-lab.js?v=0"></script><script src="coach.js?v=0"></script><script src="exam.js?v=0"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>
 `);
 console.log("study path applied:", nStar, "high value days,", nSkim, "skim days,", STAR_LABS.length, "weekend labs");

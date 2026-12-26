@@ -1132,7 +1132,8 @@ const DEV = (() => {
     if (starts(t, "ip default-gateway")) { d.gw = t[2]; d.gwSet = true; return []; }
     if (starts(t, "ip route") && t.length >= 5) {
       const ad = /^\d+$/.test(t[5] || "") ? +t[5] : 1, p = m2p(t[3]);
-      d.routes = d.routes.filter(r => !(r.seed && r.net === t[2] && r.p === p) && !(r.code[0] === "S" && r.net === t[2] && r.p === p && r.via === t[4]));
+      // your route replaces the example route to the same prefix, unless yours is a backup (a higher AD), which leaves it in place
+      d.routes = d.routes.filter(r => !(r.seed && r.net === t[2] && r.p === p && ad <= r.ad) && !(r.code[0] === "S" && r.net === t[2] && r.p === p && r.via === t[4]));
       d.routes.push({ code: t[2] === "0.0.0.0" ? "S*" : "S", net: t[2], p, ad, metric: 0, via: t[4] }); return [];
     }
     if (kw(t[0], "no") && starts(t.slice(1), "ip route")) { const p = m2p(t[4] || "0.0.0.0"); d.routes = d.routes.filter(r => !(r.code[0] === "S" && r.net === t[3] && r.p === p && (!t[5] || r.via === t[5]))); return []; }

@@ -2,6 +2,7 @@
 // this makes sure nothing is broken or awkward on a computer.
 const test = require("node:test"), assert = require("node:assert/strict");
 const { setup } = require("../lib/browser");
+const { answerOne } = require("../lib/exam");
 
 let env;
 test.before(async () => { env = await setup(); });
@@ -30,6 +31,8 @@ test("practice exam with the keyboard: letters pick, Enter goes on, and the hint
   assert.ok(await p.locator(".keyhint").isVisible());
   const n = await p.evaluate(() => EX.current.items.length);
   for (let k = 0; k < n; k++) {
+    // the other formats (drag and drop, a lab and so on) are answered through the page; multiple choice by the keys
+    if (await p.evaluate(() => { const q = BY_ID[EX.current.items[EX.current.idx].id]; return !!q.type && q.type !== "mc"; })) { await answerOne(p, true); continue; }
     const keys = await p.evaluate(() => { const it = EX.current.items[EX.current.idx], q = BY_ID[it.id]; return q.a.map(a => "abcdefg"[it.order.indexOf(a)]); });
     await p.keyboard.press("Enter");                                  // nothing picked yet: Enter does nothing
     assert.equal(await p.evaluate(() => EX.current && EX.current.idx), k);

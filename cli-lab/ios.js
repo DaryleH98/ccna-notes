@@ -145,8 +145,28 @@ function parseLine(db, mode, line) {
   return node.term ? { st: "ok", node } : { st: "incomplete", node };
 }
 const labelOf = k => k.iface ? IF_LABEL[k.iface] : k.ph ? (k.label || PH[k.ph].label) : k.kw;
+// what IOS prints for an IPv4 value, by the command it is part of (a real router says "Network number" after network)
+const PH_IPV4 = [
+  [/^network$/, m => m === "dhcp-config" ? "Network number in dotted-decimal notation" : "Network number"],
+  [/^network <ipv4>$/, m => m === "dhcp-config" ? "Network mask or prefix length" : "OSPF or EIGRP wild card bits"],
+  [/^(ip )?address$/, () => "IP address"], [/^(ip )?address <ipv4>$/, () => "IP subnet mask"],
+  [/^ip route$/, () => "Destination prefix"], [/^ip route <ipv4>$/, () => "Destination prefix mask"], [/^ip route <ipv4> <ipv4>$/, () => "Forwarding router's address"],
+  [/^ip default-gateway$/, () => "IP address of default gateway"], [/^ip helper-address$/, () => "IP destination address"],
+  [/^ip name-server$/, () => "Domain server IP address (maximum of 6)"], [/^ip host <word>$/, () => "Host IP address"],
+  [/^(eigrp )?router-id$/, m => m === "config-router" || m === "config-rtr" ? "Router ID in IP address format" : "Router ID in IP address format"],
+  [/^ntp server$/, () => "IP address of peer"], [/^logging( host)?$/, () => "IP address of the logging host"],
+  [/^default-router$/, () => "Router's IP address"], [/^dns-server$/, () => "Server's IP address"],
+  [/^ip dhcp excluded-address$/, () => "Low IP address"], [/^ip dhcp excluded-address <ipv4>$/, () => "High IP address"],
+  [/^(standby|vrrp) <num[^>]*>+ ip$/, () => "Virtual IP address"], [/^(ping|traceroute)$/, () => "Destination address or hostname"],
+  [/^access-list <num[^>]*>+ (permit|deny)$/, () => "Address to match"], [/^access-list <num[^>]*>+ (permit|deny) <ipv4>$/, () => "Wildcard bits"],
+  [/^ip nat inside source static$/, () => "Inside local IP address"], [/^ip nat inside source static <ipv4>$/, () => "Inside global IP address"],
+  [/^ip nat pool <word>$/, () => "Start IP address"], [/^ip nat pool <word> <ipv4>$/, () => "End IP address"], [/^ip nat pool <word> <ipv4> <ipv4> netmask$/, () => "Network mask"],
+  [/^tunnel destination$/, () => "ip address or host name"], [/^address ipv4$/, () => "IPv4 address of the server"]
+];
+let HELP_MODE = "";
 function descOf(k, parentPath) {
   if (k.iface) return (typeof IF_HELP !== "undefined" && IF_HELP[k.iface]) || "Interface";
+  if (k.ph === "ipv4") { const r = PH_IPV4.find(([re]) => re.test(parentPath || "")); if (r) return r[1](HELP_MODE); }
   if (k.ph) return PH[k.ph].desc;
   if (typeof IOS_HELP === "undefined") return "";
   // the full path first (show ip route), then the word before it (ip route); a bare keyword only at the start of a line,
@@ -160,6 +180,7 @@ const sortKids = ks => ks.sort((a, b) => (a.ph ? 1 : 0) - (b.ph ? 1 : 0) || labe
 // What IOS prints for a line ending in ?: "show ?" lists the next words with a description, "sh?" lists the words that start that way
 function iosHelp(db, mode, line) {
   if (!isIos(mode)) return { lines: ["? help is an IOS feature. This prompt is a PC or server shell."] };
+  HELP_MODE = mode;
   const body = String(line).replace(/\?$/, ""), listNext = body === "" || /\s$/.test(body);
   const toks = tokens(body);
   const done = listNext ? toks : toks.slice(0, -1), part = listNext ? "" : toks[toks.length - 1];

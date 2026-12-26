@@ -216,3 +216,12 @@ test("explanations: RIP version 2, a trunk's add keyword, and passive interfaces
   assert.match(describe("ip nat inside source list 1 pool P overload", "config").text, /^PAT with a pool/);
   assert.match(describe("boot system flash:c2900-universalk9-mz.SPA.155-3.M4a.bin", "config").text, /155-3\.M4a\.bin/);
 });
+test("? help describes an IPv4 value the way IOS does for that command", () => {
+  const h = (m, l) => plain(cli.run(`iosHelp(IOSDB, ${JSON.stringify(m)}, ${JSON.stringify(l)})`)).lines.join("\n");
+  assert.match(h("config-router", "network ?"), /A\.B\.C\.D\s+Network number$/m);
+  assert.match(h("config-router", "network 10.0.12.0 ?"), /wild card bits/);
+  assert.match(h("config", "ip route 10.0.0.0 255.0.0.0 ?"), /Forwarding router's address/);
+  assert.match(h("config-if", "ip address 10.0.0.1 ?"), /IP subnet mask/);
+  assert.match(h("config", "access-list 10 deny ?"), /A\.B\.C\.D\s+Address to match/);
+  assert.match(h("config-if", "standby 1 ip ?"), /Virtual IP address/);
+});

@@ -153,9 +153,9 @@ function termHTML(it) {
 function roundCue(it) {
   const st = steps(it)[run.step]; if (!st) return "";
   const a = alts(st[1])[0], line = hasBlank(a) ? sampleOf(a) : a;
-  if (run.retry) return `<p class="roundcue">From memory: you peeked this line. Type it without help (line ${run.retryAt + 1} of ${run.retry.length} to redo).</p>`;
-  if (run.round === 1) return `<p class="roundcue"><b>Round 1 of 3 · copy it.</b> Type this: <code>${esc(line)}</code></p>`;
-  if (run.round === 2) return `<p class="roundcue"><b>Round 2 of 3 · from its purpose.</b> ${esc(purposeCue(line, modeOf(st[0]), st[2]))} Use ? and Tab to find the words; there is no Peek.</p>`;
+  if (run.retry) return `<p class="roundcue"><b>Round 3: From memory.</b> You peeked at this line, so type it again without help (line ${run.retryAt + 1} of ${run.retry.length} to redo).</p>`;
+  if (run.round === 1) return `<p class="roundcue"><b>Round 1 of 3: Copy the command.</b> Type exactly this: <code>${esc(line)}</code></p>`;
+  if (run.round === 2) return `<p class="roundcue"><b>Round 2 of 3: Work out the command from what it does.</b> This line: ${esc(purposeCue(line, modeOf(st[0]), st[2]))} Type the command yourself; ? and Tab help, and Peek is off.</p>`;
   return "";
 }
 // a requirement with its exact values in bold (addresses, interfaces, VLAN, AD and other numbers, names), so what the
@@ -290,7 +290,7 @@ function render(focus) {
   const asking = run.done || run.flipped;   // once you have answered: the step by step chat is a tap away
   st.innerHTML = `<div class="card">${meta}${body}${foot}${asking ? askHTML() : ""}</div>
   <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button>${it.kind === "recall" && !typedNow(it) && !run.flipped ? `<button class="btn primary" id="flip">Show answer</button>` : ""}</div>
-  ${run.done && run.round === 1 ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="round2">Round 2: from its purpose →</button></div><p class="foot">Copying doesn't change your schedule. Round 2 asks for each line from what it does.</p>` : run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
+  ${run.done && run.round === 1 ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="round2">Round 2: work it out from what it does →</button></div><p class="foot">Copying doesn't change your schedule. Round 2 hides the commands and shows only what each line does. Round 3, on a later day, is from memory: just the prompt.</p>` : run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
   $("undo").onclick = undo;
   // Ask Claude: the drill, what it showed, its answer, and how it went
   if (asking) bindAsk(st, () => {
