@@ -15,7 +15,8 @@ async function answerOne(p, right) {
   } else if (type === "simlet") {
     for (let si = 0; si < q.subs.length; si++) { const s = q.subs[si], oi = right ? s.a[0] : [...s.o.keys()].find(i => !s.a.includes(i)); await p.click(`[data-si="${si}"][data-so="${oi}"]`); }
   } else if (type === "lab") {
-    for (const l of right ? q.sol : q.bad) { await p.fill("#termin", l); await p.press("#termin", "Enter"); }
+    // a ticket with several devices: press the device button, then type that device's line
+    for (const l of right ? q.sol : q.bad) { if (Array.isArray(l)) await p.click(`[data-dev="${l[0]}"]`); await p.fill("#termin", Array.isArray(l) ? l[1] : l); await p.press("#termin", "Enter"); }
   }
   assert.equal(await p.locator("#nextq").isDisabled(), false, `${q.id} is answered, so Next is enabled`);
   await p.click("#nextq");

@@ -52,3 +52,35 @@ test("a lab keeps what you typed if the app is closed, and a lab left open when 
   assert.match(await p.textContent(".score-hero"), /100% \(1 of 1\)/);
   await ctx.close();
 });
+
+test("troubleshooting: 8 tickets with a hidden fault, fixed through the terminal, graded on the symptom; two device tickets switch devices", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  const errors = []; p.on("pageerror", e => errors.push(e.message));
+  await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]");
+  assert.match(await p.textContent("#exam"), /Troubleshooting[\s\S]*8 tickets/);
+  await p.click('[data-start="trouble"]');
+  for (let n = 0; n < 8; n++) {
+    await p.waitForSelector("#termin");
+    assert.match(await p.textContent(".qcard .kicker"), /^Troubleshooting ticket/);
+    assert.ok(await env.overflow(p) <= 0, `ticket ${n + 1} is wider than the phone`);
+    await answerOne(p, n !== 0);   // the first one with the typical mistake, the rest fixed
+  }
+  await p.waitForSelector(".score-hero");
+  assert.match(await p.textContent(".score-hero"), /\(7 of 8\)/);
+  const first = p.locator("details.rev").first(); await first.locator("summary").click();
+  assert.match(await first.textContent(), /The fault that was configured[\s\S]*What you typed[\s\S]*A model answer/);
+  // a ticket on two switches: the device buttons switch the prompt, and the fix on SW2 passes
+  await p.click("#tohome");
+  await p.evaluate(() => { const q = FORMAT_BANK.find(x => x.id === "f-t12"); EX.current = { kind: "trouble", items: [itemFor(q, seededRng(1))], answers: {}, idx: 0, used: 0, runningSince: null, started: Date.now(), lab: {} }; draft = null; term = null; saveEx(); render(); });
+  await p.waitForSelector("[data-dev]");
+  assert.deepEqual(await p.locator("[data-dev]").allTextContents(), ["SW1", "SW2"]);
+  assert.equal((await p.textContent("#termp")).trim(), "SW1#");
+  await p.click('[data-dev="SW2"]'); assert.equal((await p.textContent("#termp")).trim(), "SW2#");
+  await p.fill("#termin", "show interfaces trunk"); await p.press("#termin", "Enter");
+  assert.match(await p.textContent("#termlog"), /SW2#show interfaces trunk[\s\S]*Gi0\/1\s+on\s+802\.1q\s+trunking\s+1\n/, "SW2's native VLAN is still 1: the fault is visible");
+  await answerOne(p, true);
+  await p.waitForSelector(".score-hero");
+  assert.match(await p.textContent(".score-hero"), /100% \(1 of 1\)/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

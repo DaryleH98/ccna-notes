@@ -28,25 +28,38 @@ const LAB = (() => {
     if (mode === "config-pmap" && kw(a, "class", 5)) return "config-pmap-c";
     return mode;
   }
-  // a terminal: its device, host name and mode; step() runs one line and returns what the device prints
+  // a terminal: the devices, each with its own host name and mode; step() runs one line on the device in use and returns what it
+  // prints. A lab has one device (q.dev). A troubleshooting ticket (q.pre) may have several (q.devs), and starts with its fault:
+  // the lines in q.pre, as [prompt, line], are configured before you begin and are not part of your answer.
   function terminal(q, preset) {
-    const lines = q.sol || [];
-    const prompts = []; { let host = hostOf(q.dev), mode = modeOfPrompt(q.dev); for (const l of lines) { prompts.push(promptOf(host, mode)); const t = DEV.words(l); host = renamed(host, mode, t); mode = nextMode(mode, t); } }
-    // the device is set up from the model answer's lines, as each CLI lab drill is, so its interfaces and addresses fit the task
-    const dev = DEV.create(q.dev, lines, prompts.length ? prompts : [q.dev]);
-    const st = { dev, host: hostOf(q.dev), mode: modeOfPrompt(q.dev), lines: [] };
-    st.prompt = () => promptOf(st.host, st.mode);
+    const devs = q.devs || [q.dev], sol = q.sol || [], ticket = !!q.pre;
+    const keyOf = p => hostOf(p);
+    let dev0;
+    if (ticket) dev0 = DEV.create(devs[0], [], devs);   // the example network as it is, then the fault on top
+    else {
+      // a lab's device is set up from the model answer's lines, as each CLI lab drill is, so its interfaces fit the task
+      const prompts = []; let host = hostOf(q.dev), mode = modeOfPrompt(q.dev);
+      for (const l of sol) { prompts.push(promptOf(host, mode)); const t = DEV.words(l); host = renamed(host, mode, t); mode = nextMode(mode, t); }
+      dev0 = DEV.create(q.dev, sol, prompts.length ? prompts : [q.dev]);
+    }
+    const sess = {}; devs.forEach(p => { sess[keyOf(p)] = { host: hostOf(p), mode: modeOfPrompt(p) }; });
+    for (const [p, l] of q.pre || []) { try { DEV.run(dev0, modeOfPrompt(p), l, p); } catch (e) { /* a fault line the model does not know is skipped */ } }
+    const st = { dev: dev0, active: keyOf(devs[0]), lines: [], devs: devs.map(keyOf), multi: devs.length > 1 };
+    st.prompt = k => { const x = sess[k || st.active]; return promptOf(x.host, x.mode); };
+    st.use = k => { if (sess[k]) st.active = k; };
     st.step = line => {
-      const p = st.prompt(), t = DEV.words(line);
+      const x = sess[st.active], p = promptOf(x.host, x.mode), t = DEV.words(line);
       if (!t.length) return { prompt: p, out: [] };
-      st.lines.push(line);
+      st.lines.push(st.multi ? [st.active, line] : line);
       let out = [];
-      try { out = DEV.run(st.dev, st.mode, line, p) || []; } catch (e) { out = []; }
+      try { out = DEV.run(st.dev, x.mode, line, p) || []; } catch (e) { out = []; }
       if (out.sim === false) out = [`% This practice lab does not model "${line.trim()}".`];
-      st.host = renamed(st.host, st.mode, t); st.mode = nextMode(st.mode, t);
+      x.host = renamed(x.host, x.mode, t); x.mode = nextMode(x.mode, t);
       return { prompt: p, out: Array.from(out) };
     };
-    for (const l of preset || []) st.step(l);
+    // replay saved lines: a plain line runs on the device in use, [device, line] on that device
+    for (const e of preset || []) { if (Array.isArray(e)) { st.use(e[0]); st.step(e[1]); } else st.step(e); }
+    st.use(keyOf(devs[0]));
     return st;
   }
   const hostOf = p => (String(p).match(/^([A-Za-z][\w-]*)/) || [, "R1"])[1];
@@ -56,9 +69,12 @@ const LAB = (() => {
   function grade(q, lines) {
     const st = terminal(q, lines || []);
     return q.checks.map(ch => {
+      // a check runs on the device it names (a ticket can have several), at the privileged EXEC prompt
       let out = "";
-      try { out = Array.from(DEV.run(st.dev, "exec", ch.show, promptOf(st.host, "exec")) || []).join("\n"); } catch (e) { out = ""; }
-      return new RegExp(ch.re, "m").test(out);
+      const k = ch.dev || st.devs[0];
+      try { out = Array.from(DEV.run(st.dev, "exec", ch.show, k + "#") || []).join("\n"); } catch (e) { out = ""; }
+      const hit = new RegExp(ch.re, "m").test(out);
+      return ch.not ? !hit : hit;   // not: passes when the output does not show it (a wrong line that must be gone)
     });
   }
   return { terminal, grade, nextMode, promptOf };

@@ -3,7 +3,7 @@ const EXAM_KEY = "ccna_exam_v1";
 const SCEN = typeof SCENARIO_BANK !== "undefined" ? SCENARIO_BANK : [];
 const FMT = typeof FORMAT_BANK !== "undefined" ? FORMAT_BANK : [];
 const BY_ID = Object.fromEntries([...EXAM_BANK, ...SCEN, ...FMT].map(q => [q.id, q]));
-const bankFor = kind => EXAMS[kind] && EXAMS[kind].bank === "scenario" ? SCEN : EXAMS[kind] && EXAMS[kind].bank === "format" ? FMT : EXAM_BANK;
+const bankFor = kind => { const b = EXAMS[kind] && EXAMS[kind].bank; return b === "scenario" ? SCEN : b === "format" ? FMT : b === "ticket" ? FMT.filter(q => q.ticket) : EXAM_BANK; };
 // pick: the options chosen on a multiple choice question; draft: the answer being built on the other formats; term: a lab's terminal
 let EX = loadEx(), view = "home", pick = [], draft = null, term = null, tick = null;
 function loadEx() {
@@ -40,7 +40,7 @@ function renderHome(m) {
   m.innerHTML = `<section class="gatebox ${g.met ? "met" : ""}"><h2>${g.met ? "Ready: book or keep your exam date" : "Readiness gate"}</h2>
     <p>Pass two full mocks in a row with <b>${PASS.overall}% or more overall</b> and <b>no domain under ${PASS.domain}%</b>. Cisco does not publish the pass mark; this leaves you margin.</p>
     <p class="muted">${mocks.length ? `Full mocks taken: ${mocks.length}. In a row at the bar: ${g.streak} of 2.` : "No full mock yet. Start with a diagnostic, then take a full mock when you are past about Day 40."}</p></section>
-  ${Object.entries(EXAMS).map(([k, e]) => `<section class="examcard"><h2>${e.name}</h2><p>${e.about}</p>${k === "diag" ? `<p class="muted small">Covers Days 1 to ${t.done}, your course day${t.daySet ? "" : " (not set yet: set it on the home page)"}. Some questions are from the days' knowledge checks, so a day you just quizzed will feel easy.</p>` : e.bank === "scenario" ? `<p class="muted small">Not counted toward the readiness gate. Questions you have seen least come first, so three sittings cover the whole set.</p>` : e.bank === "format" ? `<p class="muted small">Not counted toward the readiness gate. A lab runs on the same simulator as the CLI lab: type the commands, check your work with show commands, and press Next when it meets the requirement.</p>` : `<p class="muted small">Questions you have seen least come first, so each mock is different.</p>`}<button class="check" data-start="${k}">Start ${e.name.toLowerCase()}</button></section>`).join("")}
+  ${Object.entries(EXAMS).map(([k, e]) => `<section class="examcard"><h2>${e.name}</h2><p>${e.about}</p>${k === "diag" ? `<p class="muted small">Covers Days 1 to ${t.done}, your course day${t.daySet ? "" : " (not set yet: set it on the home page)"}. Some questions are from the days' knowledge checks, so a day you just quizzed will feel easy.</p>` : e.bank === "scenario" ? `<p class="muted small">Not counted toward the readiness gate. Questions you have seen least come first, so three sittings cover the whole set.</p>` : e.bank === "ticket" ? `<p class="muted small">Not counted toward the readiness gate. Work it the way you would on the job: start at Layer 1 (show ip interface brief), then the VLANs and trunks, the routing table, and ACLs and NAT, following the packet.</p>` : e.bank === "format" ? `<p class="muted small">Not counted toward the readiness gate. A lab runs on the same simulator as the CLI lab: type the commands, check your work with show commands, and press Next when it meets the requirement.</p>` : `<p class="muted small">Questions you have seen least come first, so each mock is different.</p>`}<button class="check" data-start="${k}">Start ${e.name.toLowerCase()}</button></section>`).join("")}
   <section><h2>Your results</h2>${EX.history.length ? `<table class="hist"><thead><tr><th>Date</th><th>Exam</th><th>Score</th><th>Weakest</th></tr></thead><tbody>${EX.history.slice().reverse().slice(0, 12).map(h => { const w = Object.entries(h.dom).filter(([, x]) => x.total).sort((a, b) => a[1].pct - b[1].pct)[0]; return `<tr><td>${new Date(h.at).toLocaleDateString()}</td><td>${EXAMS[h.kind].name}</td><td><b>${h.pct}%</b>${meetsBar(h) ? " ✓" : ""}</td><td>${w ? w[0] + ".0 · " + w[1].pct + "%" : ""}</td></tr>`; }).join("")}</tbody></table>${EX.last ? `<p><button class="linkbtn" id="lastres">Review your last exam</button></p>` : ""}` : `<p class="muted">No exams yet.</p>`}</section>
   <p class="muted small">These questions are written to v2.0's topics, but they are not Cisco's questions. Use the scores as a guide, not a prediction.</p>`;
   m.querySelectorAll("[data-start]").forEach(b => b.onclick = () => start(b.dataset.start));
@@ -94,7 +94,8 @@ function wireExam(m, c, spec) {
   }, 1000);
 }
 /* ---------- the exam's other formats: drag and drop, ordering, several questions on one output, and labs ---------- */
-const TYPE_NAME = { match: "Drag and drop", order: "Put in order", simlet: "Several questions on one output", lab: "Lab" };
+const TYPE_NAME = { match: "Drag and drop", order: "Put in order", simlet: "Several questions on one output", lab: "Lab", ticket: "Troubleshooting ticket" };
+const typeName = q => TYPE_NAME[q.ticket ? "ticket" : q.type];
 function renderFormat(m, c, it, q, spec) {
   stopTick(); c.lab = c.lab || {};
   clockStart(c, Date.now()); clockBeat(c, Date.now()); saveEx();
@@ -116,14 +117,15 @@ function renderFormat(m, c, it, q, spec) {
     ready = draft.v.every((v, si) => v.length === q.subs[si].a.length);
   } else if (q.type === "lab") {
     if (!term || term.id !== it.id) { term = LAB.terminal(q, c.lab[it.id] || []); term.id = it.id; term.log = (c.lab[it.id] || []).length ? [`(your ${c.lab[it.id].length} earlier lines were run again)`] : []; }
-    body = `<p class="muted small">Configure the device in the terminal. Check your work with show commands; your answer is graded on the device when you press Next.</p>
+    body = `<p class="muted small">${q.ticket ? "The fault is already configured. Find it with show commands, fix it, then check that the symptom is gone. You are graded on the devices when you press Next." : "Configure the device in the terminal. Check your work with show commands; your answer is graded on the device when you press Next."}</p>
+      ${term.multi ? `<div class="devtabs" role="group" aria-label="Device">${term.devs.map(k => `<button class="devbtn${k === term.active ? " on" : ""}" data-dev="${esc(k)}" aria-pressed="${k === term.active}">${esc(k)}</button>`).join("")}</div>` : ""}
       <div class="labterm"><pre class="termlog" id="termlog">${esc(term.log.join("\n"))}</pre><label class="termrow"><span class="termp" id="termp">${esc(term.prompt())}</span><input id="termin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></label></div>
       <p><button class="linkbtn" id="labreset">Start this lab again</button></p>`;
     ready = true;
   }
   m.innerHTML = `<section class="qcard"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span class="clock" id="clock">${fmtClock(clockLeft(c, Date.now(), spec.minutes))}</span></div>
     <div class="qprog"><i style="width:${c.idx / c.items.length * 100}%"></i></div>
-    <p class="kicker">${TYPE_NAME[q.type]}${q.type === "simlet" ? ` · ${q.subs.length} questions, each one mark` : ""}</p><p class="qt">${esc(q.q)}</p>${body}
+    <p class="kicker">${typeName(q)}${q.type === "simlet" ? ` · ${q.subs.length} questions, each one mark` : ""}</p><p class="qt">${esc(q.q)}</p>${body}
     <div class="qnav"><button class="linkbtn" id="endx">End exam</button><button class="check" id="nextq" ${ready ? "" : "disabled"}>${c.idx + 1 === c.items.length ? "Finish" : "Next"}</button></div>
     <p class="muted small">${spec.name}. No going back, as in the real exam. Your place is saved if you close the app; the clock stops while it is closed.</p></section>`;
   markWide(m);
@@ -147,6 +149,7 @@ function renderFormat(m, c, it, q, spec) {
       c.lab[it.id] = term.lines.slice(); saveEx();
       log.textContent = term.log.join("\n"); log.scrollTop = log.scrollHeight; $("termp").textContent = term.prompt();
     };
+    m.querySelectorAll("[data-dev]").forEach(b => b.onclick = () => { term.use(b.dataset.dev); renderFormat(m, c, it, q, spec); });
     $("labreset").onclick = () => { if (!confirm("Start this lab again? What you typed is cleared.")) return; c.lab[it.id] = []; term = null; saveEx(); renderFormat(m, c, it, q, spec); };
     if (matchMedia("(pointer:fine)").matches) inp.focus();
   }
@@ -156,6 +159,8 @@ function renderFormat(m, c, it, q, spec) {
   };
   wireExam(m, c, spec);
 }
+// a lab line as typed: on a ticket with several devices it says which one
+const labLine = l => Array.isArray(l) ? `${l[0]}: ${l[1]}` : l;
 // the review of one question in the other formats
 function reviewFormat(q, it, ans) {
   const mark = ok => ok ? " ✓" : " ✗";
@@ -166,7 +171,8 @@ function reviewFormat(q, it, ans) {
     return `<p class="qt"><b>${si + 1}.</b> ${esc(sq.q)}${mark(sameAnswer(mine, sq.a))}</p><ul class="revopts">${it.order[si].map(oi => `<li class="${sq.a.includes(oi) ? "right" : mine.includes(oi) ? "wrong" : ""}">${esc(sq.o[oi])}${sq.a.includes(oi) ? " ✓" : mine.includes(oi) ? " ✗ your answer" : ""}</li>`).join("")}</ul><p>${esc(sq.why)}</p>`; }).join("")}`;
   if (q.type === "lab") { const pass = (ans && ans.pass) || q.checks.map(() => false), lines = (ans && ans.lines) || [];
     return `<p class="exlabel">Checks on your device</p><ul class="revopts">${q.checks.map((ch, k) => `<li class="${pass[k] ? "right" : "wrong"}">${esc(ch.why)}${mark(pass[k])} <span class="wo">${esc(ch.show)}</span></li>`).join("")}</ul>
-      <p class="exlabel">What you typed</p>${exhibit(lines.length ? lines.join("\n") : "(nothing)")}<p class="exlabel">A model answer</p>${exhibit(q.sol.join("\n"))}`; }
+      ${q.pre && q.pre.length ? `<p class="exlabel">The fault that was configured</p>${exhibit(q.pre.map(([p, l]) => p + l).join("\n"))}` : ""}
+      <p class="exlabel">What you typed</p>${exhibit(lines.length ? lines.map(labLine).join("\n") : "(nothing)")}<p class="exlabel">A model answer</p>${exhibit(q.sol.map(labLine).join("\n"))}`; }
   return "";
 }
 function finish() {
@@ -196,7 +202,7 @@ function renderResult(m) {
   <section><h2>By domain</h2>${domBars(rec)}</section>
   <section><h2>Days to revisit</h2>${rec.revisit.length ? `<ol class="revisit">${rec.revisit.slice(0, 10).map(r => `<li>${dayLink(r.day)} <span class="muted">${r.missed} missed</span></li>`).join("")}</ol><p class="muted small">Most missed first. Reread the notes, then redo that day's knowledge check.</p>` : `<p>Nothing missed. Well done.</p>`}</section>
   <section><h2>Review: ${missed.length} missed${scen ? ` of ${items.length}` : ""}</h2>${scen ? `<p class="muted small">Every question is here: the ones you got right too, with the method and a reason for each option.</p>` : ""}${(scen ? items : missed).map((i, k) => { const q = BY_ID[i.id], yours = answers[i.id] || [], got = marksFor(q, answers[i.id]) === marksOf(q);
-    if (q.type && q.type !== "mc") return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}<span class="muted">${TYPE_NAME[q.type]}:</span> ${esc(q.q)}</summary>${reviewFormat(q, i, answers[i.id])}${q.why ? `<p>${esc(q.why)}</p>` : ""}<p>${dayLink(q.day)}</p></details>`;
+    if (q.type && q.type !== "mc") return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}<span class="muted">${typeName(q)}:</span> ${esc(q.q)}</summary>${reviewFormat(q, i, answers[i.id])}${q.why ? `<p>${esc(q.why)}</p>` : ""}<p>${dayLink(q.day)}</p></details>`;
     return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}${q.q}</summary>${topology(q)}${exhibit(q.x)}<ul class="revopts">${i.order.map(oi => `<li class="${q.a.includes(oi) ? "right" : yours.includes(oi) ? "wrong" : ""}">${q.o[oi]}${q.a.includes(oi) ? " ✓" : yours.includes(oi) ? " ✗ your answer" : ""}${q.wo && q.wo[oi] ? `<span class="wo">${q.wo[oi]}</span>` : ""}</li>`).join("")}</ul>${yours.length ? "" : `<p class="muted small">Not answered.</p>`}<p>${q.why}</p>${q.steps && q.steps.length ? `<p class="exlabel">How to work it</p><ol class="steps">${q.steps.map(s => `<li>${s}</li>`).join("")}</ol>` : ""}<p>${dayLink(q.day)}</p></details>`; }).join("") || `<p class="muted">Nothing to review.</p>`}</section>
   <p><button class="check" id="tohome">Back to practice exams</button></p>`;
   $("tohome").onclick = () => { view = "home"; render(); scrollTo(0, 0); };

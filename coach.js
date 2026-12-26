@@ -8,7 +8,9 @@ const EXAMS = {
   diag: { name: "Diagnostic", n: 30, minutes: 36, formats: 3, about: "30 questions from Day 1 to your course day, weighted like the exam, a few of them in the exam's other formats. About 35 minutes." },
   mock: { name: "Full mock", n: 100, minutes: 120, formats: 12, about: "100 questions from all of v2.0, weighted 25/25/20/20/10 by domain. Like the real exam, some are choose two, drag and drop, ordering, several questions on one output, or a lab you configure. 120 minutes." },
   // the formats themselves, to practice them: their own bank, and not part of the readiness gate
-  fmt: { name: "Exam formats", n: 15, minutes: 35, bank: "format", about: "15 questions in the formats besides single answer multiple choice: choose two, drag and drop matching, ordering, several questions on one output (a simlet), and labs you configure in a terminal and are graded on. 35 minutes. The review explains every one." },
+  // troubleshooting tickets: a symptom, devices with a hidden fault, and a terminal to find and fix it (format-bank.js)
+  trouble: { name: "Troubleshooting", n: 8, minutes: 45, bank: "ticket", about: "8 tickets: a symptom, one or more devices with a hidden fault, and a terminal. Use show commands to find the cause, fix it, and you are graded on whether the symptom is gone. The v2.0 topics that say troubleshoot, diagnose or interpret are practiced here. 45 minutes." },
+  fmt: { name: "Exam formats", n: 15, minutes: 35, bank: "format", mix: true, about: "15 questions in the formats besides single answer multiple choice: choose two, drag and drop matching, ordering, several questions on one output (a simlet), and labs you configure in a terminal and are graded on. 35 minutes. The review explains every one." },
   // harder, multi step questions (scenario-bank.js): their own bank, and not part of the readiness gate
   scen: { name: "Scenario exam", n: 20, minutes: 40, bank: "scenario", about: "20 harder questions from a set of 50 covering every v2.0 topic, weighted by domain: a topology, output from more than one device, a requirement to meet, and options that are almost right. 40 minutes. The review shows how to work each one and why every option is right or wrong." }
 };
@@ -76,11 +78,18 @@ function buildExam(bank, kind, done, seen, rng, formats) {
   const haveOf = pool => { const h = {}; pool.forEach(q => h[q.dom] = (h[q.dom] || 0) + 1); return h; };
   const take = (pool, want) => Object.keys(want).map(Number).flatMap(d => shuffled(pool.filter(q => q.dom === d), rng).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)).slice(0, Math.max(0, want[d])));
   const base = inRange(bank), more = spec.formats && formats ? inRange(formats) : [];
-  const extra = more.length ? take(more, quotas(spec.formats, haveOf(more))) : [];
+  // the format questions: an even mix of formats (choose two, drag and drop, ordering, simlet, lab), least seen first
+  const mix = (pool, n) => {
+    const by = {}; shuffled(pool, rng).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)).forEach(q => (by[q.type || "mc"] = by[q.type || "mc"] || []).push(q));
+    const kinds = shuffled(Object.keys(by), rng), out = [];
+    for (let k = 0; out.length < n && kinds.some(t => by[t].length); k++) { const t = kinds[k % kinds.length]; if (by[t].length) out.push(by[t].shift()); }
+    return out;
+  };
+  const extra = more.length ? mix(more, spec.formats) : [];
   // each domain keeps its share of the whole exam: the regular questions fill what the format questions leave
   const want = quotas(spec.n, haveOf([...base, ...more])), got = haveOf(extra);
   Object.keys(want).forEach(d => want[d] -= got[d] || 0);
-  const picked = [...take(base, want), ...extra];
+  const picked = spec.mix ? mix(base, spec.n) : [...take(base, want), ...extra];
   return shuffled(picked, rng).map(q => itemFor(q, rng));
 }
 // what an exam keeps for each question: its id, and the order its choices are shown in

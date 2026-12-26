@@ -176,7 +176,16 @@ const DEV = (() => {
     }
     if (d.kind === "switch") { let c = null; for (const t of T) { const f = ifOf(t); if (f) { c = f; if (/^Vlan/.test(f) && !(f in first) && !d.ifs[f]) { d.ifs[f] = IF({}); const v = +f.slice(4); if (!d.vlans[v]) d.vlans[v] = "VLAN" + String(v).padStart(4, "0"); } } } }
     if (has(/^(access-list|ip access-list) /)) d.acls = {};
-    if (has(/^ip nat /) && d.nat) d.nat = { seed: false, statics: [], rules: [], pools: {} };
+    if (has(/^ip nat /) && d.nat) {
+      d.nat = { seed: false, statics: [], rules: [], pools: {} };
+      // a drill that practices only the NAT rule works on an example network whose LAN (G0/1) and WAN (G0/0) are already marked
+      if (!has(/^ip nat (inside|outside)$/) && d.ifs["GigabitEthernet0/1"]) {
+        const lan = d.ifs["GigabitEthernet0/1"]; lan.nat = "inside"; d.ifs["GigabitEthernet0/0"].nat = "outside";
+        // and that LAN is the network the drill's ACL matches
+        const acl = T.find(t => kw(t[0] || "", "access-list") && kw(t[2] || "", "permit") && isIp(t[3]) && isIp(t[4]));
+        if (acl && !inNet(lan.ip, acl[3], inv(acl[4]))) Object.assign(lan, { ip: n2ip(ip2n(acl[3]) + 1), mask: inv(acl[4]) });
+      }
+    }
     if (has(/^(router ospf|ip ospf \S+ area)/) && d.ospf) { d.ospf.nets = []; d.ospf.on = false; }
     if (has(/^router eigrp /) && d.kind === "router") d.eigrp = null;
     if (has(/^ip host /)) d.hosts = {};
@@ -322,10 +331,11 @@ const DEV = (() => {
   const nbrFacing = (d, n) => n === "GigabitEthernet0/0" || /^Tunnel/.test(n);
   const ospfType = (n, i) => /^Loopback/.test(n) ? "LOOPBACK" : (i.ospfNet === "point-to-point" || /^Tunnel/.test(n)) ? "POINT_TO_POINT" : "BROADCAST";
   const ospfCost = (d, n, i) => i.ospfCost || (/^Loopback/.test(n) ? 1 : Math.max(1, Math.floor(d.ospf.ref * 1000 / bwOf(n))));
-  const timersOk = i => (i.hello || 10) === 10 && (i.dead || 40) === 40;
+  const timersOk = i => (i.hello || 10) === 10 && (i.dead || (i.hello || 10) * 4) === 40;
   const nbrRid = d => d.n === 1 ? "2.2.2.2" : "1.1.1.1";
   function ospfNbrs(d) {
-    return ospfIfs(d).filter(x => nbrFacing(d, x.n) && lineUp(d, x.n) && !d.ospf.passive.includes(x.n) && timersOk(x.i)).map(x => {
+    // the neighbor must agree: same area (the example neighbor uses area 0 on the link, any area on a tunnel), timers, not passive
+    return ospfIfs(d).filter(x => nbrFacing(d, x.n) && lineUp(d, x.n) && !d.ospf.passive.includes(x.n) && timersOk(x.i) && (String(x.area) === "0" || /^Tunnel/.test(x.n))).map(x => {
       const p2p = ospfType(x.n, x.i) === "POINT_TO_POINT", me = ospfRole(d, x);
       return { n: x.n, rid: nbrRid(d), ip: /^Tunnel/.test(x.n) ? n2ip(ip2n(x.i.ip) + 1) : d.peerIp || `10.0.12.${d.peer}`, pri: 1, state: p2p ? "FULL/  -" : me === "DR" ? "FULL/BDR" : "FULL/DR" };
     });
@@ -668,10 +678,12 @@ const DEV = (() => {
     const head = "Pro Inside global      Inside local       Outside local      Outside global";
     if (!d.nat || d.nat.seed) return [head, "tcp 203.0.113.1:1024   192.168.1.10:51544 8.8.8.8:443        8.8.8.8:443", "--- 203.0.113.5        192.168.1.20       ---                ---"];   // PAT through pool PUBLIC, and one static entry
     const rows = d.nat.statics.map(s => `${pad("---", 4)}${pad(s.global, 19)}${pad(s.local, 19)}${pad("---", 19)}---`);
+    const outside = Object.entries(d.ifs).filter(([, i]) => i.nat === "outside").map(([n]) => n), inside = Object.values(d.ifs).filter(i => i.nat === "inside" && i.ip);
     for (const r of d.nat.rules) {
       const host = aclHost(d, r.acl); if (!host) continue;
+      if (!(r.iface ? outside.includes(r.iface) : outside.length) || !inside.some(i => inNet(host, i.ip, i.mask))) continue;
       const g = r.pool ? poolFirst(d.nat.pools[r.pool]) : ((d.ifs[r.iface] || {}).ip || "203.0.113.2");
-      rows.push(r.overload || r.iface ? `${pad("icmp", 4)}${pad(g + ":1", 19)}${pad(host + ":1", 19)}${pad("8.8.8.8:1", 19)}8.8.8.8:1` : `${pad("---", 4)}${pad(g, 19)}${pad(host, 19)}${pad("---", 19)}---`);
+      rows.push(r.overload || r.iface ? `${"icmp "}${pad(g + ":1", 19)}${pad(host + ":1", 19)}${pad("8.8.8.8:1", 19)}8.8.8.8:1` : `${pad("---", 4)}${pad(g, 19)}${pad(host, 19)}${pad("---", 19)}---`);
     }
     return [head, ...rows];
   }
@@ -921,7 +933,13 @@ const DEV = (() => {
     const big = (t.find((x, k) => kw(t[k - 1] || "", "size") && /^\d+$/.test(x)) || 100), n = +(t.find((x, k) => kw(t[k - 1] || "", "repeat") && /^\d+$/.test(x)) || 5);
     const out = [];
     if (name) { if (!ip) return [`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"})`, `% Unrecognized host or address, or protocol not running.`]; out.push(`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"}) [OK]`, ""); }
-    return [...out, "Type escape sequence to abort.", `Sending ${n}, ${big}-byte ICMP Echos to ${/:/.test(ip) ? v6(ip) : ip}, timeout is 2 seconds:`, ...(t.some(x => /^df-bit$/i.test(x)) ? ["Packet sent with the DF bit set"] : []), "!".repeat(Math.min(n, 70)), ...(n > 70 ? ["!".repeat(n - 70)] : []), `Success rate is 100 percent (${n}/${n}), round-trip min/avg/max = 1/1/2 ms`];
+    const ok = d.kind !== "router" || !isIp(ip) || canReach(d, ip), mark = ok ? "!" : ".";
+    return [...out, "Type escape sequence to abort.", `Sending ${n}, ${big}-byte ICMP Echos to ${/:/.test(ip) ? v6(ip) : ip}, timeout is 2 seconds:`, ...(t.some(x => /^df-bit$/i.test(x)) ? ["Packet sent with the DF bit set"] : []), mark.repeat(Math.min(n, 70)), ...(n > 70 ? [mark.repeat(n - 70)] : []),
+      ok ? `Success rate is 100 percent (${n}/${n}), round-trip min/avg/max = 1/1/2 ms` : `Success rate is 0 percent (0/${n})`];
+  }
+  // a router reaches an address on its own up interfaces' networks, or through a route in its table
+  function canReach(d, ip) {
+    return Object.entries(d.ifs).some(([n, i]) => i.ip && inNet(ip, i.ip, i.mask) && lineUp(d, n)) || [...connected(d), ...installed(d)].some(r => inNet(ip, r.net, p2m(r.p)));
   }
   // a name: this device's ip host entries, then any DNS server in the drill that knows it
   function resolve(d, name) {
@@ -997,6 +1015,11 @@ const DEV = (() => {
     if (/^ansible-playbook /.test(c)) return ["", "PLAY [Back up router configs] **************************************************", "", "TASK [Run show running-config] *************************************************", "ok: [R1]", "ok: [R2]", "", "PLAY RECAP *********************************************************************", "R1                         : ok=1    changed=0    unreachable=0    failed=0", "R2                         : ok=1    changed=0    unreachable=0    failed=0"];
     if (/^ansible /.test(c)) return ["R1 | SUCCESS => {", '    "changed": false,', '    "stdout_lines": [', '        [', '            "Interface              IP-Address      OK? Method Status                Protocol",', '            "GigabitEthernet0/0     10.0.12.1       YES manual up                    up"', "        ]", "    ]", "}"];
     return [];
+  }
+  // after a change, any OSPF neighbor that has just come up prints its adjacency message
+  function ospfUpMsgs(d, change, before) {
+    before = before || []; if (!d.ospf) return [];
+    return ospfNbrs(d).filter(x => !before.includes(x.n) && !(d.ospfUp || []).includes(x.n)).map(x => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`);
   }
   // configuration: change the model; print only what IOS prints
   function config(d, mode, t) {
@@ -1222,6 +1245,19 @@ const DEV = (() => {
       const before = ospfNbrs(d).map(x => x.n); d.ospf.on = true; d.ospf.nets.push({ net: t[1], wc: t[2], area: t[4] || "0" });
       return ospfNbrs(d).filter(x => !before.includes(x.n)).map(x => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`);
     }
+    if (kw(t[0], "no") && starts(t.slice(1), "passive-interface") && mode === "config-router") {
+      const f = ifName(t[2] || ""); if (!f) return [];
+      if (d.rp === "eigrp" && d.eigrp) { d.eigrp.passive = d.eigrp.passive.filter(n => n !== f.long); return []; }
+      const before = ospfNbrs(d).map(x => x.n); d.ospf.passive = d.ospf.passive.filter(n => n !== f.long);
+      return ospfNbrs(d).filter(x => !before.includes(x.n)).map(x => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`);
+    }
+    if (kw(t[0], "no") && starts(t.slice(1), "network") && mode === "config-router" && isIp(t[2])) {
+      const before = ospfNbrs(d).map(x => x.n);
+      if (d.rp === "eigrp" && d.eigrp) { d.eigrp.nets = d.eigrp.nets.filter(x => !(x.net === t[2] && (!t[3] || x.wc === t[3]))); return []; }
+      d.ospf.nets = d.ospf.nets.filter(x => !(x.net === t[2] && (!isIp(t[3]) || x.wc === t[3]) && (!t[5] || String(x.area) === String(t[5]))));
+      const lost = before.filter(n => !ospfNbrs(d).some(x => x.n === n));
+      return lost.map(n => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${nbrRid(d)} on ${n} from FULL to DOWN, Neighbor Down: Interface down or detached`);
+    }
     if (starts(t, "passive-interface") && mode === "config-router") {
       const f = ifName(t[1] || ""); if (!f) return [];
       if (d.rp === "eigrp" && d.eigrp) { const had = eigrpNbrs(d).some(x => x.n === f.long); d.eigrp.passive.push(f.long); return had ? [`${now()}: %DUAL-5-NBRCHANGE: EIGRP-IPv4 ${d.eigrp.as}: Neighbor ${eigrpNbrs({ ...d, eigrp: { ...d.eigrp, passive: [] } })[0].ip} (${f.long}) is down: interface passive`] : []; }
@@ -1238,8 +1274,14 @@ const DEV = (() => {
     if (starts(t, "ip ospf cost") && cur) { cur.ospfCost = +t[3]; return []; }
     if (starts(t, "ip ospf priority") && cur) { cur.ospfPri = +t[3]; return []; }
     if (starts(t, "ip ospf network") && cur) { cur.ospfNet = kw(t[3] || "", "point-to-point") ? "point-to-point" : "broadcast"; return []; }
-    if (starts(t, "ip ospf hello-interval") && cur) { cur.hello = +t[3]; return []; }
-    if (starts(t, "ip ospf dead-interval") && cur) { cur.dead = +t[3]; return []; }
+    if (kw(t[0], "no") && starts(t.slice(1), "ip ospf hello-interval") && cur) { cur.hello = null; return ospfUpMsgs(d, () => {}); }
+    if (kw(t[0], "no") && starts(t.slice(1), "ip ospf dead-interval") && cur) { cur.dead = null; return ospfUpMsgs(d, () => {}); }
+    if (kw(t[0], "no") && starts(t.slice(1), "ip helper-address") && cur) { cur.helper = null; return []; }
+    if (kw(t[0], "no") && starts(t.slice(1), "ip access-group") && cur) { if (cur.acl) delete cur.acl[(t[4] || "in").toLowerCase().startsWith("o") ? "out" : "in"]; return []; }
+    if (kw(t[0], "no") && starts(t.slice(1), "switchport trunk allowed vlan") && cur) { tg().forEach(([, i]) => { i.allowed = null; }); return []; }
+    if (starts(t, "ip ospf hello-interval") && cur) { const before = ospfNbrs(d).map(x => x.n); cur.hello = +t[3];
+      return before.filter(n => !ospfNbrs(d).some(x => x.n === n)).map(n => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${nbrRid(d)} on ${n} from FULL to DOWN, Neighbor Down: Dead timer expired`).concat(ospfUpMsgs(d, () => {}, before)); }
+    if (starts(t, "ip ospf dead-interval") && cur) { cur.dead = +t[3]; return ospfUpMsgs(d, () => {}); }
     if (starts(t, "ipv6 router ospf")) { d.ospf3 = d.ospf3 || { pid: +t[3], rid: null, passive: [] }; return []; }
     if (starts(t, "passive-interface") && mode === "config-rtr" && d.ospf3) { const f = ifName(t[1] || ""); if (f) d.ospf3.passive.push(f.long); return []; }
     if (starts(t, "router-id") && mode === "config-rtr" && d.ospf3) { d.ospf3.rid = t[1]; return []; }
