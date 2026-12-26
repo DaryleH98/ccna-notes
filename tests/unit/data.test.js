@@ -197,3 +197,11 @@ test("v2.0 1.1 cable cards: categories and their speeds, attenuation, crosstalk 
   for (const re of [/minimum for 1000BASE-T/, /80 m away/, /90 m of Cat 6/, /What is attenuation/, /crosstalk failures/, /large motors/]) assert.equal(find(re).obj, "1.1", String(re));
   assert.ok(cards.every(c => !/twists per inch/i.test(c.q + c.a)), "categories are defined by tested performance, not twist counts");
 });
+
+test("every typed CLI drill states the exact values to type: no capital placeholder such as IP, MASK or NAME is left in an answer", () => {
+  const { load, CLI } = require("../lib/load");
+  const c = load("cli-lab", CLI);
+  const bad = JSON.parse(c.run(`JSON.stringify(ITEMS.flatMap(it => { const ans = it.kind === "recall" ? [it.a] : it.kind === "type" ? [it.ans] : (it.s || []).map(s => s[1]);
+    return ans.filter(a => a && alts(String(a).split(/,\\s+/).join(" | ")).some(hasBlank)).map(a => (it.q || it.task || it.g || it.f) + " => " + a); }))`));
+  assert.deepEqual(bad.filter(x => !/^(Route code L|Set a PC)/.test(x)), []);
+});

@@ -46,7 +46,7 @@ test("the right device and mode for each command", () => {
   const at = re => card(re).steps.map(s => s[0]).join(" → ");
   assert.equal(at(/^Enter privileged EXEC/), "R1>");
   assert.equal(at(/^Enter global config/), "R1#");
-  assert.equal(at(/^Set the hostname/), "R1(config)#");
+  assert.equal(at(/^Name the device BRANCH1/), "R1(config)#");
   assert.equal(at(/^Bring an interface up/), "R1(config-if)#");
   assert.equal(at(/^Pick the console line/), "R1(config)#");
   assert.equal(at(/^Subinterface for VLAN 20 on R1/), "R1(config)#");
@@ -55,8 +55,8 @@ test("the right device and mode for each command", () => {
   assert.equal(at(/^Put the port in VLAN 10/), "SW1(config-if)#");
   assert.equal(at(/^Allow only VLANs 10 and 20/), "SW1(config-if)#");
   assert.equal(at(/^Windows IP settings/), "C:\\>");
-  assert.equal(at(/^Give G0\/0 an IP and turn it on/), "R1(config)# → R1(config-if)# → R1(config-if)#");
-  assert.equal(at(/^Console password, required/), "R1(config)# → R1(config-line)# → R1(config-line)#");
+  assert.equal(at(/^Give G0\/0 the address 10.0.12.1\/24 and turn it on/), "R1(config)# → R1(config-if)# → R1(config-if)#");
+  assert.equal(at(/^Console password ccna, required/), "R1(config)# → R1(config-line)# → R1(config-line)#");
   assert.equal(at(/^Create VLAN 10 named SALES/), "SW1(config)# → SW1(config-vlan)#");
   assert.deepEqual(card(/^Fix it, to save/).steps, [["R1#", "copy run start"]], "the note in brackets is not typed");
 });

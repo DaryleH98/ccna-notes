@@ -32,24 +32,24 @@ test("a command card asks you to type the command at its prompt, and accepts sho
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
 
-test("blanks take your own values: a wrong value is refused, Peek shows an example", async () => {
+test("command cards state the exact values: another address is refused, the stated one is accepted", async () => {
   const { ctx, p } = await lab();
-  await show(p, "^Set an IPv4 address");
-  assert.match(await p.textContent("#stage"), /Capital words are yours to fill in/);
-  await type(p, "ip address 10.9.9.1 255.255.255.7");
-  assert.match(await p.textContent("#term"), /% expected:\s*ip address IP MASK/);
-  await type(p, "ip add 10.9.9.1 255.255.255.0");
+  await show(p, "^Set the IPv4 address 10.0.12.1/24");
+  assert.doesNotMatch(await p.textContent("#stage"), /Capital words are yours to fill in/);
+  await type(p, "ip address 10.9.9.1 255.255.255.0");
+  assert.equal(await p.locator(".rate").count(), 0, "a different address is not the answer");
+  await type(p, "ip add 10.0.12.1 255.255.255.0");
   assert.ok(await p.locator(".rate").count());
   assert.ok(await p.locator(".rate .again.suggest").count(), "one miss on a one line drill suggests Again");
-  await show(p, "^Set the hostname");
+  await show(p, "^Name the device BRANCH1");
   await p.click("#peek");
-  assert.match(await p.textContent("#term"), /hostname NAME\s+\(for example: hostname BRANCH1\)/);
+  assert.match(await p.textContent("#term"), /hostname BRANCH1/);
   await ctx.close();
 });
 
 test("a sequence card moves through the modes as you type", async () => {
   const { ctx, p } = await lab();
-  await show(p, "^Give G0/0 an IP and turn it on");
+  await show(p, "^Give G0/0 the address 10.0.12.1/24 and turn it on");
   assert.equal((await p.textContent(".cmdrow .pr")).trim(), "R1(config)#");
   await type(p, "int g0/0");
   assert.equal((await p.textContent(".cmdrow .pr")).trim(), "R1(config-if)#");

@@ -29,7 +29,8 @@ const EXEC_INFO = [
   [/^dir\b|^show flash/, "Lists the files in flash memory, such as the IOS image", 43],
   [/^ssh /, "Opens an SSH session to another device", 42],
   [/^telnet /, "Opens an unencrypted Telnet session to another device", 42],
-  [/^terminal (length|monitor)/, "Changes how this terminal session shows output", 41],
+  [/^terminal monitor/, "Shows log and debug messages in this SSH or Telnet session (the console shows them already)", 41],
+  [/^terminal length/, "Sets how many lines this session shows before --More-- (0 means no pause)", 41],
   // show commands, most specific first
   [/^show ip int\S* br\S*/, "One line per interface: IP address, Status (Layer 1) and Protocol (Layer 2). The first command to run when troubleshooting", 7],
   [/^show ip int\S*/, "IP details for each interface: address and mask, helper address, and which ACLs are applied in and out", 34],
@@ -45,6 +46,7 @@ const EXEC_INFO = [
   [/^show run\S*( \| .*)?/, "The running config: what the device is doing now, in RAM. | include filters it to matching lines", 4],
   [/^show start\S*/, "The saved config in NVRAM, used at the next boot", 4],
   [/^show ver\S*/, "IOS version, uptime, the image file, memory, interfaces and the config register", 4],
+  [/^show int\S* transceiver/, "Optic (SFP) readings: temperature, transmit and receive power", 2],
   [/^show int\S* status err\S*/, "Ports that are err-disabled, and why (BPDU guard, port security)", 49],
   [/^show int\S* status/, "One line per switch port: name, connected or not, VLAN (or trunk), duplex and speed", 9],
   [/^show int\S* trunk/, "Which ports are trunking, their native VLAN, and which VLANs are allowed and active on each trunk", 17],
@@ -54,6 +56,7 @@ const EXEC_INFO = [
   [/^show int\S*$/, "Full detail for every interface, including error counters", 9],
   [/^show vlan( br\S*)?$/, "Each VLAN with its name and the access ports in it (trunk ports are not listed)", 16],
   [/^show mac address-table/, "The MAC address table: which MAC was learned on which port, in which VLAN", 5],
+  [/^show ip arp inspection/, "Dynamic ARP inspection settings per VLAN (enabled or not, validation checks) and its forwarded and dropped ARP counters", 51],
   [/^show (ip )?arp/, "The ARP table: IP address to MAC address mappings this device has learned", 6],
   [/^show spanning-tree summary/, "STP mode (PVST+ or Rapid PVST+), and how many ports are blocking or forwarding in each VLAN", 21],
   [/^show spanning-tree/, "Root bridge, this bridge's ID and priority, and each port's role (root, designated, alternate) and state", 20],
@@ -77,7 +80,6 @@ const EXEC_INFO = [
   [/^show ip dhcp snooping/, "DHCP snooping status: enabled VLANs and trusted ports", 50],
   [/^show ip dhcp bind\S*/, "Addresses this router's DHCP server has leased, and to which MAC", 39],
   [/^show ip dhcp pool/, "This router's DHCP pools and how many addresses are leased", 39],
-  [/^show ip arp inspection/, "Dynamic ARP inspection status and drop counters per VLAN", 51],
   [/^show port-security( int\S* \S+)?/, "Port security: maximum MACs, violation mode, secure MACs and violation count", 49],
   [/^show vtp status/, "VTP mode (server, client, transparent), domain name and configuration revision number", 19],
   [/^show logging/, "Logging settings and the recent syslog messages in the buffer", 41],
@@ -88,7 +90,6 @@ const EXEC_INFO = [
   [/^show users/, "Who is logged in, on which line (console or VTY)", 42],
   [/^show hosts/, "Host names this device can resolve, and its DNS servers", 38],
   [/^show power inline/, "PoE: how much power each port gives its device (phone or access point)", 52],
-  [/^show int\S* transceiver/, "Optic (SFP) readings: temperature, transmit and receive power", 2],
   [/^show policy-map int\S*/, "QoS policy counters on an interface: packets matched and dropped per class", 47],
   [/^show snmp/, "SNMP status: communities, traps and counters", 40],
   [/^show history/, "The last commands typed in this session", 4],
@@ -152,6 +153,7 @@ const CONFIG_EXTRA = [
   [/./, /^aaa authorization exec/, "Asks the AAA server (or local) what a user may do after logging in", 48],
   [/./, /^aaa accounting/, "Sends a record of what users did to the AAA server", 48],
   [/./, /^(tacacs|radius) server (\S+)/, "Defines $1 server $2; its address and key follow", 48],
+  [/./, /^address ipv4 (\S+) auth-port (\d+) acct-port (\d+)/, "The RADIUS server is at $1: authentication on UDP $2, accounting on UDP $3", 48],
   [/./, /^address ipv4 (\S+)/, "The AAA server's address is $1", 48],
   [/./, /^key (\S+)/, "The shared key this device and the AAA server both use", 48],
   [/./, /^ip host (\S+) (\S+)/, "A static host name: $1 resolves to $2 on this device, without DNS", 38],
@@ -159,7 +161,7 @@ const CONFIG_EXTRA = [
   [/./, /^ip dns server$/, "Makes this router answer DNS queries", 38],
   [/./, /^ip ftp (username|password)/, "The FTP $1 this device uses when it copies files", 43],
   [/./, /^ip scp server enable$/, "Lets SCP copy files to and from this device (needs SSH and AAA authorization)", 66],
-  [/./, /^boot system (\S+)/, "Boots from $1 at the next reload", 43],
+  [/./, /^boot system (.+)$/, "Boots from $1 at the next reload", 43],
   [/./, /^mls qos trust (cos|dscp)/, "Trusts the $1 marking that arrives on this port (an IP phone's voice marking)", 46],
   [/./, /^power inline auto$/, "PoE on: powers a phone or access point that asks for it", 52],
   [/./, /^storm-control action shutdown$/, "When storm control trips, err-disable the port", 65],
@@ -232,7 +234,7 @@ function describeCommand(line, mode) {
   if (/^do\s+/.test(low) && /^(config|dhcp)/.test(mode)) { const d = describeCommand(t.replace(/^do\s+/i, ""), "exec"); return d && { text: d.text + ". do runs it without leaving config mode", day: d.day }; }
   const exec = !mode || mode === "exec" || mode === "user" || mode === "windows" || mode === "linux" || /^show\b/.test(low);
   if (exec) for (const [re, text, day] of EXEC_INFO) if (re.test(low)) return { text, day };
-  const extra = () => { for (const [m, re, text, day] of CONFIG_EXTRA) { const x = t.match(re); if (x && m.test(mode || "")) return { text: text.replace(/\$(\d)/g, (_, i) => x[i] || ""), day }; } return null; };
+  const extra = () => { for (const [m, re, text, day] of CONFIG_EXTRA) { const x = t.match(re); if (x && m.test(mode || "")) return { text: text.replace(/\$(\d)/g, (_, i) => (x[i] || "").replace(/(\S) - (\S)/g, "$1-$2")), day }; } return null; };
   if (/^(exit|end)$/i.test(t) || /^interface /i.test(t)) { const e = extra(); if (e) return e; }
   if (!exec || /^(config|dhcp)/.test(mode)) {
     const head = MODE_SECTION[mode];

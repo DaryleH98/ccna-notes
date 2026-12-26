@@ -22,7 +22,7 @@ test("a correct show command prints the device's output and what the command is 
 
 test("a sequence: each line's own output and description, and the log messages wrap", async () => {
   const { ctx, p } = await open();
-  await drill(p, 'i.kind === "recall" && /^Give G0\\/0 an IP/.test(i.q)');
+  await drill(p, 'i.kind === "recall" && /^Give G0\\/0 the address 10\.0\.12\.1/.test(i.q)');
   await type(p, "int g0/0");
   assert.match(await p.locator("#term .cmdinfo").last().textContent(), /Selects interface GigabitEthernet0\/0/);
   await type(p, "ip address 10.0.12.1 255.255.255.0");
@@ -78,7 +78,7 @@ test("the terminal never makes the page wider than the phone, light and dark", a
 
 test("command history: Up and Down, Ctrl+P and Ctrl+N, and the ↑ ↓ buttons, like a router", async () => {
   const { ctx, p } = await open();
-  await drill(p, 'i.kind === "recall" && /^Give G0\\/0 an IP/.test(i.q)');
+  await drill(p, 'i.kind === "recall" && /^Give G0\\/0 the address 10\.0\.12\.1/.test(i.q)');
   assert.ok(await p.isDisabled("#histup"), "nothing to recall yet");
   await type(p, "int g0/0");
   await type(p, "ip adress 10.0.12.1 255.255.255.0");   // a typo

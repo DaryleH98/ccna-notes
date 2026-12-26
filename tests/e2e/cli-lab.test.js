@@ -220,7 +220,7 @@ test("CLI lab Study due: unticking days hides their drills but keeps every sched
 });
 
 /* learning rounds: copy, then from its purpose with ? but no Peek, then from memory; peeked lines come back */
-const fresh2 = p => p.evaluate(() => { const it = ITEMS.find(i => i.kind === "recall" && /^Give G0\/0 an IP/.test(i.q)); delete ST.items[it.id]; delete ST.stage[it.id]; setMode("study"); queue = [it]; next(); return it.id; });
+const fresh2 = p => p.evaluate(() => { const it = ITEMS.find(i => i.kind === "recall" && /^Give G0\/0 the address 10\.0\.12\.1/.test(i.q)); delete ST.items[it.id]; delete ST.stage[it.id]; setMode("study"); queue = [it]; next(); return it.id; });
 const g00 = ["int g0/0", "ip address 10.0.12.1 255.255.255.0", "no shut"];
 
 test("learning rounds: round 1 shows the command to copy and counts no misses; round 2 hides Peek", async () => {
@@ -300,7 +300,7 @@ test("learning rounds: every drill line has a round 2 cue, and none gives the co
 
 test("? on most lines or a slow run suggests Hard, says why, and is saved", async () => {
   const { ctx, p } = await open();
-  const id = await drill(p, 'i.kind === "recall" && /^Give G0\\/0 an IP/.test(i.q)');
+  const id = await drill(p, 'i.kind === "recall" && /^Give G0\\/0 the address 10\.0\.12\.1/.test(i.q)');
   for (const [k, l] of g00.entries()) { if (k < 2) { await p.fill("#cmd", l.split(" ")[0] + " ?"); await p.click("#qhelp"); } await type(p, l); }
   assert.match(await p.textContent("#term"), /no misses · \? on 2 of 3/);
   assert.match(await p.textContent("#term"), /Hard suggested: you needed \? on 2 of 3 lines/);
@@ -318,7 +318,7 @@ test("? on most lines or a slow run suggests Hard, says why, and is saved", asyn
 
 test("a clean, quick run with no ? still suggests Good, with no reason line", async () => {
   const { ctx, p } = await open();
-  await drill(p, 'i.kind === "recall" && /^Give G0\\/0 an IP/.test(i.q)');
+  await drill(p, 'i.kind === "recall" && /^Give G0\\/0 the address 10\.0\.12\.1/.test(i.q)');
   for (const l of g00) await type(p, l);
   assert.doesNotMatch(await p.textContent("#term"), /Hard suggested|\? on/);
   assert.equal(await p.locator(".rate .good.suggest").count(), 1);

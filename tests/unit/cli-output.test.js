@@ -70,7 +70,7 @@ test("routes, hostname, saving, pipes, ping and the PC", () => {
   assert.match(text(r, "config", "do sh ip int br"), /Interface\s+IP-Address/, "do runs show from config mode");
   const pc = DEV.create("C:\\>");
   assert.match(text(pc, "windows", "ipconfig /all"), /Default Gateway[ .]*: 192\.168\.1\.1/);
-  assert.match(text(pc, "windows", "arp -a"), /192\.168\.1\.1\s+00-11-22-33-44-01\s+dynamic/);
+  assert.match(text(pc, "windows", "arp -a"), /192\.168\.1\.1\s+00-d0-97-01-00-02\s+dynamic/);
 });
 
 test("every line of every drill runs on the model without errors, and every show command is modelled", () => {
@@ -144,4 +144,75 @@ test("floating static: kept out of show ip route while the primary is up, instal
   run(e, "config", "ip route 10.9.0.0 255.255.0.0 10.0.12.2"); run(e, "config", "ip route 10.9.0.0 255.255.0.0 10.0.12.3");
   assert.equal((text(e, "config", "do show ip route").match(/10\.9\.0\.0\/16/g) || []).length, 2);
   assert.match(plain(describe("ip route 0.0.0.0 0.0.0.0 203.0.113.5 210", "config")).text, /Floating static default route .* kept out of the routing table/);
+});
+
+/* a lab is several devices: each prompt's host keeps its own state, laid out as IOS lays it out */
+const lab = (steps) => { const d = DEV.create(steps[0][0], steps.map(s => s[1]), steps.map(s => s[0])); return { d, go: (p, l) => plain(DEV.run(d, (p.match(/\(([a-z0-9-]+)\)#$/) || [, p.endsWith("#") ? "exec" : /^[A-Z]:/.test(p) ? "windows" : "user"])[1], l, p)).join("\n") }; };
+test("each host in a lab is its own device, and a switch named ASW1 or DSW1 is a switch", () => {
+  const { go } = lab([["R1(config)#", "hostname R1"], ["R2#", "show ip interface brief"], ["ASW1#", "show vlan brief"], ["C:\\>", "ping 192.168.1.1"]]);
+  go("R1(config)#", "interface g0/2"); go("R1(config-if)#", "ip address 172.16.9.1 255.255.255.0");
+  assert.match(go("R1#", "show ip interface brief"), /GigabitEthernet0\/2\s+172\.16\.9\.1/);
+  assert.doesNotMatch(go("R2#", "show ip interface brief"), /172\.16\.9\.1/, "R2 does not see R1's address");
+  assert.match(go("R2#", "show ip interface brief"), /GigabitEthernet0\/0\s+10\.0\.12\.2/);
+  assert.match(go("ASW1#", "show vlan brief"), /^10\s+SALES/m, "ASW1 runs switch commands");
+  assert.match(go("C:\\>", "ping 192.168.1.1"), /Reply from 192\.168\.1\.1: bytes=32 time=1ms TTL=255/, "the PC answers in Windows format");
+});
+test("a new router out of the box: every port shut and unaddressed, no routes", () => {
+  const { go } = lab([["Router>", "enable"], ["Router#", "show ip interface brief"]]);
+  const t = go("Router#", "show ip interface brief");
+  assert.doesNotMatch(t, /\d+\.\d+\.\d+\.\d+/); assert.equal((t.match(/administratively down down/g) || []).length, 4);
+  assert.match(go("Router#", "show ip route"), /Gateway of last resort is not set/);
+});
+test("interface range, VLAN names, SVIs and trunks follow the configuration", () => {
+  const { go } = lab([["SW1(config)#", "vlan 30"], ["SW1(config-vlan)#", "name VOICE"], ["SW1(config-vlan)#", "vlan 40"], ["SW1(config)#", "interface range f0/9 - 10"], ["SW1(config-if-range)#", "shutdown"], ["SW1(config)#", "interface vlan 30"], ["SW1(config-if)#", "no shutdown"]]);
+  go("SW1(config)#", "vlan 30"); go("SW1(config-vlan)#", "name VOICE"); go("SW1(config-vlan)#", "vlan 40");
+  const v = go("SW1#", "show vlan brief");
+  assert.match(v, /^30\s+VOICE\s+active/m); assert.match(v, /^40\s+VLAN0040\s+active/m, "name went to VLAN 30, not 40");
+  go("SW1(config)#", "interface range f0/9 - 10"); const off = go("SW1(config-if-range)#", "shutdown");
+  assert.match(off, /FastEthernet0\/9, changed state to administratively down/); assert.match(off, /FastEthernet0\/10, changed state to administratively down/);
+  assert.match(go("SW1#", "show interfaces status"), /Fa0\/10\s+disabled/);
+  go("SW1(config)#", "interface vlan 30");
+  assert.match(go("SW1#", "show ip interface brief"), /Vlan30\s+unassigned\s+YES unset\s+administratively down down/, "a new SVI starts shut");
+  go("SW1(config)#", "interface g0/1"); go("SW1(config-if)#", "switchport trunk allowed vlan 10,30,99");
+  assert.match(go("SW1#", "show interfaces trunk"), /allowed and active in management domain\nGi0\/1\s+10,30\n/, "VLAN 99 does not exist, so it is not active");
+});
+test("ACLs, NAT and HSRP show what was configured", () => {
+  const { go } = lab([["R1(config)#", "access-list 5 deny 10.1.1.0 0.0.0.255"], ["R1(config)#", "ip access-list extended WEB"], ["R1(config)#", "ip nat inside source static 10.0.0.11 100.0.0.1"], ["R1(config-if)#", "standby 1 ip 192.168.1.254"], ["R2(config-if)#", "standby 1 ip 192.168.1.254"]]);
+  go("R1(config)#", "access-list 5 deny 10.1.1.0 0.0.0.255"); go("R1(config)#", "access-list 5 permit any");
+  go("R1(config)#", "ip access-list extended WEB"); go("R1(config-ext-nacl)#", "permit tcp any host 10.0.0.10 eq 80");
+  assert.equal(go("R1#", "show access-lists"), "Standard IP access list 5\n    10 deny   10.1.1.0, wildcard bits 0.0.0.255\n    20 permit any\nExtended IP access list WEB\n    10 permit tcp any host 10.0.0.10 eq www");
+  go("R1(config)#", "ip nat inside source static 10.0.0.11 100.0.0.1");
+  assert.match(go("R1#", "show ip nat translations"), /---\s+100\.0\.0\.1\s+10\.0\.0\.11/);
+  go("R1(config)#", "interface g0/1"); go("R1(config-if)#", "standby 1 priority 200"); go("R1(config-if)#", "standby 1 preempt");
+  assert.match(go("R1(config-if)#", "standby 1 ip 192.168.1.254"), /Standby -> Active/, "alone in the group, R1 becomes active");
+  go("R2(config)#", "interface g0/1"); go("R2(config-if)#", "standby 1 ip 192.168.1.254");
+  assert.match(go("R2#", "show standby brief"), /Gi0\/1\s+1\s+100\s+Standby 192\.168\.1\.1\s+local\s+192\.168\.1\.254/);
+});
+test("spanning tree elects the root among the lab's switches, and the loser of the third link blocks", () => {
+  const { go } = lab([["SW1#", "show spanning-tree vlan 1"], ["SW2#", "show spanning-tree vlan 1"], ["SW3#", "show spanning-tree vlan 1"]]);
+  assert.match(go("SW1#", "show spanning-tree vlan 1"), /This bridge is the root/);
+  assert.match(go("SW3#", "show spanning-tree vlan 1"), /Gi0\/2\s+Altn BLK/, "SW3 has the highest bridge ID, so it blocks toward SW2");
+  assert.match(go("SW3#", "show spanning-tree vlan 1"), /Address\s+0019\.aa01\.0000/, "MACs in lower case, as IOS prints them");
+});
+test("routing table headers, route lookups and IPv6 addresses are written as IOS writes them", () => {
+  const { go } = lab([["R1(config)#", "ip route 192.168.24.0 255.255.255.252 10.0.12.2"], ["R1#", "show ip route 192.168.4.1"]]);
+  go("R1(config)#", "ip route 192.168.24.0 255.255.255.252 10.0.12.2");
+  assert.match(go("R1#", "show ip route"), /192\.168\.24\.0\/30 is subnetted, 1 subnet\n/);
+  assert.match(go("R1#", "show ip route 192.168.4.1"), /Routing entry for 192\.168\.4\.0\/24\n  Known via "ospf 1", distance 110, metric 2, type intra area/);
+  assert.match(go("R1#", "show ip route 172.31.9.9"), /% Network not in table/, "a default route does not count");
+  go("R1(config)#", "interface g0/1"); go("R1(config-if)#", "ipv6 address 2001:0db8:0000:0001::1/64");
+  assert.match(go("R1#", "show ipv6 interface brief"), /GigabitEthernet0\/1\s+\[up\/up\]\n    FE80::2D0:97FF:FE01:2\n    2001:DB8:0:1::1/);
+});
+test("copy keeps file names as typed and asks what IOS asks", () => {
+  const { go } = lab([["R1#", "copy scp://admin@10.0.0.5/images/c2900-universalk9-mz.SPA.157-3.M8.bin flash:"]]);
+  const t = go("R1#", "copy scp://admin@10.0.0.5/images/c2900-universalk9-mz.SPA.157-3.M8.bin flash:");
+  assert.match(t, /^Destination filename \[c2900-universalk9-mz\.SPA\.157-3\.M8\.bin\]\? /); assert.match(t, /Password: /);
+  assert.match(go("R1#", "show flash:"), /c2900-universalk9-mz\.SPA\.157-3\.M8\.bin/);
+});
+test("explanations: RIP version 2, a trunk's add keyword, and passive interfaces for any protocol", () => {
+  assert.match(describe("version 2", "config-router").text, /RIP version 2/);
+  assert.match(describe("switchport trunk allowed vlan add 40", "config-if").text, /^Adds VLAN\(s\) 40/);
+  assert.doesNotMatch(describe("passive-interface g0/1", "config-router").text, /OSPF/);
+  assert.match(describe("ip nat inside source list 1 pool P overload", "config").text, /^PAT with a pool/);
+  assert.match(describe("boot system flash:c2900-universalk9-mz.SPA.155-3.M4a.bin", "config").text, /155-3\.M4a\.bin/);
 });

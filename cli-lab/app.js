@@ -48,7 +48,7 @@ const typedDrill = it => !!it && it.kind !== "output" && it.kind !== "recall" ||
 const roundFor = it => mode === "study" && typedDrill(it) ? learnRound(ST.stage, it.id, !!S(it.id), ST.rounds) : 3;
 function next() {
   cur = queue.shift() || null;
-  run = cur ? { dev: steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0]))) : null, step: 0, lines: [], help: null, draft: "", hist: [], hi: null, miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
+  run = cur ? { dev: steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0])), steps(cur).map(x => x[0])) : null, step: 0, lines: [], help: null, draft: "", hist: [], hi: null, miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
   if (run) { run.round = roundFor(cur); run.peeked = new Set(); run.asked = new Set(); run.secs = 0; run.lineT = Date.now(); }
   render();
 }
@@ -87,7 +87,7 @@ function submitLine(val) {
   run.hi = null;
   if (acceptsFilled(val, st[1])) {
     const canon = alts(st[1]).map(a => hasBlank(a) ? fillBlanks(val, a) : matchOne(val, a) ? a : null).find(Boolean), exact = norm(val).toLowerCase() === norm(canon).toLowerCase();
-    let out = [], info = null; try { out = DEV.run(run.dev, modeOf(st[0]), val); } catch (e) { out = []; }   // never let the simulation break a drill
+    let out = [], info = null; try { out = DEV.run(run.dev, modeOf(st[0]), val, st[0]); } catch (e) { out = []; }   // never let the simulation break a drill
     try { info = ST.cmdInfo ? describe(val, modeOf(st[0])) : null; } catch (e) { info = null; }
     run.lines.push({ p: st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2], out, info, table: /^\s*(do\s+)?sh/i.test(val) });   // show output keeps its columns; messages wrap
     run.wrong = null; run.help = null; run.draft = "";
