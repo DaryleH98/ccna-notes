@@ -158,6 +158,32 @@ function roundCue(it) {
   if (run.round === 2) return `<p class="roundcue"><b>Round 2 of 3 · from its purpose.</b> ${esc(purposeCue(line, modeOf(st[0]), st[2]))} Use ? and Tab to find the words; there is no Peek.</p>`;
   return "";
 }
+// a requirement with its exact values in bold (addresses, interfaces, VLAN, AD and other numbers, names), so what the
+// drill asks for stands out. Takes escaped text and returns HTML.
+const EMPH_STOP = /^(the|a|an|and|or|to|for|of|on|in|it|its|this|that|with|from|by|as|is|at|be|exec|ios|acl|acls|standard|extended|string|database|called|line|lines|server|servers|mode|account|accounts|list|lists|names?)$/i;
+const EMPH_RE = new RegExp([
+  "##[^#]+##",                                                                                  // ## a description ##
+  "(?:[0-9A-Fa-f]{1,4}:){1,7}:?(?:[0-9A-Fa-f]{1,4})?(?::[0-9A-Fa-f]{1,4})*(?:\\/\\d{1,3})?(?![\\w:])|::\\/0",   // IPv6
+  "\\b\\d{1,3}(?:\\.\\d{1,3}){3}(?:\\/\\d{1,2})?\\b",                                               // IPv4, with a prefix length
+  "\\b(?:GigabitEthernet|FastEthernet|Serial|Gi|Fa|Se|Te|G|F|S)\\d+(?:\\/\\d+){1,2}(?:\\.\\d+)?(?:(?: to )(?:Gi|Fa|G|F)\\d+(?:\\/\\d+)+|(?: - |-)\\d+(?:\\/\\d+)*)?\\b",
+  "\\b(?:Loopback|Tunnel|Port-channel|Vlan)\\s?\\d+\\b",
+  "\\b\\d+(?:\\.\\d+)?(?:\\s?(?:Mbps|Gbps|kbps|Mb\\/s|seconds|minutes|hours|days|bits?|bytes?)\\b|%)",                       // a speed, a time or a share
+  "\\b(?:native VLAN|VLANs?|AD|area|process|group|priority|ACL|AS|cost|stratum|modulus|reference bandwidth|hello|dead|lease|level)\\s+\\d+(?:(?:,\\s?|,? and |-)\\d+)*\\b",
+  "\\b(?:named|name|domain|user|username|secret|password|community|pool|policy map|class map|key)\\s+[A-Za-z0-9_.@-]+"
+].join("|"), "g");
+function emph(html) {
+  return String(html).replace(EMPH_RE, (m, at, all) => {
+    const before = all[at - 1] || " ";
+    // an IPv6 address has :: or at least three colons, and never follows a letter or digit (R1: is a device, not an address)
+    if (/:/.test(m) && !/^##/.test(m) && m !== "::/0" && (/[A-Za-z0-9]/.test(before) || !(/::/.test(m) || (m.match(/:/g) || []).length >= 3))) return m;
+    const k = m.match(/^(named|name|domain|user|username|secret|password|community|pool|policy map|class map|key)\s+(\S+)$/);
+    if (k) { const v = k[2].replace(/[.,;:]+$/, ""), tail = k[2].slice(v.length);
+      // a lowercase word is a value only where a value must follow (a password, user or domain), not after named or pool
+      const plain = !/[A-Z0-9_.@]/.test(v) && !/^(user|username|secret|password|domain|key|community)$/.test(k[1]);
+      return EMPH_STOP.test(v) || plain || v.length < 2 ? m : `${k[1]} <b>${v}</b>${tail}`; }
+    return `<b>${m}</b>`;
+  });
+}
 function stepList(it) {
   if (it.kind !== "lab" || !ST.showSteps) return "";
   return `<ol class="foot steps">${it.s.map((s, i) => `<li${i === run.step ? ' class="cur"' : ""}>${i < run.step ? "✓ " : ""}${esc(s[0])} <span>${i < run.step ? esc(alts(s[1])[0]) : s[2] ? esc(s[2]) : "…"}</span></li>`).join("")}</ol>`;
@@ -245,13 +271,13 @@ function render(focus) {
   let body = "", foot = "";
   if (it.kind === "type" || it.kind === "build" || it.kind === "lab" || typedNow(it)) {
     const blanks = steps(it).some(x => hasBlank(x[1])) ? `<p class="foot">Capital words are yours to fill in: NAME, PASS, IP, MASK, N, TEXT. Use any valid value.</p>` : "";
-    const head = typedNow(it) ? `<p class="q">${abbrify(esc(it.q))}</p>${blanks}` : it.kind === "type" ? `<p class="q">${abbrify(esc(it.task))}</p>${blanks}` : it.kind === "build" ? `<p class="q">${abbrify(esc(it.task))}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="labreq">${abbrify(esc(it.g))}</p><p class="foot">${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
+    const head = typedNow(it) ? `<p class="q">${abbrify(emph(esc(it.q)))}</p>${blanks}` : it.kind === "type" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>${blanks}` : it.kind === "build" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="labreq">${abbrify(emph(esc(it.g)))}</p><p class="foot">${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
     body = head + termHTML(it) + stepList(it);
     if (run.done && typedNow(it)) foot = `<p class="foot">Command card · ${esc(it.sec || "")}. Answer: <code>${esc(it.a)}</code></p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
     else if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "fault") {
     const opts = `<p class="q" style="font-size:1.05rem">${abbrify(esc(it.q))}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-f="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${abbrify(esc(it.o[i]))}</button>`).join("")}</div>`;
-    body = `<p class="q">${abbrify(esc(it.task))}</p><p class="foot">${abbrify(esc(it.sym))}</p><pre class="out">${esc(it.x)}</pre>${opts}`;
+    body = `<p class="q">${abbrify(emph(esc(it.task)))}</p><p class="foot">${abbrify(emph(esc(it.sym)))}</p><pre class="out">${esc(it.x)}</pre>${opts}`;
     if (run.pick != null) body += `<p>${run.pick === it.c ? '<b class="ok">Right.</b>' : `<b class="bad">Not quite.</b> It is: ${esc(it.o[it.c])}.`} Now fix it.</p>` + termHTML(it);
     if (run.done) foot = `<p class="foot">${abbrify(esc(it.why))}</p>${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "output") {

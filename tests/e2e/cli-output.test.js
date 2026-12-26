@@ -100,3 +100,14 @@ test("command history: Up and Down, Ctrl+P and Ctrl+N, and the ↑ ↓ buttons, 
   assert.ok(await p.isDisabled("#histup"));
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("a drill's requirement shows the values to type in bold: addresses, interfaces, AD, VLANs, names, speeds", async () => {
+  const { ctx, p } = await open();
+  await drill(p, 'i.kind === "lab" && /Floating Static/.test(i.f)');
+  const bold = await p.locator(".labreq b").allTextContents();
+  assert.deepEqual(bold, ["203.0.113.1", "203.0.113.5", "AD 210", "G0/0", "G0/0"]);
+  assert.match(await p.textContent(".labreq"), /^On R1: a default route via 203\.0\.113\.1, and a floating static default route via 203\.0\.113\.5 with AD 210/, "the words are unchanged and R1 is not bold");
+  await drill(p, 'i.kind === "build" && /^On SW1, set F0\\/1 to 100 Mbps/.test(i.task)');
+  assert.deepEqual(await p.locator("#stage p.q b").allTextContents(), ["F0/1", "100 Mbps", "## to R1 ##", "F0/5 to F0/12"]);
+  await ctx.close();
+});
