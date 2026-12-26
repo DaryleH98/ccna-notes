@@ -22,7 +22,7 @@ const DEV = (() => {
     const add = (n, ip, mask, up, desc) => ifs[n] = { ip, mask, up, desc: desc || "", proto: up };
     add("GigabitEthernet0/0", "10.0.12.1", "255.255.255.0", true, "to R2"); add("GigabitEthernet0/1", "192.168.1.1", "255.255.255.0", true, "LAN");
     add("GigabitEthernet0/2", null, null, false); add("Serial0/0/0", null, null, false);
-    return { kind: "router", host, ifs, routes: [{ code: "S*", net: "0.0.0.0", p: 0, ad: 1, metric: 0, via: "10.0.12.2" }, { code: "O", net: "10.2.2.0", p: 24, ad: 110, metric: 2, via: "10.0.12.2", out: "GigabitEthernet0/0" }],
+    return { kind: "router", host, ifs, routes: [{ code: "S*", net: "0.0.0.0", p: 0, ad: 1, metric: 0, via: "10.0.12.2", seed: true }, { code: "O", net: "10.2.2.0", p: 24, ad: 110, metric: 2, via: "10.0.12.2", out: "GigabitEthernet0/0", seed: true }],
       arp: [["10.0.12.2", "0050.7966.6802", "GigabitEthernet0/0"], ["192.168.1.10", "0050.7966.6810", "GigabitEthernet0/1"]], vlans: {}, saved: true, ospf: { pid: 1, rid: "1.1.1.1" }, hsrp: {} };
   }
   function sw(host) {
@@ -31,7 +31,7 @@ const DEV = (() => {
     ifs["GigabitEthernet0/1"] = { mode: "trunk", vlan: 1, up: true, proto: true, desc: "uplink to SW2", native: 1, allowed: "1-4094" };
     ifs["GigabitEthernet0/2"] = { mode: "access", vlan: 1, up: true, proto: false, desc: "" };
     ifs["Vlan1"] = { ip: "192.168.1.2", mask: "255.255.255.0", up: true, proto: true, desc: "" };
-    return { kind: "switch", host, ifs, vlans: { 1: "default", 10: "SALES", 20: "HR" }, routes: [{ code: "S*", net: "0.0.0.0", p: 0, ad: 1, metric: 0, via: "192.168.1.1" }],
+    return { kind: "switch", host, ifs, vlans: { 1: "default", 10: "SALES", 20: "HR" }, routes: [{ code: "S*", net: "0.0.0.0", p: 0, ad: 1, metric: 0, via: "192.168.1.1", seed: true }],
       macs: [[1, "0011.2233.4401", "Gi0/1"], [10, "0050.7966.6801", "Fa0/1"], [10, "0050.7966.6802", "Fa0/2"], [20, "0050.7966.6805", "Fa0/5"]],
       arp: [["192.168.1.1", "0011.2233.4401", "Vlan1"]], saved: true, stp: { mode: "pvst", prio: { 1: 32768, 10: 32768, 20: 32768 } }, hsrp: {}, chan: {} };
   }
@@ -50,7 +50,43 @@ const DEV = (() => {
         Object.assign(i, { up: false, proto: true }); if (d.kind === "router") Object.assign(i, { ip: null, mask: null });
       }
     }
+    if (d.kind === "router") linkNextHops(d, lines || []);
     return d;
+  }
+  // A static route's next hop must sit on a connected network for the route to be installed. When a drill routes via a next hop
+  // the model has no network for, give the router a /30 link to it: first on an interface the drill shuts down (so a failover
+  // test withdraws that route), then on free interfaces. The built in example routes through a replaced network are dropped.
+  function linkNextHops(d, lines) {
+    const inNet = (ip, i) => i.ip && i.mask && (((ip2n(ip) ^ ip2n(i.ip)) & ip2n(i.mask)) >>> 0) === 0;
+    const shut = [], hops = []; let cur = null;
+    for (const l of lines) {
+      const t = words(l), f = t.length === 2 && kw(t[0], "interface") ? ifName(t[1]) : null;
+      if (f) { cur = f.long; continue; } if (kw(t[0] || "", "interface")) cur = null;
+      if (cur && t.length === 1 && t[0].length >= 4 && "shutdown".startsWith(t[0].toLowerCase()) && !shut.includes(cur)) shut.push(cur);
+      if (starts(t, "ip route") && /^\d+\.\d+\.\d+\.\d+$/.test(t[4] || "") && !hops.includes(t[4])) hops.push(t[4]);
+    }
+    const free = ["GigabitEthernet0/2", "Serial0/0/0"].filter(n => d.ifs[n] && !d.ifs[n].ip);
+    let linked = false;
+    for (const hop of hops) {
+      if (Object.values(d.ifs).some(i => inNet(hop, i))) continue;
+      const n = shut.shift() || free.shift(); if (!n) continue;
+      const i = d.ifs[n] = d.ifs[n] || { desc: "" }, old = i.ip ? { ...i } : null;
+      const net = (ip2n(hop) & 0xfffffffc) >>> 0, mine = n2ip(((ip2n(hop) === net + 1 ? net + 2 : net + 1)) >>> 0);
+      Object.assign(i, { ip: mine, mask: "255.255.255.252", up: true, proto: true });
+      if (old) d.routes = d.routes.filter(r => !(r.seed && r.via && inNet(r.via, old)));
+      linked = true;
+    }
+    // once the drill's own links are in, built in example routes through networks the router no longer has are dropped
+    if (linked) d.routes = d.routes.filter(r => !r.seed || !r.via || Object.values(d.ifs).some(i => inNet(r.via, i)));
+  }
+  // what the routing table holds: for each prefix, the routes with the lowest AD whose next hop is reachable (equal ADs all stay).
+  // A next hop on a down interface's network is unreachable; one on no known network is taken as reachable.
+  function installed(d) {
+    const inNet = (ip, i) => i.ip && i.mask && (((ip2n(ip) ^ ip2n(i.ip)) & ip2n(i.mask)) >>> 0) === 0;
+    const reach = r => { if (!r.via) return true; const on = Object.values(d.ifs).filter(i => inNet(r.via, i)); return !on.length || on.some(i => i.up && i.proto); };
+    const best = {};
+    for (const r of d.routes.filter(reach)) { const k = r.net + "/" + r.p, b = best[k]; if (!b || r.ad < b[0].ad) best[k] = [r]; else if (r.ad === b[0].ad) b.push(r); }
+    return Object.values(best).flat();
   }
 
   /* reading a typed line: each word may be shortened, as IOS allows */
@@ -82,9 +118,9 @@ const DEV = (() => {
     for (const [n, i] of Object.entries(d.ifs)) if (i.ip && i.up && i.proto) { const p = m2p(i.mask); out.push({ code: "C", net: netOf(i.ip, i.mask), p, out: n }, { code: "L", net: i.ip, p: 32, out: n }); }
     return out;
   }
-  function showIpRoute(d) {
-    const all = [...connected(d), ...d.routes];
-    const def = d.routes.find(r => r.p === 0);
+  function showIpRoute(d, only) {
+    const inst = installed(d).filter(only || (() => true)), all = [...(only ? [] : connected(d)), ...inst];
+    const def = installed(d).find(r => r.p === 0);
     const lines = ["Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP", "       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area", "       * - candidate default", "",
       def ? `Gateway of last resort is ${def.via} to network 0.0.0.0` : "Gateway of last resort is not set", ""];
     const byMajor = {};
@@ -173,7 +209,7 @@ const DEV = (() => {
   }
   // the best route for one address, as show ip route A.B.C.D prints it
   function routeFor(d, ip) {
-    const all = [...connected(d), ...d.routes].filter(r => ((ip2n(ip) ^ ip2n(r.net)) & ip2n(p2m(r.p))) >>> 0 === 0).sort((a, b) => b.p - a.p);
+    const all = [...connected(d), ...installed(d)].filter(r => ((ip2n(ip) ^ ip2n(r.net)) & ip2n(p2m(r.p))) >>> 0 === 0).sort((a, b) => b.p - a.p);
     const r = all[0]; if (!r) return ["% Network not in table"];
     const via = r.code === "C" || r.code === "L" ? `directly connected, via ${r.out}` : `${r.via}${r.out ? ", from " + r.via + ", 00:12:41 ago, via " + r.out : ""}`;
     const known = r.code === "C" ? "connected" : r.code === "L" ? "connected" : r.code.startsWith("S") ? "static" : r.code === "O" ? "ospf 1" : r.code === "D" ? "eigrp 100" : "rip";
@@ -186,7 +222,7 @@ const DEV = (() => {
       `Negotiation of Trunking: ${trunk ? "On" : "Off"}`, `Access Mode VLAN: ${i.vlan || 1} (${(d.vlans || {})[i.vlan || 1] || "default"})`, `Trunking Native Mode VLAN: ${i.native || 1} (default)`, `Trunking VLANs Enabled: ${i.allowed || "ALL"}`, "Voice VLAN: none"];
   }
   const SHOW = [
-    ["show ip route static", d => showIpRoute({ ...d, routes: d.routes.filter(r => r.code[0] === "S"), ifs: {} })], ["show ip route eigrp", d => showIpRoute({ ...d, routes: d.routes.filter(r => r.code[0] === "D"), ifs: {} })],
+    ["show ip route static", d => showIpRoute(d, r => r.code[0] === "S")], ["show ip route eigrp", d => showIpRoute({ ...d, routes: d.routes.filter(r => r.code[0] === "D"), ifs: {} })],
     ["show ip route <ip>", (d, c) => /^\d+\.\d+\.\d+\.\d+$/.test(c[0]) ? routeFor(d, c[0]) : null],
     ["show mac address-table interface <if>", (d, c) => { const f = ifName(c[0]); return f ? filterMac(d, f.short) : null; }], ["show mac address-table address <mac>", (d, c) => filterMac(d, c[0])],
     ["show interfaces <if> switchport", (d, c) => { const f = ifName(c[0]); return f ? switchportOf(d, f) : null; }],
@@ -333,7 +369,7 @@ const DEV = (() => {
     if (starts(t, "spanning-tree vlan") && d.stp) { const v = t[2]; if (kw(t[3], "priority")) d.stp.prio[v] = +t[4]; if (kw(t[3], "root")) d.stp.prio[v] = kw(t[4], "primary") ? 24576 : 28672; return []; }
     if (starts(t, "channel-group") && cur) { const g = t[1]; d.chan = d.chan || {}; const c = d.chan[g] = d.chan[g] || { proto: /active|passive/i.test(t[3] || "") ? "LACP" : /desirable|auto/i.test(t[3] || "") ? "PAgP" : "-", ports: [] };
       c.ports.push(ifName(d.cur).short); return c.ports.length === 1 ? [`Creating a port-channel interface Port-channel ${g}`] : []; }
-    if (starts(t, "ip route") && t.length >= 5) { const ad = /^\d+$/.test(t[5] || "") ? +t[5] : 1; d.routes.push({ code: t[2] === "0.0.0.0" ? "S*" : "S", net: t[2], p: m2p(t[3]), ad, metric: 0, via: t[4] }); return []; }
+    if (starts(t, "ip route") && t.length >= 5) { const ad = /^\d+$/.test(t[5] || "") ? +t[5] : 1; d.routes = d.routes.filter(r => !(r.seed && r.net === t[2] && r.p === m2p(t[3]))); d.routes.push({ code: t[2] === "0.0.0.0" ? "S*" : "S", net: t[2], p: m2p(t[3]), ad, metric: 0, via: t[4] }); return []; }
     if (starts(t, "standby") && cur) { const g = d.hsrp[d.cur] = d.hsrp[d.cur] || { grp: t[1] };
       if (kw(t[2], "ip")) { g.vip = t[3]; return [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${t[1]} state Speak -> Standby`, `${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${t[1]} state Standby -> Active`]; }
       if (kw(t[2], "priority")) g.pri = +t[3]; if (kw(t[2], "preempt")) g.pre = true; return []; }

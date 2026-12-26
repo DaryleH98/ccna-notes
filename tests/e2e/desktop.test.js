@@ -15,7 +15,9 @@ test("every app and a sample of day pages load cleanly on a laptop screen, light
       const r = await p.goto(env.url + u); assert.equal(r.status(), 200, u);
       assert.ok(await env.overflow(p) <= 0, `${scheme} ${u || "index"}: wider than the window`);
       const w = await p.evaluate(() => { const el = document.querySelector(".wrap"); return el ? el.getBoundingClientRect().width : 0; });
-      assert.ok(w > 0 && w <= 1000, `${u}: content keeps a readable width (${w}px)`);
+      // reading pages keep a readable width; the CLI lab uses more of a computer screen for terminal output
+      const max = /cli-lab/.test(u) ? 1300 : 1000;
+      assert.ok(w > 0 && w <= max, `${u}: content keeps a sensible width (${w}px, at most ${max})`);
     }
     await ctx.close();
   }

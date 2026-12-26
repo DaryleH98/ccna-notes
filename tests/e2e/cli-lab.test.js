@@ -341,3 +341,15 @@ test("day picker: 🎧 marks the days whose lecture works by ear, inside the chi
   }
   assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("on a computer the CLI lab uses the width and a taller terminal; on a phone it is unchanged", async () => {
+  const ctx = await env.browser.newContext({ viewport: { width: 1840, height: 970 }, ignoreHTTPSErrors: true }), p = await ctx.newPage();
+  await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card");
+  assert.ok(await p.evaluate(() => document.querySelector(".wrap").getBoundingClientRect().width) >= 1200, "wide column on a large screen");
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await ctx.close();
+  const { ctx: phone, p: q } = await open();
+  assert.ok(await q.evaluate(() => document.querySelector(".wrap").getBoundingClientRect().width) <= 430);
+  assert.equal(await env.overflow(q), 0);
+  await phone.close(); assert.deepEqual(env.problems.splice(0), []);
+});

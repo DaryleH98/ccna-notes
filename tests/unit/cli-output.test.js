@@ -120,3 +120,28 @@ test("every read the output and find the fault drill explains its answer", () =>
   const miss = plain(cli.run(`ITEMS.filter(i => (i.kind === "output" || i.kind === "fault") && !(i.why && i.why.trim().length >= 40)).map(i => i.q || i.task)`));
   assert.deepEqual(miss, []);
 });
+
+/* the routing table holds the best route per prefix: a floating static stays out until the better route is gone */
+test("floating static: kept out of show ip route while the primary is up, installed when the primary's interface goes down", () => {
+  const lines = ["ip route 0.0.0.0 0.0.0.0 203.0.113.1", "ip route 0.0.0.0 0.0.0.0 203.0.113.5 210", "do show ip route", "interface g0/0", "shutdown", "do show ip route", "no shutdown"];
+  const d = DEV.create("R1(config)#", lines);
+  run(d, "config", lines[0]); run(d, "config", lines[1]);
+  let t = text(d, "config", "do show ip route");
+  assert.match(t, /S\*\s+0\.0\.0\.0\/0 \[1\/0\] via 203\.0\.113\.1/);
+  assert.doesNotMatch(t, /\[210\/0\]/, "the backup is not installed while the primary exists");
+  assert.doesNotMatch(t, /via 10\.0\.12\.2/, "your default replaces the simulator's example default");
+  assert.match(t, /Gateway of last resort is 203\.0\.113\.1/);
+  assert.match(t, /L\s+203\.0\.113\.2\/32/, "R1's own address on the link to its next hop");
+  run(d, "config", "interface g0/0"); run(d, "config-if", "shutdown");
+  t = text(d, "config-if", "do show ip route");
+  assert.match(t, /S\*\s+0\.0\.0\.0\/0 \[210\/0\] via 203\.0\.113\.5/, "the floating route takes over");
+  assert.doesNotMatch(t, /via 203\.0\.113\.1/);
+  assert.match(t, /Gateway of last resort is 203\.0\.113\.5/);
+  run(d, "config-if", "no shutdown");
+  assert.match(text(d, "config-if", "do show ip route"), /\[1\/0\] via 203\.0\.113\.1/, "and steps back when the primary returns");
+  // equal ADs are both installed (load sharing), as on a real router
+  const e = DEV.create("R1(config)#", []);
+  run(e, "config", "ip route 10.9.0.0 255.255.0.0 10.0.12.2"); run(e, "config", "ip route 10.9.0.0 255.255.0.0 10.0.12.3");
+  assert.equal((text(e, "config", "do show ip route").match(/10\.9\.0\.0\/16/g) || []).length, 2);
+  assert.match(plain(describe("ip route 0.0.0.0 0.0.0.0 203.0.113.5 210", "config")).text, /Floating static default route .* kept out of the routing table/);
+});
