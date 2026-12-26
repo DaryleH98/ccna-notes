@@ -111,3 +111,17 @@ test("a drill's requirement shows the values to type in bold: addresses, interfa
   assert.deepEqual(await p.locator("#stage p.q b").allTextContents(), ["F0/1", "100 Mbps", "## to R1 ##", "F0/5 to F0/12"]);
   await ctx.close();
 });
+
+test("a drill that starts inside a mode says which command got you there", async () => {
+  const { ctx, p } = await open();
+  const note = async find => { await drill(p, find); return (await p.locator("#stage .ctx").count()) ? (await p.textContent("#stage .ctx")).trim() : ""; };
+  assert.equal(await note('i.kind === "type" && i.ans === "network 10.0.12.0 0.0.0.3 area 0"'), "Already entered: router ospf 1, which is why the prompt is R1(config-router)#.");
+  assert.match(await note('i.kind === "type" && i.task === "Use RIP version 2."'), /^Already entered: router rip,/);
+  assert.match(await note('i.kind === "type" && /^Enable EIGRP on the interfaces/.test(i.task)'), /^Already entered: router eigrp 100,/);
+  assert.match(await note('i.kind === "type" && i.task === "Allow SSH only."'), /^Already entered: line vty 0 15,/);
+  assert.match(await note('i.kind === "type" && /^Make the console ask/.test(i.task)'), /^Already entered: line console 0,/);
+  assert.match(await note('i.kind === "type" && i.task === "Turn the interface on."'), /^Already entered: the interface command for the port this task is about, which is why the prompt is R1\(config-if\)#\.$/);
+  assert.match(await note('i.kind === "build" && /^In ARP ACL STATIC_HOSTS/.test(i.task)'), /^Already entered: arp access-list STATIC_HOSTS, which/);
+  assert.equal(await note('i.kind === "type" && i.ans === "configure terminal"'), "", "a drill at R1# needs no note");
+  await ctx.close();
+});

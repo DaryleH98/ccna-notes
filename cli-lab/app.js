@@ -184,6 +184,40 @@ function emph(html) {
     return `<b>${m}</b>`;
   });
 }
+// A drill that starts inside a mode (R1(config-router)#, SW1(config-if)#) says which command got you there, so the task
+// is never a guess: router ospf 1 or router rip, line vty 0 15 or line console 0, and so on.
+function alreadyIn(it, prompt, answers) {
+  const mode = modeOf(prompt), t = [it.task, it.q, it.g, ...answers].filter(Boolean).join(" "), num = re => ((t.match(re) || [])[1] || "").replace(/[,.;:]+$/, "") || null;
+  const iface = (it.task || it.q || it.g || "").match(/\b(?:Gi|Fa|G|F)\d+(?:\/\d+){1,2}\b/);
+  switch (mode) {
+    case "config-router": return /\bRIP\b/i.test(t) ? "router rip" : /EIGRP/i.test(t) || (it.day === 25 && !/area/.test(t)) ? `router eigrp ${num(/\bAS (\d+)/) || 100}` : `router ospf ${num(/process (\d+)/) || 1}`;
+    case "config-rtr": return "ipv6 router ospf 1";
+    case "config-line": return /VTY|SSH|remote|telnet|access-class|login local/i.test(t) ? "line vty 0 15" : "line console 0";
+    case "config-vlan": return `vlan ${num(/VLAN (\d+)/i) || 10}`;
+    case "config-subif": return `interface g0/0.${num(/VLAN (\d+)/i) || 10}`;
+    case "config-if": return iface ? `interface ${iface[0].toLowerCase()}` : null;
+    case "config-if-range": return /G0\/1 and G0\/2|Gi0\/1 and Gi0\/2|WLC|EtherChannel/i.test(t) ? "interface range g0/1 - 2" : null;
+    case "config-ext-nacl": return `ip access-list extended ${num(/named (?:extended )?ACL (\S+)/i) || "WEB"}`;
+    case "config-std-nacl": return `ip access-list standard ${num(/named (?:standard )?ACL (\S+)/i) || "MGMT"}`;
+    case "dhcp-config": return `ip dhcp pool ${num(/pool (\S+)/i) || "LAN10"}`;
+    case "config-cmap": return "class-map match-any VOICE";
+    case "config-pmap": return "policy-map WAN-OUT";
+    case "config-pmap-c": return "policy-map WAN-OUT, then class VOICE";
+    case "config-nd-raguard": return "ipv6 nd raguard policy HOSTS";
+    case "config-server-tacacs": return "tacacs server TAC1";
+    case "config-radius-server": return "radius server RAD1";
+    case "config-arp-nacl": return `arp access-list ${num(/ARP ACL (\S+)/) || "STATIC_HOSTS"}`;
+  }
+  return null;
+}
+function alreadyHTML(it) {
+  const st = steps(it); if (!st || !st.length || it.kind === "lab") return "";
+  const prompt = st[0][0], mode = modeOf(prompt); if (!/^(config-|dhcp-config)/.test(mode)) return "";
+  const answers = st.map(x => alts(x[1])[0]);
+  if (/^int/i.test(answers[0])) return "";   // the drill is to choose the interface itself
+  const cmd = alreadyIn(it, prompt, answers), what = cmd ? `<code>${esc(cmd)}</code>` : mode === "config-if-range" ? "the interface range command for the ports this task is about" : "the interface command for the port this task is about";
+  return `<p class="foot ctx">Already entered: ${what}, which is why the prompt is <code>${esc(prompt)}</code>.</p>`;
+}
 function stepList(it) {
   if (it.kind !== "lab" || !ST.showSteps) return "";
   return `<ol class="foot steps">${it.s.map((s, i) => `<li${i === run.step ? ' class="cur"' : ""}>${i < run.step ? "✓ " : ""}${esc(s[0])} <span>${i < run.step ? esc(alts(s[1])[0]) : s[2] ? esc(s[2]) : "…"}</span></li>`).join("")}</ol>`;
@@ -271,7 +305,7 @@ function render(focus) {
   let body = "", foot = "";
   if (it.kind === "type" || it.kind === "build" || it.kind === "lab" || typedNow(it)) {
     const blanks = steps(it).some(x => hasBlank(x[1])) ? `<p class="foot">Capital words are yours to fill in: NAME, PASS, IP, MASK, N, TEXT. Use any valid value.</p>` : "";
-    const head = typedNow(it) ? `<p class="q">${abbrify(emph(esc(it.q)))}</p>${blanks}` : it.kind === "type" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>${blanks}` : it.kind === "build" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="labreq">${abbrify(emph(esc(it.g)))}</p><p class="foot">${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
+    const head = typedNow(it) ? `<p class="q">${abbrify(emph(esc(it.q)))}</p>${blanks}${alreadyHTML(it)}` : it.kind === "type" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>${blanks}${alreadyHTML(it)}` : it.kind === "build" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>${alreadyHTML(it)}` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="labreq">${abbrify(emph(esc(it.g)))}</p><p class="foot">${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
     body = head + termHTML(it) + stepList(it);
     if (run.done && typedNow(it)) foot = `<p class="foot">Command card · ${esc(it.sec || "")}. Answer: <code>${esc(it.a)}</code></p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
     else if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
