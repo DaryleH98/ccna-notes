@@ -408,7 +408,7 @@ const HINTS = {"k1_10m4w2u":["Switches connect hosts inside one network. Which d
 "k25_xkhriu":["Two of the K values are on by default. Which two path properties do they use?","One is taken from the slowest link, the other added up along the path."],
 "k25_ybawry":["The backup's reported distance is compared with something of the best route.","If the neighbor is closer than our best path, it can't be routing through us."],
 "k26_10suac9":["In one area, every router has the same map. Why split a big network into several?","Think of flooding and SPF runs. Which area is the backbone?"],
-"k26_1ehgri9":["OSPF has two multicast addresses: one for all routers, one for the DR and BDR.","And it has its own IP protocol number."],
+"k26_1ehgri9":["Both are in the link local multicast block 224.0.0.x, and they are back to back.","The lower one reaches every OSPF router; the next one only the two elected routers. The protocol number is in the 80s."],
 "k26_1eiqrx2":["You want the subnet advertised but no hellos sent out that port.","Which router ospf command makes an interface silent?"],
 "k26_1eyq7kn":["Advertise the network, but send no hellos. Which router ospf command?","Its name says the interface stays quiet."],
 "k26_1h432c6":["Wildcard ones mean 'any'. How many addresses do 2 bits of ones cover?","Which prefix has that many addresses?"],
