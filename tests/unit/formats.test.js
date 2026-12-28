@@ -62,3 +62,23 @@ test("scoring: a simlet is one mark per question, match and order are all or not
   })()`));
   assert.deepEqual(r, [7, 7, 1, 4, 0, 7]);
 });
+
+test("topologies: the CLI lab's copy is current, Days 64 to 67 have a lab diagram, and every exam lab and ticket draws cleanly", () => {
+  const fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, "../..");
+  assert.equal(fs.readFileSync(path.join(ROOT, "cli-lab/topologies.js"), "utf8"), require("../../tools/topos.js").text(), "run npm run build");
+  const { TOPOS } = require("../../cli-lab/topologies.js");
+  assert.ok(Object.keys(TOPOS).length >= 10, "the CLI lab shows the diagrams that agree with their drills");
+  for (const d of [64, 65, 66, 67]) {
+    const f = fs.readdirSync(ROOT).find(x => x.startsWith(`day-${d}-`)), s = fs.readFileSync(path.join(ROOT, f), "utf8"), i = s.indexOf('id="lab"');
+    assert.ok(s.indexOf('<figure class="topo"', i) > i && s.indexOf('<figure class="topo"', i) < s.indexOf("</section>", i), `Day ${d}'s lab has a diagram`);
+  }
+  const { TOPO } = require("../../topo.js");
+  for (const q of BANK.filter(q => q.type === "lab")) {
+    assert.ok(q.net, q.id + " has a network diagram");
+    const ids = new Set(q.net.nodes.map(n => n.id));
+    q.net.links.forEach(l => assert.ok(ids.has(l.a) && ids.has(l.b), `${q.id}: a link joins two of its devices`));
+    const svg = TOPO.topoSVG(q.net);
+    assert.doesNotMatch(svg, /NaN|undefined/, q.id + " draws with real coordinates");
+    assert.match(svg, /^<figure class="topo"><svg viewBox="[-\d]+ [-\d]+ \d+ \d+"/);
+  }
+});

@@ -306,7 +306,9 @@ function render(focus) {
   if (it.kind === "type" || it.kind === "build" || it.kind === "lab" || typedNow(it)) {
     const blanks = steps(it).some(x => hasBlank(x[1])) ? `<p class="foot">Capital words are yours to fill in: NAME, PASS, IP, MASK, N, TEXT. Use any valid value.</p>` : "";
     const head = typedNow(it) ? `<p class="q">${abbrify(emph(esc(it.q)))}</p>${blanks}${alreadyHTML(it)}` : it.kind === "type" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>${blanks}${alreadyHTML(it)}` : it.kind === "build" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>${alreadyHTML(it)}` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="labreq">${abbrify(emph(esc(it.g)))}</p><p class="foot">${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
-    body = head + termHTML(it) + stepList(it);
+    // a lab shows its network from the day page (cli-lab/topologies.js) when that diagram matches the drill's addresses
+    const topo = it.kind === "lab" && typeof TOPOS !== "undefined" && TOPOS[it.id] ? `<details class="topobox" open><summary>Topology</summary>${TOPOS[it.id]}</details>` : "";
+    body = head + topo + termHTML(it) + stepList(it);
     if (run.done && typedNow(it)) foot = `<p class="foot">Command card · ${esc(it.sec || "")}. Answer: <code>${esc(it.a)}</code></p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
     else if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "fault") {

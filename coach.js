@@ -8,6 +8,8 @@ const EXAMS = {
   diag: { name: "Diagnostic", n: 30, minutes: 36, formats: 3, about: "30 questions from Day 1 to your course day, weighted like the exam, a few of them in the exam's other formats. About 35 minutes." },
   mock: { name: "Full mock", n: 100, minutes: 120, formats: 12, about: "100 questions from all of v2.0, weighted 25/25/20/20/10 by domain. Like the real exam, some are choose two, drag and drop, ordering, several questions on one output, or a lab you configure. 120 minutes." },
   // the formats themselves, to practice them: their own bank, and not part of the readiness gate
+  // the questions missed in an exam, asked again (exam.js builds it from the results; its time depends on what is in it)
+  retake: { name: "Retake of misses", n: 0, minutes: 0, bank: "retake", about: "" },
   // troubleshooting tickets: a symptom, devices with a hidden fault, and a terminal to find and fix it (format-bank.js)
   trouble: { name: "Troubleshooting", n: 8, minutes: 45, bank: "ticket", about: "8 tickets: a symptom, one or more devices with a hidden fault, and a terminal. Use show commands to find the cause, fix it, and you are graded on whether the symptom is gone. The v2.0 topics that say troubleshoot, diagnose or interpret are practiced here. 45 minutes." },
   fmt: { name: "Exam formats", n: 15, minutes: 35, bank: "format", mix: true, about: "15 questions in the formats besides single answer multiple choice: choose two, drag and drop matching, ordering, several questions on one output (a simlet), and labs you configure in a terminal and are graded on. 35 minutes. The review explains every one." },

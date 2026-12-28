@@ -31,7 +31,7 @@ test("scenario exam: 20 questions with topologies and exhibits, a full review, a
   assert.match(await p.textContent("#exam"), /Review: 10 missed of 20/);
   assert.equal(await p.locator("details.rev").count(), 20);
   assert.equal(await p.locator("details.rev.got").count(), 10); assert.equal(await p.locator("details.rev.miss").count(), 10);
-  const first = p.locator("details.rev").first(); await first.locator("summary").click();
+  const first = p.locator("details.rev").first(); await first.locator(":scope > summary").click();
   assert.ok(await first.locator(".revopts .wo").count() >= 4, "a reason under every option");
   assert.match(await first.textContent(), /How to work it/);
   assert.ok(await env.overflow(p) <= 0);

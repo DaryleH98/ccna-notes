@@ -4,6 +4,47 @@
 // A lab runs on the CLI lab's simulator (cli-lab/devsim.js). sol is a model answer; each check runs a show command on the
 // device you configured and passes when its output matches re. The unit tests run sol (it must pass every check), an empty
 // answer and a wrong answer (each must fail), so a lab can never be passed by doing nothing.
+// The networks the labs and tickets run on, drawn as topology diagrams (topo.js). They match the simulator's example
+// network: R1 and R2 on 10.0.12.0/24 (G0/0), R1's LAN 192.168.1.0/24 and R2's 192.168.2.0/24 on G0/1, SW1 and SW2 joined
+// by a trunk on Gi0/1 with Sales (VLAN 10) on Fa0/1 to Fa0/4 and HR (VLAN 20) on Fa0/5 to Fa0/8. A ticket's diagram shows
+// the network as it should be, never its fault.
+const N = {
+  r: (id, x, y, name, sub, sub2) => ({ id, type: "router", x, y, name, sub, sub2 }), s: (id, x, y, name, sub) => ({ id, type: "switch", x, y, name, sub }),
+  pc: (id, x, y, name, sub) => ({ id, type: "pc", x, y, name, sub }), srv: (id, x, y, name, sub, sub2) => ({ id, type: "server", x, y, name, sub, sub2 }), cloud: (id, x, y, name, sub) => ({ id, type: "cloud", x, y, name, sub })
+};
+// R1 and R2 on their shared link, R1's LAN below R1; extra nodes and links are added by each question
+const r1r2 = (cap, more = {}) => ({ cap, nodes: [N.r("r1", 150, 60, "R1", "G0/0 10.0.12.1"), N.r("r2", 470, 60, "R2", "G0/0 10.0.12.2"), N.s("sw", 150, 200, "LAN", "192.168.1.0/24"), N.pc("pc", 150, 310, "PC1", "192.168.1.10"), ...(more.nodes || [])],
+  links: [{ a: "r1", b: "r2", note: "10.0.12.0/24" }, { a: "r1", b: "sw", pa: "G0/1" }, { a: "sw", b: "pc" }, ...(more.links || [])] });
+const sw12 = (cap, sub1, sub2) => ({ cap, nodes: [N.s("s1", 150, 60, "SW1"), N.s("s2", 470, 60, "SW2"), N.pc("a", 80, 190, "PC1", sub1 || "Sales, VLAN 10"), N.pc("b", 220, 190, "PC2", sub2 || "HR, VLAN 20"), N.pc("c", 400, 190, "PC3", sub1 || "Sales, VLAN 10"), N.pc("d", 540, 190, "PC4", sub2 || "HR, VLAN 20")],
+  links: [{ a: "s1", b: "s2", pa: "Gi0/1", pb: "Gi0/1", note: "trunk" }, { a: "s1", b: "a", pb: "Fa0/1" }, { a: "s1", b: "b", pb: "Fa0/5" }, { a: "s2", b: "c", pb: "Fa0/1" }, { a: "s2", b: "d", pb: "Fa0/5" }] });
+const NETS = {
+  "f-l1": { cap: "SW1, with the new port for Engineering", nodes: [N.s("s1", 300, 60, "SW1"), N.pc("p", 300, 190, "Eng PC", "VLAN 30, ENG")], links: [{ a: "s1", b: "p", pb: "Fa0/10" }] },
+  "f-l2": { cap: "The trunk between SW1 and SW2", nodes: [N.s("s1", 150, 60, "SW1"), N.s("s2", 470, 60, "SW2")], links: [{ a: "s1", b: "s2", pa: "Gi0/1", pb: "Gi0/1", note: "VLANs 10 and 20, native 99" }] },
+  "f-l3": r1r2("R1 and the new link to R3, which leads to 10.30.0.0/16", { nodes: [N.r("r3", 470, 200, "R3", "172.16.30.2"), N.cloud("n", 470, 320, "10.30.0.0/16")], links: [{ a: "r1", b: "r3", pa: "G0/2", note: "172.16.30.0/30" }, { a: "r3", b: "n" }] }),
+  "f-l4": r1r2("The primary path via R2 and the backup link via R3", { nodes: [N.r("r3", 470, 200, "R3", "172.16.40.2"), N.cloud("i", 620, 130, "Internet")], links: [{ a: "r1", b: "r3", pa: "G0/2", note: "172.16.40.0/30 (backup)" }, { a: "r2", b: "i" }, { a: "r3", b: "i" }] }),
+  "f-l5": r1r2("OSPF between R1 and R2; R1's LAN has no other routers"),
+  "f-l6": r1r2("R1 between its LAN and the rest of the network", { nodes: [N.pc("h", 290, 310, "Host", "192.168.1.50")], links: [{ a: "sw", b: "h" }] }),
+  "f-l7": r1r2("LAN users reach the server through R1 and R2", { nodes: [N.srv("srv", 470, 200, "SRV", "10.2.2.80")], links: [{ a: "r2", b: "srv", pa: "G0/1" }] }),
+  "f-l8": { cap: "R1 joins the LAN (inside) to the ISP (outside)", nodes: [N.r("r1", 300, 60, "R1"), N.cloud("isp", 560, 60, "ISP", "internet"), N.s("sw", 300, 200, "LAN", "192.168.1.0/24"), N.pc("pc", 300, 310, "PC1", "192.168.1.10")], links: [{ a: "r1", b: "isp", pa: "G0/0 10.0.12.1" }, { a: "r1", b: "sw", pa: "G0/1" }, { a: "sw", b: "pc" }] },
+  "f-l9": { cap: "Admins reach R1 over the network", nodes: [N.pc("pc", 120, 60, "Admin PC"), N.r("r1", 420, 60, "R1", "lab.local")], links: [{ a: "pc", b: "r1", note: "SSH, VTY 0 to 15" }] },
+  "f-l10": { cap: "R1 and R2 both connect to the LAN; hosts use the virtual gateway 192.168.1.254", nodes: [N.r("r1", 150, 60, "R1", "192.168.1.1"), N.r("r2", 450, 60, "R2", "192.168.1.2"), N.s("sw", 300, 190, "LAN", "192.168.1.0/24"), N.pc("pc", 300, 300, "PC1", "gw 192.168.1.254")], links: [{ a: "r1", b: "sw", pa: "G0/1" }, { a: "r2", b: "sw", pa: "G0/1" }, { a: "sw", b: "pc" }] },
+  "f-l11": { cap: "A desk port on SW1", nodes: [N.s("s1", 300, 60, "SW1"), N.pc("p", 300, 190, "PC", "access port")], links: [{ a: "s1", b: "p", pb: "Fa0/5" }] },
+  "f-l12": { cap: "Router on a stick: one trunk link carries both VLANs to R1", nodes: [N.r("r1", 300, 50, "R1"), N.s("sw", 300, 180, "SW1"), N.pc("a", 170, 300, "PC1", "VLAN 10, gw 192.168.10.1"), N.pc("b", 430, 300, "PC2", "VLAN 20, gw 192.168.20.1")], links: [{ a: "r1", b: "sw", pa: "G0/0", note: "trunk" }, { a: "sw", b: "a" }, { a: "sw", b: "b" }] },
+  "f-l13": { cap: "R1's IPv6 LAN, and its default route via R2", nodes: [N.r("r1", 150, 60, "R1"), N.r("r2", 470, 60, "R2", "2001:db8:0:12::2"), N.s("sw", 150, 200, "LAN", "2001:db8:acad:1::/64")], links: [{ a: "r1", b: "r2", pa: "G0/0", note: "2001:db8:0:12::/64" }, { a: "r1", b: "sw", pa: "G0/1" }] },
+  "f-l14": { cap: "Two cables between SW1 and SW2 (Gi0/1 to Gi0/1, Gi0/2 to Gi0/2), to bundle into one", nodes: [N.s("s1", 150, 60, "SW1"), N.s("s2", 470, 60, "SW2")], links: [{ a: "s1", b: "s2", pa: "Gi0/1, Gi0/2", pb: "Gi0/1, Gi0/2", note: "two links" }] },
+  "f-l15": r1r2("R1 serves addresses to its own LAN"),
+  "f-t1": r1r2("R1 and R2 run OSPF in area 0 on 10.0.12.0/24"), "f-t2": r1r2("R1 and R2 run OSPF in area 0 on 10.0.12.0/24"), "f-t3": r1r2("R1 and R2 run OSPF on 10.0.12.0/24, with the default timers"),
+  "f-t4": sw12("SW1 and SW2: Sales (VLAN 10) and HR (VLAN 20) on both switches, joined by a trunk"),
+  "f-t5": { cap: "SW1: Sales is VLAN 10, HR is VLAN 20", nodes: [N.s("s1", 300, 60, "SW1"), N.pc("a", 160, 190, "Sales PC", "should be VLAN 10"), N.pc("b", 440, 190, "Another Sales PC", "VLAN 10")], links: [{ a: "s1", b: "a", pb: "Fa0/3" }, { a: "s1", b: "b", pb: "Fa0/1" }] },
+  "f-t6": r1r2("10.30.0.0/16 is a LAN behind R2", { nodes: [N.cloud("n", 470, 200, "10.30.0.0/16")], links: [{ a: "r2", b: "n" }] }),
+  "f-t7": r1r2("R1 is the gateway, 192.168.1.1, for its LAN"),
+  "f-t8": { cap: "R1 joins the LAN to the internet through G0/0", nodes: [N.r("r1", 300, 60, "R1"), N.cloud("isp", 560, 60, "Internet"), N.s("sw", 300, 200, "LAN", "192.168.1.0/24"), N.pc("pc", 300, 310, "PC1", "192.168.1.10")], links: [{ a: "r1", b: "isp", pa: "G0/0 10.0.12.1" }, { a: "r1", b: "sw", pa: "G0/1" }, { a: "sw", b: "pc" }] },
+  "f-t9": r1r2("Host 192.168.1.50 must stay on the LAN; everyone else goes out G0/0", { nodes: [N.pc("h", 290, 310, "Host .50", "192.168.1.50")], links: [{ a: "sw", b: "h" }] }),
+  "f-t10": { cap: "R1 and R2 both connect to the LAN; hosts use the virtual gateway 192.168.1.254", nodes: [N.r("r1", 150, 60, "R1", "192.168.1.1, priority 110"), N.r("r2", 450, 60, "R2", "192.168.1.2, priority 100"), N.s("sw", 300, 190, "LAN", "192.168.1.0/24"), N.pc("pc", 300, 300, "PC1", "gw 192.168.1.254")], links: [{ a: "r1", b: "sw", pa: "G0/1" }, { a: "r2", b: "sw", pa: "G0/1" }, { a: "sw", b: "pc" }] },
+  "f-t11": r1r2("The DHCP server is on another network, behind R2", { nodes: [N.srv("srv", 470, 200, "DHCP server", "10.2.2.10")], links: [{ a: "r2", b: "srv" }] }),
+  "f-t12": { cap: "The trunk between SW1 and SW2; the standard native VLAN is 99", nodes: [N.s("s1", 150, 60, "SW1"), N.s("s2", 470, 60, "SW2")], links: [{ a: "s1", b: "s2", pa: "Gi0/1", pb: "Gi0/1", note: "trunk" }] },
+  "f-t13": r1r2("R1 reaches R2's networks on G0/0, and the internet through the ISP on G0/2 (R1 is 203.0.113.2)", { nodes: [N.r("isp", 470, 200, "ISP", "203.0.113.1"), N.cloud("i", 470, 320, "Internet")], links: [{ a: "r1", b: "isp", pa: "G0/2", note: "203.0.113.0/30" }, { a: "isp", b: "i" }] })
+};
 const FORMAT_BANK = [
   /* ---------- choose two ---------- */
   { id: "f-c1", type: "mc", day: 26, obj: "3.3", q: "Which two must match for two OSPFv2 routers to become neighbors on a shared Ethernet link?", o: ["The area ID", "The hello and dead intervals", "The process ID", "The router ID", "The interface cost"], a: [0, 1],
@@ -255,5 +296,5 @@ const FORMAT_BANK = [
     checks: [{ show: "show ip route", re: "S\\*\\s+0\\.0\\.0\\.0/0 \\[1/0\\] via 203\\.0\\.113\\.1", why: "the default route points at the ISP" }, { show: "ping 8.8.8.8", re: "Success rate is 100 percent", why: "R1 can reach an internet address" }],
     why: "show ip route said Gateway of last resort is not set: with no default route, R1 drops anything it has no specific route for. Point the default route at the ISP." }
 ];
-FORMAT_BANK.forEach(q => q.dom = +q.obj[0]);
+FORMAT_BANK.forEach(q => { q.dom = +q.obj[0]; if (NETS[q.id]) q.net = NETS[q.id]; });
 if (typeof module !== "undefined") module.exports = { FORMAT_BANK };

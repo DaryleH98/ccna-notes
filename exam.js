@@ -40,7 +40,7 @@ function renderHome(m) {
   m.innerHTML = `<section class="gatebox ${g.met ? "met" : ""}"><h2>${g.met ? "Ready: book or keep your exam date" : "Readiness gate"}</h2>
     <p>Pass two full mocks in a row with <b>${PASS.overall}% or more overall</b> and <b>no domain under ${PASS.domain}%</b>. Cisco does not publish the pass mark; this leaves you margin.</p>
     <p class="muted">${mocks.length ? `Full mocks taken: ${mocks.length}. In a row at the bar: ${g.streak} of 2.` : "No full mock yet. Start with a diagnostic, then take a full mock when you are past about Day 40."}</p></section>
-  ${Object.entries(EXAMS).map(([k, e]) => `<section class="examcard"><h2>${e.name}</h2><p>${e.about}</p>${k === "diag" ? `<p class="muted small">Covers Days 1 to ${t.done}, your course day${t.daySet ? "" : " (not set yet: set it on the home page)"}. Some questions are from the days' knowledge checks, so a day you just quizzed will feel easy.</p>` : e.bank === "scenario" ? `<p class="muted small">Not counted toward the readiness gate. Questions you have seen least come first, so three sittings cover the whole set.</p>` : e.bank === "ticket" ? `<p class="muted small">Not counted toward the readiness gate. Work it the way you would on the job: start at Layer 1 (show ip interface brief), then the VLANs and trunks, the routing table, and ACLs and NAT, following the packet.</p>` : e.bank === "format" ? `<p class="muted small">Not counted toward the readiness gate. A lab runs on the same simulator as the CLI lab: type the commands, check your work with show commands, and press Next when it meets the requirement.</p>` : `<p class="muted small">Questions you have seen least come first, so each mock is different.</p>`}<button class="check" data-start="${k}">Start ${e.name.toLowerCase()}</button></section>`).join("")}
+  ${Object.entries(EXAMS).filter(([k]) => k !== "retake").map(([k, e]) => `<section class="examcard"><h2>${e.name}</h2><p>${e.about}</p>${k === "diag" ? `<p class="muted small">Covers Days 1 to ${t.done}, your course day${t.daySet ? "" : " (not set yet: set it on the home page)"}. Some questions are from the days' knowledge checks, so a day you just quizzed will feel easy.</p>` : e.bank === "scenario" ? `<p class="muted small">Not counted toward the readiness gate. Questions you have seen least come first, so three sittings cover the whole set.</p>` : e.bank === "ticket" ? `<p class="muted small">Not counted toward the readiness gate. Work it the way you would on the job: start at Layer 1 (show ip interface brief), then the VLANs and trunks, the routing table, and ACLs and NAT, following the packet.</p>` : e.bank === "format" ? `<p class="muted small">Not counted toward the readiness gate. A lab runs on the same simulator as the CLI lab: type the commands, check your work with show commands, and press Next when it meets the requirement.</p>` : `<p class="muted small">Questions you have seen least come first, so each mock is different.</p>`}<button class="check" data-start="${k}">Start ${e.name.toLowerCase()}</button></section>`).join("")}
   <section><h2>Your results</h2>${EX.history.length ? `<table class="hist"><thead><tr><th>Date</th><th>Exam</th><th>Score</th><th>Weakest</th></tr></thead><tbody>${EX.history.slice().reverse().slice(0, 12).map(h => { const w = Object.entries(h.dom).filter(([, x]) => x.total).sort((a, b) => a[1].pct - b[1].pct)[0]; return `<tr><td>${new Date(h.at).toLocaleDateString()}</td><td>${EXAMS[h.kind].name}</td><td><b>${h.pct}%</b>${meetsBar(h) ? " ✓" : ""}</td><td>${w ? w[0] + ".0 · " + w[1].pct + "%" : ""}</td></tr>`; }).join("")}</tbody></table>${EX.last ? `<p><button class="linkbtn" id="lastres">Review your last exam</button></p>` : ""}` : `<p class="muted">No exams yet.</p>`}</section>
   <p class="muted small">These questions are written to v2.0's topics, but they are not Cisco's questions. Use the scores as a guide, not a prediction.</p>`;
   m.querySelectorAll("[data-start]").forEach(b => b.onclick = () => start(b.dataset.start));
@@ -60,7 +60,7 @@ function renderQuestion(m) {
   if (q.type && q.type !== "mc") return renderFormat(m, c, it, q, spec);
   const need = q.a.length;
   clockStart(c, Date.now()); clockBeat(c, Date.now()); saveEx();
-  m.innerHTML = `<section class="qcard"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span class="clock" id="clock">${fmtClock(clockLeft(c, Date.now(), spec.minutes))}</span></div>
+  m.innerHTML = `<section class="qcard"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span class="clock" id="clock">${fmtClock(clockLeft(c, Date.now(), c.minutes || spec.minutes))}</span></div>
     <div class="qprog"><i style="width:${c.idx / c.items.length * 100}%"></i></div>
     <p class="qt">${q.q}${need > 1 ? ` <em>(Choose ${need}.)</em>` : ""}</p>${topology(q)}${exhibit(q.x)}
     <div class="opts">${it.order.map((oi, k) => `<button class="opt${pick.includes(oi) ? " picked" : ""}" data-oi="${oi}" aria-pressed="${pick.includes(oi)}"><span class="key">${"ABCDEFG"[k]}</span><span>${q.o[oi]}</span></button>`).join("")}</div>
@@ -87,7 +87,7 @@ function answer(c, it, ans) {
 function wireExam(m, c, spec) {
   $("endx").onclick = () => { if (confirm(`End now? The ${c.items.length - Object.keys(c.answers).length} questions you have not answered count as wrong.`)) finish(); };
   tick = setInterval(() => {
-    const now = Date.now(), left = clockLeft(c, now, spec.minutes), el = $("clock");
+    const now = Date.now(), left = clockLeft(c, now, c.minutes || spec.minutes), el = $("clock");
     if (el) { el.textContent = fmtClock(left); el.classList.toggle("low", left < 5 * 60000); }
     clockBeat(c, now);
     if (left <= 0) finish(); else if (now % 5000 < 1000) saveEx();
@@ -118,12 +118,13 @@ function renderFormat(m, c, it, q, spec) {
   } else if (q.type === "lab") {
     if (!term || term.id !== it.id) { term = LAB.terminal(q, c.lab[it.id] || []); term.id = it.id; term.log = (c.lab[it.id] || []).length ? [`(your ${c.lab[it.id].length} earlier lines were run again)`] : []; }
     body = `<p class="muted small">${q.ticket ? "The fault is already configured. Find it with show commands, fix it, then check that the symptom is gone. You are graded on the devices when you press Next." : "Configure the device in the terminal. Check your work with show commands; your answer is graded on the device when you press Next."}</p>
+      ${netHTML(q)}
       ${term.multi ? `<div class="devtabs" role="group" aria-label="Device">${term.devs.map(k => `<button class="devbtn${k === term.active ? " on" : ""}" data-dev="${esc(k)}" aria-pressed="${k === term.active}">${esc(k)}</button>`).join("")}</div>` : ""}
       <div class="labterm"><pre class="termlog" id="termlog">${esc(term.log.join("\n"))}</pre><label class="termrow"><span class="termp" id="termp">${esc(term.prompt())}</span><input id="termin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></label></div>
       <p><button class="linkbtn" id="labreset">Start this lab again</button></p>`;
     ready = true;
   }
-  m.innerHTML = `<section class="qcard"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span class="clock" id="clock">${fmtClock(clockLeft(c, Date.now(), spec.minutes))}</span></div>
+  m.innerHTML = `<section class="qcard"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span class="clock" id="clock">${fmtClock(clockLeft(c, Date.now(), c.minutes || spec.minutes))}</span></div>
     <div class="qprog"><i style="width:${c.idx / c.items.length * 100}%"></i></div>
     <p class="kicker">${typeName(q)}${q.type === "simlet" ? ` · ${q.subs.length} questions, each one mark` : ""}</p><p class="qt">${esc(q.q)}</p>${body}
     <div class="qnav"><button class="linkbtn" id="endx">End exam</button><button class="check" id="nextq" ${ready ? "" : "disabled"}>${c.idx + 1 === c.items.length ? "Finish" : "Next"}</button></div>
@@ -159,6 +160,8 @@ function renderFormat(m, c, it, q, spec) {
   };
   wireExam(m, c, spec);
 }
+// a lab's or ticket's network, drawn (topo.js); open while you work, so the devices and ports are in view
+const netHTML = (q, open = true) => q.net && typeof TOPO !== "undefined" ? `<details class="topobox"${open ? " open" : ""}><summary>Topology</summary>${TOPO.topoSVG(q.net)}</details>` : "";
 // a lab line as typed: on a ticket with several devices it says which one
 const labLine = l => Array.isArray(l) ? `${l[0]}: ${l[1]}` : l;
 // the review of one question in the other formats
@@ -170,7 +173,7 @@ function reviewFormat(q, it, ans) {
   if (q.type === "simlet") return `${exhibit(q.x)}${q.subs.map((sq, si) => { const mine = (ans && ans[si]) || [];
     return `<p class="qt"><b>${si + 1}.</b> ${esc(sq.q)}${mark(sameAnswer(mine, sq.a))}</p><ul class="revopts">${it.order[si].map(oi => `<li class="${sq.a.includes(oi) ? "right" : mine.includes(oi) ? "wrong" : ""}">${esc(sq.o[oi])}${sq.a.includes(oi) ? " ✓" : mine.includes(oi) ? " ✗ your answer" : ""}</li>`).join("")}</ul><p>${esc(sq.why)}</p>`; }).join("")}`;
   if (q.type === "lab") { const pass = (ans && ans.pass) || q.checks.map(() => false), lines = (ans && ans.lines) || [];
-    return `<p class="exlabel">Checks on your device</p><ul class="revopts">${q.checks.map((ch, k) => `<li class="${pass[k] ? "right" : "wrong"}">${esc(ch.why)}${mark(pass[k])} <span class="wo">${esc(ch.show)}</span></li>`).join("")}</ul>
+    return `${netHTML(q, false)}<p class="exlabel">Checks on your device</p><ul class="revopts">${q.checks.map((ch, k) => `<li class="${pass[k] ? "right" : "wrong"}">${esc(ch.why)}${mark(pass[k])} <span class="wo">${esc(ch.show)}</span></li>`).join("")}</ul>
       ${q.pre && q.pre.length ? `<p class="exlabel">The fault that was configured</p>${exhibit(q.pre.map(([p, l]) => p + l).join("\n"))}` : ""}
       <p class="exlabel">What you typed</p>${exhibit(lines.length ? lines.map(labLine).join("\n") : "(nothing)")}<p class="exlabel">A model answer</p>${exhibit(q.sol.map(labLine).join("\n"))}`; }
   return "";
@@ -238,7 +241,7 @@ function downloadText(name, text) {
 }
 /* ---------- results ---------- */
 function renderResult(m) {
-  const { rec, items, answers } = EX.last, g = gate(EX.history), ok = meetsBar(rec), scen = EXAMS[rec.kind] && ["scenario", "format", "ticket"].includes(EXAMS[rec.kind].bank);
+  const { rec, items, answers } = EX.last, g = gate(EX.history), ok = meetsBar(rec), scen = EXAMS[rec.kind] && ["scenario", "format", "ticket", "retake"].includes(EXAMS[rec.kind].bank);
   const missed = items.filter(i => BY_ID[i.id] && marksFor(BY_ID[i.id], answers[i.id]) < marksOf(BY_ID[i.id]));
   m.innerHTML = `<section class="score-hero ${ok ? "met" : ""}"><p class="kicker">${EXAMS[rec.kind].name} · ${new Date(rec.at).toLocaleString()}</p><h2>${rec.pct}% <span class="muted">(${rec.right} of ${rec.total})</span></h2>
     <p>${ok ? `At the bar: ${PASS.overall}%+ overall and every domain ${PASS.domain}%+.` : `Below the bar of ${PASS.overall}% overall with every domain at ${PASS.domain}% or more.`}${rec.kind === "mock" ? ` Full mocks at the bar in a row: <b>${g.streak} of 2</b>${g.met ? ". You are ready." : "."}` : ""}</p></section>
@@ -247,6 +250,9 @@ function renderResult(m) {
   <section><h2>Review: ${missed.length} missed${scen ? ` of ${items.length}` : ""}</h2>${scen ? `<p class="muted small">Every question is here: the ones you got right too, with the method and a reason for each option.</p>` : ""}${(scen ? items : missed).map((i, k) => { const q = BY_ID[i.id], yours = answers[i.id] || [], got = marksFor(q, answers[i.id]) === marksOf(q);
     if (q.type && q.type !== "mc") return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}<span class="muted">${typeName(q)}:</span> ${esc(q.q)}</summary>${reviewFormat(q, i, answers[i.id])}${q.why ? `<p>${esc(q.why)}</p>` : ""}<p>${dayLink(q.day)}</p></details>`;
     return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}${q.q}</summary>${topology(q)}${exhibit(q.x)}<ul class="revopts">${i.order.map(oi => `<li class="${q.a.includes(oi) ? "right" : yours.includes(oi) ? "wrong" : ""}">${q.o[oi]}${q.a.includes(oi) ? " ✓" : yours.includes(oi) ? " ✗ your answer" : ""}${q.wo && q.wo[oi] ? `<span class="wo">${q.wo[oi]}</span>` : ""}</li>`).join("")}</ul>${yours.length ? "" : `<p class="muted small">Not answered.</p>`}<p>${q.why}</p>${q.steps && q.steps.length ? `<p class="exlabel">How to work it</p><ol class="steps">${q.steps.map(s => `<li>${s}</li>`).join("")}</ol>` : ""}<p>${dayLink(q.day)}</p></details>`; }).join("") || `<p class="muted">Nothing to review.</p>`}</section>
+  ${missed.length ? `<section class="retakebox"><h2>Retake what you missed</h2><p class="muted small">The ${missed.length === 1 ? "question" : missed.length + " questions"} you missed, by v2.0 exam topic. A topic in a 25% domain costs more marks on the real exam than one in the 10% domain.</p>
+    <ul class="topics">${missedTopics(missed).map(t => `<li><b>${esc(t.obj || DOMAIN_NAMES[t.dom])}</b>${t.obj && typeof OBJ !== "undefined" && OBJ[t.obj] ? ` ${esc(OBJ[t.obj])}` : ""} <span class="muted">· ${t.n} missed · ${esc(DOMAIN_NAMES[t.dom])}, ${WEIGHTS[t.dom]}% of the exam</span></li>`).join("")}</ul>
+    <button class="check" id="retake" type="button">Retake the ${missed.length === 1 ? "question" : missed.length + " questions"} I missed</button><p class="muted small">Same questions, shuffled again, timed like the real exam. Not counted toward the readiness gate.</p></section>` : ""}
   <section class="askexam"><h2>Review it with Claude</h2><p class="muted small">Sends ${missed.length ? (missed.length === 1 ? "the question you missed" : `the ${missed.length} questions you missed`) : "your results"}, each with its options, your answer, the right one and the explanation, with instructions to tutor you through them. ${claudeShares() ? "Pick Claude in the share sheet." : "It is copied to your clipboard, ready to paste into a Claude chat."}</p>
     <div class="row"><button class="check" id="askexam" type="button">${claudeShares() ? "Review with Claude" : "Copy for Claude"}</button><button class="linkbtn" id="askall" type="button">Include every question</button><button class="linkbtn" id="dlexam" type="button">Download the results</button></div><div id="askmsg" hidden></div></section>
   <p><button class="check" id="tohome">Back to practice exams</button></p>`;
@@ -255,9 +261,26 @@ function renderResult(m) {
     msg.innerHTML = `<p class="muted small">${copiedMsg(ok)}</p><details${ok ? "" : " open"}><summary>What it sends</summary><textarea readonly rows="10" style="width:100%;font:13px var(--mono)"></textarea></details>`;
     msg.querySelector("textarea").value = text; };
   $("askexam").onclick = () => sendIt(false);
+  const rt = $("retake"); if (rt) rt.onclick = retake;
   $("askall").onclick = () => sendIt(true);
   $("dlexam").onclick = () => downloadText(`ccna-${rec.kind}-${new Date(rec.at).toISOString().slice(0, 10)}-${rec.pct}pct.txt`, examText(true));
   m.querySelectorAll("details.rev").forEach(d => d.addEventListener("toggle", () => markWide(d)));
+}
+// retake the questions missed in the exam on screen: the same questions, the choices shuffled again, with about the time the
+// real exam gives (72 seconds a question, a little over 5 minutes a lab or ticket)
+function retake() {
+  const { items, answers } = EX.last, rng = seededRng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+  const qs = items.map(i => BY_ID[i.id]).filter(q => q && marksFor(q, answers[q.id]) < marksOf(q));
+  if (!qs.length) return;
+  const minutes = Math.max(5, Math.ceil(qs.reduce((t, q) => t + (q.type === "lab" ? 5.5 : q.type === "simlet" ? 1.2 * q.subs.length : 1.2), 0)));
+  EX.current = { kind: "retake", items: shuffled(qs, rng).map(q => itemFor(q, rng)), answers: {}, idx: 0, used: 0, runningSince: null, started: Date.now(), lab: {}, minutes };
+  pick = []; draft = null; term = null; view = "home"; saveEx(); render(); scrollTo(0, 0);
+}
+// the v2.0 topics the missed questions are on, most missed first, then the heavier domain
+function missedTopics(missed) {
+  const by = {};
+  for (const i of missed) { const q = BY_ID[i.id], k = q.obj || String(q.dom); (by[k] = by[k] || { obj: q.obj, dom: q.dom, n: 0 }).n++; }
+  return Object.values(by).sort((a, b) => b.n - a.n || WEIGHTS[b.dom] - WEIGHTS[a.dom] || String(a.obj).localeCompare(String(b.obj)));
 }
 const sameAnswer = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 

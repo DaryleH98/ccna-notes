@@ -23,13 +23,14 @@ const HOME_CSS = `.backupbox .backup{display:flex;flex-wrap:wrap;gap:8px;align-i
 .plan{list-style:none;padding:0;display:grid;gap:8px;margin:10px 0 4px}.step{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);margin:0}.step.weak{border-color:var(--warn);background:var(--warnbg)}.slinks{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:4px}
 .course{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.course input{width:72px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}.course .check{margin-top:0}
 .path ul{list-style:none;padding:0}.path li{margin:8px 0}`;
-const EXAM_CSS = `.matchq{display:grid;gap:8px;margin:10px 0}.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.mleft{font-weight:600}.mrow select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0}
+const { TOPO } = require("../topo.js");
+const EXAM_CSS = TOPO.CSS + `.matchq{display:grid;gap:8px;margin:10px 0}.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.mleft{font-weight:600}.mrow select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0}
 @media (max-width:600px){.mrow{grid-template-columns:1fr}}
 .ordered{background:var(--bg);border-radius:10px;padding:8px 8px 8px 32px;margin:8px 0}.opt:disabled{opacity:.45;cursor:default}
 .simq{border-top:1px dashed var(--line);padding-top:6px;margin-top:10px}
 .labterm{background:var(--code);color:#d7e3f4;border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:13.5px}.termlog{background:none;color:inherit;padding:0;margin:0;max-height:min(55vh,460px);overflow:auto;white-space:pre;-webkit-overflow-scrolling:touch;font-size:13px}
 .termrow{display:flex;gap:6px;align-items:center;margin-top:4px}.termp{white-space:nowrap;color:#8fb5ff}.termrow input{flex:1;min-width:0;font:inherit;color:#fff;background:transparent;border:0;outline:0;padding:4px 0;font-size:16px}
-.devtabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.devbtn{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:4px 14px;cursor:pointer}.devbtn.on{border-color:var(--accent);background:var(--accent2);color:var(--accent)}
+.topobox{margin:6px 0}.topobox summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:600}.topobox .topo svg{max-height:min(42vh,360px)}.retakebox .topics{padding-left:20px}.retakebox .topics li{margin:4px 0}.devtabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.devbtn{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:4px 14px;cursor:pointer}.devbtn.on{border-color:var(--accent);background:var(--accent2);color:var(--accent)}
 .askexam .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:6px}
 .steps li.right{color:var(--ok)}.steps li.wrong{color:var(--bad)}
 .gatebox.met,.score-hero.met{border-color:var(--ok);background:var(--okbg)}.qmeta{display:flex;justify-content:space-between;font-weight:600;color:var(--muted);font-size:14px}.clock{font-variant-numeric:tabular-nums}.clock.low{color:var(--bad)}
@@ -82,7 +83,7 @@ write("exam.html", addCss(head, EXAM_CSS) + `<body class="practice"><div class="
 <p class="lede">Questions weighted like the real exam, a score for each domain, and the days to revisit.</p></header>
 <main id="exam"><section><p class="muted">Loading…</p></section></main>
 ${foot}</div>
-<script src="anki/core.js?v=0"></script><script src="scenario-bank.js?v=0"></script><script src="exam-bank.js?v=0"></script><script src="format-bank.js?v=0"></script><script src="cli-lab/match.js?v=0"></script><script src="cli-lab/devsim.js?v=0"></script><script src="exam-lab.js?v=0"></script><script src="coach.js?v=0"></script><script src="exam.js?v=0"></script>
+<script src="anki/core.js?v=0"></script><script src="anki/objectives.js?v=0"></script><script src="scenario-bank.js?v=0"></script><script src="exam-bank.js?v=0"></script><script src="format-bank.js?v=0"></script><script src="cli-lab/match.js?v=0"></script><script src="cli-lab/devsim.js?v=0"></script><script src="exam-lab.js?v=0"></script><script src="topo.js?v=0"></script><script src="coach.js?v=0"></script><script src="exam.js?v=0"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script></body></html>
 `);
 console.log("study path applied:", nStar, "high value days,", nSkim, "skim days,", STAR_LABS.length, "weekend labs");

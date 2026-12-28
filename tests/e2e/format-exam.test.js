@@ -30,7 +30,7 @@ for (const where of ["phone", "laptop"]) test(`exam formats on a ${where}: every
   // every question is reviewed, the right ones too
   assert.equal(await p.locator("details.rev").count(), 15);
   const lab = p.locator("details.rev", { hasText: "Lab:" }).first();
-  if (await lab.count()) { await lab.locator("summary").click(); assert.match(await lab.textContent(), /Checks on your device[\s\S]*What you typed[\s\S]*A model answer/); }
+  if (await lab.count()) { await lab.locator(":scope > summary").click(); assert.match(await lab.textContent(), /Checks on your device[\s\S]*What you typed[\s\S]*A model answer/); }
   if (where === "phone") assert.ok(await env.overflow(p) <= 0);
   await p.click("#tohome");
   assert.match(await p.textContent(".gatebox"), /No full mock yet/, "the formats exam does not count toward the gate");
@@ -70,7 +70,7 @@ test("troubleshooting: 8 tickets with a hidden fault, fixed through the terminal
   assert.equal(await p.locator("details.rev").count(), 8, "every ticket is reviewed, the fixed ones too");
   // a ticket whose fault is a configured line shows it in the review (one whose fault is a missing line has none to show)
   const withFault = await p.evaluate(() => EX.last.items.findIndex(i => (BY_ID[i.id].pre || []).length));
-  const rev = p.locator("details.rev").nth(Math.max(0, withFault)); await rev.locator("summary").click();
+  const rev = p.locator("details.rev").nth(Math.max(0, withFault)); await rev.locator(":scope > summary").click();
   assert.match(await rev.textContent(), withFault >= 0 ? /The fault that was configured[\s\S]*What you typed[\s\S]*A model answer/ : /What you typed[\s\S]*A model answer/);
   // a ticket on two switches: the device buttons switch the prompt, and the fix on SW2 passes
   await p.click("#tohome");
@@ -125,5 +125,38 @@ test("on a computer the button is Copy for Claude: it copies to the clipboard an
   assert.match(await p.textContent("#askmsg"), /Copied to your clipboard\. Paste it into a Claude chat/);
   assert.match(await p.evaluate(() => navigator.clipboard.readText()), /^I'm studying for the CCNA 200-301 v2\.0 exam\.[\s\S]*The question I missed:/);
   assert.equal(await p.evaluate(() => !!window.__shared), false, "no share window on a computer");
+  await ctx.close();
+});
+
+test("Retake what you missed: the misses listed by v2.0 topic, retaken alone, timed, and kept out of the readiness gate", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  const errors = []; p.on("pageerror", e => errors.push(e.message));
+  await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]");
+  assert.equal(await p.locator('[data-start="retake"]').count(), 0, "a retake starts from a result, not from the home page");
+  await p.click('[data-start="diag"]');
+  const n = await p.evaluate(() => EX.current.items.length);
+  for (let k = 0; k < n; k++) { await p.waitForSelector("#nextq"); await answerOne(p, k >= 3); }   // the first three wrong
+  await p.waitForSelector(".retakebox");
+  const missed = await p.evaluate(() => EX.last.items.filter(i => marksFor(BY_ID[i.id], EX.last.answers[i.id]) < marksOf(BY_ID[i.id])).map(i => BY_ID[i.id]));
+  assert.equal(missed.length, 3);
+  const box = await p.textContent(".retakebox");
+  for (const q of missed) assert.ok(box.includes(q.obj), "the topic " + q.obj + " is listed");
+  assert.match(box, /% of the exam/);
+  assert.match(await p.textContent("#retake"), /Retake the 3 questions I missed/);
+  await p.click("#retake");
+  await p.waitForSelector("#nextq");
+  assert.match(await p.textContent(".qmeta"), /Question 1 of 3/);
+  assert.deepEqual((await p.evaluate(() => EX.current.items.map(i => i.id))).sort(), missed.map(q => q.id).sort(), "the same three questions");
+  const mins = await p.evaluate(() => EX.current.minutes); assert.ok(mins >= 5 && mins <= 20, "timed for three questions: " + mins);
+  for (let k = 0; k < 3; k++) { await p.waitForSelector("#nextq"); await answerOne(p, true); }
+  await p.waitForSelector(".score-hero");
+  assert.match(await p.textContent(".score-hero"), /Retake of misses[\s\S]*100%/);
+  assert.equal(await p.locator(".retakebox").count(), 0, "nothing left to retake");
+  assert.equal(await p.locator("details.rev").count(), 3, "every retaken question is reviewed");
+  await p.click("#tohome");
+  assert.match(await p.textContent(".hist"), /Retake of misses/);
+  assert.match(await p.textContent(".gatebox"), /No full mock yet/, "the readiness gate counts full mocks only");
+  assert.ok(await env.overflow(p) <= 0);
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
