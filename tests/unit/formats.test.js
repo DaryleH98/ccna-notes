@@ -67,7 +67,11 @@ test("topologies: the CLI lab's copy is current, Days 64 to 67 have a lab diagra
   const fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, "../..");
   assert.equal(fs.readFileSync(path.join(ROOT, "cli-lab/topologies.js"), "utf8"), require("../../tools/topos.js").text(), "run npm run build");
   const { TOPOS } = require("../../cli-lab/topologies.js");
-  assert.ok(Object.keys(TOPOS).length >= 10, "the CLI lab shows the diagrams that agree with their drills");
+  // the build (tools/topos.js) refuses a diagram that disagrees with its drill, so this means all 48 agree
+  const { load, CLI } = require("../lib/load"), cli = load("cli-lab", CLI);
+  const labIds = JSON.parse(cli.run(`JSON.stringify(ITEMS.filter(i => i.kind === "lab").map(i => i.id))`));
+  assert.equal(labIds.length, 48);
+  for (const id of labIds) assert.ok(TOPOS[id], id + " has a topology diagram");
   for (const d of [64, 65, 66, 67]) {
     const f = fs.readdirSync(ROOT).find(x => x.startsWith(`day-${d}-`)), s = fs.readFileSync(path.join(ROOT, f), "utf8"), i = s.indexOf('id="lab"');
     assert.ok(s.indexOf('<figure class="topo"', i) > i && s.indexOf('<figure class="topo"', i) < s.indexOf("</section>", i), `Day ${d}'s lab has a diagram`);
