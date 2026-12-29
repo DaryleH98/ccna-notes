@@ -13,7 +13,14 @@ const OFF = "off";
 // keyword rules, checked first, in order: [day filter or null, regex on the text, objective]
 const RULES = [
  [[56],/sniffer|only captures|monitor mode|scans? channels|rogue/i,OFF],   // AP sniffer and monitor modes are not v2.0 topics (checked first)
- [[62],/underlay|overlay|VXLAN|\bLISP\b|edge node|border node|control plane node|fabric/i,OFF],   // SD-Access internals are not v2.0 topics; controller based management is (5.3)
+ [[62],/underlay|overlay|VXLAN|\bLISP\b|edge node|border node|control plane node|fabric/i,OFF],
+ [[29],/load balances? across (several|its) routers/i,OFF],   // GLBP's load balancing: v2.0 3.4 names HSRP and VRRP only
+ [[1],/features of a next generation firewall|NGFW features/i,OFF],   // NGFW features: v2.0 has no device roles topic
+ [[21],/classic STP/i,OFF],   // 802.1D timers: v2.0 2.5 is Rapid PVST+
+ [[23],/mode auto|\bPAgP\b.*(desirable|auto)/i,OFF],   // PAgP: v2.0 2.1.c names LACP
+ [[24],/\bEGP\b/i,OFF],   // IGP versus EGP is not a v2.0 topic
+ [[33],/Hop Limit|base header/i,OFF],   // IPv6 header details are not a v2.0 topic
+ [[33],/SLAAC/i,"1.4"],   // SLAAC is address assignment (1.4), not RA guard   // SD-Access internals are not v2.0 topics; controller based management is (5.3)
  [[19],/best practice|mode trunk|nonegotiate|mode access/i,"2.1"],
  [[56],/autonomous|lightweight|standalone/i,"2.2"],
  [[32],/2000::\/3|FE80::\/10|unique local/i,"1.4"],

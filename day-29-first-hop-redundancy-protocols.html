@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -144,7 +145,7 @@ R1(config-if)# standby version 2
 R1(config-if)# standby 1 ip 10.1.1.254
 R1(config-if)# standby 1 priority 110
 R1(config-if)# standby 1 preempt</pre></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>VRRP is the open standard. HSRP and GLBP are Cisco proprietary.</li><li>Role names: HSRP active/standby, VRRP master/backup, GLBP AVG/AVF.</li><li>GLBP is the one that load balances inside a single group.</li><li>HSRP preemption is off by default. VRRP preemption is on by default.</li><li>Know the HSRP v1 virtual MAC 0000.0c07.acXX and that hosts use the virtual IP as their default gateway.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><p>v2.0 topic 3.4 asks you to <b>interpret the operational status of HSRP and VRRP</b>: read the output and say who forwards and why.</p><ul><li>VRRP is the open standard. HSRP is Cisco proprietary.</li><li>Role names: HSRP active/standby, VRRP master/backup.</li><li>Highest priority wins (default 100 for both); a tie goes to the highest interface IP. A VRRP router that owns the virtual IP takes priority 255.</li><li>Preemption decides whether a higher priority router takes over when it comes back: off by default in HSRP (the P column in show standby brief is blank), on by default in VRRP.</li><li>Hosts use the virtual IP as their default gateway. Virtual MACs: HSRPv1 0000.0c07.acXX, HSRPv2 0000.0c9f.fXXX, VRRP 0000.5e00.01XX (the last digits are the group number in hex).</li><li>Reading the output: show standby brief and show vrrp brief are on Day 64. Both routers showing Active (or Master) means they cannot hear each other's hellos.</li></ul><p class="bg"><b>Background, not on v2.0:</b> GLBP is Cisco's third FHRP. It load balances inside one group: the AVG (active virtual gateway) answers ARP with the MACs of several AVFs (active virtual forwarders). Know it exists as a wrong answer; v2.0 does not test it.</p></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>standby version 2</code></td><td>use HSRPv2</td></tr><tr><td><code>standby 1 ip 10.1.1.254</code></td><td>virtual IP for group 1</td></tr><tr><td><code>standby 1 priority 110</code></td><td>raises priority (default 100)</td></tr><tr><td><code>standby 1 preempt</code></td><td>take over when priority is higher</td></tr><tr><td><code>show standby</code></td><td>state, virtual IP and MAC, active and standby routers</td></tr><tr><td><code>show standby brief</code></td><td>one line per group</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> HSRP failover</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d29</span></div>
@@ -289,4 +290,4 @@ R2(config-if)# standby 1 ip 10.1.1.254</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

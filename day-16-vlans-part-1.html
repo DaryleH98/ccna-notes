@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -132,7 +133,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <div class="think"><p>Movable walls in an open plan office. Still one room, but each team has its own space and cannot hear the other.</p></div></section><section><h2>Rules</h2><ul><li>One VLAN, one subnet.</li><li>Devices in different VLANs cannot talk without a router or Layer 3 switch (Days 17 and 18).</li>
 <li>Benefits: security (groups are separated), performance (smaller broadcast domains) and flexibility (group by role, not by location).</li>
 <li>Normal range VLANs are 1 to 1005. Extended range is 1006 to 4094.</li>
-<li>VLAN 1 and 1002 to 1005 exist by default and cannot be deleted.</li><li>An access port can also carry a voice VLAN for an IP phone (switchport voice vlan 11). Blueprint 2.1 lists it here, and Day 46 covers it.</li></ul></section><section><h2>Configuration</h2><pre>SW1(config)# vlan 10
+<li>VLAN 1 and 1002 to 1005 exist by default and cannot be deleted.</li><li>An access port can also carry a voice VLAN for an IP phone (switchport voice vlan 11). v2.0 lists it under topic 2.2.c (voice over IP phone), and Day 46 covers it.</li></ul></section><section><h2>Configuration</h2><pre>SW1(config)# vlan 10
 SW1(config-vlan)# name SALES
 SW1(config-vlan)# vlan 20
 SW1(config-vlan)# name HR
@@ -313,4 +314,4 @@ interface g0/1
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

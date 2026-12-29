@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -119,10 +120,10 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <body data-day="53"><div class="wrap">
 <nav class="pager"><a href="day-52-lan-architectures.html">← Day 52: LAN Architectures</a><a href="index.html">All days</a><a href="day-54-virtualization-and-cloud.html">Day 54: Virtualization and Cloud →</a></nav>
 <header class="hero"><p class="kicker">Day 53 · 4.0 Network Services and Security</p><h1>WAN Architectures</h1>
-<p class="lede">How sites far apart are connected: leased lines, MPLS, internet links and VPNs. Know the MPLS roles, internet redundancy terms and the two VPN types.</p>
+<p class="lede">How sites far apart are connected: leased lines, MPLS, internet links and VPNs. v2.0 keeps one part of this day, topic 4.5: describe IPsec site-to-site and remote access VPNs, with their protocols and modes.</p>
 <div class="chips"><span class="chip">4.5 Describe IPsec remote access and site to site VPNs</span><span class="chip">Background: WAN types are not listed in v2.0</span></div>
 <p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
-<section class="terms"><h2>Words to know first</h2><dl><dt>WAN</dt><dd>wide area network: connects networks that are far apart</dd><dt>VPN</dt><dd>an encrypted tunnel across a shared or public network</dd><dt>Tunnel</dt><dd>packets wrapped inside other packets to cross a network</dd></dl></section>
+<section class="terms"><h2>Words to know first</h2><dl><dt>WAN</dt><dd>wide area network: connects networks that are far apart</dd><dt>VPN</dt><dd>an encrypted tunnel across a shared or public network</dd><dt>IPsec</dt><dd>a suite of protocols that encrypts and authenticates IP packets: IKE sets it up, ESP protects the data</dd><dt>Security association (SA)</dt><dd>the keys and settings two peers agree for one direction of an IPsec tunnel</dd><dt>Tunnel</dt><dd>packets wrapped inside other packets to cross a network</dd></dl></section>
 <main id="notes"><section><h2>Leased lines and MPLS</h2><p>A leased line is a dedicated point to point link (serial, HDLC or PPP). Reliable, expensive, one per pair of sites.</p>
 <pre>CE ── PE ── P ── P ── PE ── CE
 you   provider MPLS network   you</pre>
@@ -134,7 +135,7 @@ R1(config-if)# ip address 172.16.0.1 255.255.255.252
 R1(config-if)# tunnel source g0/0
 R1(config-if)# tunnel destination 203.0.113.2</pre>
 <p>GRE alone is not encrypted.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>MPLS roles: CE (customer), PE (provider edge), P (provider core). Labels are added at the PE.</li><li>Site-to-site VPN: IPsec between routers or firewalls. Remote access VPN: TLS client on the user device.</li><li>GRE carries multicast and routing protocols but is not encrypted. GRE over IPsec combines both.</li><li>Know single-homed, dual-homed, multihomed and dual multihomed.</li><li>DMVPN: hub-and-spoke config with dynamic spoke-to-spoke tunnels.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>v2.0 topic 4.5: a site-to-site VPN joins two networks through their routers or firewalls, always on. A remote access VPN joins one user's device, which runs a VPN client (IPsec with IKEv2, or TLS).</li><li>IPsec protocols: IKE (UDP 500, or UDP 4500 when NAT is in the path) agrees the keys and security associations. ESP (IP protocol 50) encrypts and authenticates. AH (IP protocol 51) authenticates without encrypting and breaks through NAT, so ESP is what VPNs use.</li><li>Modes: tunnel mode encrypts the whole original packet and adds a new IP header, which is how site-to-site VPNs between gateways work. Transport mode keeps the original IP header and protects only the payload, for host to host traffic and GRE over IPsec.</li><li>GRE carries multicast and routing protocols but is not encrypted. GRE over IPsec combines both.</li><li class="bg"><b>Background, not on v2.0:</b> MPLS roles (CE, PE, P; labels are added at the PE), single-homed to dual multihomed internet links, and DMVPN (hub-and-spoke config with dynamic spoke-to-spoke tunnels).</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>interface tunnel 0</code></td><td>creates a GRE tunnel interface</td></tr><tr><td><code>tunnel source g0/0</code></td><td>tunnel start</td></tr><tr><td><code>tunnel destination 203.0.113.2</code></td><td>tunnel end</td></tr><tr><td><code>show interfaces tunnel 0</code></td><td>tunnel state and endpoints</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> GRE tunnel over the internet</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d53</span></div>
@@ -286,4 +287,4 @@ interface tunnel 0
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

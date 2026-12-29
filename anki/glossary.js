@@ -1,5 +1,6 @@
 // Every acronym the cards and drills use: [what it stands for, what it means in one line, the JITL day that teaches it].
 const GLOSSARY = {
+ "SA":["Security Association", "The keys and settings two IPsec peers agree for one direction of a tunnel; IKE negotiates them.", 53],
  "VPC":["Virtual Private Cloud", "A private network inside a public cloud such as AWS, with its own address range.", 63],
  "SMF":["Single Mode Fiber", "Thin fiber core, one light path: long distances (kilometers).", 2],
  "MMF":["Multimode Fiber", "Wider fiber core, many light paths: shorter distances, cheaper optics.", 2],
@@ -348,7 +349,7 @@ const GLOSSARY = {
  "YAML":["YAML Ain't Markup Language","Data format based on indentation, used by Ansible.",60]
 };
 // capital words in the cards that are not acronyms to explain: device and VLAN names, hex values, show output, commands and plain words
-const NOT_ACRONYMS = new Set(("CEO DATA DOWN ESTABLISHED FACILITY FF FORBIDDEN GUEST II LRN NX OFFICE PRINT PRINTERS REACH REDACTED ROUTERS RJ RU SEQ SERVERS STALE STATIC VIDEO A00 AA AB AC ADJCHG AF11 AF12 AF13 AF21 AF22 AF23 AF2x AF31 AF32 AF33 AF3x AF41 AF42 AF43 AF4x AFRINIC AFxy AM APNIC ARIN ARPA AnyConnect B011 BASE BDPU BLOCK " +
+const NOT_ACRONYMS = new Set(("LENGTH PREFIX CEO DATA DOWN ESTABLISHED FACILITY FF FORBIDDEN GUEST II LRN NX OFFICE PRINT PRINTERS REACH REDACTED ROUTERS RJ RU SEQ SERVERS STALE STATIC VIDEO A00 AA AB AC ADJCHG AF11 AF12 AF13 AF21 AF22 AF23 AF2x AF31 AF32 AF33 AF3x AF41 AF42 AF43 AF4x AFRINIC AFxy AM APNIC ARIN ARPA AnyConnect B011 BASE BDPU BLOCK " +
  "BRANCH1 BROADCAST BackboneFast C200 C2960 C801 CAP CATV CBC CCCC CD CDEF CDPv2 CKIP CRIT CS0 CS1 CS2 CS3 CS4 CS5 CS6 CS7 DB8 DECLINE DELETE DIFFERENT DISCOVER DROther DROthers DS DYNAMIC " +
  "E1 E3 EC2 ENGINEERING ERR EST EXCHANGE EXEC EXSTART ErrDisable EtherChannel EtherType ExStart F0 FAST FC00 FD FD00 FE2B FE80 FEAB FF00 FF01 FF02 FF05 FF08 FF0E FFFE FFFF FFxx FULL FastEthernet " +
  "FastEthernet0 FlexConnect G0 G1 GET GMAC GetBulk GetNext GigabitEthernet0 HA HEX HOSTS HQ HR HSRPv1 HSRPv2 HT HashiCorp ID IGRP ILP IN IS ISE1 ISR4331 IT IpAddress JITL JST JavaScript K1 K2 K3 K4 K5 K9 " +

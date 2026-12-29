@@ -160,3 +160,20 @@ test("Retake what you missed: the misses listed by v2.0 topic, retaken alone, ti
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test("a past result still opens after a question it used leaves the bank (here: q29-2, GLBP, dropped as off v2.0)", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  const errors = []; p.on("pageerror", e => errors.push(e.message));
+  await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]");
+  assert.equal(await p.evaluate(() => !!BY_ID["q29-2"]), false, "GLBP's load balancing question is not a v2.0 question");
+  await p.click('[data-start="diag"]');
+  const n = await p.evaluate(() => EX.current.items.length);
+  for (let k = 0; k < n; k++) { await p.waitForSelector("#nextq"); await answerOne(p, k > 0); }
+  await p.waitForSelector(".score-hero");
+  // the record now names a question that is gone, in a full review (a retake lists every question)
+  await p.evaluate(() => { EX.last.items.push({ id: "q29-2", order: [0, 1, 2, 3] }); EX.last.rec.kind = "retake"; view = "result"; render(); });
+  await p.waitForSelector(".score-hero", { timeout: 10000 });   // without the guard the page throws and never draws
+  assert.equal(await p.locator("details.rev").count(), n, "every question still in the bank is reviewed; the missing one is skipped");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

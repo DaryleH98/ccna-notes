@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -144,7 +145,7 @@ vlans:
 <p>Strings, numbers, booleans and null are primitive types. Objects and arrays are structured types. "10" in quotes is a string, 10 without quotes is a number.</p></section><section><h2>XML and YAML</h2><p>XML uses opening and closing tags, is wordier, and is used by NETCONF. Whitespace does not matter.</p>
 <p>YAML is built for people to read. Indentation defines structure, so spaces matter (tabs are not allowed). Lists start with a dash. Files often start with <code>---</code>. Ansible playbooks are YAML.</p>
 <div class="think"><p>The same recipe written as a table (JSON), as a formal form with labelled boxes (XML) and as a tidy indented list (YAML).</p></div></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Valid JSON: double quoted keys, colon between key and value, commas between items, no trailing comma.</li><li>Six JSON types: string, number, boolean, null, object, array.</li><li>true/false/null are not quoted. "true" in quotes is a string.</li><li>YAML is the format where whitespace (indentation) matters. XML uses tags.</li><li>Exam items show nested JSON and ask how many objects or what type a value is. Count the braces and brackets.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><!--path--><p class="v2note">These were this day's points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p><!--/path--><ul><li>Valid JSON: double quoted keys, colon between key and value, commas between items, no trailing comma.</li><li>Six JSON types: string, number, boolean, null, object, array.</li><li>true/false/null are not quoted. "true" in quotes is a string.</li><li>YAML is the format where whitespace (indentation) matters. XML uses tags.</li><li>Exam items show nested JSON and ask how many objects or what type a value is. Count the braces and brackets.</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>python -m json.tool file.json</code></td><td>checks and pretty prints a JSON file on your PC</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Fix broken JSON and convert it</h2>
     <div class="labmeta"><!--path--><span>Optional: not on v2.0</span><!--/path--><span>Your PC (any text editor plus Python or an online JSON validator) or the CLI Lab app Blueprint exercise &quot;JSON repair&quot;</span><span>About 20 minutes</span></div>
@@ -307,4 +308,4 @@ vlans:
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

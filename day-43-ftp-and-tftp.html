@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -136,7 +137,7 @@ R1# write memory
 R1# reload
 R1# show version                        ! confirm the running image</pre>
 <p>The file system names end in a colon: <code>flash:</code>, <code>nvram:</code>, <code>tftp:</code>, <code>ftp:</code>.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>TFTP: UDP 69, no authentication, simple, lock-step acknowledgments.</li><li>FTP: TCP 21 control, TCP 20 data (active), authentication, directory commands.</li><li>Neither TFTP nor FTP encrypts. Use SFTP or FTPS for security.</li><li>Upgrade steps: copy the image to flash, boot system, save, reload, verify with show version.</li><li>FTP active mode: server initiates data connection. Passive: client initiates both.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>v2.0 topic 4.2 moves files securely with SFTP and SCP (Day 66). TFTP and FTP below are background, and the contrast the exam uses.</li><li>TFTP: UDP 69, no authentication, simple, lock-step acknowledgments.</li><li>FTP: TCP 21 control, TCP 20 data (active), authentication, directory commands.</li><li>Neither TFTP nor FTP encrypts. Use SFTP or FTPS for security.</li><li>Upgrade steps: copy the image to flash, boot system, save, reload, verify with show version.</li><li>FTP active mode: server initiates data connection. Passive: client initiates both.</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show flash:</code></td><td>files in flash</td></tr><tr><td><code>copy running-config tftp:</code></td><td>back up the config</td></tr><tr><td><code>copy tftp: flash:</code></td><td>download a file with TFTP</td></tr><tr><td><code>copy ftp: flash:</code></td><td>download with FTP</td></tr><tr><td><code>ip ftp username / ip ftp password</code></td><td>FTP login used by the router</td></tr><tr><td><code>boot system flash:IMAGE</code></td><td>which image to boot next</td></tr><tr><td><code>show version</code></td><td>the image currently running</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Back up and restore with TFTP and FTP</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d43</span></div>
@@ -282,4 +283,4 @@ R1# copy ftp: flash:
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -141,7 +142,7 @@ R1(config-router)# default-information originate</pre>
 <li>The network command uses a wildcard and enables OSPF on every interface whose IP matches. <code>network 0.0.0.0 255.255.255.255 area 0</code> enables it everywhere.</li>
 <li>passive-interface: advertise the LAN, but send no hellos to PCs.</li>
 <li>default-information originate: share this router's default route with OSPF. That makes it an ASBR.</li></ul></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>OSPF: link state, open standard, AD 110, metric cost, multicast 224.0.0.5 (all OSPF routers) and 224.0.0.6 (DR and BDR).</li><li>Process IDs do not need to match. Area IDs do.</li><li>All areas connect to area 0. ABR sits between area 0 and another area. ASBR connects to outside routing.</li><li>default-information originate needs a default route on the router itself and makes it an ASBR. Other routers see it as O*E2.</li><li>The network command matches interfaces with a wildcard. It is not a list of prefixes to advertise.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>OSPF: link state, open standard, AD 110, metric cost, multicast 224.0.0.5 (all OSPF routers) and 224.0.0.6 (DR and BDR).</li><li>Process IDs do not need to match. Area IDs do.</li><li class="bg"><b>Background, not on v2.0:</b> multi area OSPF (topic 3.3 is single area). All areas connect to area 0, and an ABR sits between area 0 and another area.</li><li>default-information originate needs a default route on the router itself and makes it an ASBR. Other routers see it as O*E2.</li><li>The network command matches interfaces with a wildcard. It is not a list of prefixes to advertise.</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>router ospf 1</code></td><td>starts OSPF process 1</td></tr><tr><td><code>network 10.0.0.0 0.0.0.255 area 0</code></td><td>enables OSPF on matching interfaces</td></tr><tr><td><code>passive-interface g0/1</code></td><td>no hellos out that port</td></tr><tr><td><code>default-information originate</code></td><td>advertises the default route into OSPF</td></tr><tr><td><code>show ip ospf neighbor</code></td><td>neighbors and states</td></tr><tr><td><code>show ip route ospf</code></td><td>OSPF routes only</td></tr><tr><td><code>show ip protocols</code></td><td>process ID, router ID, networks, passive interfaces</td></tr><tr><td><code>show ip ospf database</code></td><td>the LSDB</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Single area OSPF with network commands</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 35 minutes</span><span>CLI Lab app: lab d26</span></div>
@@ -291,4 +292,4 @@ O*E2  0.0.0.0/0 [110/1] via 10.0.12.1, GigabitEthernet0/0</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

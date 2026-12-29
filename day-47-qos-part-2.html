@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -140,7 +141,7 @@ policy-map WAN
   fair-queue
 interface g0/1
  service-policy output WAN</pre></section><section><h2>Shaping and policing</h2><table><thead><tr><th></th><th>Shaping</th><th>Policing</th></tr></thead><tbody><tr><td>Excess traffic</td><td>buffered and sent later</td><td>dropped or re-marked</td></tr><tr><td>Effect</td><td>smooths traffic, adds delay</td><td>no delay, hard limit</td></tr><tr><td>Typical place</td><td>customer edge, outbound</td><td>provider edge, inbound</td></tr></tbody></table></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>EF (DSCP 46) is for voice. AF41 (34) for interactive video. DF/BE (0) is default.</li><li>In AFxy, a higher y (drop precedence) is dropped first. AF13 is dropped before AF11.</li><li>CoS/PCP is 3 bits in the 802.1Q tag. DSCP is 6 bits in the IP header.</li><li>LLQ = CBWFQ plus a strict priority queue. Voice goes in the priority queue.</li><li>Shaping buffers excess traffic. Policing drops or re-marks it.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><!--path--><p class="v2note">These were this day's points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p><!--/path--><ul><li>EF (DSCP 46) is for voice. AF41 (34) for interactive video. DF/BE (0) is default.</li><li>In AFxy, a higher y (drop precedence) is dropped first. AF13 is dropped before AF11.</li><li>CoS/PCP is 3 bits in the 802.1Q tag. DSCP is 6 bits in the IP header.</li><li>LLQ = CBWFQ plus a strict priority queue. Voice goes in the priority queue.</li><li>Shaping buffers excess traffic. Policing drops or re-marks it.</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>class-map match-any VOICE / match dscp ef</code></td><td>defines a traffic class</td></tr><tr><td><code>policy-map WAN / class VOICE / priority percent 20</code></td><td>LLQ for that class</td></tr><tr><td><code>class class-default / fair-queue</code></td><td>everything else</td></tr><tr><td><code>service-policy output WAN</code></td><td>applies the policy</td></tr><tr><td><code>mls qos trust cos</code></td><td>trust CoS from the phone (switch port)</td></tr><tr><td><code>show policy-map interface g0/1</code></td><td>per class counters</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Mark and prioritise voice on a WAN link</h2>
     <div class="labmeta"><!--path--><span>Optional: not on v2.0</span><!--/path--><span>CLI Lab app (d47); Packet Tracer supports parts of MQC on ISR routers</span><span>About 30 minutes</span><span>CLI Lab app: lab d47</span></div>
@@ -291,4 +292,4 @@ interface g0/1
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

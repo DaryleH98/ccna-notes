@@ -46,7 +46,8 @@ const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
 const addIcon = s => s.replace('<link rel="manifest"', ICON + '<link rel="manifest"');
 /* ---------- day pages ---------- */
 // acronyms in the notes: underlined, hover or tap for the meaning (notes-ac.js, with the apps' glossary)
-const AC_CSS = `abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
+const AC_CSS = `.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
+abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
 #acpop .acpop-h b{font-size:17px}#acpop .acpop-h span{color:var(--muted)}#acpop p{margin:6px 0}#acpop .acpop-f{font-size:13.5px;color:var(--muted)}
@@ -69,6 +70,8 @@ for (const d of Object.keys(DAYS).map(Number)) {
     s = s.replace(/(<div class="labmeta">)/, `$1${M("<span>Optional: not on v2.0</span>")}`);
   }
   if (STAR_LABS.includes(d)) s = s.replace(/(<div class="labmeta">)/, `$1${M('<span class="wk">★ Weekend lab</span>')}`);
+  // a skimmed day's exam focus lists what the v1.1 exam asked: say so where you read it
+  if (SKIM[d]) s = s.replace('<section class="exam" id="exam"><h2>Exam focus</h2>', '<section class="exam" id="exam"><h2>Exam focus</h2>' + M('<p class="v2note">These were this day\'s points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p>'));
   write(file(d), s);
 }
 

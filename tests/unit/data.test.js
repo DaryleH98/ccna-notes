@@ -226,3 +226,30 @@ test("the notes acronym script knows every day page, and every day page loads it
   for (const f of files) assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), /<script src="anki\/glossary\.js\?v=[0-9a-f]{8}"><\/script><script src="notes-ac\.js\?v=[0-9a-f]{8}"><\/script>/, f);
   assert.equal(fs.readFileSync(path.join(ROOT, "anki/glossary.js"), "utf8"), fs.readFileSync(path.join(ROOT, "cli-lab/glossary.js"), "utf8"), "one glossary for all three");
 });
+
+test("the notes cite only real v2.0 topic numbers, and no v1.1 blueprint numbers are left", () => {
+  const fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, "../..");
+  const OBJ = anki.get("OBJ"), bad = [];
+  for (const f of fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f))) {
+    const t = fs.readFileSync(path.join(ROOT, f), "utf8").replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ");
+    if (/\bBlueprint \d\.\d/.test(t)) bad.push(`${f}: cites "Blueprint N.N", the v1.1 numbering`);
+    for (const m of t.matchAll(/\btopics? (\d\.\d)(\.[a-e])?/g)) if (!OBJ[m[1]]) bad.push(`${f}: topic ${m[1]} is not a v2.0 topic`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("every v2.0 topic has at least 10 practice questions across the banks, and the written ones are well formed", () => {
+  const OBJ = anki.get("OBJ");
+  const { EXAM_BANK } = require("../../exam-bank.js"), { FORMAT_BANK } = require("../../format-bank.js"), { SCENARIO_BANK } = require("../../scenario-bank.js");
+  const all = [...EXAM_BANK, ...FORMAT_BANK, ...SCENARIO_BANK], n = {};
+  for (const q of all) n[q.obj] = (n[q.obj] || 0) + 1;
+  assert.deepEqual(Object.keys(OBJ).filter(k => (n[k] || 0) < 10).map(k => `${k}: ${n[k] || 0}`), [], "topics too thin to practice");
+  assert.equal(new Set(all.map(q => q.id)).size, all.length, "ids are unique across the banks");
+  const v2 = EXAM_BANK.filter(q => q.src === "v2");
+  assert.ok(v2.length >= 40);
+  for (const q of v2) {
+    assert.ok(OBJ[q.obj] && q.dom === +q.obj[0], q.id);
+    assert.ok(q.o.length >= 4 && new Set(q.o).size === q.o.length, q.id + ": four distinct options");
+    assert.ok(q.a.every(i => q.o[i] != null) && q.why.length > 40, q.id);
+  }
+});

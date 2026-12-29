@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -147,7 +148,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <p>Traceroute uses this on purpose: it sends packets with TTL 1, then 2, then 3, and each router that drops one reveals itself with a Time Exceeded message.</p>
 <div class="think"><p>TTL is a "can be passed along 64 more times" stamp on a parcel. Each post office lowers it by one. At zero the parcel is destroyed instead of travelling forever.</p></div></section><section><h2>Protocol numbers to memorise</h2><table><thead><tr><th>Number</th><th>Protocol</th></tr></thead><tbody><tr><td>1</td><td>ICMP</td></tr><tr><td>6</td><td>TCP</td></tr><tr><td>17</td><td>UDP</td></tr><tr><td>89</td><td>OSPF</td></tr><tr><td>88</td><td>EIGRP</td></tr><tr><td>50 / 51</td><td>ESP / AH (IPsec)</td></tr></tbody></table>
 <p>Do not confuse protocol numbers (Layer 3 field) with port numbers (Layer 4, Day 30). TCP is protocol 6. HTTP is TCP port 80.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Minimum IPv4 header is 20 bytes (IHL 5). Maximum is 60 bytes.</li><li>TTL decreases by 1 per router hop. At 0 the packet is dropped and ICMP Time Exceeded is sent. Traceroute relies on this.</li><li>Protocol field values: 1 ICMP, 6 TCP, 17 UDP, 89 OSPF.</li><li>DSCP lives in the IPv4 header and is used for QoS marking.</li><li>The DF bit stops fragmentation. A packet too big with DF set is dropped with an ICMP message.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><!--path--><p class="v2note">These were this day's points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p><!--/path--><ul><li>Minimum IPv4 header is 20 bytes (IHL 5). Maximum is 60 bytes.</li><li>TTL decreases by 1 per router hop. At 0 the packet is dropped and ICMP Time Exceeded is sent. Traceroute relies on this.</li><li>Protocol field values: 1 ICMP, 6 TCP, 17 UDP, 89 OSPF.</li><li>DSCP lives in the IPv4 header and is used for QoS marking.</li><li>The DF bit stops fragmentation. A packet too big with DF set is dropped with an ICMP message.</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>traceroute 192.168.3.10</code></td><td>lists every router hop using rising TTL values</td></tr><tr><td><code>ping 10.0.0.2 size 1500 df-bit</code></td><td>IOS: sends a full size packet that must not be fragmented</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Watch TTL drop hop by hop</h2>
     <div class="labmeta"><!--path--><span>Optional: not on v2.0</span><!--/path--><span>Packet Tracer simulation mode</span><span>About 20 minutes</span></div>
@@ -287,4 +288,4 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

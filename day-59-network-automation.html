@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -133,7 +134,7 @@ SDN controller  (central control plane, network view)
 Switches and routers (data plane)</pre>
 <p>Traditional networking: each device has its own control plane and is configured box by box. Controller based networking: a controller holds the policy and much of the control plane and pushes configuration to devices.</p></section><section><h2>AI and machine learning</h2><table><tbody><tr><td>Supervised learning</td><td>trained on labelled examples ("this is an attack")</td></tr><tr><td>Unsupervised learning</td><td>finds patterns in unlabelled data (clustering, anomalies)</td></tr><tr><td>Reinforcement learning</td><td>learns by trial and error with rewards</td></tr></tbody></table>
 <p>Predictive AI uses past data to forecast: unusual traffic, a link likely to fail, capacity needs. Generative AI creates content: draft configs, documentation, answers about the network. Its output must be checked by a person before use.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Data plane forwards. Control plane builds tables (routing protocols, STP, ARP). Management plane is SSH, SNMP, syslog.</li><li>SDN centralises the control plane in a controller.</li><li>NBI = controller to apps, usually REST. SBI = controller to devices: NETCONF, RESTCONF, OpenFlow, OpFlex.</li><li>Automation benefits: speed, consistency, fewer errors, scalability.</li><li>Predictive AI forecasts from data. Generative AI creates new content. Know the three machine learning types.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>v2.0 topic 5.3 names five network management approaches: device based (each box configured on its own, by CLI or GUI), cloud based (a cloud dashboard, such as Meraki), controller based (a controller such as Catalyst Center or a WLC pushes the config), automation based (scripts and tools such as Ansible) and infrastructure as code (the intended config kept in text files a tool applies, such as Terraform).</li><li>Data plane forwards. Control plane builds tables (routing protocols, STP, ARP). Management plane is SSH, SNMP, syslog.</li><li>SDN centralises the control plane in a controller.</li><li>NBI = controller to apps, usually REST. SBI = controller to devices: NETCONF, RESTCONF, OpenFlow, OpFlex.</li><li>Automation benefits: speed, consistency, fewer errors, scalability.</li><li>Predictive AI forecasts from data. Generative AI creates new content. Know the three machine learning types.</li></ul></section>
 
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Sort the planes and automate one change</h2>
     <div class="labmeta"><span>Paper, then any text editor and the CLI Lab app (or Packet Tracer)</span><span>About 25 minutes</span></div>
@@ -280,4 +281,4 @@ ntp server 10.0.0.1</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>

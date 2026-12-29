@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -148,7 +149,7 @@ Data Link adds MACs + trailer: [Eth hdr][IP hdr][TCP hdr][ DATA ][FCS]  = frame
 Physical sends it as bits:  10110100...</pre>
 <p>The receiver de-encapsulates: each layer reads its own header, removes it and passes the rest up. Layer 2 is the only layer that adds a trailer (the FCS, used to detect damaged frames).</p>
 <p>Two more terms: adjacent-layer interaction is a layer serving the one above it on the same host (TCP serving HTTP). Same-layer interaction is a layer talking to the same layer on the other host (the receiving TCP reads the sending TCP's header).</p></section><section><h2>Which device works at which layer</h2><table><tbody><tr><td>Hub, cable, repeater</td><td>Layer 1</td></tr><tr><td>Switch, bridge, NIC MAC</td><td>Layer 2</td></tr><tr><td>Router, Layer 3 switch</td><td>Layer 3</td></tr><tr><td>Firewall (traditional)</td><td>Layers 3 and 4, NGFW up to 7</td></tr></tbody></table></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Know all seven layers in order and the PDU at 4, 3 and 2: segment, packet, frame.</li><li>Layer 2 adds a header and a trailer (FCS). Every other layer adds only a header.</li><li>Switches are Layer 2 devices (MAC addresses). Routers are Layer 3 devices (IP addresses).</li><li>TCP and UDP are Layer 4. IP is Layer 3. Ethernet is Layer 2. HTTP, DNS, DHCP, SSH are application layer.</li><li>Same-layer interaction means peers at the same layer on different hosts. Adjacent-layer interaction means neighbors on the same host.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><!--path--><p class="v2note">These were this day's points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p><!--/path--><ul><li>Know all seven layers in order and the PDU at 4, 3 and 2: segment, packet, frame.</li><li>Layer 2 adds a header and a trailer (FCS). Every other layer adds only a header.</li><li>Switches are Layer 2 devices (MAC addresses). Routers are Layer 3 devices (IP addresses).</li><li>TCP and UDP are Layer 4. IP is Layer 3. Ethernet is Layer 2. HTTP, DNS, DHCP, SSH are application layer.</li><li>Same-layer interaction means peers at the same layer on different hosts. Adjacent-layer interaction means neighbors on the same host.</li></ul></section>
 
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Watch encapsulation happen</h2>
     <div class="labmeta"><!--path--><span>Optional: not on v2.0</span><!--/path--><span>Packet Tracer simulation mode</span><span>About 20 minutes</span><span>CLI Lab app: lab d03</span></div>
@@ -288,4 +289,4 @@ Physical sends it as bits:  10110100...</pre>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=dec9353d"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=19e5adea"></script><script src="notes-ac.js?v=4c2be66c"></script><!--/path--></body></html>
