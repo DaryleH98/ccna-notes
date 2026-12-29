@@ -1,5 +1,6 @@
-/* Speed trainer: 90 second rounds of subnetting, VLSM, wildcard masks and ACL questions, made up fresh every time.
-   Each generator takes a random function, so tests can replay exact questions. Needs netmath.js. */
+/* Speed trainer: 90 second rounds of subnetting, VLSM, wildcard masks and ACL questions, and longer rounds of routing
+   table questions, made up fresh every time. Each generator takes a random function, so tests can replay exact
+   questions. Needs netmath.js, and routes.js for the routing table level. */
 const ROUND_SECONDS = 90;
 // small seeded random generator (mulberry32), so a round can be replayed in tests
 function makeRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -60,15 +61,19 @@ const TRAIN_LEVELS = [
       const acl = lines.map(([act, a, w], i) => `${(i + 1) * 10} ${act} ${a}${w ? " " + w : ""}`).join("\n");
       return { q: `access-list 1:\n${acl}\nA packet from ${src} arrives. Permit or deny?`, a: hit < 0 ? "deny" : lines[hit][0], type: "choice", opts: ["permit", "deny"],
         why: hit < 0 ? `No line matches ${src}, so the implicit deny any at the end drops it.` : `Line ${(hit + 1) * 10} is the first match, so ${lines[hit][0]}. Later lines are never checked.`, net };
-    } }
+    } },
+  // a routing table takes as long to read as an exam question (about 72 seconds), so its round is longer
+  { id: "rt", name: "Routing tables", day: 24, seconds: 300, desc: "Read show ip route: where a packet goes (longest prefix match), which route is installed (AD, then metric), and what happens when a link fails (floating static routes). Topics 3.1 and 3.2.",
+    gen: rng => { const r = RT.question(rng); return { x: r.x, q: r.q, a: r.a, type: "choice", opts: r.opts, why: r.why, wide: true, kind: r.kind }; } }
 ];
+const secondsOf = level => (TRAIN_LEVELS.find(l => l.id === level) || {}).seconds || ROUND_SECONDS;
 // how an answer is compared: addresses exactly, prefixes with or without the slash, numbers as numbers
 function checkAnswer(q, input) {
   const v = String(input).trim().toLowerCase();
   if (!v) return false;
   if (q.type === "prefix") return v.replace(/^\//, "") === q.a;
   if (q.type === "num") return /^\d+$/.test(v.replace(/,/g, "")) && +v.replace(/,/g, "") === +q.a;
-  if (q.type === "choice") return v === q.a;
+  if (q.type === "choice") return v === String(q.a).toLowerCase();
   return v === q.a;
 }
-if (typeof module !== "undefined") module.exports = { blockNote, makeRng, TRAIN_LEVELS, checkAnswer, ROUND_SECONDS, randomIp };
+if (typeof module !== "undefined") module.exports = { blockNote, makeRng, TRAIN_LEVELS, checkAnswer, ROUND_SECONDS, randomIp, secondsOf };

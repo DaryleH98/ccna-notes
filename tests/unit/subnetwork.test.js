@@ -151,7 +151,8 @@ test("speed trainer: 4,000 generated questions, the math box gives the same answ
   const cli = load("cli-lab", ["core.js", "netmath.js", "trainer.js", "subnetwork.js"]);
   const { TRAIN_LEVELS, makeRng } = cli.run("({ TRAIN_LEVELS, makeRng })");
   const bad = [];
-  for (const lv of TRAIN_LEVELS.filter(l => l.id !== "acl")) {
+  for (const lv of TRAIN_LEVELS.filter(l => l.id !== "acl" && l.id !== "rt")   // no math box on these (an ACL, a routing table)
+) {
     const g = makeRng(99);
     for (let k = 0; k < 1000; k++) {
       const q = lv.gen(g), ts = SW.tasks(q.q);

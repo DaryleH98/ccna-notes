@@ -30,6 +30,8 @@ test("every app and a sample of day pages load cleanly on a laptop screen, light
 test("practice exam with the keyboard: letters pick, Enter goes on, and the hint shows only with a mouse", async () => {
   const ctx = await pc(), p = await ctx.newPage();
   await p.goto(env.url + "exam.html"); await p.click('[data-start="diag"]');
+  // the hint is on the multiple choice screen: put one first (the diagnostic's other formats land anywhere)
+  await p.evaluate(() => { const c = EX.current, k = c.items.findIndex(i => !BY_ID[i.id].type || BY_ID[i.id].type === "mc"); c.items.unshift(...c.items.splice(k, 1)); draft = null; saveEx(); render(); });
   assert.ok(await p.locator(".keyhint").isVisible());
   const n = await p.evaluate(() => EX.current.items.length);
   for (let k = 0; k < n; k++) {

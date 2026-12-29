@@ -197,7 +197,10 @@ test("spanning tree elects the root among the lab's switches, and the loser of t
 test("routing table headers, route lookups and IPv6 addresses are written as IOS writes them", () => {
   const { go } = lab([["R1(config)#", "ip route 192.168.24.0 255.255.255.252 10.0.12.2"], ["R1#", "show ip route 192.168.4.1"]]);
   go("R1(config)#", "ip route 192.168.24.0 255.255.255.252 10.0.12.2");
-  assert.match(go("R1#", "show ip route"), /192\.168\.24\.0\/30 is subnetted, 1 subnet\n/);
+  const rt = go("R1#", "show ip route");
+  assert.match(rt, /192\.168\.24\.0\/30 is subnetted, 1 subnets\nS        192\.168\.24\.0 \[1\/0\] via 10\.0\.12\.2$/m, "one mask: the header gives it, the entry leaves it off");
+  assert.match(rt, /Gateway of last resort is [\d.]+ to network 0\.0\.0\.0\n\n[SO]\*\S*\s+0\.0\.0\.0\/0 /, "the default route comes first");
+  assert.match(rt, /variably subnetted[^\n]*\nC {8}10\.0\.12\.0\/24 is directly connected/, "several masks: each entry keeps its own");
   assert.match(go("R1#", "show ip route 192.168.4.1"), /Routing entry for 192\.168\.4\.0\/24\n  Known via "ospf 1", distance 110, metric 2, type intra area/);
   assert.match(go("R1#", "show ip route 172.31.9.9"), /% Network not in table/, "a default route does not count");
   go("R1(config)#", "interface g0/1"); go("R1(config-if)#", "ipv6 address 2001:0db8:0000:0001::1/64");

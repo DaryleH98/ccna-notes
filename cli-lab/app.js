@@ -435,22 +435,22 @@ function outputResultHTML(r) {
 /* speed trainer: 90 second rounds; the page is drawn once and only the question, timer and feedback change, so the keyboard stays up */
 function renderTrainer(body) {
   if (!round) {
-    body.innerHTML = `<div class="panel"><p class="foot">${ROUND_SECONDS} seconds per round. Answer as many as you can; Enter submits. Your best scores are kept on this device.</p>
+    body.innerHTML = `<div class="panel"><p class="foot">${ROUND_SECONDS} seconds per round (routing tables: ${secondsOf("rt") / 60} minutes). Answer as many as you can; Enter submits. Your best scores are kept on this device.</p>
     <div class="levels">${TRAIN_LEVELS.map(l => `<button class="btn level" data-level="${l.id}"><b>${esc(l.name)}</b><span class="foot">${esc(l.desc)}</span><span class="foot">Day ${l.day} · Best ${ST.train.best[l.id] || 0} · Rounds ${ST.train.runs[l.id] || 0}</span></button>`).join("")}</div></div>`;
     body.querySelectorAll("[data-level]").forEach(b => b.onclick = () => startRound(b.dataset.level));
     return;
   }
   if (round.over) {
     const lv = TRAIN_LEVELS.find(l => l.id === round.level), misses = round.log.filter(x => !x.ok);
-    body.innerHTML = `<div class="card done"><h2>${round.score} right in ${ROUND_SECONDS} seconds</h2><p class="foot">${esc(lv.name)} · ${round.log.length} answered${round.newBest ? " · New best!" : ` · Best ${ST.train.best[lv.id] || 0}`}</p>
+    body.innerHTML = `<div class="card done"><h2>${round.score} right in ${secondsOf(round.level) >= 120 ? secondsOf(round.level) / 60 + " minutes" : secondsOf(round.level) + " seconds"}</h2><p class="foot">${esc(lv.name)} · ${round.log.length} answered${round.newBest ? " · New best!" : ` · Best ${ST.train.best[lv.id] || 0}`}</p>
       <div class="row"><button class="btn primary" id="tr-again">Go again</button><button class="btn" id="tr-levels">Choose a level</button></div></div>
-      ${misses.length ? `<div class="panel"><h3>To review</h3>${misses.map(m => `<details><summary>${esc(m.q.q.split("\n").slice(-1)[0])}</summary><pre class="out">${esc(m.q.q)}</pre><p>You: <span class="bad">${esc(m.v || "(skipped)")}</span> · Answer: <b class="ok">${esc(m.q.a)}</b></p><p class="foot">${esc(m.q.why)}</p>${SW.html(m.q.q)}</details>`).join("")}</div>` : ""}`;
+      ${misses.length ? `<div class="panel"><h3>To review</h3>${misses.map(m => `<details><summary>${esc(m.q.q.split("\n").slice(-1)[0])}</summary><pre class="out">${esc(m.q.x ? m.q.x + "\n\n" + m.q.q : m.q.q)}</pre><p>You: <span class="bad">${esc(m.v || "(skipped)")}</span> · Answer: <b class="ok">${esc(m.q.a)}</b></p><p class="foot">${esc(m.q.why)}</p>${m.q.wide ? "" : SW.html(m.q.q)}</details>`).join("")}</div>` : ""}`;
     $("tr-again").onclick = () => startRound(round.level);
     $("tr-levels").onclick = () => { round = null; render(); };
     return;
   }
   body.innerHTML = `<div class="card trainer"><div class="meta"><span>${esc(TRAIN_LEVELS.find(l => l.id === round.level).name)}</span><span><b id="tr-time">${round.left}</b>s · <b id="tr-score">${round.score}</b> right</span></div>
-    <pre class="q trq" id="tr-q"></pre>
+    <pre class="q trq" id="tr-q"></pre><p class="trask" id="tr-ask" hidden></p>
     <form id="tr-form" class="row" autocomplete="off"><input id="tr-in" class="cmd trin" inputmode="decimal" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your answer"><button class="btn primary" type="submit">Enter</button><button class="btn" type="button" id="tr-skip">Skip</button></form>
     <div class="row" id="tr-choices"></div><p class="foot" id="tr-fb" aria-live="polite"></p><button class="btn small" id="tr-stop">Stop</button></div>`;
   $("tr-form").onsubmit = e => { e.preventDefault(); answerRound($("tr-in").value); };
@@ -461,7 +461,7 @@ function renderTrainer(body) {
 function startRound(level) {
   stopRound();
   const lv = TRAIN_LEVELS.find(l => l.id === level);
-  round = { level, rng: makeRng((Date.now() ^ (Math.random() * 1e9)) >>> 0), score: 0, log: [], left: ROUND_SECONDS, ends: Date.now() + ROUND_SECONDS * 1000, over: false };
+  round = { level, rng: makeRng((Date.now() ^ (Math.random() * 1e9)) >>> 0), score: 0, log: [], left: secondsOf(level), ends: Date.now() + secondsOf(level) * 1000, over: false };
   round.q = lv.gen(round.rng);
   render();
   $("toolbody").scrollIntoView({ block: "start" });   // the level list is long: bring the question up
@@ -478,9 +478,11 @@ function stopRound() { if (roundTimer) clearInterval(roundTimer); roundTimer = n
 function quitRound() { stopRound(); if (round && !round.over) round = null; }
 function showQuestion() {
   const q = round.q, inp = $("tr-in");
-  $("tr-q").textContent = q.q;
+  // a question with an exhibit (a routing table): the exhibit scrolls sideways in its box, the question wraps below it
+  $("tr-q").textContent = q.x || q.q; $("tr-q").classList.toggle("wide", !!q.wide);
+  $("tr-ask").hidden = !q.x; $("tr-ask").textContent = q.x ? q.q : "";   // a routing table scrolls sideways rather than wrap
   const ch = $("tr-choices");
-  if (q.type === "choice") { $("tr-form").hidden = true; ch.innerHTML = q.opts.map(o => `<button class="btn" data-ch="${o}">${o[0].toUpperCase() + o.slice(1)}</button>`).join(""); ch.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => answerRound(b.dataset.ch)); }
+  if (q.type === "choice") { $("tr-form").hidden = true; ch.innerHTML = q.opts.map(o => `<button class="btn${q.wide ? " wideopt" : ""}" data-ch="${esc(o)}">${esc(o[0].toUpperCase() + o.slice(1))}</button>`).join(""); ch.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => answerRound(b.dataset.ch)); }
   else { $("tr-form").hidden = false; ch.innerHTML = ""; inp.value = ""; inp.setAttribute("inputmode", "decimal"); inp.focus({ preventScroll: true }); }
 }
 function answerRound(v) {
@@ -489,7 +491,7 @@ function answerRound(v) {
   round.log.push({ q: round.q, v, ok });
   if (ok) round.score++;
   $("tr-score").textContent = round.score;
-  $("tr-fb").innerHTML = (ok ? `<b class="ok">✓</b> ${esc(round.q.a)}` : `<b class="bad">✗</b> ${esc(round.q.a)}: ${esc(round.q.why)}`) + SW.html(round.q.q, { open: false });
+  $("tr-fb").innerHTML = (ok ? `<b class="ok">✓</b> ${esc(round.q.a)}` : `<b class="bad">✗</b> ${esc(round.q.a)}: ${esc(round.q.why)}`) + (round.q.wide ? "" : SW.html(round.q.q, { open: false }));
   round.q = TRAIN_LEVELS.find(l => l.id === round.level).gen(round.rng);
   showQuestion();
 }

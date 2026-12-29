@@ -146,7 +146,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:var(--accent-soft);outline:none}
 table.explain td{vertical-align:top}table.explain td:first-child{width:45%}table.explain code{white-space:pre-wrap;overflow-wrap:anywhere}table.explain tr.unknown td:last-child{color:var(--muted)}
 .daylink{font-size:.78rem;white-space:nowrap}
 .levels{display:grid;gap:8px}.level{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:44px}
-.trq{white-space:pre-wrap;font-family:var(--mono);font-size:1.05rem;background:transparent;margin:8px 0}
+.trq{white-space:pre-wrap;font-family:var(--mono);font-size:1.05rem;background:transparent;margin:8px 0}.trq.wide{white-space:pre;overflow-x:auto;font-size:.74rem;line-height:1.35;padding-bottom:6px}#tr-choices .wideopt{flex:1 1 100%;text-align:left}.trask{font-weight:600;margin:6px 0 10px}
 .trin{background:var(--term);color:var(--termink);border-radius:10px;padding:10px;flex:1;min-width:0}
 #tr-form[hidden]{display:none}
 .tablewrap{overflow-x:auto;max-width:100%}

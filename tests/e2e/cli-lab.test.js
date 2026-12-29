@@ -353,3 +353,28 @@ test("on a computer the CLI lab uses the width and a taller terminal; on a phone
   assert.equal(await env.overflow(q), 0);
   await phone.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("speed trainer: the routing table level shows show ip route in a sideways scrolling box, the question below, and grades taps", async () => {
+  const { ctx, p } = await open();
+  await p.click("#m-tools"); await p.click('[data-tool="trainer"]');
+  assert.match(await p.textContent('[data-level="rt"]'), /Routing tables[\s\S]*longest prefix match/);
+  await p.click('[data-level="rt"]');
+  assert.match(await p.textContent("#tr-time"), /^(300|299)$/, "a five minute round");
+  let right = 0;
+  for (let k = 0; k < 6; k++) {
+    await p.waitForSelector("#tr-choices .btn");
+    const q = await p.evaluate(() => round.q);
+    assert.ok(q.x && q.q, "an exhibit and a question");
+    assert.equal(await p.textContent("#tr-q"), q.x);
+    assert.equal(await p.textContent("#tr-ask"), q.q, "the question is outside the scrolling box, so it wraps");
+    if (/show ip route/.test(q.x)) assert.ok(await p.evaluate(() => { const e = $("tr-q"); return getComputedStyle(e).whiteSpace === "pre" && e.scrollWidth > e.clientWidth; }), "the table keeps its columns and scrolls");
+    const pick = k % 2 ? q.opts.find(o => o !== q.a) : q.a;
+    await p.locator("#tr-choices .btn", { hasText: new RegExp("^" + pick.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", "i") }).first().click();
+    if (pick === q.a) right++;
+    assert.match(await p.textContent("#tr-fb"), pick === q.a ? /✓/ : /✗[\s\S]*\S/);
+  }
+  assert.equal(await p.evaluate(() => round.score), right);
+  assert.ok(await env.overflow(p) <= 0, "the page itself never scrolls sideways");
+  await p.click("#tr-stop");
+  await ctx.close();
+});

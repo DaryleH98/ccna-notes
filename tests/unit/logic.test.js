@@ -202,7 +202,8 @@ test("masks that are not contiguous are rejected", () => {
 test("speed trainer: 1,000 questions per level, every answer checked independently in Python", () => {
   const { TRAIN_LEVELS, makeRng, checkAnswer } = cli.run("({ TRAIN_LEVELS, makeRng, checkAnswer })");
   const qs = [];
-  for (const lv of TRAIN_LEVELS) { const rng = makeRng(7); for (let k = 0; k < 1000; k++) { const q = lv.gen(rng); assert.ok(checkAnswer(q, q.a), `${lv.id}: own answer rejected: ${q.q} ${q.a}`); qs.push({ lv: lv.id, ...plain(q) }); } }
+  // the routing table level has its own check, which reads each table back as text (tests/unit/routes.test.js)
+  for (const lv of TRAIN_LEVELS.filter(l => l.id !== "rt")) { const rng = makeRng(7); for (let k = 0; k < 1000; k++) { const q = lv.gen(rng); assert.ok(checkAnswer(q, q.a), `${lv.id}: own answer rejected: ${q.q} ${q.a}`); qs.push({ lv: lv.id, ...plain(q) }); } }
   const py = String.raw`
 import json, sys, re, ipaddress as ia
 bad = []

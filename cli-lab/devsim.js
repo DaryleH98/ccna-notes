@@ -404,17 +404,23 @@ const DEV = (() => {
     if (d.kind === "switch" && !d.routing) return [`Default gateway is ${d.gw}`, "", "Host               Gateway           Last Use    Total Uses  Interface", "ICMP redirect cache is empty"];
     const inst = installed(d).filter(only || (() => true)), all = [...(only ? [] : connected(d)), ...inst];
     const def = installed(d).find(r => r.p === 0);
-    const lines = ["Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP", "       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area", "       * - candidate default", "",
+    const lines = ["Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP", "       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area",
+      "       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2", "       E1 - OSPF external type 1, E2 - OSPF external type 2",
+      "       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2", "       ia - IS-IS inter area, * - candidate default, U - per-user static route",
+      "       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP", "       + - replicated route, % - next hop override", "",
       def ? `Gateway of last resort is ${def.via} to network 0.0.0.0` : "Gateway of last resort is not set", ""];
     const byMajor = {};
     for (const r of all) { const a = +r.net.split(".")[0], maj = r.p === 0 ? "0.0.0.0" : a < 128 ? `${a}.0.0.0/8` : a < 192 ? r.net.split(".").slice(0, 2).join(".") + ".0.0/16" : r.net.split(".").slice(0, 3).join(".") + ".0/24"; (byMajor[maj] = byMajor[maj] || []).push(r); }
-    for (const [maj, rs] of Object.entries(byMajor).sort((a, b) => ip2n(a[0].split("/")[0]) - ip2n(b[0].split("/")[0]))) {
-      const masks = new Set(rs.map(r => r.p)), classP = +(maj.split("/")[1] || 0);
-      if (maj !== "0.0.0.0" && !(rs.length === 1 && rs[0].p === classP)) lines.push(masks.size > 1 ? `      ${maj} is variably subnetted, ${rs.length} subnets, ${masks.size} masks` : `      ${maj.split("/")[0]}/${rs[0].p} is subnetted, ${rs.length} subnet${rs.length > 1 ? "s" : ""}`);
-      for (const r of rs.sort((a, b) => ip2n(a.net) - ip2n(b.net) || b.p - a.p)) {
-        const code = pad(r.code, 9);
-        if (r.code === "C" || r.code === "L") lines.push(`${code}${r.net}/${r.p} is directly connected, ${r.out}`);
-        else lines.push(`${code}${r.net}/${r.p} [${r.ad}/${r.metric}] via ${r.via}${r.out ? ", 00:12:41, " + r.out : ""}`);
+    // as IOS 15 prints it: the default route first; a classful network with a header when it is subnetted, its entries
+    // indented, and without their mask when they all share one ("is subnetted, 1 subnets": IOS keeps the plural)
+    const majors = Object.entries(byMajor).sort((a, b) => (a[0] === "0.0.0.0" ? -1 : b[0] === "0.0.0.0" ? 1 : ip2n(a[0].split("/")[0]) - ip2n(b[0].split("/")[0])));
+    for (const [maj, rs] of majors) {
+      const masks = new Set(rs.map(r => r.p)), classP = +(maj.split("/")[1] || 0), head = maj !== "0.0.0.0" && !(rs.length === 1 && rs[0].p === classP);
+      if (head) lines.push(masks.size > 1 ? `      ${maj} is variably subnetted, ${rs.length} subnets, ${masks.size} masks` : `      ${maj.split("/")[0]}/${rs[0].p} is subnetted, ${rs.length} subnets`);
+      for (const r of rs.sort((a, b) => ip2n(a.net) - ip2n(b.net) || a.p - b.p)) {
+        const code = pad(r.code, head ? 9 : 6), dest = r.net + (head && masks.size === 1 ? "" : "/" + r.p);
+        if (r.code === "C" || r.code === "L") lines.push(`${code}${dest} is directly connected, ${r.out}`);
+        else lines.push(`${code}${dest} [${r.ad}/${r.metric}] via ${r.via}${r.out ? ", 00:12:41, " + r.out : ""}`);
       }
     }
     return lines;
