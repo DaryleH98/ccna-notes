@@ -45,9 +45,22 @@ const addCss = (s, css) => s.replace("</style>", MC("\n" + css + "\n") + "</styl
 const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
 const addIcon = s => s.replace('<link rel="manifest"', ICON + '<link rel="manifest"');
 /* ---------- day pages ---------- */
+// acronyms in the notes: underlined, hover or tap for the meaning (notes-ac.js, with the apps' glossary)
+const AC_CSS = `abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
+abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
+#acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
+#acpop .acpop-h b{font-size:17px}#acpop .acpop-h span{color:var(--muted)}#acpop p{margin:6px 0}#acpop .acpop-f{font-size:13.5px;color:var(--muted)}
+#acpop .acclose{margin-top:8px;font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}
+@media (hover:hover) and (pointer:fine){#acpop .acclose{display:none}}`;
+const dayFiles = {}; for (const d of Object.keys(DAYS).map(Number)) dayFiles[d] = [file(d), DAYS[d][0]];
+{
+  write("notes-ac.js", read("notes-ac.js").replace(/\/\*days\*\/[\s\S]*?\/\*\/days\*\//, "/*days*/" + JSON.stringify(dayFiles) + "/*/days*/"));
+}
+const AC_JS = M('<script src="anki/glossary.js?v=0"></script><script src="notes-ac.js?v=0"></script>');
 for (const d of Object.keys(DAYS).map(Number)) {
   let s = addIcon(strip(read(file(d))));
-  s = addCss(s, PATH_CSS);
+  s = addCss(addCss(s, PATH_CSS), AC_CSS);
+  s = s.replace("</body>", AC_JS + "</body>");
   if (STAR[d]) s = s.replace(/(<div class="chips">)/, `$1${M(`<span class="chip star">★ High value: ${esc(STAR[d])}</span>`)}`);
   if (SKIM[d]) {
     const k = SKIM[d], next = d < 68 ? `<a href="${file(d + 1)}">Next: Day ${d + 1}, ${esc(DAYS[d + 1][0])} →</a>` : "";

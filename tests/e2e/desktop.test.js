@@ -95,3 +95,16 @@ test("Today on a PC: the panel and buttons work with a mouse", async () => {
   await p.click("#dayplus"); assert.match(await p.textContent("#today .course"), /Course day 31/);
   await ctx.close();
 });
+
+test("acronyms in the notes open on hover with a mouse and close when it leaves", async () => {
+  const ctx = await pc(), p = await ctx.newPage();
+  await p.goto(env.url + "day-29-first-hop-redundancy-protocols.html"); await p.waitForSelector("abbr.ac");
+  const h = p.locator('#exam abbr.ac[data-ac="HSRP"]').first();
+  await h.hover(); await p.waitForSelector("#acpop:not([hidden])");
+  assert.match(await p.textContent("#acpop .acpop-h"), /HSRP\s*Hot Standby Router Protocol/);
+  assert.ok(!(await p.locator("#acpop .acclose").isVisible()), "no Close button needed with a mouse");
+  await p.mouse.move(2, 2); await p.waitForSelector("#acpop", { state: "hidden" });
+  await h.focus(); await p.keyboard.press("Enter"); assert.ok(await p.locator("#acpop").isVisible(), "the keyboard opens it too");
+  await p.keyboard.press("Escape"); assert.ok(await p.locator("#acpop").isHidden());
+  await ctx.close();
+});

@@ -1,6 +1,6 @@
 // Re-stamps the Anki app and CLI lab after a file changes: every name.js?v=HASH in index.html and sw.js gets the
 // file's current SHA1 (first 8 hex digits), and the service worker VERSION changes so phones fetch the new copies.
-// The notes app (index.html, exam.html and their scripts) is stamped the same way, and its service worker's
+// The notes app (index.html, exam.html, the day pages and their scripts) is stamped the same way, and its service worker's
 // ASSETS list is rebuilt from the files, so a new page or script is never left out of the offline cache.
 // Run: node tools/stamp.js   (tests/unit/static.test.js fails if this was forgotten)
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -26,7 +26,8 @@ for (const app of ["anki", "cli-lab"]) {
   const stampOf = f => sha1(fs.readFileSync(path.join(ROOT, f))).slice(0, 8);
   const fix = s => s.replace(/((?:anki\/|cli-lab\/)?[\w.-]+\.(?:js|css))\?v=[0-9a-f]+/g, (m, f) => `${f}?v=${stampOf(f)}`);
   const pages = ["index.html", "exam.html"], refs = new Set();
-  for (const pg of pages) {
+  const dayPages = fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f));
+  for (const pg of [...pages, ...dayPages]) {
     const s = fix(fs.readFileSync(path.join(ROOT, pg), "utf8"));
     fs.writeFileSync(path.join(ROOT, pg), s);
     for (const m of s.matchAll(/src="([^"]+\?v=[0-9a-f]+)"/g)) refs.add(m[1]);

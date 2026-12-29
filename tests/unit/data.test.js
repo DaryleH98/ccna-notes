@@ -205,3 +205,24 @@ test("every typed CLI drill states the exact values to type: no capital placehol
     return ans.filter(a => a && alts(String(a).split(/,\\s+/).join(" | ")).some(hasBlank)).map(a => (it.q || it.task || it.g || it.f) + " => " + a); }))`));
   assert.deepEqual(bad.filter(x => !/^(Route code L|Set a PC)/.test(x)), []);
 });
+
+test("every acronym in the notes pages is in the glossary, so tapping or hovering it explains it", () => {
+  const fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, "../..");
+  const { GLOSSARY, NOT_ACRONYMS } = require("../../anki/glossary.js"), miss = {};
+  for (const f of fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f))) {
+    // the text notes-ac.js scans: not code, output, scripts, styles or diagrams
+    const s = fs.readFileSync(path.join(ROOT, f), "utf8").replace(/<(script|style|pre|code|svg)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ");
+    for (const m of s.matchAll(/(?<![A-Za-z0-9_\-:.])([A-Z][A-Z0-9]+)s?(?![A-Za-z0-9_])/g))
+      if (!GLOSSARY[m[1]] && !NOT_ACRONYMS.has(m[1]) && !/\d/.test(m[1])) (miss[m[1]] = miss[m[1]] || []).push(f.slice(0, 6));
+  }
+  assert.deepEqual(miss, {}, "add these to anki/glossary.js (and cli-lab/glossary.js), or to NOT_ACRONYMS if they are not acronyms");
+});
+
+test("the notes acronym script knows every day page, and every day page loads it with the glossary", () => {
+  const fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, "../..");
+  const src = fs.readFileSync(path.join(ROOT, "notes-ac.js"), "utf8"), days = JSON.parse(src.match(/\/\*days\*\/([\s\S]*?)\/\*\/days\*\//)[1]);
+  const files = fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f)).sort();
+  assert.deepEqual(Object.values(days).map(d => d[0]).sort(), files);
+  for (const f of files) assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), /<script src="anki\/glossary\.js\?v=[0-9a-f]{8}"><\/script><script src="notes-ac\.js\?v=[0-9a-f]{8}"><\/script>/, f);
+  assert.equal(fs.readFileSync(path.join(ROOT, "anki/glossary.js"), "utf8"), fs.readFileSync(path.join(ROOT, "cli-lab/glossary.js"), "utf8"), "one glossary for all three");
+});

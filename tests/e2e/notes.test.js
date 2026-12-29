@@ -128,3 +128,22 @@ test("Day 63: the Puppet and Chef questions are gone, and answers saved before s
   assert.equal(await p.locator('.ds[data-day="63"]').textContent(), "1 / 6");
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("acronyms in the notes: underlined everywhere but code, tap one for its meaning, tap elsewhere to close", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "day-29-first-hop-redundancy-protocols.html"); await p.waitForSelector("abbr.ac");
+  for (const k of ["GLBP", "AVG", "AVF", "HSRP", "VRRP"]) assert.ok(await p.locator(`#exam abbr.ac[data-ac="${k}"]`).count(), k + " is underlined in Exam focus");
+  assert.ok(await p.locator('main abbr.ac, header abbr.ac').count(), "and in the notes themselves");
+  assert.equal(await p.locator("pre abbr, code abbr, a abbr, button abbr, nav abbr, h1 abbr").count(), 0, "never in commands, output, links, buttons or the title");
+  await p.locator('#exam abbr.ac[data-ac="GLBP"]').first().tap();
+  assert.match(await p.textContent("#acpop"), /GLBP\s*Gateway Load Balancing Protocol[\s\S]*Taught on this page, Day 29/);
+  await p.tap("#acpop .acclose"); assert.ok(await p.locator("#acpop").isHidden());
+  // an acronym taught on another day links there
+  await p.locator('abbr.ac[data-ac="ARP"]').first().tap();
+  assert.match(await p.getAttribute("#acpop .acpop-f a", "href"), /^day-\d\d-[\w-]+\.html$/);
+  await p.tap("h1"); assert.ok(await p.locator("#acpop").isHidden(), "a tap elsewhere closes it");
+  // the knowledge check still works with acronyms inside it
+  const q = p.locator(".q").first(); await q.locator("button").first().click();
+  assert.ok(await env.overflow(p) <= 0);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

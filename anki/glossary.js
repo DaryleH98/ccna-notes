@@ -1,5 +1,38 @@
 // Every acronym the cards and drills use: [what it stands for, what it means in one line, the JITL day that teaches it].
 const GLOSSARY = {
+ "VPC":["Virtual Private Cloud", "A private network inside a public cloud such as AWS, with its own address range.", 63],
+ "SMF":["Single Mode Fiber", "Thin fiber core, one light path: long distances (kilometers).", 2],
+ "MMF":["Multimode Fiber", "Wider fiber core, many light paths: shorter distances, cheaper optics.", 2],
+ "JPEG":["Joint Photographic Experts Group", "A picture format; an example of something the Presentation layer (Layer 6) handles.", 3],
+ "SHA":["Secure Hash Algorithm", "A one way hash; enable secret and username secret store a hash, not the password.", 4],
+ "ROM":["Read Only Memory", "Holds the bootstrap program that starts the router or switch.", 4],
+ "MSTP":["Multiple Spanning Tree Protocol", "IEEE 802.1s: maps many VLANs onto a few spanning tree instances.", 22],
+ "DUAL":["Diffusing Update Algorithm", "The algorithm EIGRP uses to pick loop free routes and backups (successor, feasible successor).", 25],
+ "RID":["Router ID", "A 32 bit number that names an OSPF (or EIGRP) router, written like an IPv4 address.", 27],
+ "IMAP":["Internet Message Access Protocol", "Reads email kept on the server; TCP port 143.", 30],
+ "TLD":["Top Level Domain", "The last label of a name, such as .com or .org.", 38],
+ "SOA":["Start of Authority", "The DNS record that says which server is authoritative for a zone.", 38],
+ "RO":["Read Only", "An SNMP community that allows Get (read) only.", 40],
+ "RW":["Read Write", "An SNMP community that allows Get and Set (read and change).", 40],
+ "PHB":["Per Hop Behavior", "How each router treats a packet based on its DSCP marking.", 47],
+ "BE":["Best Effort", "The default class: DSCP 0 (also called DF), no special treatment.", 47],
+ "MQC":["Modular QoS CLI", "Cisco's three step QoS setup: class-map, policy-map, service-policy.", 47],
+ "PQ":["Priority Queue", "A queue always served first, used for voice; LLQ adds a limit so it cannot starve the rest.", 47],
+ "LDAP":["Lightweight Directory Access Protocol", "Looks up users and groups in a directory, such as Active Directory; TCP 389.", 48],
+ "VPLS":["Virtual Private LAN Service", "A provider's Layer 2 MPLS service joining many sites as if on one switch.", 53],
+ "VPWS":["Virtual Private Wire Service", "A provider's Layer 2 MPLS point to point link between two sites.", 53],
+ "LDP":["Label Distribution Protocol", "How MPLS routers share their labels with each other.", 53],
+ "KVM":["Kernel based Virtual Machine", "A Type 1 hypervisor built into Linux.", 54],
+ "DTLS":["Datagram Transport Layer Security", "TLS over UDP; can encrypt the CAPWAP data tunnel between an AP and its WLC.", 56],
+ "EWC":["Embedded Wireless Controller", "A WLC that runs inside an AP, for small sites.", 56],
+ "LAP":["Lightweight Access Point", "An AP that depends on a WLC; it tunnels to the WLC with CAPWAP.", 56],
+ "CSV":["Comma Separated Values", "A plain text table, one row per line, values split by commas.", 60],
+ "HTML":["Hypertext Markup Language", "The language web pages are written in.", 61],
+ "APIC":["Application Policy Infrastructure Controller", "The SDN controller of Cisco ACI in the data center.", 62],
+ "WSL":["Windows Subsystem for Linux", "Runs Linux tools on Windows, for example to run Ansible.", 63],
+ "CML":["Cisco Modeling Labs", "Cisco's lab software that runs real IOS images, an alternative to Packet Tracer.", 64],
+ "IPAM":["IP Address Management", "A tool that tracks which addresses and subnets are used.", 68],
+ "CCNP":["Cisco Certified Network Professional", "The certification level after the CCNA.", 68],
  "ASCII":["American Standard Code for Information Interchange","The basic text character set.",4],
  "CCMP":["Counter Mode with CBC-MAC Protocol","The AES encryption WPA2 uses.",57],
  "CCNA":["Cisco Certified Network Associate","The certification this course prepares you for.",1],
@@ -315,7 +348,7 @@ const GLOSSARY = {
  "YAML":["YAML Ain't Markup Language","Data format based on indentation, used by Ansible.",60]
 };
 // capital words in the cards that are not acronyms to explain: device and VLAN names, hex values, show output, commands and plain words
-const NOT_ACRONYMS = new Set(("A00 AA AB AC ADJCHG AF11 AF12 AF13 AF21 AF22 AF23 AF2x AF31 AF32 AF33 AF3x AF41 AF42 AF43 AF4x AFRINIC AFxy AM APNIC ARIN ARPA AnyConnect B011 BASE BDPU BLOCK " +
+const NOT_ACRONYMS = new Set(("CEO DATA DOWN ESTABLISHED FACILITY FF FORBIDDEN GUEST II LRN NX OFFICE PRINT PRINTERS REACH REDACTED ROUTERS RJ RU SEQ SERVERS STALE STATIC VIDEO A00 AA AB AC ADJCHG AF11 AF12 AF13 AF21 AF22 AF23 AF2x AF31 AF32 AF33 AF3x AF41 AF42 AF43 AF4x AFRINIC AFxy AM APNIC ARIN ARPA AnyConnect B011 BASE BDPU BLOCK " +
  "BRANCH1 BROADCAST BackboneFast C200 C2960 C801 CAP CATV CBC CCCC CD CDEF CDPv2 CKIP CRIT CS0 CS1 CS2 CS3 CS4 CS5 CS6 CS7 DB8 DECLINE DELETE DIFFERENT DISCOVER DROther DROthers DS DYNAMIC " +
  "E1 E3 EC2 ENGINEERING ERR EST EXCHANGE EXEC EXSTART ErrDisable EtherChannel EtherType ExStart F0 FAST FC00 FD FD00 FE2B FE80 FEAB FF00 FF01 FF02 FF05 FF08 FF0E FFFE FFFF FFxx FULL FastEthernet " +
  "FastEthernet0 FlexConnect G0 G1 GET GMAC GetBulk GetNext GigabitEthernet0 HA HEX HOSTS HQ HR HSRPv1 HSRPv2 HT HashiCorp ID IGRP ILP IN IS ISE1 ISR4331 IT IpAddress JITL JST JavaScript K1 K2 K3 K4 K5 K9 " +
