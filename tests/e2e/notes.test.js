@@ -103,7 +103,12 @@ test("offline: after one visit, every notes page opens with no connection", asyn
     try { await p.goto(env.url + f); const h = await p.textContent("h1"); if (!h) failed.push(f); } catch (e) { failed.push(`${f}: ${e.message.split("\n")[0]}`); }
   }
   assert.deepEqual(failed, []);
-  await env.offline(false); await ctx.close();
+  // a page this phone never saved still gets an answer, never a blank screen
+  await p.goto(env.url + "not-saved.html"); assert.match(await p.textContent("h1"), /Day by day notes/, "the saved home page");
+  await env.offline(false);
+  // online, a page that does not exist shows the server's own answer, not the offline page
+  const r = await p.goto(env.url + "not-saved.html"); assert.equal(r.status(), 404);
+  await ctx.close();
   env.problems.splice(0); // offline requests are expected to fail
 });
 

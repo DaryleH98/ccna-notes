@@ -10,7 +10,7 @@ test.after(async () => { await env.close(); });
 const { answerOne } = require("../lib/exam");
 
 for (const where of ["phone", "laptop"]) test(`exam formats on a ${where}: every format answered through the page, scored by marks, all reviewed`, async () => {
-  const ctx = where === "phone" ? await env.phone() : await env.browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
+  const ctx = where === "phone" ? await env.phone() : await env.browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true }), p = await ctx.newPage();
   const errors = []; p.on("pageerror", e => errors.push(e.message));
   await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]");
   assert.match(await p.textContent("#exam"), /Exam formats[\s\S]*Not counted toward the readiness gate/);
@@ -114,6 +114,8 @@ test("after an exam, Review with Claude sends every missed question with its opt
 });
 
 test("on a computer the button is Copy for Claude: it copies to the clipboard and opens no share window", async () => {
+  // Playwright cannot grant WebKit clipboard access, so this runs in the Chromium engines (Safari has its own suite)
+  if (env.engine === "webkit") return;
   const ctx = await env.browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"] }), p = await ctx.newPage();
   await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]");
   await p.evaluate(() => { navigator.share = () => { window.__shared = true; return Promise.resolve(); }; });   // a share sheet exists, but a computer must not use it

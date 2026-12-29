@@ -87,6 +87,8 @@
     const a = e.target.closest && e.target.closest("abbr.ac");
     if (a && !(e.relatedTarget && a.contains(e.relatedTarget))) { clearTimeout(showTimer); hideSoon(); }
   });
+  // iPhone Safari sends no click for a tap on plain text, so a touch or press anywhere outside the box closes it too
+  document.addEventListener("pointerdown", e => { if (pop && !pop.hidden && !(e.target.closest && (e.target.closest("#acpop") || e.target.closest("abbr.ac")))) close(); }, true);
   // keyboard: Enter or Space on an underlined acronym opens it, Escape closes
   document.addEventListener("keydown", e => {
     const a = e.target.closest && e.target.closest("abbr.ac");
