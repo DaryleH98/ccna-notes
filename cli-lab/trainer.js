@@ -63,7 +63,7 @@ const TRAIN_LEVELS = [
         why: hit < 0 ? `No line matches ${src}, so the implicit deny any at the end drops it.` : `Line ${(hit + 1) * 10} is the first match, so ${lines[hit][0]}. Later lines are never checked.`, net };
     } },
   // a routing table takes as long to read as an exam question (about 72 seconds), so its round is longer
-  { id: "rt", name: "Routing tables", day: 24, seconds: 300, desc: "Read show ip route: where a packet goes (longest prefix match), which route is installed (AD, then metric), and what happens when a link fails (floating static routes). Topics 3.1 and 3.2.",
+  { id: "rt", name: "Routing tables", day: 24, seconds: 300, desc: "Read show ip route and show ipv6 route: where a packet goes (longest prefix match), which route is installed (AD, then metric), and what happens when a link fails (floating static routes). Topics 3.1 and 3.2.",
     gen: rng => { const r = RT.question(rng); return { x: r.x, q: r.q, a: r.a, type: "choice", opts: r.opts, why: r.why, wide: true, kind: r.kind }; } }
 ];
 const secondsOf = level => (TRAIN_LEVELS.find(l => l.id === level) || {}).seconds || ROUND_SECONDS;

@@ -1,6 +1,6 @@
 /* Routing table questions (v2.0 topic 3.1, "Interpret a routing table to identify the next hop for a packet: routing
    protocol, prefix/mask, administrative distance, metric and default route", plus 3.2's floating static routes).
-   Each question builds a fresh R1 and its show ip route, then asks one of four things:
+   Each question builds a fresh R1 and its show ip route (or show ipv6 route), then asks one of four things:
      lookup:  where does a packet go (longest prefix match, equal cost paths, the default route, or dropped)
      install: which of several routes to one prefix goes in the table (lowest AD, then lowest metric)
      read:    what a field or code in a line means
@@ -206,12 +206,137 @@ const RT = (() => {
     }
     return lookupQ(rng);
   }
-  const KINDS = { lookup: lookupQ, install: installQ, read: readQ, fail: failQ };
-  // a question of the kind given, or a mix weighted toward reading the table
+
+  /* IPv6: show ipv6 route as IOS 15 prints it. No gateway of last resort line (a default route is just ::/0); two lines a
+     route, the prefix with [AD/metric], then each path on its own "via" line; OSPFv3 and EIGRP next hops are the
+     neighbor's link local address with the interface, a static route's global next hop stands alone (its way out is the
+     connected prefix that holds it); local routes are /128s, and FF00::/8 (multicast) is a local route to Null0. */
+  const B = BigInt, ALL = (1n << 128n) - 1n;
+  const v6n = a => { const [h, t] = a.toLowerCase().split("::"), hs = h ? h.split(":") : [], ts = t != null ? (t ? t.split(":") : []) : null;
+    const g = ts == null ? hs : [...hs, ...Array(8 - hs.length - ts.length).fill("0"), ...ts]; return g.reduce((x, y) => (x << 16n) | B(parseInt(y || "0", 16)), 0n); };
+  const v6s = n => { const g = [...Array(8)].map((_, i) => Number((n >> B(112 - 16 * i)) & 0xffffn));
+    let best = [-1, 0], cur = [-1, 0];
+    g.forEach((x, k) => { if (x === 0) { if (cur[0] < 0) cur = [k, 0]; cur[1]++; if (cur[1] > best[1]) best = cur.slice(); } else cur = [-1, 0]; });
+    const hex = g.map(x => x.toString(16).toUpperCase());
+    return best[1] < 2 ? hex.join(":") : hex.slice(0, best[0]).join(":") + "::" + hex.slice(best[0] + best[1]).join(":"); };
+  const m6 = p => p === 0 ? 0n : (ALL >> B(128 - p)) << B(128 - p);
+  const in6 = (a, net, p) => (v6n(a) & m6(p)) === v6n(net);
+  const NAME6 = { C: "connected", L: "local", S: "static", O: "OSPFv3", OI: "OSPFv3 inter area", OE2: "OSPFv3 external", D: "EIGRP for IPv6" };
+  const LEGEND6 = ["Codes: C - Connected, L - Local, S - Static, U - Per-user Static route",
+    "       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1",
+    "       I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary, D - EIGRP",
+    "       EX - EIGRP external, ND - ND Default, NDp - ND Prefix, DCE - Destination",
+    "       NDr - Redirect, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1",
+    "       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2",
+    "       a - Application"];
+  // R1: R2 (FE80::2) on G0/0, R3 (FE80::3) on G0/1, its LAN on G0/2, the ISP on G0/3
+  function network6(rng) {
+    const s = R(rng, 1, 0xff).toString(16).toUpperCase(), pre = `2001:DB8:${s}`, k = R(rng, 1, 0xfe).toString(16).toUpperCase();
+    const nb = { R2: { via: "FE80::2", g: `${pre}:12::2`, out: "G0/0" }, R3: { via: "FE80::3", g: `${pre}:13::2`, out: "G0/1" }, ISP: { via: `2001:DB8:F:${k}::1`, out: "G0/3" } };
+    const ifs = { "G0/0": `${pre}:12::1`, "G0/1": `${pre}:13::1`, "G0/2": `${pre}:1::1`, "G0/3": `2001:DB8:F:${k}::2` }, c = [];
+    for (const [out, a] of Object.entries(ifs)) { c.push({ code: "C", net: v6s(v6n(a) & m6(64)), p: 64, ad: 0, metric: 0, out }); c.push({ code: "L", net: v6s(v6n(a)), p: 128, ad: 0, metric: 0, out }); }
+    c.push({ code: "L", net: "FF00::", p: 8, ad: 0, metric: 0, out: "Null0" });
+    // a route learned by a protocol goes via the neighbor's link local address; a static one via its global address
+    const add = (code, net, p, n, metric, extra) => c.push(Object.assign({ code, net: v6s(v6n(net)), p, ad: { S: 1, O: 110, OI: 110, OE2: 110, D: 90 }[code], metric, via: code === "S" && n !== "ISP" ? nb[n].g : nb[n].via, out: nb[n].out }, extra || {}));
+    const [n1, n2] = mix(rng, ["R2", "R3"]), b = R(rng, 0x10, 0xfff).toString(16).toUpperCase(), c4 = R(rng, 1, 0xfe).toString(16).toUpperCase(), sub = R(rng, 1, 0xff).toString(16).toUpperCase();
+    // nested: a /48 one way, a /56 inside it the other way, and a static /64 inside that the first way again
+    add("O", `2001:DB8:${b}::`, 48, n1, R(rng, 2, 40));
+    add("OI", `2001:DB8:${b}:${c4}00::`, 56, n2, R(rng, 2, 40));
+    add("S", `2001:DB8:${b}:${c4}${sub.padStart(2, "0")}::`, 64, n1, 0);
+    // EIGRP for IPv6 and a static host route
+    const e = R(rng, 0x1000, 0xefff).toString(16).toUpperCase();
+    add("D", `2001:DB8:${e}::`, 48, n2, 28160 + 256 * R(rng, 1, 40));
+    add("S", `2001:DB8:${e}:${R(rng, 1, 0xff).toString(16).toUpperCase()}::${R(rng, 1, 0xfff).toString(16).toUpperCase()}`, 128, n1, 0);
+    // an OSPFv3 prefix reached two ways at the same cost
+    if (rng() < 0.6) { const z = `${pre}:${R(rng, 0x20, 0xff).toString(16).toUpperCase()}::`, m = R(rng, 2, 30); add("O", z, 64, "R2", m); add("O", z, 64, "R3", m); }
+    const d = rng();
+    if (d < 0.45) add("S", "::", 0, "ISP", 0);
+    else if (d < 0.75) add("OE2", "::", 0, "R2", 1, { tag: 1 });
+    return { nb, ifs, cands: c };
+  }
+  function entry6(r) {
+    const head = `${pad(r.code, 4)}${r.net}/${r.p} [${r.ad}/${r.metric}]${r.tag ? ", tag " + r.tag : ""}`;
+    if (r.code === "C") return [head, `     via ${LONG(r.out)}, directly connected`];
+    if (r.code === "L") return [head, `     via ${r.out === "Null0" ? "Null0" : LONG(r.out)}, receive`];
+    return [head, ...r.paths.map(q => `     via ${q.via}${/^FE80/.test(q.via) ? ", " + LONG(q.out) : ""}`)];
+  }
+  function table6(rs) {
+    const sorted = rs.slice().sort((a, b) => (a.p === 0 ? -1 : b.p === 0 ? 1 : a.code === "L" && a.net === "FF00::" ? 1 : b.code === "L" && b.net === "FF00::" ? -1 : v6n(a.net) < v6n(b.net) ? -1 : v6n(a.net) > v6n(b.net) ? 1 : a.p - b.p));
+    return [`IPv6 Routing Table - default - ${rs.length} entries`, ...LEGEND6, ...sorted.flatMap(entry6)].join("\n");
+  }
+  function lookup6(rs, dst) {
+    const m = rs.filter(r => r.code !== "L" && in6(dst, r.net, r.p)).sort((a, b) => b.p - a.p);
+    return { matches: m, best: m[0] || null };
+  }
+  const where6 = r => !r ? "Dropped: no route matches" : r.code === "C" ? `Directly connected, out ${r.out}` : r.paths.length > 1 ? `Load balanced: ${r.paths.map(q => q.via + " on " + q.out).join(" and ")}` : `Next hop ${r.paths[0].via}, out ${r.paths[0].out}`;
+  const show6 = r => `${r.net}/${r.p} (${r.p === 0 ? "the default route" : NAME6[r.code]})`;
+  const outside6 = rng => `3FFF:${R(rng, 1, 0xfff).toString(16).toUpperCase()}::${R(rng, 1, 0xffff).toString(16).toUpperCase()}`;   // the documentation range, outside 2001:DB8::/32
+  function addr6(rng, r, rs) {
+    for (let t = 0; t < 200; t++) {
+      const host = B(R(rng, 1, 0xffff)) | (B(R(rng, 0, 0xffff)) << 16n) | (B(R(rng, 0, 0xffff)) << 48n) | (B(R(rng, 0, 0xff)) << 64n);
+      const a = r.p === 128 ? r.net : v6s(v6n(r.net) | (host & ~m6(r.p) & ALL));
+      if (r.p === 128 || !rs.some(o => o !== r && o.p > r.p && o.code !== "L" && in6(a, o.net, o.p))) return a;
+    }
+    return null;
+  }
+  function why6(dst, l) {
+    if (!l.best) return `Nothing in the table matches ${dst}, and there is no ::/0 default route, so R1 drops the packet. (IPv6 has no "Gateway of last resort" line; look for ::/0.)`;
+    const b = l.best, m = l.matches.map(r => r.net + "/" + r.p);
+    let s = l.matches.length === 1 ? `Only ${show6(b)} matches ${dst}` : `${l.matches.length} routes match ${dst}: ${list(m)}. The longest prefix, /${b.p}, wins: ${show6(b)}`;
+    if (b.p === 0 && l.matches.length === 1) s += `, so the packet takes the default route`;
+    if (b.code === "C") s += `. It is directly connected, so R1 delivers it on ${b.out} itself`;
+    else if (b.paths.length > 1) s += `. It has ${b.paths.length} equal cost paths, so R1 load balances across both`;
+    else if (/^FE80/.test(b.paths[0].via)) s += `. The next hop is the neighbor's link local address, which is how OSPFv3 and EIGRP for IPv6 list it, with the interface beside it`;
+    else if (b.code === "S") s += `. A static route with a global next hop shows only that address; ${b.paths[0].via} is in R1's connected prefix on ${b.paths[0].out}`;
+    return s + ".";
+  }
+  function choices6(rng, ans, rs, matches) {
+    return mix(rng, [...new Set([ans, ...matches.map(where6), ...mix(rng, rs.filter(r => r.code !== "L").map(where6)), "Dropped: no route matches"])].slice(0, 4));
+  }
+  function lookup6Q(rng) {
+    const rs = install(network6(rng).cands), r = rng() < 0.18 ? null : one(rng, rs.filter(r => r.code !== "L"));
+    const dst = (r && r.p > 0 && addr6(rng, r, rs)) || outside6(rng), l = lookup6(rs, dst), ans = where6(l.best);
+    return { kind: "lookup6", obj: "3.1", x: "R1#show ipv6 route\n" + table6(rs), q: `An IPv6 packet for ${dst} arrives at R1. Where does R1 send it?`, a: ans, opts: choices6(rng, ans, rs, l.matches), why: why6(dst, l) };
+  }
+  function fail6Q(rng) {
+    for (let t = 0; t < 50; t++) {
+      const net = network6(rng), cands = net.cands.slice(), def = cands.find(r => r.p === 0);
+      if (def && rng() < 0.75) { const o = def.out === "G0/3" ? net.nb.R2 : net.nb.ISP; cands.push({ code: "S", net: "::", p: 0, ad: one(rng, [130, 200, 250]), metric: 0, via: o.g || o.via, out: o.out }); }
+      const before = install(cands), down = one(rng, ["G0/0", "G0/1", "G0/3"]);
+      const hit = before.filter(r => r.code !== "L" && r.code !== "C" && r.paths.some(q => q.out === down));
+      if (!hit.length) continue;
+      const r = one(rng, hit), dst = r.p === 0 ? outside6(rng) : addr6(rng, r, before);
+      if (!dst || lookup6(before, dst).best !== r) continue;
+      const after = install(cands, down), l = lookup6(after, dst), ans = where6(l.best);
+      const sr = cands.filter(c => c.code === "S").map(c => `ipv6 route ${c.net.toLowerCase()}/${c.p} ${c.via.toLowerCase()}${c.ad !== 1 ? " " + c.ad : ""}`);
+      const fl = cands.find(c => c.code === "S" && c.ad > 1);
+      let w = `With ${down} down, its connected prefix and every route through it leave the table, whether its next hop is a link local address on ${down} or a global address in that prefix. `;
+      if (fl && l.best && l.best.p === 0 && l.best.ad === fl.ad) w += `The floating static default (AD ${fl.ad}) was hidden behind the better default; now it is the only ::/0, so it is installed. `;
+      return { kind: "fail6", obj: "3.2", x: "R1#show ipv6 route\n" + table6(before) + "\n\nR1#show running-config | include ipv6 route\n" + sr.join("\n"),
+        q: `${LONG(down)} on R1 goes down. Where does R1 now send an IPv6 packet for ${dst}?`, a: ans, opts: choices6(rng, ans, after.concat(before), l.matches), why: w + why6(dst, l) };
+    }
+    return lookup6Q(rng);
+  }
+  function read6Q(rng) {
+    const rs = install(network6(rng).cands), k = rng();
+    if (k < 0.45) {   // an OSPFv3 next hop is a link local address
+      const r = one(rng, rs.filter(r => r.paths && /^FE80/.test(r.paths[0].via))), q0 = r.paths[0], nb = q0.via === "FE80::2" ? "R2" : "R3";
+      const ans = `${nb}'s link local address on the link out ${q0.out}`;
+      return { kind: "read6", obj: "3.1", x: entry6(r).join("\n"), q: `In this entry from R1's IPv6 routing table, what is ${q0.via}?`, a: ans,
+        opts: mix(rng, [ans, `R1's own link local address on ${q0.out}`, `${nb}'s global address`, "A multicast address all OSPFv3 routers listen on"]),
+        why: `OSPFv3 and EIGRP for IPv6 send their packets from link local addresses, so a route they learn lists the neighbor's link local address as the next hop, with the exit interface beside it (a link local address is only unique on its own link). The all OSPF routers multicast address is FF02::5.` };
+    }
+    const MEAN = { L: "R1's own address on that interface (a /128)", C: "A prefix on one of R1's own interfaces", S: "A static route someone configured", O: "Learned by OSPFv3 inside the area", OI: "Learned by OSPFv3 from another area", OE2: "An OSPFv3 external route, here the default route" };
+    const t = one(rng, rs.filter(r => MEAN[r.code] && !(r.code === "L" && r.net === "FF00::"))), ans = MEAN[t.code];
+    return { kind: "read6", obj: "3.1", x: entry6(t).join("\n"), q: `What does the code ${t.code} at the start of this entry mean?`, a: ans, opts: mix(rng, [ans, ...mix(rng, Object.values(MEAN).filter(m => m !== ans)).slice(0, 3)]),
+      why: { L: "L is a local route: the router's own address, always a /128 in IPv6 (a /32 in IPv4).", C: "C is a connected prefix: the /64 of an interface that is up, with an address.", S: "S is static: a route configured with ipv6 route. Its AD is 1 unless the command sets another.", O: "O is OSPFv3 intra area: a prefix from the router's own area. AD 110.", OI: "OI is OSPFv3 inter area: a prefix from another area, through an ABR. AD 110.", OE2: "OE2 is an OSPFv3 external type 2 route, the kind default-information originate advertises; ::/0 makes it a default route." }[t.code] };
+  }
+  const KINDS = { lookup: lookupQ, install: installQ, read: readQ, fail: failQ, lookup6: lookup6Q, fail6: fail6Q, read6: read6Q };
+  // a question of the kind given, or a mix weighted toward reading the table, about a third of them IPv6
   function question(rng, kind) {
-    const k = kind || (v => v < 0.5 ? "lookup" : v < 0.7 ? "install" : v < 0.85 ? "fail" : "read")(rng());
+    const k = kind || (v => v < 0.33 ? "lookup" : v < 0.48 ? "install" : v < 0.58 ? "fail" : v < 0.65 ? "read" : v < 0.85 ? "lookup6" : v < 0.94 ? "fail6" : "read6")(rng());
     return KINDS[k](rng);
   }
-  return { question, network, install, table, lookup, where, ip2n, n2ip, inNet };
+  return { question, network, install, table, lookup, where, ip2n, n2ip, inNet, network6, table6, lookup6, v6n, v6s, in6 };
 })();
 if (typeof module !== "undefined") module.exports = { RT };

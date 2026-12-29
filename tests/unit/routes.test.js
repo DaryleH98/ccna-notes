@@ -124,10 +124,10 @@ test("the speed trainer's routing level: a longer round, choices graded as tappe
   }
 });
 
-test("the exam bank's 24 routing questions are rebuilt from their seeds, and their answers agree with their tables", () => {
+test("the exam bank's 36 routing questions are rebuilt from their seeds, and their answers agree with their tables", () => {
   const rt = EXAM_BANK.filter(q => q.src === "route");
-  assert.equal(rt.length, 24);
-  assert.deepEqual(rt.map(q => q.id), [...Array(24).keys()].map(k => `rt-${k + 1}`));
+  assert.equal(rt.length, 36);
+  assert.deepEqual(rt.map(q => q.id), [...Array(36).keys()].map(k => `rt-${k + 1}`));
   for (const q of rt) {
     assert.ok(q.a.length === 1 && q.o[q.a[0]] != null);
     assert.ok(["3.1", "3.2"].includes(q.obj) && q.dom === 3);
@@ -136,6 +136,105 @@ test("the exam bank's 24 routing questions are rebuilt from their seeds, and the
       assert.equal(unesc(q.o[q.a[0]]), answer(parse(q.x.replace(/^R1#show ip route\n/, "")), dstOf(unesc(q.q))), q.id);
     }
   }
+  for (const q of rt.filter(q => /^R1#show ipv6 route\n/.test(q.x) && !/goes down/.test(q.q))) assert.equal(q.o[q.a[0]], answer6(parse6(q.x), dst6(q.q)), q.id);
+  assert.ok(rt.filter(q => /show ipv6 route/.test(q.x)).length >= 9, "IPv6 tables are in the bank");
   const kinds = rt.reduce((a, q) => (a[q.obj] = (a[q.obj] || 0) + 1, a), {});
   assert.ok(kinds["3.2"] >= 3, "link failures (3.2) are in the bank");
+});
+
+/* ---------- IPv6 ---------- */
+const v6 = a => { const [h, t] = a.toLowerCase().split("::"), hs = h ? h.split(":") : [], ts = t != null ? (t ? t.split(":") : []) : null;
+  const g = ts == null ? hs : [...hs, ...Array(8 - hs.length - ts.length).fill("0"), ...ts]; assert.equal(g.length, 8, a); return g.reduce((x, y) => (x << 16n) | BigInt(parseInt(y || "0", 16)), 0n); };
+const in6 = (a, net, p) => p === 0 || (v6(a) >> BigInt(128 - p)) === (v6(net) >> BigInt(128 - p));
+// read show ipv6 route back: a header line with the prefix and [AD/metric], then one "via" line a path
+function parse6(text) {
+  const lines = text.split("\n"), start = lines.findIndex(l => /^IPv6 Routing Table - default - \d+ entries$/.test(l)), routes = [];
+  assert.ok(start >= 0, "has the IPv6 Routing Table line");
+  const declared = +lines[start].match(/(\d+) entries/)[1];
+  for (const l of lines.slice(start + 1)) {
+    if (/^Codes:|^ {7}\S/.test(l)) continue;
+    if (!l.trim()) break;
+    let m;
+    if ((m = l.match(/^(C|L|S|O|OI|OE2|D) +([0-9A-F:]+)\/(\d+) \[(\d+)\/(\d+)\](?:, tag \d+)?$/))) { routes.push({ code: m[1], net: m[2], p: +m[3], ad: +m[4], metric: +m[5], paths: [] }); continue; }
+    if ((m = l.match(/^ {5}via (GigabitEthernet\d\/\d|Null0), (directly connected|receive)$/))) { routes[routes.length - 1].out = short(m[1]); continue; }
+    if ((m = l.match(/^ {5}via ([0-9A-F:]+)(?:, (GigabitEthernet\d\/\d))?$/))) { routes[routes.length - 1].paths.push({ via: m[1], out: m[2] && short(m[2]) }); continue; }
+    assert.fail("a line IOS would print: " + JSON.stringify(l));
+  }
+  assert.equal(routes.length, declared, "the entry count matches the entries");
+  for (const r of routes) {
+    assert.equal(r.net === "::" ? 0n : v6(r.net) & ((1n << BigInt(128 - r.p)) - 1n), 0n, "a prefix has no host bits set: " + r.net + "/" + r.p);
+    for (const q of r.paths) {
+      if (/^FE80/.test(q.via)) assert.ok(q.out, "a link local next hop always has its interface beside it");
+      else { assert.ok(!q.out, "a global next hop stands alone"); q.out = routes.find(c => c.code === "C" && in6(q.via, c.net, c.p)).out; }
+    }
+  }
+  return routes;
+}
+function answer6(routes, dst) {
+  const m = routes.filter(r => r.code !== "L" && in6(dst, r.net, r.p)).sort((a, b) => b.p - a.p)[0];
+  if (!m) return "Dropped: no route matches";
+  if (m.code === "C") return `Directly connected, out ${m.out}`;
+  return m.paths.length > 1 ? `Load balanced: ${m.paths.map(q => q.via + " on " + q.out).join(" and ")}` : `Next hop ${m.paths[0].via}, out ${m.paths[0].out}`;
+}
+const dst6 = q => q.match(/packet for ([0-9A-F:]+) arrives|packet for ([0-9A-F:]+)\?/).slice(1).find(Boolean);
+
+test("IPv6 lookup: the answer is the longest matching prefix in show ipv6 route as printed", () => {
+  const seen = {};
+  for (let s = 1; s <= 1500; s++) {
+    const q = RT.question(makeRng(s), "lookup6"), rs = parse6(q.x);
+    assert.equal(q.a, answer6(rs, dst6(q.q)), "seed " + s);
+    assert.ok(q.opts.includes(q.a) && new Set(q.opts).size === q.opts.length && q.opts.length >= 3, "seed " + s);
+    assert.ok(!/Gateway of last resort/.test(q.x), "IPv6 has no gateway of last resort line");
+    assert.ok(rs.some(r => r.code === "L" && r.net === "FF00::" && r.p === 8 && r.out === "Null0"), "the multicast local route");
+    const k = q.a.startsWith("Dropped") ? "dropped" : q.a.startsWith("Load") ? "ecmp" : q.a.startsWith("Directly") ? "connected" : /FE80/.test(q.a) ? "link local" : "global";
+    seen[k] = (seen[k] || 0) + 1;
+    if (/::\/0/.test(q.x)) seen.def = (seen.def || 0) + 1;
+  }
+  for (const k of ["dropped", "ecmp", "connected", "link local", "global", "def"]) assert.ok((seen[k] || 0) >= 40, `${k}: ${seen[k] || 0}`);
+});
+
+test("IPv6 addresses are written as IOS writes them: upper case, leading zeros dropped, the longest zero run as ::", () => {
+  const { v6n, v6s } = RT;
+  assert.equal(v6s(v6n("2001:0db8:0000:0012:0000:0000:0000:0001")), "2001:DB8:0:12::1");
+  assert.equal(v6s(v6n("2001:db8:0:0:1:0:0:1")), "2001:DB8::1:0:0:1", "the first of two equal runs");
+  assert.equal(v6s(v6n("2001:db8:1:0:2:3:4:5")), "2001:DB8:1:0:2:3:4:5", "a single zero group is not shortened");
+  assert.equal(v6s(0n), "::");
+  for (let s = 1; s <= 300; s++) for (const a of RT.question(makeRng(s), "lookup6").x.match(/\b[0-9A-F]{1,4}(?::[0-9A-F]{0,4}){2,7}/g))
+    assert.equal(v6s(v6n(a)), a, "every address in the table is already in its shortest form: " + a);
+});
+
+test("IPv6 fail: routes out the failed interface leave, and a floating ipv6 route from the config takes over", () => {
+  let floated = 0, n = 0;
+  for (let s = 1; s <= 800; s++) {
+    const q = RT.question(makeRng(s), "fail6");
+    if (q.kind !== "fail6") continue;
+    n++;
+    const [tbl, cfg] = q.x.split("\n\nR1#show running-config | include ipv6 route\n"), down = short(q.q.match(/^(\S+) on R1 goes down/)[1]), routes = parse6(tbl);
+    const left = routes.map(r => ({ ...r, paths: r.paths.filter(p => p.out !== down) })).filter(r => r.code === "C" || r.code === "L" ? r.out !== down : r.paths.length);
+    const conn = left.filter(r => r.code === "C");
+    const statics = cfg.split("\n").map(l => l.match(/^ipv6 route ([0-9a-f:]+)\/(\d+) ([0-9a-f:]+)(?: (\d+))?$/)).map(m => ({ net: m[1].toUpperCase(), p: +m[2], via: m[3].toUpperCase(), ad: m[4] ? +m[4] : 1 }));
+    for (const st of statics.sort((a, b) => a.ad - b.ad)) {
+      const c = conn.find(c => in6(st.via, c.net, c.p));
+      if (c && !left.some(r => r.net === st.net && r.p === st.p)) { left.push({ code: "S", net: st.net, p: st.p, paths: [{ via: st.via, out: c.out }] }); if (st.ad > 1) floated++; }
+    }
+    assert.equal(q.a, answer6(left, dst6(q.q)), "seed " + s);
+  }
+  assert.ok(n >= 700, "nearly all seeds make a failure question: " + n);
+  assert.ok(floated >= 20, "floating statics take over in many: " + floated);
+});
+
+test("IPv6 read: an OSPFv3 next hop is the neighbor's link local address, and codes mean what IOS says", () => {
+  for (let s = 1; s <= 400; s++) {
+    const q = RT.question(makeRng(s), "read6");
+    assert.ok(q.opts.includes(q.a) && new Set(q.opts).size === 4, "seed " + s);
+    const ll = q.q.match(/what is (FE80::\d)\?/);
+    if (ll) assert.match(q.a, new RegExp(`^${ll[1] === "FE80::2" ? "R2" : "R3"}'s link local address on the link out ${q.x.match(/via FE80::\d, GigabitEthernet(\d\/\d)/)[1].replace(/^/, "G")}$`));
+    else assert.ok(q.x.startsWith(q.q.match(/the code (\S+) at/)[1] + " "), "seed " + s);
+  }
+});
+
+test("the trainer mixes IPv4 and IPv6 tables", () => {
+  const rng = makeRng(11), lv = TRAIN_LEVELS.find(l => l.id === "rt"); let six = 0;
+  for (let k = 0; k < 300; k++) if (/show ipv6 route|ipv6/.test(lv.gen(rng).x)) six++;
+  assert.ok(six > 60 && six < 160, "about a third IPv6: " + six);
 });
