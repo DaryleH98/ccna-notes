@@ -31,9 +31,12 @@ async function setup() {
   function watch(p) {
     // the browser's own pages (Edge's download panel, chrome:// pages) are not the app: their errors are not ours
     const own = u => /^(edge|chrome|about):/.test(u || "");
-    p.on("pageerror", e => { if (!own(p.url())) problems.push(`${p.url()}: ${e.message}`); });
-    p.on("console", m => { if (m.type() === "error" && !own(p.url()) && !/fonts\.(googleapis|gstatic)/.test(m.text())) problems.push(`${p.url()}: console: ${m.text()}`); });
-    p.on("requestfailed", r => { const u = r.url(); if (!own(u) && !own(p.url()) && !/fonts\.(googleapis|gstatic)/.test(u) && !/net::ERR_ABORTED/.test(r.failure()?.errorText || "")) problems.push(`request failed: ${u} ${r.failure()?.errorText}`); });
+    // WebKit cannot be told to trust the test certificate for service worker scripts (pages load fine); the live site
+    // has a real certificate, so these refusals are the test setup, not the app
+    const swCert = t => B.type === "webkit" && /sw\.js/.test(t || "");
+    p.on("pageerror", e => { if (!own(p.url()) && !swCert(e.message)) problems.push(`${p.url()}: ${e.message}`); });
+    p.on("console", m => { if (m.type() === "error" && !own(p.url()) && !swCert(m.text()) && !/fonts\.(googleapis|gstatic)/.test(m.text())) problems.push(`${p.url()}: console: ${m.text()}`); });
+    p.on("requestfailed", r => { const u = r.url(); if (!own(u) && !own(p.url()) && !swCert(u) && !/fonts\.(googleapis|gstatic)/.test(u) && !/net::ERR_ABORTED/.test(r.failure()?.errorText || "")) problems.push(`request failed: ${u} ${r.failure()?.errorText}`); });
     p.on("response", r => { if (r.status() >= 400 && r.url().startsWith(server.url)) problems.push(`${r.status()} ${r.url()}`); });
   }
   // the page's horizontal overflow in CSS pixels (0 = nothing wider than the screen)

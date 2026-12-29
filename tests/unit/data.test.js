@@ -223,7 +223,7 @@ test("the notes acronym script knows every day page, and every day page loads it
   const src = fs.readFileSync(path.join(ROOT, "notes-ac.js"), "utf8"), days = JSON.parse(src.match(/\/\*days\*\/([\s\S]*?)\/\*\/days\*\//)[1]);
   const files = fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f)).sort();
   assert.deepEqual(Object.values(days).map(d => d[0]).sort(), files);
-  for (const f of files) assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), /<script src="anki\/glossary\.js\?v=[0-9a-f]{8}"><\/script><script src="notes-ac\.js\?v=[0-9a-f]{8}"><\/script>/, f);
+  for (const f of files) assert.match(fs.readFileSync(path.join(ROOT, f), "utf8"), /<script src="anki\/glossary\.js\?v=[0-9a-f]{8}"><\/script><script src="anki\/modes\.js\?v=[0-9a-f]{8}"><\/script><script src="notes-ac\.js\?v=[0-9a-f]{8}"><\/script>/, f);
   assert.equal(fs.readFileSync(path.join(ROOT, "anki/glossary.js"), "utf8"), fs.readFileSync(path.join(ROOT, "cli-lab/glossary.js"), "utf8"), "one glossary for all three");
 });
 

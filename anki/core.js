@@ -502,7 +502,8 @@ function acCardHTML(key) {
 function openAcronym(el) {
   let pop = $("acpop");
   if (!pop) { pop = document.createElement("div"); pop.id = "acpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-live", "polite"); document.body.appendChild(pop); }
-  pop.innerHTML = acCardHTML(el.dataset.ac) + `<button type="button" class="navbtn acclose" aria-label="Close">Close</button>`;
+  // an acronym, or a prompt such as R1(config-if)# (modes.js)
+  pop.innerHTML = (el.classList.contains("mode") && typeof PROMPTS !== "undefined" ? PROMPTS.card(el) : acCardHTML(el.dataset.ac)) + `<button type="button" class="navbtn acclose" aria-label="Close">Close</button>`;
   pop.hidden = false;
   const r = el.getBoundingClientRect(), w = Math.min(340, window.innerWidth - 24);
   pop.style.width = w + "px";
@@ -512,8 +513,17 @@ function openAcronym(el) {
 }
 const closeAcronym = () => { const p = $("acpop"); if (p) p.hidden = true; };
 function bindAcronyms(root) {
-  root.addEventListener("click", e => { const a = e.target.closest(".ac"); if (a) { e.preventDefault(); e.stopPropagation(); openAcronym(a); } else if (!e.target.closest("#acpop")) closeAcronym(); }, true);
-  root.addEventListener("keydown", e => { const a = e.target.closest && e.target.closest(".ac"); if (a && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); openAcronym(a); } else if (e.key === "Escape") closeAcronym(); }, true);
+  // prompts (R1#, SW1(config-if)#) are marked wherever they appear, including terminals drawn as you type
+  if (typeof PROMPTS !== "undefined" && typeof MutationObserver !== "undefined" && document.body) {
+    let queued = false;
+    const run = () => { queued = false; PROMPTS.mark(document.body); };
+    run();
+    new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  // iPhone Safari sends no click for a tap on plain text, so any touch outside the box closes it
+  root.addEventListener("pointerdown", e => { if (e.target.closest && !e.target.closest("#acpop, .ac, .mode")) closeAcronym(); }, true);
+  root.addEventListener("click", e => { const a = e.target.closest(".ac, .mode"); if (a) { e.preventDefault(); e.stopPropagation(); openAcronym(a); } else if (!e.target.closest("#acpop")) closeAcronym(); }, true);
+  root.addEventListener("keydown", e => { const a = e.target.closest && e.target.closest(".ac, .mode"); if (a && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); openAcronym(a); } else if (e.key === "Escape") closeAcronym(); }, true);
 }
 // the Glossary page: search by acronym, by what it stands for, or by meaning; matching acronyms come first
 function glossarySearch(q) {

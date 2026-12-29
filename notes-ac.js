@@ -39,20 +39,23 @@
     }
   }
   mark(document.body);   // the notes, exam focus, commands, lab, knowledge check and the terms box
+  // prompts such as R1(config-if)#, in commands and in the text: tap one to see what the mode is (anki/modes.js)
+  if (typeof PROMPTS !== "undefined") PROMPTS.mark(document.body);
 
   // the box that opens over an acronym
   let pop = null, openOn = null, hideTimer = null;
   function open(el) {
     clearTimeout(hideTimer);
-    const k = el.dataset.ac, g = GLOSSARY[k]; if (!g) return;
+    const k = el.dataset.ac, g = GLOSSARY[k], isMode = el.classList.contains("mode");
+    if (!isMode && !g) return;
     if (!pop) {
       pop = document.createElement("div"); pop.id = "acpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-live", "polite");
       pop.addEventListener("mouseenter", () => clearTimeout(hideTimer));
       pop.addEventListener("mouseleave", () => hideSoon());
       document.body.appendChild(pop);
     }
-    const d = DAYFILES[g[2]], same = d && d[0] === here;
-    pop.innerHTML = `<div class="acpop-h"><b>${esc(k)}</b> <span>${esc(g[0])}</span></div><p>${esc(g[1])}</p>` +
+    const d = g && DAYFILES[g[2]], same = d && d[0] === here;
+    pop.innerHTML = isMode ? PROMPTS.card(el) + `<button type="button" class="acclose" aria-label="Close">Close</button>` : `<div class="acpop-h"><b>${esc(k)}</b> <span>${esc(g[0])}</span></div><p>${esc(g[1])}</p>` +
       (d ? `<div class="acpop-f">${same ? `Taught on this page, Day ${g[2]}` : `Taught on <a href="${d[0]}">Day ${g[2]}: ${esc(d[1])}</a>`}</div>` : "") +
       `<button type="button" class="acclose" aria-label="Close">Close</button>`;
     pop.querySelector(".acclose").onclick = close;
@@ -70,7 +73,7 @@
   const mouse = matchMedia("(hover: hover) and (pointer: fine)");
   // tap or click: open (or close when it is already open); a tap anywhere else closes it
   document.addEventListener("click", e => {
-    const a = e.target.closest && e.target.closest("abbr.ac");
+    const a = e.target.closest && e.target.closest("abbr.ac, abbr.mode");
     // a second tap closes it on a phone; with a mouse, hovering already opened it, so a click keeps it open
     if (a) { e.preventDefault(); e.stopPropagation(); if (openOn === a && pop && !pop.hidden && !mouse.matches) close(); else open(a); }
     else if (!e.target.closest || !e.target.closest("#acpop")) close();
@@ -79,19 +82,19 @@
   let showTimer = null;
   document.addEventListener("mouseover", e => {
     if (!mouse.matches) return;
-    const a = e.target.closest && e.target.closest("abbr.ac");
+    const a = e.target.closest && e.target.closest("abbr.ac, abbr.mode");
     if (a) { clearTimeout(hideTimer); clearTimeout(showTimer); showTimer = setTimeout(() => open(a), 120); }
   });
   document.addEventListener("mouseout", e => {
     if (!mouse.matches) return;
-    const a = e.target.closest && e.target.closest("abbr.ac");
+    const a = e.target.closest && e.target.closest("abbr.ac, abbr.mode");
     if (a && !(e.relatedTarget && a.contains(e.relatedTarget))) { clearTimeout(showTimer); hideSoon(); }
   });
   // iPhone Safari sends no click for a tap on plain text, so a touch or press anywhere outside the box closes it too
-  document.addEventListener("pointerdown", e => { if (pop && !pop.hidden && !(e.target.closest && (e.target.closest("#acpop") || e.target.closest("abbr.ac")))) close(); }, true);
+  document.addEventListener("pointerdown", e => { if (pop && !pop.hidden && !(e.target.closest && (e.target.closest("#acpop") || e.target.closest("abbr.ac, abbr.mode")))) close(); }, true);
   // keyboard: Enter or Space on an underlined acronym opens it, Escape closes
   document.addEventListener("keydown", e => {
-    const a = e.target.closest && e.target.closest("abbr.ac");
+    const a = e.target.closest && e.target.closest("abbr.ac, abbr.mode");
     if (a && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(a); }
     else if (e.key === "Escape") close();
   });

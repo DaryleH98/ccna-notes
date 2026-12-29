@@ -46,7 +46,8 @@ const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
 const addIcon = s => s.replace('<link rel="manifest"', ICON + '<link rel="manifest"');
 /* ---------- day pages ---------- */
 // acronyms in the notes: underlined, hover or tap for the meaning (notes-ac.js, with the apps' glossary)
-const AC_CSS = `.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
+const AC_CSS = `abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
+.exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
 #acpop{position:absolute;z-index:50;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:15px;line-height:1.45}
@@ -57,7 +58,7 @@ const dayFiles = {}; for (const d of Object.keys(DAYS).map(Number)) dayFiles[d] 
 {
   write("notes-ac.js", read("notes-ac.js").replace(/\/\*days\*\/[\s\S]*?\/\*\/days\*\//, "/*days*/" + JSON.stringify(dayFiles) + "/*/days*/"));
 }
-const AC_JS = M('<script src="anki/glossary.js?v=0"></script><script src="notes-ac.js?v=0"></script>');
+const AC_JS = M('<script src="anki/glossary.js?v=0"></script><script src="anki/modes.js?v=0"></script><script src="notes-ac.js?v=0"></script>');
 for (const d of Object.keys(DAYS).map(Number)) {
   let s = addIcon(strip(read(file(d))));
   s = addCss(addCss(s, PATH_CSS), AC_CSS);

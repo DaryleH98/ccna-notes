@@ -378,3 +378,16 @@ test("speed trainer: the routing table level shows show ip route in a sideways s
   await p.click("#tr-stop");
   await ctx.close();
 });
+
+test("prompts in the CLI lab terminal are marked as you type, and name the interface you entered", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => { ST.rounds = 0; practice(ITEMS.find(i => i.kind === "lab" && i.day === 29)); });
+  await p.waitForSelector("#cmd"); await p.fill("#cmd", "interface g0/0"); await p.press("#cmd", "Enter");
+  await p.waitForSelector('abbr.mode[data-prompt="R1(config-if)#"]');
+  await p.locator('abbr.mode[data-prompt="R1(config-if)#"]').last().tap();
+  assert.match(await p.textContent("#acpop"), /Interface configuration mode[\s\S]*Interface here: GigabitEthernet0\/0 \(/);
+  assert.match(await p.textContent("#term"), /interface g0\/0/, "the terminal text is unchanged");
+  await p.fill("#cmd", "ip address 10.1.1.2 255.255.255.0"); await p.press("#cmd", "Enter");
+  assert.match(await p.textContent("#term"), /ip address 10\.1\.1\.2/, "typing still works with the prompts marked");
+  await ctx.close();
+});
