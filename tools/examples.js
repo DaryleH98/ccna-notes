@@ -49,7 +49,7 @@ function next(mode, cmd) {
 // IOS command forms the examples use that the CLI lab's drills (and so its parser) have not taught it yet: each is real
 // IOS in the mode it is listed under, reviewed once here rather than allowed example by example
 const EXTRA = {
-  exec: [/^show power inline( (fa|gi)\d\/\d+)?$/i, /^show running-config interface \S+$/, /^show ip dhcp snooping$/, /^show ip arp inspection (interfaces|statistics)$/, /^show storm-control( \S+)?$/, /^show ipv6 nd raguard policy \S+$/, /^show monitor session \d+$/, /^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show (running|startup)-config \| (include|section|begin) \S+( \S+)?$/,
+  exec: [/^debug ip ospf hello$/, /^undebug all$/, /^show power inline( (fa|gi)\d\/\d+)?$/i, /^show running-config interface \S+$/, /^show ip dhcp snooping$/, /^show ip arp inspection (interfaces|statistics)$/, /^show storm-control( \S+)?$/, /^show ipv6 nd raguard policy \S+$/, /^show monitor session \d+$/, /^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show (running|startup)-config \| (include|section|begin) \S+( \S+)?$/,
     /^disable$/, /^show interfaces (fa|gi)\d\/\d+ status$/i],
   config: [/^monitor session \d+ (source|destination) interface (g|gi|fa)\d\/\d+( both| rx| tx)?$/i, /^enable password \S+$/, /^no vlan \d+$/, /^ip route \S+ \S+ (g|gi|gigabitethernet|fa|fastethernet|s|se|serial)\d+\/\d+(\/\d+)?( \d+\.\d+\.\d+\.\d+)?( \d{1,3})?$/i, /^ipv6 route \S+\/\d+ (g|gi|gigabitethernet)\d\/\d( fe80::\S+)?( \d{1,3})?$/i],
   "config-radius-server": [/^key \S+$/],

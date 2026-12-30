@@ -353,11 +353,16 @@ const DEV = (() => {
   const nbrFacing = (d, n) => n === "GigabitEthernet0/0" || /^Tunnel/.test(n);
   const ospfType = (n, i) => /^Loopback/.test(n) ? "LOOPBACK" : (i.ospfNet === "point-to-point" || /^Tunnel/.test(n)) ? "POINT_TO_POINT" : "BROADCAST";
   const ospfCost = (d, n, i) => i.ospfCost || (/^Loopback/.test(n) ? 1 : Math.max(1, Math.floor(d.ospf.ref * 1000 / bwOf(n))));
-  const timersOk = i => (i.hello || 10) === 10 && (i.dead || (i.hello || 10) * 4) === 40;
+  const timersOf = i => ({ hello: (i && i.hello) || 10, dead: (i && i.dead) || ((i && i.hello) || 10) * 4 });
+  function peerTimers(d, n) {
+    const peer = d.kind === "router" && d.w && !/^Tunnel/.test(n) ? find(d.w, `R${d.peer}`) : null;
+    return timersOf(peer && peer.ifs ? peer.ifs["GigabitEthernet0/0"] : null);
+  }
+  const timersOk = (d, n, i) => { const a = timersOf(i), b = peerTimers(d, n); return a.hello === b.hello && a.dead === b.dead; };
   const nbrRid = d => d.n === 1 ? "2.2.2.2" : "1.1.1.1";
   function ospfNbrs(d) {
     // the neighbor must agree: same area (the example neighbor uses area 0 on the link, any area on a tunnel), timers, not passive
-    return ospfIfs(d).filter(x => nbrFacing(d, x.n) && lineUp(d, x.n) && !d.ospf.passive.includes(x.n) && timersOk(x.i) && (String(x.area) === "0" || /^Tunnel/.test(x.n))).map(x => {
+    return ospfIfs(d).filter(x => nbrFacing(d, x.n) && lineUp(d, x.n) && !d.ospf.passive.includes(x.n) && timersOk(d, x.n, x.i) && (String(x.area) === "0" || /^Tunnel/.test(x.n))).map(x => {
       const p2p = ospfType(x.n, x.i) === "POINT_TO_POINT", me = ospfRole(d, x);
       return { n: x.n, rid: nbrRid(d), ip: /^Tunnel/.test(x.n) ? n2ip(ip2n(x.i.ip) + 1) : d.peerIp || `10.0.12.${d.peer}`, pri: 1, state: p2p ? "FULL/  -" : me === "DR" ? "FULL/BDR" : "FULL/DR" };
     });
@@ -369,7 +374,7 @@ const DEV = (() => {
     const t = ospfType(x.n, x.i); if (t === "LOOPBACK") return "LOOP"; if (t === "POINT_TO_POINT") return "P2P";
     const pri = x.i.ospfPriElected != null ? x.i.ospfPriElected : x.i.ospfPri != null ? x.i.ospfPri : 1;
     if (pri === 0) return "DROTH";
-    if (!nbrFacing(d, x.n) || d.ospf.passive.includes(x.n) || !lineUp(d, x.n) || !timersOk(x.i)) return "DR";
+    if (!nbrFacing(d, x.n) || d.ospf.passive.includes(x.n) || !lineUp(d, x.n) || !timersOk(d, x.n, x.i)) return "DR";
     return pri > 1 || ip2n(d.ospf.active) > ip2n(nbrRid(d)) ? "DR" : "BDR";
   }
   const bestRid = d => { const ips = Object.entries(d.ifs).filter(([n, i]) => i.ip && lineUp(d, n)); const lo = ips.filter(([n]) => /^Loopback/.test(n)); const pick = (lo.length ? lo : ips).map(([, i]) => i.ip).sort((a, b) => ip2n(b) - ip2n(a))[0]; return pick || "0.0.0.0"; };
@@ -1056,7 +1061,7 @@ const DEV = (() => {
     ["show ip eigrp neighbors", d => d.eigrp ? [`EIGRP-IPv4 Neighbors for AS(${d.eigrp.as})`, "H   Address                 Interface              Hold Uptime   SRTT   RTO  Q  Seq", "                                                   (sec)         (ms)       Cnt Num", ...eigrpNbrs(d).map((x, k) => `${pad(k, 4)}${pad(x.ip, 24)}${pad(short(x.n), 23)}${pad(12, 5)}${pad("00:21:07", 9)}${pad(1, 7)}${pad(100, 5)}${pad(0, 3)}9`)] : []],
     ["show ip ospf interface brief", d => showOspfBrief(d)],
     ["show ip ospf interface <if>", (d, c) => { const f = ifName(c[0]); return f ? showOspfIf(d, f.long) : null; }], ["show ip ospf interface", d => showOspfIf(d)],
-    ["show ip ospf neighbor", d => ["Neighbor ID     Pri   State           Dead Time   Address         Interface", ...ospfNbrs(d).map(x => `${pad(x.rid, 18)}${pad(x.pri, 4)}${pad(x.state, 16)}${pad("00:00:36", 12)}${pad(x.ip, 16)}${x.n}`)]],
+    ["show ip ospf neighbor", d => !ospfNbrs(d).length ? [] : ["Neighbor ID     Pri   State           Dead Time   Address         Interface", ...ospfNbrs(d).map(x => `${pad(x.rid, 18)}${pad(x.pri, 4)}${pad(x.state, 16)}${pad("00:00:36", 12)}${pad(x.ip, 16)}${x.n}`)]],
     ["show ip ospf database", d => [`            OSPF Router with ID (${d.ospf ? d.ospf.active : "1.1.1.1"}) (Process ID ${d.ospf ? d.ospf.pid : 1})`, "", "                Router Link States (Area 0)", "", "Link ID         ADV Router      Age         Seq#       Checksum Link count", `${pad(d.ospf ? d.ospf.active : "1.1.1.1", 16)}${pad(d.ospf ? d.ospf.active : "1.1.1.1", 16)}312         0x80000004 0x00A1B2 2`, `${pad(nbrRid(d), 16)}${pad(nbrRid(d), 16)}298         0x80000003 0x00C3D4 2`, "", "                Net Link States (Area 0)", "", "Link ID         ADV Router      Age         Seq#       Checksum", `${pad(d.peerIp || "10.0.12." + d.peer, 16)}${pad(nbrRid(d), 16)}298         0x80000001 0x00E5F6`]],
     ["show ipv6 route static", d => showV6Route(d, true)], ["show ipv6 route", d => showV6Route(d, false)],
     ["show ipv6 neighbors", d => { const n = "GigabitEthernet0/0", mac = macAt("router", d.peer || 2, 1), rows = [];
@@ -1159,6 +1164,17 @@ const DEV = (() => {
     if (match(t, "erase startup-config") || match(t, "write erase")) { d.saved = false; return ["Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]", "[OK]", "Erase of nvram: complete"]; }
     if (starts(t, "ping")) { d.w.traffic++; return ping(d, t); }
     if (starts(t, "traceroute")) { d.w.traffic++; return ["Type escape sequence to abort.", `Tracing the route to ${t[1]}`, "VRF info: (vrf in name/id, vrf out name/id)", `  1 ${d.peerIp || "10.0.12." + (d.peer || 2)} 1 msec 1 msec 0 msec`, `  2 ${t[1]} 1 msec 1 msec *`]; }
+    if (match(t, "debug ip ospf hello") && d.kind === "router") {
+      const out = ["OSPF hello debugging is on"];
+      for (const x of (d.ospf && d.ospf.on ? ospfIfs(d) : []).filter(x => nbrFacing(d, x.n) && lineUp(d, x.n) && !d.ospf.passive.includes(x.n))) {
+        const me = timersOf(x.i), them = peerTimers(d, x.n), ip = d.peerIp || `10.0.12.${d.peer}`, sn = short(x.n);
+        out.push(`${now()}: OSPF-${d.ospf.pid} HELLO ${sn}: Rcv hello from ${nbrRid(d)} area ${x.area} ${ip}`);
+        if (me.hello !== them.hello || me.dead !== them.dead) out.push(`${now()}: OSPF-${d.ospf.pid} HELLO ${sn}: Mismatched hello parameters from ${ip}`,
+          `${now()}: OSPF-${d.ospf.pid} HELLO ${sn}: Dead R ${them.dead} C ${me.dead}, Hello R ${them.hello} C ${me.hello} Mask R ${x.i.mask} C ${x.i.mask}`);
+      }
+      return out;
+    }
+    if (match(t, "undebug all") || match(t, "no debug all")) return ["All possible debugging has been turned off"];
     if (starts(t, "clear mac address-table")) { d.macs = []; d.macsCleared = d.w.traffic; return []; }
     if (match(t, "clear ip ospf process") && d.ospf) { const nb = ospfNbrs(d); for (const i of Object.values(d.ifs)) delete i.ospfPriElected; d.ospf.active = d.ospf.rid || bestRid(d); return ["Reset ALL OSPF processes? [no]: yes", ...nb.flatMap(x => [`${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from FULL to DOWN, Neighbor Down: Interface down or detached`, `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`])]; }
     if (starts(t, "clear")) return [];

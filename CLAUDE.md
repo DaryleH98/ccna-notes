@@ -76,3 +76,9 @@ what no test of a single page can: that the pieces hand over to each other and s
 A `//` comment added in the middle of a one line function commented out the rest of the line and broke anki/app.js.
 The unit tests read files without running them, so nothing caught it until the browser tests. Guard:
 tests/unit/static.test.js parses every script the site serves. Use `/* */` for a comment inside a line.
+
+### A note may claim only what its output shows
+The hello mismatch example said R2 sends hellos every 10 seconds, but showed only R1, so there was no way to see it.
+Six other notes asserted another device's settings that were configured in hidden setup. Guard: when a note states
+something about another device, a step shows it on that device (or, as with debug ip ospf hello, in output that
+carries it); hidden setup builds the scene but proves nothing.

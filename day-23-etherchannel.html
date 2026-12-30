@@ -142,93 +142,13 @@ SW1(config-if)# switchport trunk allowed vlan 10,20</pre>
 Group  Port-channel  Protocol    Ports
 1      Po1(SU)       LACP        Gi0/1(P)   Gi0/2(P)
 ! S = Layer 2, R = Layer 3, U = in use, P = bundled, s = suspended, D = down</pre></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>v2.0 topic 2.1.c names LACP. Its modes: active and passive. Static: on.</li><li>passive + passive and on + active do not form a bundle. active + active and active + passive do.</li><li>Members must match speed, duplex, mode and VLAN settings, or they are suspended.</li><li>Read show etherchannel summary: SU for a working Layer 2 bundle, RU for Layer 3, P for bundled member ports.</li><li>Load balancing is per flow, chosen by a hash. One flow never uses more than one link.</li><li class="bg"><b>Background, not on v2.0:</b> PAgP, Cisco's own protocol, with modes desirable and auto (auto + auto does not form a bundle).</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: An LACP EtherChannel trunk</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#channel-group 1 mode active</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#switchport mode trunk</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:35:42.154: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SU)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(P)    Gi0/2(P)</span></div></div></div><pre class="devex-t">SW1#configure terminal
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>v2.0 topic 2.1.c names LACP. Its modes: active and passive. Static: on.</li><li>passive + passive and on + active do not form a bundle. active + active and active + passive do.</li><li>Members must match speed, duplex, mode and VLAN settings, or they are suspended.</li><li>Read show etherchannel summary: SU for a working Layer 2 bundle, RU for Layer 3, P for bundled member ports.</li><li>Load balancing is per flow, chosen by a hash. One flow never uses more than one link.</li><li class="bg"><b>Background, not on v2.0:</b> PAgP, Cisco's own protocol, with modes desirable and auto (auto + auto does not form a bundle).</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: An LACP EtherChannel trunk</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#channel-group 1 mode active</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#switchport mode trunk</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:35:50.450: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SU)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(P)    Gi0/2(P)</span></div></div></div><pre class="devex-t">SW1#configure terminal
 Enter configuration commands, one per line.  End with CNTL/Z.
 SW1(config)#interface range g0/1 - 2
 SW1(config-if-range)#channel-group 1 mode active
 Creating a port-channel interface Port-channel 1
 SW1(config-if-range)#interface port-channel 1
 SW1(config-if)#switchport mode trunk
-SW1(config-if)#end
-*Dec 21 10:35:42.154: %SYS-5-CONFIG_I: Configured from console by console
-SW1#show etherchannel summary
-Flags:  D - down        P - bundled in port-channel
-        I - stand-alone s - suspended
-        H - Hot-standby (LACP only)
-        R - Layer3      S - Layer2
-        U - in use      f - failed to allocate aggregator
-
-        M - not in use, minimum links not met
-        u - unsuitable for bundling
-        w - waiting to be aggregated
-        d - default port
-
-Number of channel-groups in use: 1
-Number of aggregators:           1
-
-Group  Port-channel  Protocol    Ports
-------+-------------+-----------+-----------------------------------------------
-1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(P)</pre><p class="devex-n">Po1(SU): Layer 2 (S), in use (U); each member is P, bundled. STP sees one logical link, so neither member is blocked. Settings go on the port channel interface, which passes them to the members so they all match.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: LACP passive at both ends: no bundle</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#channel-group 1 mode passive</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#switchport mode trunk</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:35:44.228: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SD)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(I)    Gi0/2(I)</span></div></div></div><pre class="devex-t">SW1#configure terminal
-Enter configuration commands, one per line.  End with CNTL/Z.
-SW1(config)#interface range g0/1 - 2
-SW1(config-if-range)#channel-group 1 mode passive
-Creating a port-channel interface Port-channel 1
-SW1(config-if-range)#interface port-channel 1
-SW1(config-if)#switchport mode trunk
-SW1(config-if)#end
-*Dec 21 10:35:44.228: %SYS-5-CONFIG_I: Configured from console by console
-SW1#show etherchannel summary
-Flags:  D - down        P - bundled in port-channel
-        I - stand-alone s - suspended
-        H - Hot-standby (LACP only)
-        R - Layer3      S - Layer2
-        U - in use      f - failed to allocate aggregator
-
-        M - not in use, minimum links not met
-        u - unsuitable for bundling
-        w - waiting to be aggregated
-        d - default port
-
-Number of channel-groups in use: 1
-Number of aggregators:           1
-
-Group  Port-channel  Protocol    Ports
-------+-------------+-----------+-----------------------------------------------
-1      Po1(SD)         LACP      Gi0/1(I)    Gi0/2(I)</pre><p class="devex-n">Passive only answers LACP; with no active end, nobody starts, so the members stay stand-alone (I) and Po1 is down (D). Make one end active.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: LACP at one end, PAgP at the other</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#channel-group 1 mode active</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#switchport mode trunk</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:35:48.376: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SD)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(I)    Gi0/2(I)</span></div></div></div><pre class="devex-t">SW1#configure terminal
-Enter configuration commands, one per line.  End with CNTL/Z.
-SW1(config)#interface range g0/1 - 2
-SW1(config-if-range)#channel-group 1 mode active
-Creating a port-channel interface Port-channel 1
-SW1(config-if-range)#interface port-channel 1
-SW1(config-if)#switchport mode trunk
-SW1(config-if)#end
-*Dec 21 10:35:48.376: %SYS-5-CONFIG_I: Configured from console by console
-SW1#show etherchannel summary
-Flags:  D - down        P - bundled in port-channel
-        I - stand-alone s - suspended
-        H - Hot-standby (LACP only)
-        R - Layer3      S - Layer2
-        U - in use      f - failed to allocate aggregator
-
-        M - not in use, minimum links not met
-        u - unsuitable for bundling
-        w - waiting to be aggregated
-        d - default port
-
-Number of channel-groups in use: 1
-Number of aggregators:           1
-
-Group  Port-channel  Protocol    Ports
-------+-------------+-----------+-----------------------------------------------
-1      Po1(SD)         LACP      Gi0/1(I)    Gi0/2(I)</pre><p class="devex-n">SW2 speaks PAgP (desirable), SW1 LACP (active): the two protocols do not understand each other, so no bundle forms.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: A member that does not match is suspended</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#channel-group 1 mode active</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#switchport mode trunk</div><div class="dl">SW1(config-if)#interface g0/2</div><div class="dl">SW1(config-if)#speed 100</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:35:50.450: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SU)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(P)    Gi0/2(s)</span></div></div></div><pre class="devex-t">SW1#configure terminal
-Enter configuration commands, one per line.  End with CNTL/Z.
-SW1(config)#interface range g0/1 - 2
-SW1(config-if-range)#channel-group 1 mode active
-Creating a port-channel interface Port-channel 1
-SW1(config-if-range)#interface port-channel 1
-SW1(config-if)#switchport mode trunk
-SW1(config-if)#interface g0/2
-SW1(config-if)#speed 100
 SW1(config-if)#end
 *Dec 21 10:35:50.450: %SYS-5-CONFIG_I: Configured from console by console
 SW1#show etherchannel summary
@@ -248,7 +168,108 @@ Number of aggregators:           1
 
 Group  Port-channel  Protocol    Ports
 ------+-------------+-----------+-----------------------------------------------
-1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(s)</pre><p class="devex-n">Members must match in speed, duplex, access or trunk mode and VLANs. Gi0/2 now runs at 100 Mbps, so it is suspended (s) and only Gi0/1 carries the bundle.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: A Layer 3 EtherChannel</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#no switchport</div><div class="dl">SW1(config-if-range)#channel-group 1 mode active</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#ip address 10.0.0.1 255.255.255.252</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:35:54.598: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(RU)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(P)    Gi0/2(P)</span></div></div><div class="dl">SW1#show ip interface brief | include Port|Gi</div><div class="dl">GigabitEthernet0/1     unassigned      YES unset  up                    up</div><div class="dl">GigabitEthernet0/2     unassigned      YES unset  up                    up</div><div class="dl">Port-channel1          10.0.0.1        YES manual up                    up</div></div><pre class="devex-t">SW1#configure terminal
+1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(P)</pre><p class="devex-n">Po1(SU): Layer 2 (S), in use (U); each member is P, bundled. STP sees one logical link, so neither member is blocked. Settings go on the port channel interface, which passes them to the members so they all match.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: LACP passive at both ends: no bundle</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#channel-group 1 mode passive</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#switchport mode trunk</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:35:54.598: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SD)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(I)    Gi0/2(I)</span></div></div><div class="dl">SW2#show running-config | include channel-group</div><div class="dl"> channel-group 1 mode passive</div><div class="dl"> channel-group 1 mode passive</div></div><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#interface range g0/1 - 2
+SW1(config-if-range)#channel-group 1 mode passive
+Creating a port-channel interface Port-channel 1
+SW1(config-if-range)#interface port-channel 1
+SW1(config-if)#switchport mode trunk
+SW1(config-if)#end
+*Dec 21 10:35:54.598: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show etherchannel summary
+Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+
+        M - not in use, minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+Number of channel-groups in use: 1
+Number of aggregators:           1
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SD)         LACP      Gi0/1(I)    Gi0/2(I)
+SW2#show running-config | include channel-group
+ channel-group 1 mode passive
+ channel-group 1 mode passive</pre><p class="devex-n">Both ends are passive (SW2's lines show its own). Passive only answers LACP; with no active end, nobody starts, so the members stay stand-alone (I) and Po1 is down (D). Make one end active.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: LACP at one end, PAgP at the other</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#channel-group 1 mode active</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#switchport mode trunk</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:35:56.672: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SD)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(I)    Gi0/2(I)</span></div></div><div class="dl">SW2#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SD)</span><span class="dc"><i>Protocol</i> PAgP</span><span class="dc"><i>Ports</i> Gi0/1(I)    Gi0/2(I)</span></div></div></div><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#interface range g0/1 - 2
+SW1(config-if-range)#channel-group 1 mode active
+Creating a port-channel interface Port-channel 1
+SW1(config-if-range)#interface port-channel 1
+SW1(config-if)#switchport mode trunk
+SW1(config-if)#end
+*Dec 21 10:35:56.672: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show etherchannel summary
+Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+
+        M - not in use, minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+Number of channel-groups in use: 1
+Number of aggregators:           1
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SD)         LACP      Gi0/1(I)    Gi0/2(I)
+SW2#show etherchannel summary
+Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+
+        M - not in use, minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+Number of channel-groups in use: 1
+Number of aggregators:           1
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SD)         PAgP      Gi0/1(I)    Gi0/2(I)</pre><p class="devex-n">SW2 speaks PAgP (desirable, as its summary shows), SW1 LACP (active): the two protocols do not understand each other, so no bundle forms.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: A member that does not match is suspended</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#channel-group 1 mode active</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#switchport mode trunk</div><div class="dl">SW1(config-if)#interface g0/2</div><div class="dl">SW1(config-if)#speed 100</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:36:00.820: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(SU)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(P)    Gi0/2(s)</span></div></div></div><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#interface range g0/1 - 2
+SW1(config-if-range)#channel-group 1 mode active
+Creating a port-channel interface Port-channel 1
+SW1(config-if-range)#interface port-channel 1
+SW1(config-if)#switchport mode trunk
+SW1(config-if)#interface g0/2
+SW1(config-if)#speed 100
+SW1(config-if)#end
+*Dec 21 10:36:00.820: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show etherchannel summary
+Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+
+        M - not in use, minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+Number of channel-groups in use: 1
+Number of aggregators:           1
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(s)</pre><p class="devex-n">Members must match in speed, duplex, access or trunk mode and VLANs. Gi0/2 now runs at 100 Mbps, so it is suspended (s) and only Gi0/1 carries the bundle.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: A Layer 3 EtherChannel</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#interface range g0/1 - 2</div><div class="dl">SW1(config-if-range)#no switchport</div><div class="dl">SW1(config-if-range)#channel-group 1 mode active</div><div class="dl">Creating a port-channel interface Port-channel 1</div><div class="dl">SW1(config-if-range)#interface port-channel 1</div><div class="dl">SW1(config-if)#ip address 10.0.0.1 255.255.255.252</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:36:02.894: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show etherchannel summary</div><div class="dl">Flags:  D - down        P - bundled in port-channel</div><div class="dl">        I - stand-alone s - suspended</div><div class="dl">        H - Hot-standby (LACP only)</div><div class="dl">        R - Layer3      S - Layer2</div><div class="dl">        U - in use      f - failed to allocate aggregator</div><div class="dl">&nbsp;</div><div class="dl">        M - not in use, minimum links not met</div><div class="dl">        u - unsuitable for bundling</div><div class="dl">        w - waiting to be aggregated</div><div class="dl">        d - default port</div><div class="dl">&nbsp;</div><div class="dl">Number of channel-groups in use: 1</div><div class="dl">Number of aggregators:           1</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Group</i> 1</span><span class="dc"><i>Port-channel</i> Po1(RU)</span><span class="dc"><i>Protocol</i> LACP</span><span class="dc"><i>Ports</i> Gi0/1(P)    Gi0/2(P)</span></div></div><div class="dl">SW1#show ip interface brief | include Port|Gi</div><div class="dl">GigabitEthernet0/1     unassigned      YES unset  up                    up</div><div class="dl">GigabitEthernet0/2     unassigned      YES unset  up                    up</div><div class="dl">Port-channel1          10.0.0.1        YES manual up                    up</div></div><pre class="devex-t">SW1#configure terminal
 Enter configuration commands, one per line.  End with CNTL/Z.
 SW1(config)#interface range g0/1 - 2
 SW1(config-if-range)#no switchport
@@ -257,7 +278,7 @@ Creating a port-channel interface Port-channel 1
 SW1(config-if-range)#interface port-channel 1
 SW1(config-if)#ip address 10.0.0.1 255.255.255.252
 SW1(config-if)#end
-*Dec 21 10:35:54.598: %SYS-5-CONFIG_I: Configured from console by console
+*Dec 21 10:36:02.894: %SYS-5-CONFIG_I: Configured from console by console
 SW1#show etherchannel summary
 Flags:  D - down        P - bundled in port-channel
         I - stand-alone s - suspended

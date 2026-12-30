@@ -512,3 +512,19 @@ test("PoE: the 24TT-L has none; a PoE lab gets the 24PC-L, whose budget adds up 
   assert.match(go("SW1(config-if)#", "power inline auto"), /%ILPOWER-7-DETECT: Interface Fa0\/1: Power Device detected: Cisco PD\n.*%ILPOWER-5-POWER_GRANTED: Interface Fa0\/1: Power granted/);
   assert.match(lab([["R1#", "show power inline"]]).go("R1#", "show power inline"), /switch command/, "a router has none");
 });
+
+test("OSPF hello timers are compared with the neighbor's real settings; debug ip ospf hello shows both, R and C", () => {
+  const { go } = lab([["R1(config-if)#", "ip ospf hello-interval 5"], ["R2#", "show ip ospf neighbor"]]);
+  go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "ip ospf hello-interval 5");
+  assert.equal(go("R1#", "show ip ospf neighbor"), "", "no neighbor: IOS prints nothing, not an empty heading");
+  assert.match(go("R1#", "show ip ospf interface g0/0"), /Hello 5, Dead 20/, "the dead timer follows the hello, four times it");
+  assert.match(go("R2#", "show ip ospf interface g0/0"), /Hello 10, Dead 40/);
+  const dbg = go("R1#", "debug ip ospf hello");
+  assert.match(dbg, /^OSPF hello debugging is on/);
+  assert.match(dbg, /OSPF-1 HELLO Gi0\/0: Mismatched hello parameters from 10\.0\.12\.2\n.*OSPF-1 HELLO Gi0\/0: Dead R 40 C 20, Hello R 10 C 5 Mask R 255\.255\.255\.0 C 255\.255\.255\.0$/m);
+  assert.equal(go("R1#", "undebug all"), "All possible debugging has been turned off");
+  // the same change on R2: the timers agree again, and so do the routers
+  go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "ip ospf hello-interval 5");
+  assert.match(go("R1#", "show ip ospf neighbor"), /^2\.2\.2\.2 +1 +FULL/m);
+  assert.doesNotMatch(go("R1#", "debug ip ospf hello"), /Mismatched/);
+});
