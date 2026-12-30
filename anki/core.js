@@ -493,6 +493,18 @@ function abbrify(html) {
     return part.replace(re, (all, key, s) => `<abbr class="ac" data-ac="${esc(key)}" tabindex="0" role="button" title="${esc(GLOSSARY[key][0])}">${key}${s}</abbr>`);
   }).join("");
 }
+// An exhibit (a card's, a CLI lab drill's or an exam question's output) in two layouts, as the device examples are: as
+// printed (the pre), and on a phone held upright, lines that wrap and each table row as named values (iostables.js
+// lists every table, with its columns set by hand). A drawing, or a table the list does not know, keeps the printed
+// layout only: it is never guessed at. The switch shows the printed layout on a phone too.
+function exhibitHTML(text, cls) {
+  const t = String(text == null ? "" : text), pre = c => `<pre class="${c}">${esc(t)}</pre>`;
+  if (typeof IOSTABLES === "undefined" || /[\u2500-\u257f]/.test(t)) return pre(cls);
+  const r = IOSTABLES.split(t.split("\n")); if (r.problems.length) return pre(cls);
+  const phone = r.blocks.map(b => b.table ? `<div class="dt">${b.rows.map(row => `<div class="dr">${row.map((c, k) => c ? `<span class="dc"><i>${esc(b.table[k])}</i> ${esc(c)}</span>` : "").join("")}</div>`).join("")}</div>`
+    : `<div class="dl">${esc(b.line) || "&nbsp;"}</div>`).join("");
+  return `<div class="xh"><label class="x-sw"><input type="checkbox"> As printed on the device</label><div class="x-p">${phone}</div>${pre(cls + " x-t")}</div>`;
+}
 // the box that opens when you tap an acronym
 function acCardHTML(key) {
   const g = GLOSSARY[key]; if (!g) return "";

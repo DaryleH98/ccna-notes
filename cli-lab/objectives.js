@@ -67,6 +67,7 @@ const RULES = [
  [[63],/terraform|infrastructure as code|\bIaC\b/i,"5.3"],   // infrastructure as code is named in 5.3
  [[63],/puppet|chef|\bagent\b|manifest|cookbook|recipe/i,OFF],   // Puppet and Chef are not v2.0 topics; the rest of the day is Ansible (5.5)
  [[64],/standby|HSRP|VRRP|vrrp/i,"3.4"],
+ [[64],/OSPFv3|ipv6 ospf|ipv6 router ospf/i,"3.3"],   // OSPFv3 is v2.0 topic 3.3 (single area OSPFv2 for IPv4 and OSPFv3 for IPv6)
  [[67],/show |ping|traceroute|mac address-table|arp/i,"2.4"],
  [[68],/risk|leak|human/i,"5.1"]
 ];

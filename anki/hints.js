@@ -1005,5 +1005,12 @@ const HINTS = {"k1_10m4w2u":["Switches connect hosts inside one network. Which d
 "k9_sn4v89":["Two interface commands, one for each setting.","What must the other end match, and why?"],
 "k9_tiqg28":["Which device starts with every interface off: the router or the switch?","A switch is meant to work as soon as hosts are plugged in."],
 "k9_yhc0b2":["Are there runts or collisions? With CRC errors alone, duplex is unlikely.","Which layer is left: think cable, connector, interference."],
+"k64_872s6t":["Start from the OSPFv2 neighbor checklist: area, timers, MTU. Which of those still apply when the protocol carries IPv6?", "OSPFv3 hellos go out from an address every IPv6 interface has. Does the global prefix still need to match?"],
+"k64_1yx4nhx":["Areas are a property of each link in OSPF, not of the whole router. What do both ends of one link have to agree on?", "Think about what the hello carries and what a router does when a field in it differs from its own."],
+"k64_3ly0wj":["OSPFv3 has the same network types as OSPFv2, set per interface. Which command family sets OSPFv3 things on an interface?", "On a link with only two routers, what election becomes pointless?"],
+"k64_nx08tn":["The election looks at one per interface value first. What value means a router takes no part at all?", "The OSPFv3 interface commands mirror the OSPFv2 ones, with ipv6 in front of ip."],
+"k64_1bsor6z":["OSPFv3 kept OSPFv2's way of naming routers. What does that name look like, and where did OSPFv2 take it from?", "Think about the order: what you set by hand, then loopbacks, then other interfaces."],
+"k64_1u5giuv":["For OSPFv2 you check with show ip ospf. What is the IPv6 version of those commands?", "One command lists the routers you talk to; another describes one of your own interfaces."],
+"k64_1ell3hs":["Count the configuration blocks: the IPv4 one and the IPv6 one. Are they the same block?", "Each protocol builds its own map of the network. Does one share its map with the other?"],
 "k9_yrg54v":["No collisions on full duplex rules out a duplex problem. Which layer is left?","Think about what physically carries the bits: the cable, the port, the environment."]};
 if (typeof module !== "undefined") module.exports = { HINTS };

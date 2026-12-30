@@ -92,7 +92,7 @@ function renderCounts() {
   }).join("") || `<p class="foot">Choose days to see progress.</p>`;
 }
 const answerHTML = c => `<div class="a">${c.kind === "jitl" ? `<div>${abbrify(c.a)}</div>` : `<p>${abbrify(c.a)}</p>`}${SW.html(c.q + (c.out ? "\n" + c.out : ""), { sub: !!c.sub, day: c.day })}${c.diag && DIAG[c.diag] ? `<div class="diag">${DIAG[c.diag]}</div>` : ""}${typeof EXAMPLES_BY_CARD !== "undefined" ? (EXAMPLES_BY_CARD[c.id] || []).map(k => exampleHTML(k)).join("") : ""}${guideBox(c.day)}${notesAnchor(c.day, `Day ${c.day} notes →`)}</div>`;
-const outHTML = c => c.out ? `<pre class="out">${esc(c.out)}</pre>` : "";
+const outHTML = c => c.out ? exhibitHTML(c.out, "out") : "";
 function render() {
   renderCounts(); renderLedger();
   const st = $("stage");
@@ -139,7 +139,7 @@ function render() {
   ${flipped ? askHTML() : ""}
   ${sugg ? `<p class="foot suggest">You used ${hintsUsed} of ${ladder.length} hints: <b>${sugg === 1 ? "Again" : "Hard"}</b> is the honest rating${sugg === 1 ? ", since the last hint gives away half the answer" : ""}. Your call.</p>` : ""}
   ${flipped ? `<div class="rate" style="margin-top:10px">${RATES.map(([k, l, r]) => `<button class="btn ${k}${sugg === r ? " sugg" : ""}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(c.id), r).i)}</small></button>`).join("")}</div>` : ""}`;
-  $("card").onclick = e => { if (e.target.closest("a,details,.hints")) return; if (!flipped) { flipped = true; chart = false; render(); } };
+  $("card").onclick = e => { if (e.target.closest("a,details,.hints,.x-sw")) return; /* the exhibit's layout switch is not a tap to reveal */ if (!flipped) { flipped = true; chart = false; render(); } };
   const sh = $("show"); if (sh) sh.onclick = () => { flipped = true; chart = false; render(); };
   const ch = $("chart"); if (ch) ch.onclick = () => { chart = !chart; render(); };
   const hb = $("hintbtn"); if (hb) hb.onclick = e => { e.stopPropagation(); hintsUsed++; render(); };

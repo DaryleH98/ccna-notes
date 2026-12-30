@@ -177,3 +177,14 @@ test("README keeps the credit to the original author", () => {
   const r = read("README.md");
   assert.match(r, /Jeremy's IT Lab/); assert.match(r, /@waisghaussi/);
 });
+
+test("every script the site serves parses (a stray // in a one line function once broke the Anki app)", () => {
+  const vm = require("vm"), files = [];
+  const walk = d => { for (const f of fs.readdirSync(path.join(ROOT, d))) { const rel = path.join(d, f);
+    if (/^(node_modules|tests|tools|\.git|\.github)$/.test(f)) continue;
+    if (fs.statSync(path.join(ROOT, rel)).isDirectory()) walk(rel); else if (/\.js$/.test(f)) files.push(rel); } };
+  walk("");
+  assert.ok(files.length > 20 && files.includes(path.join("anki", "app.js")));
+  const bad = files.filter(f => { try { new vm.Script(fs.readFileSync(path.join(ROOT, f), "utf8"), { filename: f }); return false; } catch (e) { return true; } });
+  assert.deepEqual(bad, []);
+});

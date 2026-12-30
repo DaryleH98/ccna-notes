@@ -30,3 +30,17 @@ test("every card an example names exists, every example shows on its day's notes
   assert.equal(next("config-pmap-c", "exit"), "config-pmap"); assert.equal(next("exec", "configure terminal"), "config");
   for (const e of Object.values(DEVICE_EXAMPLES)) assert.ok(e.lines.length && e.title && e.dev, e.title);
 });
+
+test("every exhibit (cards, CLI lab drills, exam, scenario and format questions) reads on a phone: each table is listed", () => {
+  const { split } = require("../../tools/iostables.js"), { load } = require("../lib/load"), out = [];
+  const a = load("anki", ["core.js", "objectives.js", "notes.js", "glossary.js", "cards.js"]);
+  out.push(...JSON.parse(a.run(`JSON.stringify(BUILT_IN.filter(c => c.out).map(c => ["card " + c.id, c.out]))`)));
+  out.push(...JSON.parse(load("cli-lab", ["drills.js"]).run(`JSON.stringify(ITEMS.filter(i => i.x).map(i => ["drill " + (i.id || i.task), i.x]))`)));
+  const e = load("", ["anki/core.js", "exam-bank.js", "scenario-bank.js", "format-bank.js"]);
+  out.push(...JSON.parse(e.run(`JSON.stringify([...EXAM_BANK, ...SCENARIO_BANK, ...FORMAT_BANK].filter(q => q.x).map(q => ["question " + q.id, q.x]))`)));
+  assert.ok(out.length > 300, "the exhibits were found");
+  // a drawing keeps its printed layout (box drawing characters); any other exhibit must split with no problem
+  const bad = out.filter(([, t]) => !/[\u2500-\u257f]/.test(t)).map(([id, t]) => [id, split(String(t).split("\n")).problems[0]]).filter(([, p]) => p);
+  assert.deepEqual(bad, [], "add the table's heading and columns to tools/iostables.js (or line up the exhibit's row with its heading)");
+  for (const f of ["anki/iostables.js", "cli-lab/iostables.js"]) assert.ok(fs.readFileSync(path.join(ROOT, f), "utf8").includes(fs.readFileSync(path.join(ROOT, "tools/iostables.js"), "utf8")), f + " is a current copy");
+});

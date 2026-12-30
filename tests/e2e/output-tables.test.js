@@ -6,12 +6,19 @@ let env;
 test.before(async () => { env = await setup(); });
 test.after(async () => { await env.close(); });
 
-test("Anki: the SVI card shows the show ip interface brief header, lined up, and scrolls inside its box", async () => {
+test("Anki: the SVI card reads as named values on a phone, and as printed it shows the header lined up, scrolling inside its box", async () => {
   for (const scheme of ["light", "dark"]) {
     const ctx = await env.phone({ colorScheme: scheme }), p = await ctx.newPage();
     await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
     await p.evaluate(() => { cur = CARDS.find(c => /^The SVI line/.test(c.q)); flipped = false; render(); });
+    // upright on a phone, the table reads as named values, with nothing to drag
+    const row = await p.locator("#stage .x-p .dr").first().textContent();
+    assert.match(row, /Interface\s*Vlan20[\s\S]*IP-Address\s*10\.2\.2\.1[\s\S]*Status\s*up[\s\S]*Protocol\s*down/);
+    assert.ok(await p.locator("#stage .x-p").first().evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+    // and as printed on the device: the header lined up over its columns, the rows never wrapped
+    await p.locator("#stage .x-sw input").first().tap();
     const box = p.locator("#stage pre.out").first();
+    assert.ok(await box.isVisible());
     const lines = (await box.textContent()).split("\n");
     assert.match(lines[0], /^Interface\s+IP-Address\s+OK\? Method Status\s+Protocol$/);
     assert.match(lines[1], /^Vlan20\s+10\.2\.2\.1\s+YES manual up\s+down$/);

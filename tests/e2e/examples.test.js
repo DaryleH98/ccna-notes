@@ -80,3 +80,25 @@ test("CLI lab: On the device lists every example, each fitting an upright phone"
   assert.deepEqual(over.filter(([, w, disp]) => w > 1 || disp === "none").map(([t, w]) => `${t}: ${w}px`), []);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("exhibits: an Anki card's and an exam question's output fit an upright phone, tables as named values; the switch shows them as printed", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+  // the card from the screenshot: show ip ospf interface, three long lines that had to be dragged sideways
+  await p.evaluate(() => { cur = CARDS.find(x => x.id === "k28_r496sk"); flipped = false; render(); });
+  const x = "#stage .xh";
+  let l = await p.locator(x).first().evaluate(h => { const ph = h.querySelector(".x-p"), pre = h.querySelector(".x-t"), v = e => getComputedStyle(e).display !== "none";
+    return { phone: v(ph), pre: v(pre), over: ph.scrollWidth - ph.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; });
+  assert.deepEqual([l.phone, l.pre], [true, false]); assert.ok(l.over <= 1 && l.page <= 1, `nothing to drag sideways (${l.over}, ${l.page})`);
+  assert.match(await p.locator(x + " .x-p").first().textContent(), /State DROTHER, Priority 0/, "the long line wraps instead");
+  await p.locator(x + " .x-sw input").first().tap();
+  assert.ok(await p.locator(x + " .x-t").first().isVisible(), "the switch shows it as printed");
+  // an exam question with a table: a row reads as named values
+  await p.goto(env.url + "exam.html");
+  await p.evaluate(() => { const q = EXAM_BANK.find(q => q.x && /Neighbor ID +Pri +State/.test(q.x)); document.querySelector("main").insertAdjacentHTML("afterbegin", `<div id="probe">${exhibit(q.x)}</div>`); });
+  const row = await p.locator("#probe .x-p .dr").first().textContent();
+  assert.match(row, /Neighbor ID\s*\S+[\s\S]*Pri\s*\d+[\s\S]*State/);
+  assert.ok(await p.locator("#probe .x-p").evaluate(ph => ph.scrollWidth - ph.clientWidth) <= 1);
+  assert.ok(await p.locator("#probe .swipe").isHidden(), "no swipe hint when there is nothing to swipe");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

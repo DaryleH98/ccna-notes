@@ -66,6 +66,42 @@ const TABLES = [
   { head: "Interface  Filter State   Upper        Lower        Current", at: [0, 11, 26, 39, 52], rule: true },
   // show ipv6 nd raguard policy: where the policy is applied
   { head: "Target               Type  Policy               Feature        Target range", at: [0, 21, 27, 48, 63] },
+  // the hand written exhibits on cards, CLI lab drills and exam questions, each heading exactly as written (shortened
+  // from the IOS layout); the columns were set by hand and every row of every exhibit is checked against them
+  { head: "Port      Name               Status       Vlan       Duplex  Speed Type", at: [0, 10, 29, 42, 53, 60, 67] },
+  { head: "Interface  Role Sts Cost  Prio.Nbr Type", at: [0, 11, 16, 20, 26, 35] },
+  { head: "Group  Port-channel  Protocol  Ports", at: [0, 7, 21, 31] },
+  { head: "Neighbor ID  Pri State        Address", at: [0, 13, 17, 30] },
+  { head: "Device ID  Local Intrfce  Holdtme  Capability  Platform  Port ID", at: [0, 11, 26, 35, 47, 57] },
+  { head: "Pro Inside global    Inside local     Outside local  Outside global", at: [0, 4, 21, 38, 53] },
+  { head: "Interface Grp Pri P State   Active    Standby Virtual IP", at: [0, 10, 14, 18, 20, 28, 38, 46] },
+  { head: "Port   Temp  Voltage  Tx Power  Rx Power", at: [0, 7, 13, 22, 32] },
+  { head: "Vlan  Mac Address     Type     Ports", at: [0, 6, 22, 31] },
+  { head: "Protocol  Address       Age (min)  Hardware Addr   Type  Interface", at: [0, 10, 24, 35, 51, 57] },
+  { head: "Interface   IP-Address   OK? Method Status                Protocol", at: [0, 12, 25, 29, 36, 58] },
+  { head: "Port   Name  Status     Vlan  Duplex  Speed  Type", at: [0, 7, 13, 24, 30, 38, 45] },
+  { head: "VLAN Name      Status    Ports", at: [0, 5, 15, 25], rule: true },
+  { head: "Port    Mode   Encapsulation  Status    Native vlan", at: [0, 8, 15, 30, 40] },
+  { head: "Interface    IP-Address  OK? Method Status  Protocol", at: [0, 13, 25, 29, 36, 44] },
+  { head: "Neighbor ID  Pri  State     Dead Time  Address    Interface", at: [0, 13, 18, 28, 39, 50] },
+  { head: "Neighbor ID  Pri  State           Dead Time  Address   Interface", at: [0, 13, 18, 34, 45, 55] },
+  { head: "Interface   Grp  Pri P State   Active   Standby    Virtual IP", at: [0, 12, 17, 21, 23, 31, 40, 51] },
+  { head: "IP address    Client-ID/Hardware address  Lease expiration      Type", at: [0, 14, 42, 64] },
+  { head: "Pro Inside global       Inside local        Outside local      Outside global", at: [0, 4, 24, 44, 63] },
+  { head: "MacAddress          IpAddress     Lease(sec)  Type           VLAN  Interface", at: [0, 20, 34, 46, 61, 67] },
+  { head: "Neighbor ID  Pri  State     Dead Time  Interface ID  Interface", at: [0, 13, 18, 28, 39, 53] },
+  { head: "Interface  Grp  A-F Pri  Time Own Pre State   Master addr  Group addr", at: [0, 11, 16, 20, 25, 30, 34, 38, 46, 59] },
+  { head: "Interface  Filter State   Upper     Lower     Current", at: [0, 11, 26, 36, 46] },
+  // show spanning-tree bridge (Protocol values start a column left of the heading, as on IOS)
+  { head: "Vlan                         Bridge ID              Time  Age  Dly  Protocol", at: [0, 17, 51, 58, 63, 67], rule: true,
+    names: ["Vlan", "Bridge ID", "Hello Time", "Max Age", "Fwd Delay", "Protocol"] },
+  // show interfaces transceiver: the heading's last line, with the units (the two above it show as plain lines); the
+  // readings are right aligned, so they can start a column left of their headings
+  { head: "Port       (Celsius)    (Volts)  (mA)      (dBm)     (dBm)", at: [0, 11, 24, 33, 42, 52], rule: true,
+    names: ["Port", "Temperature (C)", "Voltage (V)", "Current (mA)", "Tx Power (dBm)", "Rx Power (dBm)"] },
+  // tables in scenario questions that are not IOS output: a host addressing plan, and a WLC's access point list
+  { head: "Host   IP address        Mask               Gateway", at: [0, 7, 25, 44] },
+  { head: "AP Name    Slot  Band    Channel  Tx Power  Clients  Ch Util", at: [0, 11, 17, 25, 34, 44, 53] },
   // show interfaces trunk, its four parts
   { head: "Port        Mode             Encapsulation  Status        Native vlan", at: [0, 12, 29, 44, 58] },
   { head: "Port        Vlans allowed on trunk", at: [0, 12] },
@@ -99,8 +135,8 @@ function split(lines) {
     if (!t) { if (looksLikeHead(l)) problems.push(`a table heading that tools/iostables.js does not list: "${l}"`); out.push({ line: l }); k++; continue; }
     if (t.plain) { out.push({ line: l }); k++; continue; }
     let j = k + 1;
-    for (const m of t.more || []) { if ((lines[j] || "").trimEnd() !== m) problems.push(`"${l}" should go on with "${m}"`); j++; }
-    if (t.rule) { if (!isRule(lines[j] || "")) problems.push(`"${l}" should have a dashed rule under it`); j++; }
+    for (const m of t.more || []) { if ((lines[j] || "").trim() !== m.trim()) problems.push(`"${l}" should go on with "${m}"`); j++; }
+    if (isRule(lines[j] || "")) j++;
     const rows = [];
     for (; j < lines.length; j++) {
       const r = lines[j];
@@ -116,4 +152,7 @@ function split(lines) {
   }
   return { blocks: out, problems };
 }
-module.exports = { TABLES, split, cut, looksLikeHead };
+// in Node (the build and the tests) and in the browser (anki/iostables.js and cli-lab/iostables.js are copies, written
+// by tools/examples.js), where exhibits are split as they are drawn
+if (typeof module !== "undefined") module.exports = { TABLES, split, cut, looksLikeHead };
+else globalThis.IOSTABLES = { TABLES, split, cut, looksLikeHead };

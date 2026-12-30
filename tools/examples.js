@@ -142,8 +142,12 @@ function text() {
     "if (typeof module !== \"undefined\") module.exports = { DEVICE_EXAMPLES, EXAMPLES_BY_CARD, EXAMPLES_BY_DAY, exampleHTML };\n";
 }
 module.exports = { build, text, next, modeOf };
+// the copies of the table list the pages load (exhibits are split in the browser)
+const tablesCopy = () => "// A copy of tools/iostables.js, written by tools/examples.js. Do not edit: change tools/iostables.js.\n" + require("fs").readFileSync(require("path").join(__dirname, "iostables.js"), "utf8");
+module.exports.tablesCopy = tablesCopy;
 if (require.main === module) {
   const t = text();
   for (const f of ["anki/examples.js", "cli-lab/examples.js"]) fs.writeFileSync(path.join(ROOT, f), t);
+  for (const f of ["anki/iostables.js", "cli-lab/iostables.js"]) fs.writeFileSync(path.join(ROOT, f), tablesCopy());
   console.log("device examples:", Object.keys(build().out).length);
 }

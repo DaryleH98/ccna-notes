@@ -18,7 +18,7 @@ const saveEx = () => put(EXAM_KEY, EX);
 const dayLink = d => `<a href="${DAYS[d][2]}.html">Day ${d} · ${esc(DAYS[d][0])}${STAR[d] ? " ★" : ""}</a>`;
 // a scenario's topology, drawn above its exhibits
 const topology = q => q.topo ? `<p class="exlabel">Topology</p>${exhibit(q.topo)}${q.x ? `<p class="exlabel">Exhibit</p>` : ""}` : "";
-const exhibit = x => x ? `<div class="exwrap"><pre class="exhibit">${esc(x)}</pre></div><p class="swipe">Swipe the output sideways to see all of it →</p>` : "";
+const exhibit = x => x ? `<div class="exwrap">${exhibitHTML(x, "exhibit")}</div><p class="swipe">Swipe the output sideways to see all of it →</p>` : "";
 // an exhibit wider than the phone gets a fade at its right edge and a note, so the clue in the far columns is not missed
 function markWide(root) {
   root.querySelectorAll(".exwrap").forEach(w => { const pre = w.firstElementChild, upd = () => w.classList.toggle("end", pre.scrollLeft + pre.clientWidth >= pre.scrollWidth - 2);

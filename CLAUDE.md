@@ -71,3 +71,8 @@ existed. Guard: each fix of this kind gets a test that the configuration line sh
 tests/e2e/journey.test.js follows one learner through home, a day's notes, Anki, the CLI lab and an exam by the links
 a person taps (a day page reaches Anki through the home page), then reloads to check everything was kept. It checks
 what no test of a single page can: that the pieces hand over to each other and share one storage.
+
+### A comment can end a one line function
+A `//` comment added in the middle of a one line function commented out the rest of the line and broke anki/app.js.
+The unit tests read files without running them, so nothing caught it until the browser tests. Guard:
+tests/unit/static.test.js parses every script the site serves. Use `/* */` for a comment inside a line.
