@@ -228,3 +228,45 @@ test("? help describes an IPv4 value the way IOS does for that command", () => {
   assert.match(h("config", "access-list 10 deny ?"), /A\.B\.C\.D\s+Address to match/);
   assert.match(h("config-if", "standby 1 ip ?"), /Virtual IP address/);
 });
+
+test("OSPF DR election does not preempt: a priority change counts at the next election, not at once", () => {
+  const { go } = lab([["R1#", "show ip ospf neighbor"], ["R1(config)#", "interface g0/0"], ["R1(config-if)#", "ip ospf priority 100"]]);
+  assert.match(go("R1#", "show ip ospf neighbor"), /2\.2\.2\.2\s+1\s+FULL\/DR/, "R2 starts as DR");
+  go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "ip ospf priority 100");
+  assert.match(go("R1#", "show ip ospf neighbor"), /FULL\/DR/, "R2 stays DR: no preemption");
+  assert.match(go("R1#", "show ip ospf interface g0/0"), /State BDR, Priority 100/, "the new priority shows at once, the role does not change");
+  go("R1#", "clear ip ospf process");
+  assert.match(go("R1#", "show ip ospf neighbor"), /FULL\/BDR/, "after the process restarts, R1 (priority 100) is elected DR");
+  assert.match(go("R1#", "show ip ospf interface g0/0"), /State DR, Priority 100/);
+  // on a LAN with no OSPF neighbor there is no election to wait for
+  go("R1(config)#", "interface g0/1"); go("R1(config-if)#", "ip ospf priority 255");
+  assert.match(go("R1#", "show ip ospf interface g0/1"), /State DR, Priority 255/);
+});
+
+test("with both routers in a session, OSPF routes come from the neighbor's real configuration", () => {
+  const { go } = lab([["R1(config)#", "interface g0/2"], ["R2#", "show ip route ospf"]]);
+  // R1's LAN (192.168.1.0/24) is what R2 learns; passive still advertises it
+  go("R1(config)#", "router ospf 1"); go("R1(config-router)#", "passive-interface g0/1");
+  let t = go("R2#", "show ip route ospf");
+  assert.match(t, /^O\s+192\.168\.1\.0\/24 \[110\/2\] via 10\.0\.12\.1/m);
+  assert.match(t, /10\.0\.0\.0\/8 is variably subnetted, 3 subnets, 2 masks/, "the header counts the whole classful network, not just the OSPF lines");
+  // a default route is advertised only if R1 has one installed: a next hop R1 can reach
+  go("R1(config)#", "no ip route 0.0.0.0 0.0.0.0 10.0.12.2"); go("R2(config)#", "no ip route 0.0.0.0 0.0.0.0 10.0.12.1");
+  go("R1(config)#", "ip route 0.0.0.0 0.0.0.0 203.0.113.1"); go("R1(config)#", "router ospf 1"); go("R1(config-router)#", "default-information originate");
+  assert.doesNotMatch(go("R2#", "show ip route ospf"), /O\*E2/, "203.0.113.1 is not reachable from R1, so its static default is not installed");
+  go("R1(config)#", "interface g0/2"); go("R1(config-if)#", "ip address 203.0.113.2 255.255.255.252"); go("R1(config-if)#", "no shutdown");
+  t = go("R2#", "show ip route ospf");
+  assert.match(t, /Gateway of last resort is 10\.0\.12\.1 to network 0\.0\.0\.0\n\nO\*E2  0\.0\.0\.0\/0 \[110\/1\] via 10\.0\.12\.1/);
+});
+
+test("show ipv6 route: a floating static stays out of the table, entries in address order, the whole table counted", () => {
+  const { go } = lab([["R1(config)#", "ipv6 route 2001:db8:6::/64 2001:db8:0:12::2"]]);
+  go("R1(config)#", "ipv6 route 2001:db8:6::/64 2001:db8:0:12::2"); go("R1(config)#", "ipv6 route 2001:db8:6::/64 g0/1 fe80::3 200");
+  go("R1(config)#", "ipv6 route 2001:db8:5::10/128 2001:db8:0:12::2");
+  const t = go("R1#", "show ipv6 route static"), all = go("R1#", "show ipv6 route");
+  assert.equal((t.match(/^S\s+2001:DB8:6::\/64/gm) || []).length, 1, "only the AD 1 route is installed");
+  assert.doesNotMatch(t, /FE80::3/, "the AD 200 route waits");
+  assert.ok(t.indexOf("2001:DB8:5::10/128") < t.indexOf("2001:DB8:6::/64"), "address order");
+  assert.equal(+t.match(/(\d+) entries/)[1], (all.match(/^\S+\s+\S+\/\d+ \[/gm) || []).length, "the count is the whole table's");
+  assert.match(go("R1#", "show running-config"), /ipv6 route 2001:DB8:6::\/64 GigabitEthernet0\/1 FE80::3 200/i, "the AD is kept in the configuration");
+});

@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.devex{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}.devex summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:.95rem}.devex-k{color:var(--muted);font-weight:500}.devex-t{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;font-family:var(--mono);font-size:.78rem;line-height:1.4;background:var(--code);color:#d7e3f4}.devex-n{margin:8px 12px 10px;font-size:.92rem}
 #acpop .mistake{border-left:3px solid var(--warn);padding-left:8px;margin:8px 0}abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
 .exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
@@ -136,7 +137,82 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <div class="think"><p>2-Way is two people at a party who have said hello. Full is after they have swapped business cards and caught up on all the news.</p></div></section><section><h2>Enabling OSPF per interface</h2><pre>R1(config)# interface g0/1
 R1(config-if)# ip ospf 1 area 0</pre>
 <p>Same effect as a network statement, and easier to read. It overrides a network command for that interface.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Default reference bandwidth is 100 Mbps, so 100 Mbps, 1 Gbps and 10 Gbps all cost 1. Change it on all routers with auto-cost reference-bandwidth.</li><li>RID order: manual, highest loopback, highest physical. Change needs clear ip ospf process.</li><li>Neighbor states in order: Down, Init, 2-Way, ExStart, Exchange, Loading, Full.</li><li>Hello 10 s, dead 40 s on broadcast and point to point networks.</li><li>Total route cost is the sum of outgoing interface costs. Exhibits ask which path OSPF picks: add them up.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Default reference bandwidth is 100 Mbps, so 100 Mbps, 1 Gbps and 10 Gbps all cost 1. Change it on all routers with auto-cost reference-bandwidth.</li><li>RID order: manual, highest loopback, highest physical. Change needs clear ip ospf process.</li><li>Neighbor states in order: Down, Init, 2-Way, ExStart, Exchange, Loading, Full.</li><li>Hello 10 s, dead 40 s on broadcast and point to point networks.</li><li>Total route cost is the sum of outgoing interface costs. Exhibits ask which path OSPF picks: add them up.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Cost before and after changing the reference bandwidth</summary><pre class="devex-t">R1#show ip ospf interface brief
+Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C
+Gi0/0        1     0               10.0.12.1/24       1     BDR   1/1
+Gi0/1        1     0               192.168.1.1/24     1     DR    0/0
+R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#router ospf 1
+R1(config-router)#auto-cost reference-bandwidth 10000
+% OSPF: Reference bandwidth is changed.
+        Please ensure reference bandwidth is consistent across all routers.
+R1(config-router)#end
+*Dec 21 10:30:32.384: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ip ospf interface brief
+Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C
+Gi0/0        1     0               10.0.12.1/24       10    BDR   1/1
+Gi0/1        1     0               192.168.1.1/24     10    DR    0/0</pre><p class="devex-n">Cost = reference bandwidth ÷ interface bandwidth. With the default 100 Mbps, a Gigabit link costs 1, the same as 100 Mbps. With 10000 Mbps it costs 10. Set the same value on every router.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Neighbor state and role in show ip ospf neighbor</summary><pre class="devex-t">R1#show ip ospf neighbor
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/DR         00:00:36    10.0.12.2       GigabitEthernet0/0</pre><p class="devex-n">FULL is the last of the neighbor states (Down, Init, 2-Way, ExStart, Exchange, Loading, Full); /DR says R2 is the designated router on that link.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A higher priority does not take over the DR role until OSPF restarts</summary><pre class="devex-t">R1#show ip ospf neighbor
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/DR         00:00:36    10.0.12.2       GigabitEthernet0/0
+R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/0
+R1(config-if)#ip ospf priority 100
+R1(config-if)#end
+*Dec 21 10:30:36.532: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ip ospf neighbor
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/DR         00:00:36    10.0.12.2       GigabitEthernet0/0
+R1#show ip ospf interface g0/0
+GigabitEthernet0/0 is up, line protocol is up
+  Internet Address 10.0.12.1/24, Area 0, Attached via Network Statement
+  Process ID 1, Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1
+  Transmit Delay is 1 sec, State BDR, Priority 100
+  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+  Neighbor Count is 1, Adjacent neighbor count is 1
+R1#clear ip ospf process
+Reset ALL OSPF processes? [no]: yes
+*Dec 21 10:30:38.606: %OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from FULL to DOWN, Neighbor Down: Interface down or detached
+*Dec 21 10:30:42.754: %OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from LOADING to FULL, Loading Done
+R1#show ip ospf neighbor
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/BDR        00:00:36    10.0.12.2       GigabitEthernet0/0</pre><p class="devex-n">R2 is DR. R1's priority becomes 100 (show ip ospf interface shows it at once) but R2 stays DR: OSPF does not preempt. Only after clear ip ospf process does a new election make R1 DR, and R2 shows as BDR.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Priority 0: never DR or BDR</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/1
+R1(config-if)#ip ospf priority 0
+R1(config-if)#end
+*Dec 21 10:30:44.828: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ip ospf interface g0/1
+GigabitEthernet0/1 is up, line protocol is up
+  Internet Address 192.168.1.1/24, Area 0, Attached via Network Statement
+  Process ID 1, Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1
+  Transmit Delay is 1 sec, State DROTHER, Priority 0
+  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+  Neighbor Count is 0, Adjacent neighbor count is 0</pre><p class="devex-n">With priority 0 the interface's state is DROTHER: it can never be elected DR or BDR, whatever its router ID.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A point to point link: no DR or BDR</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/0
+R1(config-if)#ip ospf network point-to-point
+R1(config-if)#end
+*Dec 21 10:30:48.976: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ip ospf neighbor
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/  -        00:00:36    10.0.12.2       GigabitEthernet0/0
+R1#show ip ospf interface g0/0
+GigabitEthernet0/0 is up, line protocol is up
+  Internet Address 10.0.12.1/24, Area 0, Attached via Network Statement
+  Process ID 1, Router ID 1.1.1.1, Network Type POINT_TO_POINT, Cost: 1
+  Transmit Delay is 1 sec, State POINT_TO_POINT
+  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+  Neighbor Count is 1, Adjacent neighbor count is 1</pre><p class="devex-n">Set on both ends of the link. The neighbor shows as FULL/  - (no role) and the network type is POINT_TO_POINT: there is no DR election.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: The default hello and dead timers</summary><pre class="devex-t">R1#show ip ospf interface g0/0
+GigabitEthernet0/0 is up, line protocol is up
+  Internet Address 10.0.12.1/24, Area 0, Attached via Network Statement
+  Process ID 1, Router ID 1.1.1.1, Network Type BROADCAST, Cost: 1
+  Transmit Delay is 1 sec, State BDR, Priority 1
+  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+  Neighbor Count is 1, Adjacent neighbor count is 1</pre><p class="devex-n">On Ethernet (a broadcast network) the hello is 10 seconds and the dead interval 40, four times the hello.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>auto-cost reference-bandwidth 100000</code></td><td>raises the reference bandwidth (Mbps)</td></tr><tr><td><code>ip ospf cost 10</code></td><td>sets an interface cost directly</td></tr><tr><td><code>bandwidth 50000</code></td><td>changes the bandwidth used in cost math (kbps)</td></tr><tr><td><code>router-id 1.1.1.1</code></td><td>sets the router ID</td></tr><tr><td><code>clear ip ospf process</code></td><td>restarts OSPF so a new RID applies</td></tr><tr><td><code>ip ospf 1 area 0</code></td><td>enables OSPF on one interface</td></tr><tr><td><code>show ip ospf interface brief</code></td><td>per interface: area, cost, state, neighbors</td></tr><tr><td><code>show ip ospf neighbor</code></td><td>neighbor RID, state, dead time</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Steer traffic with OSPF cost</h2>
     <div class="labmeta"><!--path--><span class="wk">★ Weekend lab</span><!--/path--><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d27</span></div>

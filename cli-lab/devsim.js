@@ -313,11 +313,31 @@ const DEV = (() => {
   // what the routing table holds: for each prefix, the routes with the lowest AD whose next hop is reachable (equal ADs stay
   // together). A next hop on a down interface's network is unreachable; one on no known network is taken as reachable.
   // OSPF and EIGRP routes are there only while their neighbor is.
+  // OSPF routes learned from the neighbor router, when both routers are in the session: every network the neighbor runs
+  // OSPF on (except the shared link; a passive LAN is still advertised), the network behind it the example world gives
+  // it (10.1.1.0 or 10.2.2.0), and a default route if it originates one and has one. Without the neighbor in the session
+  // the example route stays, as before.
+  function learnedOspf(d) {
+    if (d.kind !== "router" || !d.ospf || !d.ospf.on || !d.w) return null;
+    const nb = find(d.w, "R" + d.peer); if (!nb || nb.kind !== "router" || !nb.ospf || !nb.ospf.on) return null;
+    const mine = ospfNbrs(d).find(x => x.n === "GigabitEthernet0/0"), theirs = ospfNbrs(nb).find(x => x.n === "GigabitEthernet0/0");
+    if (!mine || !theirs) return [];
+    const via = nb.ifs["GigabitEthernet0/0"].ip, myCost = ospfCost(d, "GigabitEthernet0/0", d.ifs["GigabitEthernet0/0"]), out = [];
+    for (const x of ospfIfs(nb)) {
+      if (x.n === "GigabitEthernet0/0" || !lineUp(nb, x.n)) continue;
+      const lo = /^Loopback/.test(x.n), p = lo ? 32 : m2p(x.i.mask);
+      out.push({ code: "O", net: lo ? x.i.ip : netOf(x.i.ip, x.i.mask), p, ad: 110, metric: myCost + ospfCost(nb, x.n, x.i), via, out: "GigabitEthernet0/0", proto: "ospf" });
+    }
+    out.push({ code: "O", net: nb.n === 1 ? "10.1.1.0" : "10.2.2.0", p: 24, ad: 110, metric: myCost + 1, via, out: "GigabitEthernet0/0", proto: "ospf" });
+    if (nb.ospf.def && installed(nb).some(r => r.p === 0 && r.code !== "O*E2")) out.push({ code: "O*E2", net: "0.0.0.0", p: 0, ad: 110, metric: 1, via, out: "GigabitEthernet0/0", proto: "ospf" });
+    return out;
+  }
   function installed(d) {
     const reach = r => !r.via || Object.entries(d.ifs).some(([n, i]) => i.ip && inNet(r.via, i.ip, i.mask) && lineUp(d, n));
     const live = r => r.proto === "ospf" ? ospfNbrs(d).length > 0 : r.proto === "eigrp" ? eigrpNbrs(d).length > 0 : true;
-    const best = {};
-    for (const r of d.routes.filter(r => reach(r) && live(r))) { const k = r.net + "/" + r.p, b = best[k]; if (!b || r.ad < b[0].ad) best[k] = [r]; else if (r.ad === b[0].ad) b.push(r); }
+    const best = {}, learned = d.inLearn ? null : (d.inLearn = true, (() => { try { return learnedOspf(d); } finally { d.inLearn = false; } })());
+    const routes = learned ? [...d.routes.filter(r => !(r.seed && r.proto === "ospf")), ...learned] : d.routes;
+    for (const r of routes.filter(r => reach(r) && live(r))) { const k = r.net + "/" + r.p, b = best[k]; if (!b || r.ad < b[0].ad) best[k] = [r]; else if (r.ad === b[0].ad) b.push(r); }
     return Object.values(best).flat();
   }
 
@@ -340,10 +360,12 @@ const DEV = (() => {
       return { n: x.n, rid: nbrRid(d), ip: /^Tunnel/.test(x.n) ? n2ip(ip2n(x.i.ip) + 1) : d.peerIp || `10.0.12.${d.peer}`, pri: 1, state: p2p ? "FULL/  -" : me === "DR" ? "FULL/BDR" : "FULL/DR" };
     });
   }
-  // DR election: priority 0 never; then the higher priority; then the higher router ID (the neighbor's priority is 1)
+  // DR election: priority 0 never; then the higher priority; then the higher router ID (the neighbor's priority is 1).
+  // No preemption: a priority changed while the adjacency is up counts only at the next election (clear ip ospf process,
+  // or the interface going down and up); until then the roles stay as they were. ospfPriElected keeps the old one.
   function ospfRole(d, x) {
     const t = ospfType(x.n, x.i); if (t === "LOOPBACK") return "LOOP"; if (t === "POINT_TO_POINT") return "P2P";
-    const pri = x.i.ospfPri != null ? x.i.ospfPri : 1;
+    const pri = x.i.ospfPriElected != null ? x.i.ospfPriElected : x.i.ospfPri != null ? x.i.ospfPri : 1;
     if (pri === 0) return "DROTH";
     if (!nbrFacing(d, x.n) || d.ospf.passive.includes(x.n) || !lineUp(d, x.n) || !timersOk(x.i)) return "DR";
     return pri > 1 || ip2n(d.ospf.active) > ip2n(nbrRid(d)) ? "DR" : "BDR";
@@ -409,14 +431,17 @@ const DEV = (() => {
       "       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2", "       ia - IS-IS inter area, * - candidate default, U - per-user static route",
       "       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP", "       + - replicated route, % - next hop override", "",
       def ? `Gateway of last resort is ${def.via} to network 0.0.0.0` : "Gateway of last resort is not set", ""];
+    // the header counts the whole classful network in the table, even when a filter (show ip route ospf) lists only part
+    const majorOf = r => { const a = +r.net.split(".")[0]; return r.p === 0 ? "0.0.0.0" : a < 128 ? `${a}.0.0.0/8` : a < 192 ? r.net.split(".").slice(0, 2).join(".") + ".0.0/16" : r.net.split(".").slice(0, 3).join(".") + ".0/24"; };
+    const whole = {}; for (const r of [...connected(d), ...installed(d)]) (whole[majorOf(r)] = whole[majorOf(r)] || []).push(r);
     const byMajor = {};
     for (const r of all) { const a = +r.net.split(".")[0], maj = r.p === 0 ? "0.0.0.0" : a < 128 ? `${a}.0.0.0/8` : a < 192 ? r.net.split(".").slice(0, 2).join(".") + ".0.0/16" : r.net.split(".").slice(0, 3).join(".") + ".0/24"; (byMajor[maj] = byMajor[maj] || []).push(r); }
     // as IOS 15 prints it: the default route first; a classful network with a header when it is subnetted, its entries
     // indented, and without their mask when they all share one ("is subnetted, 1 subnets": IOS keeps the plural)
     const majors = Object.entries(byMajor).sort((a, b) => (a[0] === "0.0.0.0" ? -1 : b[0] === "0.0.0.0" ? 1 : ip2n(a[0].split("/")[0]) - ip2n(b[0].split("/")[0])));
     for (const [maj, rs] of majors) {
-      const masks = new Set(rs.map(r => r.p)), classP = +(maj.split("/")[1] || 0), head = maj !== "0.0.0.0" && !(rs.length === 1 && rs[0].p === classP);
-      if (head) lines.push(masks.size > 1 ? `      ${maj} is variably subnetted, ${rs.length} subnets, ${masks.size} masks` : `      ${maj.split("/")[0]}/${rs[0].p} is subnetted, ${rs.length} subnets`);
+      const ws = whole[maj] || rs, masks = new Set(ws.map(r => r.p)), classP = +(maj.split("/")[1] || 0), head = maj !== "0.0.0.0" && !(ws.length === 1 && ws[0].p === classP);
+      if (head) lines.push(masks.size > 1 ? `      ${maj} is variably subnetted, ${ws.length} subnets, ${masks.size} masks` : `      ${maj.split("/")[0]}/${ws[0].p} is subnetted, ${ws.length} subnets`);
       for (const r of rs.sort((a, b) => ip2n(a.net) - ip2n(b.net) || a.p - b.p)) {
         const code = pad(r.code, head ? 9 : 6), dest = r.net + (head && masks.size === 1 ? "" : "/" + r.p);
         if (r.code === "C" || r.code === "L") lines.push(`${code}${dest} is directly connected, ${r.out}`);
@@ -521,7 +546,7 @@ const DEV = (() => {
     if (d.kind === "switch" && d.gwSet) L.push(`ip default-gateway ${d.gw}`);
     if (d.nat && !d.nat.seed) { for (const [nm, p] of Object.entries(d.nat.pools)) L.push(`ip nat pool ${nm} ${p.start} ${p.end} ${p.plen ? "prefix-length " + p.plen : "netmask " + p.mask}`); for (const r of d.nat.rules) L.push(`ip nat inside source list ${r.acl} ${r.pool ? "pool " + r.pool : "interface " + r.iface}${r.overload ? " overload" : ""}`); for (const s of d.nat.statics) L.push(`ip nat inside source static ${s.local} ${s.global}`); }
     for (const r of d.routes.filter(r => r.code.startsWith("S"))) L.push(`ip route ${r.net} ${p2m(r.p)} ${r.via}${r.ad !== 1 ? " " + r.ad : ""}`);
-    for (const r of (d.v6routes || []).filter(r => !r.seed)) L.push(`ipv6 route ${v6(r.net)}/${r.p}${r.out ? " " + r.out : ""}${r.via ? " " + v6(r.via) : ""}`);
+    for (const r of (d.v6routes || []).filter(r => !r.seed)) L.push(`ipv6 route ${v6(r.net)}/${r.p}${r.out ? " " + r.out : ""}${r.via ? " " + v6(r.via) : ""}${r.ad && r.ad !== 1 ? " " + r.ad : ""}`);
     for (const [name, a] of Object.entries(d.acls || {})) { if (a.seed) continue; if (a.named) { L.push(`ip access-list ${a.type.toLowerCase()} ${name}`, ...a.lines.map(l => ` ${l.typed}`)); } else L.push(...a.lines.map(l => `access-list ${name} ${l.typed}`)); }
     L.push("!", "line con 0");
     if (d.linePw.con) L.push(d.pwEnc ? ` password 7 ${type7(d.linePw.con)}` : ` password ${d.linePw.con}`);
@@ -668,13 +693,27 @@ const DEV = (() => {
     return [head, `  IPv6 is enabled, link-local address is ${ll}`, "  No Virtual link-local address(es):", "  Global unicast address(es):", ...gl.map(a => `    ${a.a}, subnet is ${v6net(a.a, a.p)}/${a.p}${a.eui ? " [EUI]" : ""}`),
       "  Joined group address(es):", ...groups.map(g => `    ${g}`), "  MTU is 1500 bytes"];
   }
+  // show ipv6 route as IOS 15 prints it: every entry in address order (::/0 first, FF00::/8 last), each in two lines; for
+  // one prefix only the routes with the lowest AD are installed, so a floating static stays out until it is needed. The
+  // entry count is the whole table's, also when only the static routes are listed.
   function showV6Route(d, staticOnly) {
-    const rows = [];
-    for (const r of (d.v6routes || []).slice().sort((a, b) => a.p - b.p)) rows.push(`S   ${v6net(r.net, r.p)}/${r.p} [1/0]`, `     via ${r.via ? v6(r.via) + (r.out ? ", " + r.out : "") : r.out + ", directly connected"}`);
-    if (!staticOnly) for (const n of Object.keys(d.ifs)) if (lineUp(d, n)) for (const a of v6globals(d, n)) rows.push(`C   ${v6net(a.a, a.p)}/${a.p} [0/0]`, `     via ${n}, directly connected`, `L   ${a.a}/128 [0/0]`, `     via ${n}, receive`);
-    if (!staticOnly && d.ospf && d.ospf.on && ospfNbrs(d).length) rows.push("O   2001:DB8:0:2::/64 [110/2]", "     via FE80::2, GigabitEthernet0/0");
-    if (!staticOnly) rows.push("L   FF00::/8 [0/0]", "     via Null0, receive");
-    return [`IPv6 Routing Table - default - ${rows.length / 2} entries`, "Codes: C - Connected, L - Local, S - Static, U - Per-user Static route", "       O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1, OE2 - OSPF ext 2", "", ...rows];
+    const key = (net, p) => v6expand(v6net(net, p)).map(x => x.toString(16).padStart(4, "0")).join("") + String(p).padStart(3, "0");
+    const all = [], best = {};
+    for (const r of d.v6routes || []) { const k = v6net(r.net, r.p) + "/" + r.p, ad = r.ad || 1; if (!best[k] || ad < best[k]) best[k] = ad; }
+    for (const r of d.v6routes || []) { const k = v6net(r.net, r.p) + "/" + r.p, ad = r.ad || 1; if (ad !== best[k]) continue;
+      all.push({ s: true, k: r.p === 0 ? "0" : key(r.net, r.p), rows: [`S   ${v6net(r.net, r.p)}/${r.p} [${ad}/0]`, `     via ${r.via ? v6(r.via) + (r.out ? ", " + r.out : "") : r.out + ", directly connected"}`] }); }
+    for (const n of Object.keys(d.ifs)) if (lineUp(d, n)) for (const a of v6globals(d, n)) {
+      all.push({ k: key(a.a, a.p), rows: [`C   ${v6net(a.a, a.p)}/${a.p} [0/0]`, `     via ${n}, directly connected`] });
+      all.push({ k: key(a.a, 128), rows: [`L   ${a.a}/128 [0/0]`, `     via ${n}, receive`] });
+    }
+    if (d.ospf && d.ospf.on && ospfNbrs(d).length) all.push({ k: key("2001:db8:0:2::", 64), rows: ["O   2001:DB8:0:2::/64 [110/2]", "     via FE80::2, GigabitEthernet0/0"] });
+    all.push({ k: "z", rows: ["L   FF00::/8 [0/0]", "     via Null0, receive"] });
+    all.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
+    return [`IPv6 Routing Table - default - ${all.length} entries`,
+      "Codes: C - Connected, L - Local, S - Static, U - Per-user Static route", "       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1",
+      "       I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary, D - EIGRP", "       EX - EIGRP external, ND - ND Default, NDp - ND Prefix, DCE - Destination",
+      "       NDr - Redirect, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1", "       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2", "       a - Application",
+      ...all.filter(x => !staticOnly || x.s).flatMap(x => x.rows)];
   }
   function showAcls(d) {
     const names = Object.keys(d.acls || {}).sort((a, b) => /^\d+$/.test(a) && /^\d+$/.test(b) ? a - b : /^\d+$/.test(a) ? -1 : /^\d+$/.test(b) ? 1 : 0);
@@ -928,7 +967,7 @@ const DEV = (() => {
     if (starts(t, "ping")) { d.w.traffic++; return ping(d, t); }
     if (starts(t, "traceroute")) { d.w.traffic++; return ["Type escape sequence to abort.", `Tracing the route to ${t[1]}`, "VRF info: (vrf in name/id, vrf out name/id)", `  1 ${d.peerIp || "10.0.12." + (d.peer || 2)} 1 msec 1 msec 0 msec`, `  2 ${t[1]} 1 msec 1 msec *`]; }
     if (starts(t, "clear mac address-table")) { d.macs = []; d.macsCleared = d.w.traffic; return []; }
-    if (match(t, "clear ip ospf process") && d.ospf) { const nb = ospfNbrs(d); d.ospf.active = d.ospf.rid || bestRid(d); return ["Reset ALL OSPF processes? [no]: yes", ...nb.flatMap(x => [`${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from FULL to DOWN, Neighbor Down: Interface down or detached`, `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`])]; }
+    if (match(t, "clear ip ospf process") && d.ospf) { const nb = ospfNbrs(d); for (const i of Object.values(d.ifs)) delete i.ospfPriElected; d.ospf.active = d.ospf.rid || bestRid(d); return ["Reset ALL OSPF processes? [no]: yes", ...nb.flatMap(x => [`${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from FULL to DOWN, Neighbor Down: Interface down or detached`, `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`])]; }
     if (starts(t, "clear")) return [];
     if (match(t, "terminal monitor")) return [];
     return config(d, mode, t);
@@ -1055,7 +1094,7 @@ const DEV = (() => {
     }
     if (isShut(t) && tg().length) {
       const out = [];
-      for (const [n, i] of tg()) { if (!i.up) continue; const was = lineUp(d, n), nb = ospfNbrs(d).filter(x => x.n === n); i.up = false;
+      for (const [n, i] of tg()) { if (!i.up) continue; const was = lineUp(d, n), nb = ospfNbrs(d).filter(x => x.n === n); i.up = false; delete i.ospfPriElected;
         out.push(`${now()}: %LINK-5-CHANGED: Interface ${n}, changed state to administratively down`);
         if (was) out.push(`${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to down`);
         nb.forEach(x => out.push(`${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${n} from FULL to DOWN, Neighbor Down: Interface down or detached`)); }
@@ -1078,8 +1117,10 @@ const DEV = (() => {
     if (match(t, "ipv6 enable") && cur) { cur.v6en = true; return []; }
     if (match(t, "ipv6 unicast-routing")) { d.v6routing = true; d.v6routingSet = true; return []; }
     if (starts(t, "ipv6 route") && t[2]) {
-      const [net, p] = t[2].split("/"), hasIf = t[3] && ifName(t[3]) && !/:/.test(t[3]);
-      const r = { net, p: +p || 0, out: hasIf ? ifName(t[3]).long : null, via: hasIf ? t[4] || null : t[3] || null };
+      // ipv6 route PREFIX [INTERFACE] [NEXT-HOP] [AD]: a number at the end is the administrative distance
+      const rest = t.slice(3), ad = rest.length && /^\d{1,3}$/.test(rest[rest.length - 1]) ? +rest.pop() : 1;
+      const [net, p] = t[2].split("/"), hasIf = rest[0] && ifName(rest[0]) && !/:/.test(rest[0]);
+      const r = { net, p: +p || 0, ad, out: hasIf ? ifName(rest[0]).long : null, via: hasIf ? rest[1] || null : rest[0] || null };
       if (r.via && /^fe80/i.test(r.via) && !r.out) return ["% Interface has to be specified for a link-local nexthop"];
       d.v6routes = d.v6routes.filter(x => !(x.seed && v6net(x.net, x.p) === v6net(r.net, r.p))); d.v6routes.push(r); return [];
     }
@@ -1278,7 +1319,11 @@ const DEV = (() => {
     if (starts(t, "ip ospf") && cur && kw(t[3] || "", "area")) { d.ospf.on = true; d.ospf.pid = +t[2]; const before = ospfNbrs(d).map(x => x.n); cur.ospfArea = t[4];
       return ospfNbrs(d).filter(x => !before.includes(x.n)).map(x => `${now()}: %OSPF-5-ADJCHG: Process ${t[2]}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`); }
     if (starts(t, "ip ospf cost") && cur) { cur.ospfCost = +t[3]; return []; }
-    if (starts(t, "ip ospf priority") && cur) { cur.ospfPri = +t[3]; return []; }
+    if (starts(t, "ip ospf priority") && cur) {
+      // the election already happened if the adjacency is up: keep the priority it used until the next one
+      if (cur.ospfPriElected == null && d.ospf && ospfNbrs(d).some(x => x.n === d.cur)) cur.ospfPriElected = cur.ospfPri != null ? cur.ospfPri : 1;
+      cur.ospfPri = +t[3]; return [];
+    }
     if (starts(t, "ip ospf network") && cur) { cur.ospfNet = kw(t[3] || "", "point-to-point") ? "point-to-point" : "broadcast"; return []; }
     if (kw(t[0], "no") && starts(t.slice(1), "ip ospf hello-interval") && cur) { cur.hello = null; return ospfUpMsgs(d, () => {}); }
     if (kw(t[0], "no") && starts(t.slice(1), "ip ospf dead-interval") && cur) { cur.dead = null; return ospfUpMsgs(d, () => {}); }

@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.devex{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}.devex summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:.95rem}.devex-k{color:var(--muted);font-weight:500}.devex-t{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;font-family:var(--mono);font-size:.78rem;line-height:1.4;background:var(--code);color:#d7e3f4}.devex-n{margin:8px 12px 10px;font-size:.92rem}
 #acpop .mistake{border-left:3px solid var(--warn);padding-left:8px;margin:8px 0}abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
 .exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
@@ -138,7 +139,82 @@ ipv6 route ::/0 2001:db8:12::2                         ! default route
 ipv6 route 2001:db8:2::/64 2001:db8:13::3 200          ! floating static
 ipv6 route 2001:db8:2::10/128 2001:db8:12::2           ! host route</pre>
 <div class="trap"><p>A link-local next hop must include the exit interface, because the same FE80 address can exist on every link. Exit interface only (directly attached) is not allowed on Ethernet for IPv6.</p></div></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>v2.0 topic 3.2: troubleshoot IPv6 static routes. The form is ipv6 route PREFIX/LENGTH NEXT-HOP, and ::/0 is the default route.</li><li>A link-local next hop needs the exit interface too: ipv6 route ::/0 g0/0 fe80::2. Without the interface IOS rejects the command.</li><li>A static route with a global next hop is installed only while that next hop is reachable. Check with show ipv6 route static, and check that ipv6 unicast-routing is on.</li><li>A floating static route works as in IPv4: an AD after the next hop, such as ipv6 route ::/0 2001:db8:0:23::3 200, keeps it out of the table until the primary route goes.</li><li>SLAAC gets the prefix from the RA and builds the interface ID itself, then runs DAD (address assignment, topic 1.4).</li><li class="bg"><b>Background, not on v2.0:</b> NDP message numbers (RS 133, RA 134, NS 135, NA 136), solicited-node multicast (FF02::1:FF plus the last 24 bits of the address), and IPv6 header details (Hop Limit replaces TTL, no checksum, routers do not fragment).</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>v2.0 topic 3.2: troubleshoot IPv6 static routes. The form is ipv6 route PREFIX/LENGTH NEXT-HOP, and ::/0 is the default route.</li><li>A link-local next hop needs the exit interface too: ipv6 route ::/0 g0/0 fe80::2. Without the interface IOS rejects the command.</li><li>A static route with a global next hop is installed only while that next hop is reachable. Check with show ipv6 route static, and check that ipv6 unicast-routing is on.</li><li>A floating static route works as in IPv4: an AD after the next hop, such as ipv6 route ::/0 2001:db8:0:23::3 200, keeps it out of the table until the primary route goes.</li><li>SLAAC gets the prefix from the RA and builds the interface ID itself, then runs DAD (address assignment, topic 1.4).</li><li class="bg"><b>Background, not on v2.0:</b> NDP message numbers (RS 133, RA 134, NS 135, NA 136), solicited-node multicast (FF02::1:FF plus the last 24 bits of the address), and IPv6 header details (Hop Limit replaces TTL, no checksum, routers do not fragment).</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: An IPv6 default static route</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#ipv6 route ::/0 2001:db8:0:12::2
+R1(config)#end
+*Dec 21 10:31:30.730: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ipv6 route static
+IPv6 Routing Table - default - 5 entries
+Codes: C - Connected, L - Local, S - Static, U - Per-user Static route
+       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1
+       I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary, D - EIGRP
+       EX - EIGRP external, ND - ND Default, NDp - ND Prefix, DCE - Destination
+       NDr - Redirect, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1
+       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2
+       a - Application
+S   ::/0 [1/0]
+     via 2001:DB8:0:12::2</pre><p class="devex-n">::/0 is IPv6's default route, like 0.0.0.0/0 in IPv4. The next hop is R2's global address on the shared link.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A link local next hop needs the exit interface</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#ipv6 route 2001:db8:5::/64 fe80::2
+% Interface has to be specified for a link-local nexthop
+R1(config)#ipv6 route 2001:db8:5::/64 g0/0 fe80::2
+R1(config)#end
+*Dec 21 10:31:32.804: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ipv6 route static
+IPv6 Routing Table - default - 6 entries
+Codes: C - Connected, L - Local, S - Static, U - Per-user Static route
+       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1
+       I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary, D - EIGRP
+       EX - EIGRP external, ND - ND Default, NDp - ND Prefix, DCE - Destination
+       NDr - Redirect, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1
+       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2
+       a - Application
+S   ::/0 [1/0]
+     via 2001:DB8:0:12::2
+S   2001:DB8:5::/64 [1/0]
+     via FE80::2, GigabitEthernet0/0</pre><p class="devex-n">Without the interface IOS refuses the route: FE80::2 could exist on every link. With g0/0 named, it is accepted and installed.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A host route, and a floating static that stays hidden</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#ipv6 route 2001:db8:5::10/128 2001:db8:0:12::2
+R1(config)#ipv6 route 2001:db8:6::/64 2001:db8:0:12::2
+R1(config)#ipv6 route 2001:db8:6::/64 g0/1 fe80::3 200
+R1(config)#end
+*Dec 21 10:31:36.952: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ipv6 route static
+IPv6 Routing Table - default - 7 entries
+Codes: C - Connected, L - Local, S - Static, U - Per-user Static route
+       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1
+       I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary, D - EIGRP
+       EX - EIGRP external, ND - ND Default, NDp - ND Prefix, DCE - Destination
+       NDr - Redirect, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1
+       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2
+       a - Application
+S   ::/0 [1/0]
+     via 2001:DB8:0:12::2
+S   2001:DB8:5::10/128 [1/0]
+     via 2001:DB8:0:12::2
+S   2001:DB8:6::/64 [1/0]
+     via 2001:DB8:0:12::2</pre><p class="devex-n">A /128 is a host route: one address. Both routes to 2001:db8:6::/64 are configured, but only the AD 1 route is in the table; the floating one (AD 200, the number after the next hop) appears only if the first one is lost.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A static route with only an exit interface</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#ipv6 route 2001:db8:7::/64 g0/0
+R1(config)#end
+*Dec 21 10:31:38.126: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ipv6 route static
+IPv6 Routing Table - default - 6 entries
+Codes: C - Connected, L - Local, S - Static, U - Per-user Static route
+       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1
+       I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary, D - EIGRP
+       EX - EIGRP external, ND - ND Default, NDp - ND Prefix, DCE - Destination
+       NDr - Redirect, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1
+       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2
+       a - Application
+S   ::/0 [1/0]
+     via 2001:DB8:0:12::2
+S   2001:DB8:7::/64 [1/0]
+     via GigabitEthernet0/0, directly connected</pre><p class="devex-n">With no next hop the route is directly attached: the router treats the prefix as reachable straight out G0/0.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: NDP's neighbor table, IPv6's ARP table</summary><pre class="devex-t">R1#show ipv6 neighbors
+IPv6 Address                              Age Link-layer Addr State Interface
+2001:DB8:0:12::2                            0 00d0.9702.0001  REACH Gi0/0
+FE80::2                                     0 00d0.9702.0001  REACH Gi0/0</pre><p class="devex-n">IPv6 has no ARP: Neighbor Solicitation and Advertisement messages (NDP, part of ICMPv6) fill this table of IPv6 addresses and their MACs.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ipv6 address autoconfig</code></td><td>get an address with SLAAC</td></tr><tr><td><code>ipv6 route 2001:db8:2::/64 2001:db8:12::2</code></td><td>recursive static route</td></tr><tr><td><code>ipv6 route ::/0 g0/0 fe80::2</code></td><td>default route with a link-local next hop</td></tr><tr><td><code>show ipv6 neighbors</code></td><td>the NDP table (like the ARP table)</td></tr><tr><td><code>show ipv6 route</code></td><td>IPv6 routing table: C, L, S codes as in IPv4</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> SLAAC and IPv6 static routes</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 35 minutes</span><span>CLI Lab app: lab d33</span></div>

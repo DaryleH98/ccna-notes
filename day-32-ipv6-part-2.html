@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.devex{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}.devex summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:.95rem}.devex-k{color:var(--muted);font-weight:500}.devex-t{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;font-family:var(--mono);font-size:.78rem;line-height:1.4;background:var(--code);color:#d7e3f4}.devex-n{margin:8px 12px 10px;font-size:.92rem}
 #acpop .mistake{border-left:3px solid var(--warn);padding-left:8px;margin:8px 0}abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
 .exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
@@ -141,7 +142,23 @@ flip bit 7   0e1a:3fff:fe22:9b01   (0c = 00001100 → 00001110 = 0e)</pre>
 <div class="think"><p>A link-local address is a first name: fine in the same room, useless for mail from another city. A global address is the full postal address.</p></div></section><section><h2>Multicast replaces broadcast</h2><table><thead><tr><th>Address</th><th>Group</th></tr></thead><tbody>
 <tr><td>FF02::1</td><td>all nodes on the link</td></tr><tr><td>FF02::2</td><td>all routers on the link</td></tr><tr><td>FF02::5</td><td>all OSPFv3 routers</td></tr><tr><td>FF02::6</td><td>OSPFv3 DR and BDR</td></tr><tr><td>FF02::9</td><td>RIPng routers</td></tr><tr><td>FF02::A</td><td>EIGRP routers</td></tr></tbody></table>
 <p>The digit after FF0 is the scope: FF01 interface-local, FF02 link-local, FF05 site-local, FF08 organisation-local, FF0E global.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>EUI-64: split the MAC, insert FFFE, flip the 7th bit. Expect a "what is the resulting address" question with a given MAC.</li><li>Recognise by prefix: 2000::/3 global, FD unique local, FE80 link-local, FF multicast.</li><li>Link-local addresses are automatic on every IPv6 interface and are not routed.</li><li>IPv6 has no broadcast.</li><li class="bg"><b>Background, not on v2.0:</b> topic 1.4 covers unicast addresses and EUI-64. Multicast (FF02::1 all nodes, FF02::2 all routers) and anycast (one address on several devices, delivered to the nearest, configured with the anycast keyword) are context.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>EUI-64: split the MAC, insert FFFE, flip the 7th bit. Expect a "what is the resulting address" question with a given MAC.</li><li>Recognise by prefix: 2000::/3 global, FD unique local, FE80 link-local, FF multicast.</li><li>Link-local addresses are automatic on every IPv6 interface and are not routed.</li><li>IPv6 has no broadcast.</li><li class="bg"><b>Background, not on v2.0:</b> topic 1.4 covers unicast addresses and EUI-64. Multicast (FF02::1 all nodes, FF02::2 all routers) and anycast (one address on several devices, delivered to the nearest, configured with the anycast keyword) are context.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Build the interface ID from the MAC with EUI-64</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/1
+R1(config-if)#ipv6 address 2001:db8:1::/64 eui-64
+R1(config-if)#end
+*Dec 21 10:31:26.582: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ipv6 interface g0/1
+GigabitEthernet0/1 is up, line protocol is up
+  IPv6 is enabled, link-local address is FE80::2D0:97FF:FE01:2
+  No Virtual link-local address(es):
+  Global unicast address(es):
+    2001:DB8:1:0:2D0:97FF:FE01:2, subnet is 2001:DB8:1::/64 [EUI]
+  Joined group address(es):
+    FF02::1
+    FF02::2
+    FF02::1:FF01:2
+  MTU is 1500 bytes</pre><p class="devex-n">You give only the /64 prefix; the router builds the last 64 bits from its MAC: split it, insert FFFE, and flip the 7th bit. The link local address (FE80::) uses the same interface ID and appeared on its own as soon as IPv6 was on.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ipv6 address 2001:db8:1:1::/64 eui-64</code></td><td>builds the address from the MAC</td></tr><tr><td><code>ipv6 enable</code></td><td>creates only a link-local address</td></tr><tr><td><code>ipv6 address fe80::1 link-local</code></td><td>sets the link-local address by hand</td></tr><tr><td><code>ipv6 address 2001:db8::99/128 anycast</code></td><td>configures an anycast address</td></tr><tr><td><code>show ipv6 interface g0/0</code></td><td>all addresses and joined multicast groups</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> EUI-64 and link-local addresses</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d32</span></div>

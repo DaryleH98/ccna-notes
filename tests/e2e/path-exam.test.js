@@ -96,6 +96,8 @@ test("diagnostic: all right scores 100%, every domain shown, and history and str
   const n = await p.evaluate(() => EX.current.items.length);
   assert.equal(n, 30);
   assert.ok(await p.evaluate(() => EX.current.items.every(i => BY_ID[i.id].day <= 30)));
+  // the check below is about a multiple choice screen: put one first (the diagnostic's other formats land anywhere)
+  await p.evaluate(() => { const c = EX.current, k = c.items.findIndex(i => !BY_ID[i.id].type || BY_ID[i.id].type === "mc"); c.items.unshift(...c.items.splice(k, 1)); draft = null; saveEx(); render(); });
   assert.ok(await p.locator("#nextq").isDisabled(), "Next waits for an answer");
   for (let k = 0; k < n; k++) await answer(p, true);
   assert.match(await p.textContent(".score-hero"), /100%/); assert.match(await p.textContent(".score-hero"), /At the bar/);

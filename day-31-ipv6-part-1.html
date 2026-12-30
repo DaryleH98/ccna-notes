@@ -109,6 +109,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
 .skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}
 /*/path*//*path*/
+.devex{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}.devex summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:.95rem}.devex-k{color:var(--muted);font-weight:500}.devex-t{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;font-family:var(--mono);font-size:.78rem;line-height:1.4;background:var(--code);color:#d7e3f4}.devex-n{margin:8px 12px 10px;font-size:.92rem}
 #acpop .mistake{border-left:3px solid var(--warn);padding-left:8px;margin:8px 0}abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
 .exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
@@ -139,7 +140,24 @@ R1(config)# interface g0/0
 R1(config-if)# ipv6 address 2001:db8:0:1::1/64
 R1(config-if)# no shutdown</pre>
 <p>Without <code>ipv6 unicast-routing</code> the router has IPv6 addresses but does not forward IPv6 packets between interfaces.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>:: may appear only once. Leading zeros can be dropped, trailing zeros cannot (db80 stays db80).</li><li>Practise both directions: shorten and expand. Exam options often differ by one zero.</li><li>/64 is the standard subnet size. The network is the first four groups followed by ::.</li><li>ipv6 unicast-routing is required for the router to route IPv6.</li><li>IPv6 has no broadcast. It uses multicast instead (Day 32).</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>:: may appear only once. Leading zeros can be dropped, trailing zeros cannot (db80 stays db80).</li><li>Practise both directions: shorten and expand. Exam options often differ by one zero.</li><li>/64 is the standard subnet size. The network is the first four groups followed by ::.</li><li>ipv6 unicast-routing is required for the router to route IPv6.</li><li>IPv6 has no broadcast. It uses multicast instead (Day 32).</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Turn on IPv6 routing and give an interface an IPv6 address</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#ipv6 unicast-routing
+R1(config)#interface g0/1
+R1(config-if)#ipv6 address 2001:db8:1::1/64
+R1(config-if)#end
+*Dec 21 10:31:24.508: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ipv6 interface brief
+GigabitEthernet0/0     [up/up]
+    FE80::2D0:97FF:FE01:1
+    2001:DB8:0:12::1
+GigabitEthernet0/1     [up/up]
+    FE80::2D0:97FF:FE01:2
+    2001:DB8:1::1
+GigabitEthernet0/2     [administratively down/down]
+    unassigned
+Serial0/0/0            [administratively down/down]
+    unassigned</pre><p class="devex-n">ipv6 unicast-routing is a global command: without it the router has IPv6 addresses but does not route IPv6. Each interface lists its link local address (FE80::) and its global address; /64 means the first four groups, 2001:db8:1:0, are the prefix.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ipv6 unicast-routing</code></td><td>enables IPv6 routing</td></tr><tr><td><code>ipv6 address 2001:db8:0:1::1/64</code></td><td>assigns an IPv6 address</td></tr><tr><td><code>show ipv6 interface brief</code></td><td>IPv6 addresses per interface</td></tr><tr><td><code>show ipv6 route</code></td><td>IPv6 routing table</td></tr><tr><td><code>ping 2001:db8:0:2::10</code></td><td>IPv6 ping</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Address a small IPv6 network</h2>
     <div class="labmeta"><span>Paper, then Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d31</span></div>

@@ -46,7 +46,8 @@ const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
 const addIcon = s => s.replace('<link rel="manifest"', ICON + '<link rel="manifest"');
 /* ---------- day pages ---------- */
 // acronyms in the notes: underlined, hover or tap for the meaning (notes-ac.js, with the apps' glossary)
-const AC_CSS = `#acpop .mistake{border-left:3px solid var(--warn);padding-left:8px;margin:8px 0}abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
+const AC_CSS = `.devex{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}.devex summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:.95rem}.devex-k{color:var(--muted);font-weight:500}.devex-t{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;font-family:var(--mono);font-size:.78rem;line-height:1.4;background:var(--code);color:#d7e3f4}.devex-n{margin:8px 12px 10px;font-size:.92rem}
+#acpop .mistake{border-left:3px solid var(--warn);padding-left:8px;margin:8px 0}abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
 .exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}
@@ -58,11 +59,15 @@ const dayFiles = {}; for (const d of Object.keys(DAYS).map(Number)) dayFiles[d] 
 {
   write("notes-ac.js", read("notes-ac.js").replace(/\/\*days\*\/[\s\S]*?\/\*\/days\*\//, "/*days*/" + JSON.stringify(dayFiles) + "/*/days*/"));
 }
+// device examples (tools/examples.js): each day's sessions, after its Exam focus box
+const { EXAMPLES_BY_DAY, exampleHTML } = require("../anki/examples.js");
+const devicesSection = d => (EXAMPLES_BY_DAY[d] || []).length ? M(`<section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p>${EXAMPLES_BY_DAY[d].map(k => exampleHTML(k)).join("")}</section>`) : "";
 const AC_JS = M('<script src="anki/glossary.js?v=0"></script><script src="anki/modes.js?v=0"></script><script src="notes-ac.js?v=0"></script>');
 for (const d of Object.keys(DAYS).map(Number)) {
   let s = addIcon(strip(read(file(d))));
   s = addCss(addCss(s, PATH_CSS), AC_CSS);
   s = s.replace("</body>", AC_JS + "</body>");
+  if (devicesSection(d)) s = s.replace(/(<section class="exam" id="exam">[\s\S]*?<\/section>)/, "$1" + devicesSection(d));
   if (STAR[d]) s = s.replace(/(<div class="chips">)/, `$1${M(`<span class="chip star">★ High value: ${esc(STAR[d])}</span>`)}`);
   if (SKIM[d]) {
     const k = SKIM[d], next = d < 68 ? `<a href="${file(d + 1)}">Next: Day ${d + 1}, ${esc(DAYS[d + 1][0])} →</a>` : "";

@@ -394,7 +394,7 @@ function practice(it) {
 }
 
 /* Tools: explain config, explain output, speed trainer, reference */
-const TOOLS = [["explain", "Explain config"], ["output", "Explain output"], ["trainer", "Speed trainer"], ["ref", "Reference"]];
+const TOOLS = [["explain", "Explain config"], ["output", "Explain output"], ["trainer", "Speed trainer"], ["devices", "On the device"], ["ref", "Reference"]];
 let toolText = { explain: "", output: "" }, round = null, roundTimer = null;
 const dayLink = d => d ? notesAnchor(d, "Day " + d, "daylink") : "";
 const faultList = fs => fs.length ? `<ul class="faults">${fs.map(f => `<li class="${f.info ? "info" : "warn"}">${esc(f.msg)} ${dayLink(f.day)}</li>`).join("")}</ul>` : `<p class="ok">No faults found by the checks this lab knows.</p>`;
@@ -418,6 +418,14 @@ function renderTools(st) {
     return;
   }
   if (tool === "trainer") { renderTrainer(body); return; }
+  // device examples (examples.js): the same sessions the Anki cards and the notes show, grouped by day
+  if (tool === "devices") {
+    const days = typeof EXAMPLES_BY_DAY !== "undefined" ? Object.keys(EXAMPLES_BY_DAY).map(Number).sort((a, b) => a - b) : [];
+    body.innerHTML = `<div class="panel"><p class="foot">What each idea looks like at the prompt, ending with the show command that proves it worked. Tap a prompt for its mode. ${days.length} days, ${days.reduce((n, d) => n + EXAMPLES_BY_DAY[d].length, 0)} examples.</p>
+      <div class="row">${days.map(d => `<a class="chip" href="#devday-${d}">Day ${d}</a>`).join("")}</div></div>` +
+      days.map(d => `<div class="panel" id="devday-${d}"><h3>Day ${d} · ${esc(DAYS[d][0])} ${dayLink(d)}</h3>${EXAMPLES_BY_DAY[d].map(k => exampleHTML(k)).join("")}</div>`).join("");
+    return;
+  }
   body.innerHTML = `<div class="row">${REF_SHEETS.map(r => `<a class="chip" href="#ref-${r.id}">${esc(r.title)}</a>`).join("")}</div>` + REF_SHEETS.map(r => `<div class="panel" id="ref-${r.id}"><h3>${esc(r.title)} ${dayLink(r.day)}</h3><p class="foot">${abbrify(esc(r.note))}</p>${r.cards ? refCards(r) : `<div class="tablewrap"><table class="ref"><tr>${r.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${r.rows.map(row => `<tr>${row.map(c => `<td>${abbrify(esc(c))}</td>`).join("")}</tr>`).join("")}</table></div>`}</div>`).join("");
 }
 // a sheet too wide for a phone table: one card per row, the first two columns as its title, the rest as labelled lines

@@ -1,0 +1,26 @@
+// Device examples (tools/examples.js): checked when they are built (valid commands in the right modes, prompts that
+// follow, a show to verify, simulator output with no IOS error); these tests check the result is current and wired up.
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path");
+const ROOT = path.resolve(__dirname, "../.."), read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+
+test("the device examples are current with their source, and the two app copies are identical", () => {
+  assert.equal(read("anki/examples.js"), require("../../tools/examples.js").text(), "run npm run build");
+  assert.equal(read("anki/examples.js"), read("cli-lab/examples.js"));
+});
+
+test("every card an example names exists, every example shows on its day's notes page, and the mode rules hold", () => {
+  const { DEVICE_EXAMPLES, EXAMPLES_BY_CARD, EXAMPLES_BY_DAY } = require("../../anki/examples.js");
+  const { load } = require("../lib/load"), a = load("anki", ["core.js", "objectives.js", "notes.js", "glossary.js", "cards.js"]);
+  const ids = new Set(JSON.parse(a.run(`JSON.stringify(BUILT_IN.map(c => c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : ""))))`)));
+  for (const id of Object.keys(EXAMPLES_BY_CARD)) assert.ok(ids.has(id), "no card " + id);
+  for (const [d, keys] of Object.entries(EXAMPLES_BY_DAY)) {
+    const page = fs.readdirSync(ROOT).find(f => f.startsWith(`day-${String(d).padStart(2, "0")}-`));
+    for (const k of keys) assert.ok(read(page).includes(DEVICE_EXAMPLES[k].title.replace(/&/g, "&amp;")), `${k} on ${page}`);
+  }
+  const { next } = require("../../tools/examples.js");
+  assert.equal(next("config", "interface g0/0"), "config-if"); assert.equal(next("config", "interface g0/0.10"), "config-subif");
+  assert.equal(next("config", "interface range f0/1 - 4"), "config-if-range"); assert.equal(next("config-if", "exit"), "config");
+  assert.equal(next("config-if", "end"), "exec"); assert.equal(next("config", "router ospf 1"), "config-router");
+  assert.equal(next("config-pmap-c", "exit"), "config-pmap"); assert.equal(next("exec", "configure terminal"), "config");
+  for (const e of Object.values(DEVICE_EXAMPLES)) assert.ok(e.lines.length && e.title && e.dev, e.title);
+});
