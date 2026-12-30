@@ -54,3 +54,19 @@ built, with one Exam focus section per page.
 ### A show that prints nothing proves nothing
 `show running-config | include enable|service` printed nothing because the filter matched text, not a regex as IOS
 does. Guard: the example build fails on a show with empty output unless the example marks it `expectEmpty`.
+
+### Output that ignores the configuration is a stand in, not a model
+`show interfaces status err-disabled` printed a made up Fa0/5 line whenever nothing was err disabled; EtherChannel
+showed every member bundled and DTP trunked every uplink, whatever either end said. They looked right in one case
+and taught the wrong thing in the others. Guard: when an example shows a feature, probe it in the cases its cards
+test (both ends, the failure case, the recovery) before writing the example, and test each case in
+tests/unit/cli-output.test.js. Features are worked out from both ends of a link when the other device is in the lab.
+
+### A pattern that can never match fails silently
+`starts(t, "aaa ")` (with a trailing space) never matched, so every aaa method list was dropped for as long as it
+existed. Guard: each fix of this kind gets a test that the configuration line shows up in the running config.
+
+### Test the journey, not only the parts
+tests/e2e/journey.test.js follows one learner through home, a day's notes, Anki, the CLI lab and an exam by the links
+a person taps (a day page reaches Anki through the home page), then reloads to check everything was kept. It checks
+what no test of a single page can: that the pieces hand over to each other and share one storage.
