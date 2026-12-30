@@ -44,3 +44,13 @@ Guard: tests set up the state they check (put a multiple choice question first) 
 ### Measure before fixing
 The "black screen" looked like slow code, but Safari on a Mac painted in about 20 ms. The real cost was the iOS
 home screen app's cold start. Guard: the home page footer shows load timing, and a Safari timing test runs on GitHub.
+
+### A `$` in content is a pattern in String.replace
+An example containing a password hash (`$1$GEoW$...`) was passed as a replacement string, so `$1` pasted a second copy
+of the Exam focus section into the Day 4 page. Guard: tools pass generated text to `.replace` as a function
+(`m => m + text`, `() => text`), and tests/unit/examples.test.js checks every example appears on its page exactly as
+built, with one Exam focus section per page.
+
+### A show that prints nothing proves nothing
+`show running-config | include enable|service` printed nothing because the filter matched text, not a regex as IOS
+does. Guard: the example build fails on a show with empty output unless the example marks it `expectEmpty`.

@@ -54,6 +54,8 @@ jobs:
       - if: failure()
         run: node tests/lib/annotate.js results.tap ${{ matrix.browser }}
 
+  # Safari on a Mac runs on every push. The iPhone simulator runs nightly in iphone.yml: GitHub's Mac machines are often
+  # short, and a simulator job that never got a machine turned every push red though no test had failed.
   safari:
     name: Safari (${{ matrix.where }})
     runs-on: macos-latest
@@ -61,27 +63,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        where: [mac, iphone-simulator]
-    # the iPhone simulator run is new ground for safaridriver on GitHub's machines: report it, but do not fail the build on it
-    continue-on-error: ${{ matrix.where == 'iphone-simulator' }}
+        where: [mac]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: sudo safaridriver --enable
-      - name: Boot an iPhone simulator (newest iOS)
-        if: matrix.where == 'iphone-simulator'
-        run: |
-          UDID=$(xcrun simctl list devices available -j | node -e '
-            const d = JSON.parse(require("fs").readFileSync(0)).devices;
-            const ios = Object.keys(d).filter(k => /iOS/.test(k)).sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
-            for (const k of ios) { const p = d[k].find(x => /^iPhone/.test(x.name)); if (p) { console.log(p.udid); break; } }')
-          echo "Simulator: $UDID"; echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
       - name: Run
-        env: { SAFARI_SIMULATOR: "${{ matrix.where == 'iphone-simulator' && '1' || '' }}" }
         run: node --test --test-concurrency=1 --test-timeout=180000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/safari/*.test.js"
       - if: failure()
         run: node tests/lib/annotate.js results.tap safari-${{ matrix.where }}

@@ -144,7 +144,93 @@ SW1(config)# interface range f0/1 - 2
 SW1(config-if-range)# switchport mode access
 SW1(config-if-range)# switchport access vlan 10</pre>
 <p>Assigning a port to a VLAN that does not exist creates it (without a name). <code>show vlan brief</code> lists each VLAN with its access ports. Trunk ports are not listed there.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Each VLAN is a separate broadcast domain and needs its own subnet.</li><li>Inter-VLAN traffic needs a Layer 3 device. Two PCs in different VLANs on the same switch cannot ping each other without one.</li><li>Default VLAN is VLAN 1. VLANs 1 and 1002 to 1005 cannot be deleted.</li><li>show vlan brief shows access ports only. Trunks appear in show interfaces trunk.</li><li>Count broadcast domains in an exhibit by counting VLANs (and router interfaces). Count collision domains by counting switch ports in use.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Each VLAN is a separate broadcast domain and needs its own subnet.</li><li>Inter-VLAN traffic needs a Layer 3 device. Two PCs in different VLANs on the same switch cannot ping each other without one.</li><li>Default VLAN is VLAN 1. VLANs 1 and 1002 to 1005 cannot be deleted.</li><li>show vlan brief shows access ports only. Trunks appear in show interfaces trunk.</li><li>Count broadcast domains in an exhibit by counting VLANs (and router interfaces). Count collision domains by counting switch ports in use.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: Create a VLAN, name it, and put a port in it</summary><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#vlan 30
+SW1(config-vlan)#name USERS
+SW1(config-vlan)#exit
+SW1(config)#interface fa0/7
+SW1(config-if)#switchport mode access
+SW1(config-if)#switchport access vlan 30
+SW1(config-if)#end
+*Dec 21 10:33:50.510: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show vlan brief
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Fa0/9, Fa0/10, Fa0/11, Fa0/12
+                                                Fa0/13, Fa0/14, Fa0/15, Fa0/16
+                                                Fa0/17, Fa0/18, Fa0/19, Fa0/20
+                                                Fa0/21, Fa0/22, Fa0/23, Fa0/24
+                                                Gi0/2
+10   SALES                            active    Fa0/1, Fa0/2, Fa0/3, Fa0/4
+20   HR                               active    Fa0/5, Fa0/6, Fa0/8
+30   USERS                            active    Fa0/7
+1002 fddi-default                     act/unsup
+1003 token-ring-default               act/unsup
+1004 fddinet-default                  act/unsup
+1005 trnet-default                    act/unsup</pre><p class="devex-n">vlan 30 is typed in global config and opens config-vlan mode for its name. Every port starts in VLAN 1; 1002 to 1005 are the old FDDI and Token Ring defaults (act/unsup), and none of the five can be deleted.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: A port put in a VLAN that does not exist yet</summary><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#interface fa0/8
+SW1(config-if)#switchport access vlan 40
+% Access VLAN does not exist. Creating vlan 40
+SW1(config-if)#end
+*Dec 21 10:33:54.658: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show vlan brief
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Fa0/9, Fa0/10, Fa0/11, Fa0/12
+                                                Fa0/13, Fa0/14, Fa0/15, Fa0/16
+                                                Fa0/17, Fa0/18, Fa0/19, Fa0/20
+                                                Fa0/21, Fa0/22, Fa0/23, Fa0/24
+                                                Gi0/2
+10   SALES                            active    Fa0/1, Fa0/2, Fa0/3, Fa0/4
+20   HR                               active    Fa0/5, Fa0/6, Fa0/7
+40   VLAN0040                         active    Fa0/8
+1002 fddi-default                     act/unsup
+1003 token-ring-default               act/unsup
+1004 fddinet-default                  act/unsup
+1005 trnet-default                    act/unsup</pre><p class="devex-n">The command does not fail: IOS creates VLAN 40 with a default name, VLAN0040.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: Delete a VLAN that still has ports: they go inactive</summary><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#vlan 30
+SW1(config-vlan)#interface fa0/7
+SW1(config-if)#switchport access vlan 30
+SW1(config-if)#exit
+SW1(config)#no vlan 30
+SW1(config)#end
+*Dec 21 10:33:56.732: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show interfaces fa0/7 status
+Port      Name               Status       Vlan       Duplex  Speed  Type
+Fa0/7                        inactive     30         auto   auto   10/100BaseTX
+SW1#show interfaces fa0/7 switchport
+Name: Fa0/7
+Switchport: Enabled
+Administrative Mode: static access
+Operational Mode: static access
+Administrative Trunking Encapsulation: dot1q
+Negotiation of Trunking: Off
+Access Mode VLAN: 30 (Inactive)
+Trunking Native Mode VLAN: 1 (default)
+Voice VLAN: none
+Trunking VLANs Enabled: ALL</pre><p class="devex-n">Fa0/7 keeps switchport access vlan 30 but passes no traffic, and disappears from show vlan brief, until VLAN 30 exists again.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: A voice VLAN for an IP phone, with the PC behind it</summary><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#interface fa0/9
+SW1(config-if)#switchport mode access
+SW1(config-if)#switchport access vlan 10
+SW1(config-if)#switchport voice vlan 50
+% Voice VLAN does not exist. Creating vlan 50
+SW1(config-if)#end
+*Dec 21 10:34:00.880: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show interfaces fa0/9 switchport
+Name: Fa0/9
+Switchport: Enabled
+Administrative Mode: static access
+Operational Mode: static access
+Administrative Trunking Encapsulation: dot1q
+Negotiation of Trunking: Off
+Access Mode VLAN: 10 (SALES)
+Trunking Native Mode VLAN: 1 (default)
+Voice VLAN: 50 (VLAN0050)
+Trunking VLANs Enabled: ALL</pre><p class="devex-n">The phone tags its voice frames with VLAN 50; the PC plugged into the phone sends untagged frames, which land in the access VLAN, 10. One cable, two VLANs, and the port is still an access port.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>vlan 10</code></td><td>creates VLAN 10 and enters VLAN config</td></tr><tr><td><code>name SALES</code></td><td>names the VLAN</td></tr><tr><td><code>switchport mode access</code></td><td>makes the port an access port</td></tr><tr><td><code>switchport access vlan 10</code></td><td>puts the port in VLAN 10</td></tr><tr><td><code>show vlan brief</code></td><td>VLANs and their access ports</td></tr><tr><td><code>show interfaces f0/1 switchport</code></td><td>mode and VLAN of one port</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Split a switch into two VLANs</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d16</span></div>

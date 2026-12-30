@@ -311,3 +311,85 @@ test("ip domain lookup is not a domain name; SNMP and logging show in the runnin
   go("C:\\>", "ping 8.8.8.8");
   assert.match(go("R1#", "show ip nat statistics"), /Total active translations: 1 \(0 static, 1 dynamic; 1 extended\)[\s\S]*Hits: 7  Misses: 1/);
 });
+
+test("show from a config mode is rejected at its first letter; do runs it", () => {
+  const { go } = lab([["R1(config)#", "do show ip interface brief"]]);
+  const t = go("R1(config)#", "show running-config");
+  assert.match(t, /^ {11}\^\n% Invalid input detected at '\^' marker\./, "the caret sits under the s of show");
+  assert.match(go("R1(config)#", "do show ip interface brief"), /^Interface\s+IP-Address/);
+});
+
+test("enable secret is a type 5 hash on IOS 15.2; enable password shows, as type 7 once encrypted; filters are regexes", () => {
+  const { go } = lab([["R1(config)#", "enable password cisco"]]);
+  go("R1(config)#", "enable password cisco"); go("R1(config)#", "enable secret ccna");
+  assert.match(go("R1#", "show running-config | include enable"), /^enable secret 5 \$1\$\S{4}\$\S{22}\nenable password cisco$/);
+  go("R1(config)#", "service password-encryption");
+  assert.match(go("R1#", "show running-config | include enable|service"), /service password-encryption[\s\S]*enable password 7 0822455D0A16/, "type 7 of cisco, as Cisco documents it");
+  assert.match(go("R1#", "show version"), /^3 Gigabit Ethernet interfaces\n1 Serial interface$/m);
+});
+
+test("a router's first ping to a LAN host waits for ARP; an absent host stays Incomplete; show arp is in address order", () => {
+  const { go } = lab([["R1#", "ping 192.168.1.11"]]);
+  assert.match(go("R1#", "ping 192.168.1.11"), /^\.!!!!\nSuccess rate is 80 percent \(4\/5\)/m);
+  assert.match(go("R1#", "ping 192.168.1.11"), /^!!!!!\nSuccess rate is 100 percent/m);
+  assert.match(go("R1#", "ping 192.168.1.50"), /^\.\.\.\.\.\nSuccess rate is 0 percent \(0\/5\)/m);
+  const arp = go("R1#", "show arp").split("\n").slice(1);
+  assert.match(arp.join("\n"), /192\.168\.1\.11 +0 +0050\.7966\.6811  ARPA   GigabitEthernet0\/1/, "the MAC matches the DHCP client ID for .11");
+  assert.match(arp.join("\n"), /192\.168\.1\.50 +0 +Incomplete +ARPA$/m);
+  const ips = arp.map(l => l.split(/\s+/)[1].split(".").reduce((a, o) => a * 256 + +o, 0));
+  assert.deepEqual(ips, [...ips].sort((a, b) => a - b));
+  assert.match(go("R1#", "ping 10.0.12.2"), /!!!!!/, "point to point peers and routes are unchanged");
+});
+
+test("a description is kept exactly as typed; one port's status row; no optics on copper ports", () => {
+  const { go } = lab([["R1(config-if)#", "description ## to R2 G0/0 ##"], ["SW1#", "show interfaces fa0/1 status"]]);
+  go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "description ## to R2 G0/0 ##");
+  assert.match(go("R1#", "show interfaces description"), /^Gi0\/0 +up +up +## to R2 G0\/0 ##$/m);
+  assert.match(go("R1#", "show running-config"), /^ description ## to R2 G0\/0 ##$/m);
+  assert.equal(go("SW1#", "show interfaces fa0/1 status").split("\n").length, 2);
+  assert.equal(go("SW1#", "show interfaces transceiver"), "");
+});
+
+test("static routes out an exit interface install as directly connected; show ip route connected lists C and L", () => {
+  const { go } = lab([["R1(config)#", "ip route 10.8.0.0 255.255.0.0 g0/0"]]);
+  go("R1(config)#", "ip route 10.8.0.0 255.255.0.0 g0/0"); go("R1(config)#", "ip route 10.7.0.0 255.255.0.0 g0/0 10.0.12.2");
+  const t = go("R1#", "show ip route static");
+  assert.match(t, /^S +10\.8\.0\.0\/16 is directly connected, GigabitEthernet0\/0$/m);
+  assert.match(t, /^S +10\.7\.0\.0\/16 \[1\/0\] via 10\.0\.12\.2, GigabitEthernet0\/0$/m);
+  assert.match(go("R1#", "show ip route 10.8.1.1"), /\* directly connected, via GigabitEthernet0\/0/);
+  assert.match(go("R1#", "show running-config"), /^ip route 10\.8\.0\.0 255\.255\.0\.0 GigabitEthernet0\/0$/m);
+  go("R1(config)#", "no ip route 10.8.0.0 255.255.0.0 g0/0");
+  assert.doesNotMatch(go("R1#", "show ip route static"), /10\.8\.0\.0/);
+  const c = go("R1#", "show ip route connected");
+  assert.match(c, /^C +10\.0\.12\.0\/24 is directly connected/m);
+  assert.doesNotMatch(c, /^[SO] /m);
+});
+
+test("no vlan: ports go inactive; VLAN 1 cannot be deleted", () => {
+  const { go } = lab([["SW1(config)#", "vlan 30"], ["SW1(config-if)#", "switchport access vlan 30"]]);
+  go("SW1(config)#", "vlan 30"); go("SW1(config)#", "interface fa0/7"); go("SW1(config-if)#", "switchport access vlan 30");
+  go("SW1(config)#", "no vlan 30");
+  assert.doesNotMatch(go("SW1#", "show vlan brief"), /^30 /m);
+  assert.match(go("SW1#", "show interfaces fa0/7 status"), /^Fa0\/7 +inactive +30 /m);
+  assert.match(go("SW1#", "show interfaces fa0/7 switchport"), /Access Mode VLAN: 30 \(Inactive\)/);
+  assert.match(go("SW1(config)#", "no vlan 1"), /Default VLAN 1 may not be deleted/);
+});
+
+test("trunks: native mismatch logged by CDP; 2960 rejects encapsulation under its first letter; filters keep the typed pattern", () => {
+  // a lab whose own lines use switchport trunk encapsulation is modeled as a 3560, which needs it: keep it out to get a 2960
+  const { go } = lab([["SW1(config-if)#", "switchport trunk native vlan 99"]]);
+  go("SW1(config)#", "interface g0/1");
+  assert.match(go("SW1(config-if)#", "switchport trunk native vlan 99"), /%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0\/1 \(99\), with SW2 GigabitEthernet0\/1 \(1\)\./);
+  assert.match(go("SW1#", "show version"), /C2960/);
+  const e = go("SW1(config-if)#", "switchport trunk encapsulation dot1q").split("\n")[0];
+  assert.equal(e.indexOf("^"), "SW1(config-if)#switchport trunk ".length);
+  assert.match(go("SW1(config-if)#", "do show interfaces trunk | include Gi0/1"), /^Gi0\/1 +on +802\.1q/m, "Gi0/1 in the pattern is not expanded");
+});
+
+test("subinterfaces are listed right after their parent", () => {
+  const { go } = lab([["R1(config-subif)#", "encapsulation dot1q 10"]]);
+  go("R1(config)#", "interface g0/2.20"); go("R1(config-subif)#", "encapsulation dot1q 20"); go("R1(config-subif)#", "ip address 10.10.20.1 255.255.255.0");
+  go("R1(config)#", "interface g0/2.10"); go("R1(config-subif)#", "encapsulation dot1q 10"); go("R1(config-subif)#", "ip address 10.10.10.1 255.255.255.0");
+  const names = go("R1#", "show ip interface brief").split("\n").slice(1).map(l => l.split(/\s+/)[0]);
+  assert.deepEqual(names, ["GigabitEthernet0/0", "GigabitEthernet0/1", "GigabitEthernet0/2", "GigabitEthernet0/2.10", "GigabitEthernet0/2.20", "Serial0/0/0"]);
+});

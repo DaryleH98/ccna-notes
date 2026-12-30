@@ -48,8 +48,10 @@ function next(mode, cmd) {
 // IOS command forms the examples use that the CLI lab's drills (and so its parser) have not taught it yet: each is real
 // IOS in the mode it is listed under, reviewed once here rather than allowed example by example
 const EXTRA = {
-  exec: [/^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show running-config \| (include|section|begin) \S+$/],
-  config: [/^ipv6 route \S+\/\d+ (g|gi|gigabitethernet)\d\/\d( fe80::\S+)?( \d{1,3})?$/i],
+  exec: [/^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show (running|startup)-config \| (include|section|begin) \S+( \S+)?$/,
+    /^disable$/, /^show interfaces (fa|gi)\d\/\d+ status$/i],
+  config: [/^enable password \S+$/, /^no vlan \d+$/, /^ip route \S+ \S+ (g|gi|gigabitethernet|fa|fastethernet|s|se|serial)\d+\/\d+(\/\d+)?( \d+\.\d+\.\d+\.\d+)?( \d{1,3})?$/i, /^ipv6 route \S+\/\d+ (g|gi|gigabitethernet)\d\/\d( fe80::\S+)?( \d{1,3})?$/i],
+  "config-if": [/^switchport trunk allowed vlan (add |remove |except )?[\d,-]+$/],
   "config-ext-nacl": [/^(\d+ )?(permit|deny) (ip|tcp|udp|icmp) .+$/],
   "config-std-nacl": [/^(\d+ )?(permit|deny) (host \S+|any|\S+ \S+)$/]
 };
@@ -77,7 +79,9 @@ function build() {
         const r = JSON.parse(cli.run(`(() => { const db = globalThis.__iosdb || (globalThis.__iosdb = buildIosDb(ITEMS)); return JSON.stringify(parseLine(db, ${JSON.stringify(m)}, ${JSON.stringify(cmd)}) || { st: "invalid" }); })()`));
         // end and exit leave any configuration mode
         const leaves = /^config|^dhcp-config$/.test(m) && /^(end|exit)$/.test(cmd);
-        if (r.st !== "ok" && !leaves && !(ex.allow || []).includes(cmd) && !(EXTRA[m] || []).some(re => re.test(cmd))) problems.push(`${where}: "${p}${cmd}" is not valid in ${m} (${r.st}${r.tok ? ' at "' + r.tok + '"' : ""})`);
+        const piped = cmd.match(/^((?:do )?show .+?) \| (include|exclude|section|begin) \S/), base = piped ? piped[1] : cmd;
+        const rb = piped ? JSON.parse(cli.run(`(() => JSON.stringify(parseLine(globalThis.__iosdb, ${JSON.stringify(m)}, ${JSON.stringify(base)})))()`)) : r;
+        if (rb.st !== "ok" && !leaves && !(ex.allow || []).includes(base) && !(EXTRA[m] || []).some(re => re.test(base)) && !(EXTRA[m] || []).some(re => re.test(cmd))) problems.push(`${where}: "${p}${cmd}" is not valid in ${m} (${r.st}${r.tok ? ' at "' + r.tok + '"' : ""})`);
       }
       const nxt = ex.steps[k + 1];
       if (nxt && hostOf(nxt[0]) === hostOf(p)) {
@@ -96,6 +100,8 @@ function build() {
       for (const [p, l] of setup) DEV.run(d, modeOf(p), l, p);
       return JSON.stringify(s.map(([p, l]) => [p + l, ...DEV.run(d, modeOf(p), l, p).map(x => typeof x === "string" ? x : x.t || "")])); })()`));
     tx.forEach((lines, k) => { const bad = lines.slice(1).find(x => ERR.test(x)); if (bad && !(ex.expectError || []).includes(k)) problems.push(`${where}: "${lines[0]}" printed an IOS error: ${bad}`); });
+    // a show that prints nothing verifies nothing, and usually means a filter or a command the simulator got wrong
+    tx.forEach((lines, k) => { if (/#\s*(do )?show /.test(lines[0]) && !lines.slice(1).some(x => x.trim()) && !(ex.expectEmpty || []).includes(k)) problems.push(`${where}: "${lines[0]}" printed nothing`); });
     const host = hostOf(ex.steps[0][0]);
     out[ex.key] = { title: ex.title, day: ex.day, dev: host, kind: KIND[host[0]] || "device", note: ex.note || "", lines: tx.flat() };
     for (const id of ex.cards || []) (byCard[id] = byCard[id] || []).push(ex.key);

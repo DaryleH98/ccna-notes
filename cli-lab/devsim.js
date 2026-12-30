@@ -333,7 +333,7 @@ const DEV = (() => {
     return out;
   }
   function installed(d) {
-    const reach = r => !r.via || Object.entries(d.ifs).some(([n, i]) => i.ip && inNet(r.via, i.ip, i.mask) && lineUp(d, n));
+    const reach = r => r.sOut ? !!d.ifs[r.sOut] && lineUp(d, r.sOut) : !r.via || Object.entries(d.ifs).some(([n, i]) => i.ip && inNet(r.via, i.ip, i.mask) && lineUp(d, n));
     const live = r => r.proto === "ospf" ? ospfNbrs(d).length > 0 : r.proto === "eigrp" ? eigrpNbrs(d).length > 0 : true;
     const best = {}, learned = d.inLearn ? null : (d.inLearn = true, (() => { try { return learnedOspf(d); } finally { d.inLearn = false; } })());
     const routes = learned ? [...d.routes.filter(r => !(r.seed && r.proto === "ospf")), ...learned] : d.routes;
@@ -418,13 +418,20 @@ const DEV = (() => {
 
   /* show commands */
   const yes = b => b ? "up" : "down";
+  // interfaces in IOS order: each subinterface (G0/2.10) right after its parent, in number order
+  function ifEntries(d) {
+    const all = Object.entries(d.ifs), subs = all.filter(([n]) => /\./.test(n)), out = [];
+    for (const e of all.filter(([n]) => !/\./.test(n))) out.push(e, ...subs.filter(([n]) => n.split(".")[0] === e[0]).sort((a, b) => +a[0].split(".")[1] - +b[0].split(".")[1]));
+    return [...out, ...subs.filter(x => !out.includes(x))];
+  }
   function showIpIntBrief(d) {
-    const rows = Object.entries(d.ifs).map(([n, i]) => `${pad(n, 23)}${pad(i.ip || "unassigned", 16)}YES ${pad(i.ip ? (i.dhcp ? "DHCP" : "manual") : "unset", 7)}${pad(!i.up ? "administratively down" : physUp(d, n) ? "up" : "down", 22)}${yes(lineUp(d, n))}`);
+    const rows = ifEntries(d).map(([n, i]) => `${pad(n, 23)}${pad(i.ip || "unassigned", 16)}YES ${pad(i.ip ? (i.dhcp ? "DHCP" : "manual") : "unset", 7)}${pad(!i.up ? "administratively down" : physUp(d, n) ? "up" : "down", 22)}${yes(lineUp(d, n))}`);
     return [`Interface              IP-Address      OK? Method Status                Protocol`, ...rows];
   }
   function showIpRoute(d, only) {
     if (d.kind === "switch" && !d.routing) return [`Default gateway is ${d.gw}`, "", "Host               Gateway           Last Use    Total Uses  Interface", "ICMP redirect cache is empty"];
-    const inst = installed(d).filter(only || (() => true)), all = [...(only ? [] : connected(d)), ...inst];
+    // a filter applies to connected routes too (show ip route connected lists the C and L lines)
+    const inst = installed(d).filter(only || (() => true)), all = [...(only ? connected(d).filter(only) : connected(d)), ...inst];
     const def = installed(d).find(r => r.p === 0);
     const lines = ["Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP", "       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area",
       "       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2", "       E1 - OSPF external type 1, E2 - OSPF external type 2",
@@ -445,6 +452,8 @@ const DEV = (() => {
       for (const r of rs.sort((a, b) => ip2n(a.net) - ip2n(b.net) || a.p - b.p)) {
         const code = pad(r.code, head ? 9 : 6), dest = r.net + (head && masks.size === 1 ? "" : "/" + r.p);
         if (r.code === "C" || r.code === "L") lines.push(`${code}${dest} is directly connected, ${r.out}`);
+        else if (r.sOut && !r.via) lines.push(`${code}${dest} is directly connected, ${r.sOut}`);
+        else if (r.sOut) lines.push(`${code}${dest} [${r.ad}/${r.metric}] via ${r.via}, ${r.sOut}`);
         else lines.push(`${code}${dest} [${r.ad}/${r.metric}] via ${r.via}${r.out ? ", 00:12:41, " + r.out : ""}`);
       }
     }
@@ -470,7 +479,9 @@ const DEV = (() => {
   }
   function showIntStatus(d) {
     const rows = Object.entries(d.ifs).filter(([n]) => !/^(Vlan|Loopback|Tunnel)/.test(n)).map(([n, i]) => {
-      const err = i.err ? "err-disabled" : !i.up ? "disabled" : i.proto ? "connected" : "notconnect";
+      // an access port whose VLAN was deleted passes no traffic: IOS lists it as inactive
+      const gone = d.vlans && !i.routed && i.mode !== "trunk" && !d.vlans[i.vlan || 1];
+      const err = i.err ? "err-disabled" : !i.up ? "disabled" : gone ? "inactive" : i.proto ? "connected" : "notconnect";
       const vl = i.routed ? "routed" : i.mode === "trunk" ? "trunk" : i.vlan;
       const dup = i.duplex ? i.duplex : i.proto && i.up ? "a-full" : "auto", spd = i.speed ? i.speed : i.proto && i.up ? (/^Fa/.test(short(n)) ? "a-100" : "a-1000") : "auto";
       return `${pad(short(n), 10)}${pad(i.desc.slice(0, 18), 19)}${pad(err, 13)}${pad(vl, 11)}${pad(dup, 7)}${pad(spd, 7)}${/^Fa/.test(short(n)) ? "10/100BaseTX" : /^Po/.test(short(n)) ? "" : "10/100/1000BaseTX"}`.trimEnd();
@@ -497,7 +508,8 @@ const DEV = (() => {
     if (d.pwEnc) L.push("service password-encryption");
     L.push("!", `hostname ${d.host}`, "!");
     if (d.boot) L.push(`boot system ${d.boot}`);
-    if (d.secret) L.push(`enable secret 9 $9$${"x".repeat(20)}`);
+    if (d.secret) L.push(`enable secret ${d.secret.type || 5} ${fakeHash(d.secret.type || 5, d.secret.pw || "")}`);
+    if (d.enablePw) L.push(d.pwEnc ? `enable password 7 ${type7(d.enablePw)}` : `enable password ${d.enablePw}`);
     for (const u of d.users || []) L.push(`username ${u.name}${u.priv ? " privilege " + u.priv : ""} secret 9 $9$${"y".repeat(20)}`);
     if (d.aaa) L.push("aaa new-model", ...d.aaa.lines);
     if (d.tz) L.push(`clock timezone ${d.tz.name} ${d.tz.off}`);
@@ -511,7 +523,7 @@ const DEV = (() => {
     if (d.v6routingSet) L.push("ipv6 unicast-routing");
     if (d.kind === "switch") { for (const [v, n] of Object.entries(d.vlans)) if (+v !== 1) L.push("!", `vlan ${v}`, ` name ${n}`); if (d.stp.mode === "rapid-pvst") L.push("spanning-tree mode rapid-pvst"); for (const [v, p] of Object.entries(d.stp.prio)) L.push(`spanning-tree vlan ${v} priority ${p}`); }
     L.push("!");
-    for (const [n, i] of Object.entries(d.ifs)) {
+    for (const [n, i] of ifEntries(d)) {
       L.push(`interface ${n}`); if (i.desc) L.push(` description ${i.desc}`);
       if (i.tun) { if (i.tun.src) L.push(` tunnel source ${i.tun.src}`); if (i.tun.dst) L.push(` tunnel destination ${i.tun.dst}`); }
       if (/\./.test(n) && i.dot1q) L.push(` encapsulation dot1Q ${i.dot1q}${i.native ? " native" : ""}`);
@@ -545,7 +557,7 @@ const DEV = (() => {
     if (d.kind === "switch" && d.routing) L.push("ip routing");
     if (d.kind === "switch" && d.gwSet) L.push(`ip default-gateway ${d.gw}`);
     if (d.nat && !d.nat.seed) { for (const [nm, p] of Object.entries(d.nat.pools)) L.push(`ip nat pool ${nm} ${p.start} ${p.end} ${p.plen ? "prefix-length " + p.plen : "netmask " + p.mask}`); for (const r of d.nat.rules) L.push(`ip nat inside source list ${r.acl} ${r.pool ? "pool " + r.pool : "interface " + r.iface}${r.overload ? " overload" : ""}`); for (const s of d.nat.statics) L.push(`ip nat inside source static ${s.local} ${s.global}`); }
-    for (const r of d.routes.filter(r => r.code.startsWith("S"))) L.push(`ip route ${r.net} ${p2m(r.p)} ${r.via}${r.ad !== 1 ? " " + r.ad : ""}`);
+    for (const r of d.routes.filter(r => r.code.startsWith("S"))) L.push(`ip route ${r.net} ${p2m(r.p)}${r.sOut ? " " + r.sOut : ""}${r.via ? " " + r.via : ""}${r.ad !== 1 ? " " + r.ad : ""}`);
     for (const r of (d.v6routes || []).filter(r => !r.seed)) L.push(`ipv6 route ${v6(r.net)}/${r.p}${r.out ? " " + r.out : ""}${r.via ? " " + v6(r.via) : ""}${r.ad && r.ad !== 1 ? " " + r.ad : ""}`);
     for (const [name, a] of Object.entries(d.acls || {})) { if (a.seed) continue; if (a.named) { L.push(`ip access-list ${a.type.toLowerCase()} ${name}`, ...a.lines.map(l => ` ${l.typed}`)); } else L.push(...a.lines.map(l => `access-list ${name} ${l.typed}`)); }
     // logging to a server and SNMP, where IOS prints them: after the routes and ACLs, before the lines
@@ -568,7 +580,16 @@ const DEV = (() => {
     const s = d.kind === "switch", m = d.model === 3560;
     return [`Cisco IOS Software, ${s ? (m ? "C3560 Software (C3560-IPSERVICESK9-M)" : "C2960 Software (C2960-LANBASEK9-M)") : "C2900 Software (C2900-UNIVERSALK9-M)"}, Version ${s ? "15.0(2)SE11, RELEASE SOFTWARE (fc3)" : "15.2(4)M5, RELEASE SOFTWARE (fc2)"}`, "",
       `${d.host} uptime is 2 hours, 14 minutes`, `System image file is "flash:${s ? (m ? "c3560-ipservicesk9-mz.150-2.SE11.bin" : "c2960-lanbasek9-mz.152-2.SE4.bin") : "c2900-universalk9-mz.SPA.152-4.M5.bin"}"`, "",
-      `${s ? (m ? "cisco WS-C3560-24PS" : "cisco WS-C2960-24TT-L") : "Cisco CISCO2911/K9"} (revision 1.0) with 524288K bytes of memory.`, `${Object.keys(d.ifs).filter(n => /Ethernet/.test(n)).length} Ethernet interfaces`, "Configuration register is 0x2102"];
+      `${s ? (m ? "cisco WS-C3560-24PS" : "cisco WS-C2960-24TT-L") : "Cisco CISCO2911/K9"} (revision 1.0) with 524288K bytes of memory.`, ...ifCounts(d), "Configuration register is 0x2102"];
+  }
+  // show version counts each interface type on its own line, as IOS does: "24 FastEthernet interfaces"
+  function ifCounts(d) {
+    const n = re => Object.keys(d.ifs).filter(x => re.test(x)).length, out = [];
+    const fa = n(/^FastEthernet/), gi = n(/^GigabitEthernet/), se = n(/^Serial/);
+    if (fa) out.push(`${fa} FastEthernet interface${fa > 1 ? "s" : ""}`);
+    if (gi) out.push(`${gi} Gigabit Ethernet interface${gi > 1 ? "s" : ""}`);
+    if (se) out.push(`${se} Serial interface${se > 1 ? "s" : ""}`);
+    return out;
   }
   function showMac(d) {
     // the table empties on clear mac address-table, and fills again as soon as hosts send frames (any traffic in the drill)
@@ -577,10 +598,17 @@ const DEV = (() => {
     return ["          Mac Address Table", "-------------------------------------------", "", "Vlan    Mac Address       Type        Ports", "----    -----------       --------    -----",
       ...ms.map(([v, m, p]) => `${pad(" " + v, 8)}${pad(m, 18)}${pad("DYNAMIC", 12)}${p}`), `Total Mac Addresses for this criterion: ${ms.length}`];
   }
+  // a stand in for a secret's hash: the right shape for its type, the same for the same password, never reversible
+  function fakeHash(type, pw) {
+    const abc = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"; let h = 2166136261, out = "";
+    for (let k = 0; k < (type === 5 ? 26 : 57); k++) { h = Math.imul(h ^ (pw.charCodeAt(k % Math.max(pw.length, 1)) || 7) ^ k, 16777619) >>> 0; out += abc[h % 64]; }
+    return type === 5 ? `$1$${out.slice(0, 4)}$${out.slice(4)}` : `$${type}$${out.slice(0, 14)}$${out.slice(14, 57)}`;
+  }
   function showArp(d) {
     const own = Object.entries(d.ifs).filter(([n, i]) => i.ip && lineUp(d, n)).map(([n, i]) => [i.ip, macOf(d, n), n, "-"]);
     const learned = (d.arp || []).filter(a => Object.entries(d.ifs).some(([n, i]) => n === a[2] && lineUp(d, n)));
-    return ["Protocol  Address          Age (min)  Hardware Addr   Type   Interface", ...[...own, ...learned.map(a => [...a, "4"])].map(([ip, mac, n, age]) => `Internet  ${pad(ip, 17)}${pad(lpad(age, 4), 11)}${pad(mac, 16)}ARPA   ${n}`)];
+    const inc = (d.incomplete || []).map(ip => `Internet  ${pad(ip, 17)}${pad(lpad("0", 4), 11)}${pad("Incomplete", 16)}ARPA`);
+    return ["Protocol  Address          Age (min)  Hardware Addr   Type   Interface", ...[...own, ...learned.map(a => [a[0], a[1], a[2], a[3] || "4"])].sort((a, b) => ip2n(a[0]) - ip2n(b[0])).map(([ip, mac, n, age]) => `Internet  ${pad(ip, 17)}${pad(lpad(age, 4), 11)}${pad(mac, 16)}ARPA   ${n}`), ...inc];
   }
 
   /* spanning tree: the root is the lowest bridge ID (priority + VLAN, then MAC). In a drill with one switch, the root is
@@ -641,6 +669,7 @@ const DEV = (() => {
     const r = all[0]; if (!r) return ["% Network not in table"];
     const dyn = r.code === "O" || r.code === "D", from = r.code === "O" ? nbrRid(d) : r.via;
     const known = r.code === "C" || r.code === "L" ? "connected" : r.code.startsWith("S") ? "static" : r.code === "O" ? `ospf ${d.ospf.pid}` : `eigrp ${d.eigrp ? d.eigrp.as : 100}`;
+    if (r.sOut && !r.via) return [`Routing entry for ${r.net}/${r.p}`, `  Known via "static", distance ${r.ad}, metric 0 (connected)`, "  Routing Descriptor Blocks:", `  * directly connected, via ${r.sOut}`, "      Route metric is 0, traffic share count is 1"];
     if (r.code === "C" || r.code === "L") return [`Routing entry for ${r.net}/${r.p}`, `  Known via "${known}", distance 0, metric 0 (connected, via interface)`, "  Routing Descriptor Blocks:", `  * directly connected, via ${r.out}`, "      Route metric is 0, traffic share count is 1"];
     return [`Routing entry for ${r.net}/${r.p}`, `  Known via "${known}", distance ${r.ad}, metric ${r.metric || 0}${r.code === "O" ? ", type intra area" : ""}`, ...(dyn ? [`  Last update from ${r.via} on ${r.out}, 00:12:41 ago`] : []), "  Routing Descriptor Blocks:",
       `  * ${r.via}${dyn ? `, from ${from}, 00:12:41 ago, via ${r.out}` : ""}`, `      Route metric is ${r.metric || 0}, traffic share count is 1`];
@@ -651,7 +680,7 @@ const DEV = (() => {
     if (i.routed) return [`Name: ${ifn.short}`, "Switchport: Disabled"];
     return [`Name: ${ifn.short}`, "Switchport: Enabled", `Administrative Mode: ${i.admin === "trunk" ? "trunk" : i.admin && i.admin.startsWith("dynamic") ? i.admin : "static access"}`, `Operational Mode: ${trunk ? "trunk" : "static access"}`,
       `Administrative Trunking Encapsulation: ${i.encap || d.model !== 3560 ? "dot1q" : "negotiate"}`, ...(trunk ? ["Operational Trunking Encapsulation: dot1q"] : []),
-      `Negotiation of Trunking: ${i.noneg || i.admin === "access" ? "Off" : "On"}`, `Access Mode VLAN: ${i.vlan || 1} (${vlanName(d, i.vlan || 1)})`, `Trunking Native Mode VLAN: ${i.native || 1} (${(i.native || 1) === 1 ? "default" : vlanName(d, i.native)})`,
+      `Negotiation of Trunking: ${i.noneg || i.admin === "access" ? "Off" : "On"}`, `Access Mode VLAN: ${i.vlan || 1} (${d.vlans && !d.vlans[i.vlan || 1] ? "Inactive" : vlanName(d, i.vlan || 1)})`, `Trunking Native Mode VLAN: ${i.native || 1} (${(i.native || 1) === 1 ? "default" : vlanName(d, i.native)})`,
       `Voice VLAN: ${i.voice ? i.voice + " (" + vlanName(d, i.voice) + ")" : "none"}`, `Trunking VLANs Enabled: ${i.allowed ? vlanText(i.allowed) : "ALL"}`];
   }
   function showOspfIf(d, only) {
@@ -866,7 +895,7 @@ const DEV = (() => {
       ...vs.map(v => { const ps = stpPorts(d, v).ports, b = ps.filter(p => p.sts === "BLK").length; return `${pad("VLAN" + String(v).padStart(4, "0"), 23)}${lpad(b, 8)}${lpad(0, 10)}${lpad(0, 9)}${lpad(ps.length - b, 11)}${lpad(ps.length, 11)}`; })];
   }
   function showIpInt(d, only) {
-    return Object.entries(d.ifs).filter(([n]) => !only || n === only).flatMap(([n, i]) => [`${n} is ${statusOf(d, n)}, line protocol is ${yes(lineUp(d, n))}`,
+    return ifEntries(d).filter(([n]) => !only || n === only).flatMap(([n, i]) => [`${n} is ${statusOf(d, n)}, line protocol is ${yes(lineUp(d, n))}`,
       ...(i.ip ? [`  Internet address is ${i.ip}/${m2p(i.mask)}`, `  Broadcast address is 255.255.255.255`, "  MTU is 1500 bytes", i.helper ? `  Helper address is ${i.helper}` : "  Helper address is not set",
         `  Outgoing access list is ${(i.acl && i.acl.out) || "not set"}`, `  Inbound  access list is ${(i.acl && i.acl.in) || "not set"}`, "  Proxy ARP is enabled", ...(i.nat ? [`  IP NAT ${i.nat}`] : [])] : ["  Internet protocol processing disabled"])]);
   }
@@ -888,7 +917,7 @@ const DEV = (() => {
       s ? `${pad("SW" + (d.n === 1 ? 2 : 1), 20)}${pad(short(d.up[0]), 15)}120        B               ${short(d.up[0])}` : `${pad("R" + d.peer, 20)}Gi0/0          120        R               Gi0/0`, "", "Total entries displayed: 1"];
   }
   const SHOW = [
-    ["show ip route static", d => showIpRoute(d, r => r.code[0] === "S")], ["show ip route eigrp", d => showIpRoute(d, r => r.code[0] === "D")], ["show ip route ospf", d => showIpRoute(d, r => r.code[0] === "O")],
+    ["show ip route static", d => showIpRoute(d, r => r.code[0] === "S")], ["show ip route connected", d => showIpRoute(d, r => r.code === "C" || r.code === "L")], ["show ip route eigrp", d => showIpRoute(d, r => r.code[0] === "D")], ["show ip route ospf", d => showIpRoute(d, r => r.code[0] === "O")],
     ["show ip route <ip>", (d, c) => isIp(c[0]) ? (d.kind === "switch" && !d.routing ? showIpRoute(d) : routeFor(d, c[0])) : null],
     ["show mac address-table interface <if>", (d, c) => { const f = ifName(c[0]); return f ? filterMac(d, f.short) : null; }], ["show mac address-table address <mac>", (d, c) => filterMac(d, c[0])],
     ["show interfaces <if> switchport", (d, c) => { const f = ifName(c[0]); return f ? switchportOf(d, f) : null; }],
@@ -913,7 +942,9 @@ const DEV = (() => {
     ["show ip arp inspection vlan <n>", (d, c) => showDai(d, c[0])], ["show ip arp inspection", d => showDai(d)],
     ["show vrrp brief", d => ["Interface          Grp Pri Time  Own Pre State   Master addr     Group addr", ...(Object.keys(d.vrrp).length ? Object.entries(d.vrrp).flatMap(([n, gs]) => Object.entries(gs).map(([g, v]) => { const pri = v.pri || 100, win = pri > 100; return `${pad(short(n), 19)}${pad(g, 4)}${pad(pri, 4)}${pad(Math.round((256 - pri) * 1000 / 256 + 3000), 6)}${pad("", 5)}${pad(v.pre === false ? "N" : "Y", 4)}${pad(win ? "Master" : "Backup", 8)}${pad(win ? (d.ifs[n] || {}).ip : n2ip(ip2n(v.vip) - 252), 16)}${v.vip}`; })) : ["Gi0/1              1   110 3570       Y  Master  192.168.1.1     192.168.1.254"])]],
     ["show power inline", () => ["Available:370.0(w)  Used:15.4(w)  Remaining:354.6(w)", "", "Interface Admin  Oper       Power   Device              Class Max", "                           (Watts)", "--------- ------ ---------- ------- ------------------- ----- ----", "Fa0/1     auto   on         6.3     IP Phone 7960       n/a   15.4", "Fa0/2     auto   off        0.0     n/a                 n/a   15.4"]],
-    ["show interfaces transceiver", () => ["                                           Optical   Optical", "           Temperature  Voltage  Current   Tx Power  Rx Power", "Port       (Celsius)    (Volts)  (mA)      (dBm)     (dBm)", "---------  -----------  -------  --------  --------  --------", "Gi0/1        31.2       3.31     6.1      -2.4      -3.1"]],
+    // optics are reported only for SFP ports with a module in them: this lab's 2960-24TT-L switches and 2911 routers have
+    // copper ports only, so IOS prints nothing (an optic reading on a copper port would be invented)
+    ["show interfaces transceiver", () => []],
     ["show ip access-lists", d => showAcls(d)], ["show access-lists", d => showAcls(d)],
     ["show hosts", d => showHosts(d)],
     ["show policy-map interface <if>", (d, c) => { const f = ifName(c[0]); return f ? showPolicy(d, f.long) : null; }],
@@ -921,7 +952,7 @@ const DEV = (() => {
     ["show ip interface brief", d => showIpIntBrief(d)], ["show ip route", d => showIpRoute(d)],
     ["show running-config", d => showRun(d)], ["show startup-config", d => d.saved ? showRun(d).slice(1).map(l => l.replace("Current configuration", "Using 1532 out of 262144 bytes")) : ["startup-config is not present"]],
     ["show version", d => showVersion(d)], ["show interfaces status", d => showIntStatus(d)], ["show interfaces trunk", d => showTrunk(d)],
-    ["show interfaces description", d => ["Interface                      Status         Protocol Description", ...Object.entries(d.ifs).map(([n, i]) => `${pad(short(n), 31)}${pad(!i.up ? "admin down" : physUp(d, n) ? "up" : "down", 15)}${pad(yes(lineUp(d, n)), 9)}${i.desc}`.trimEnd())]],
+    ["show interfaces description", d => ["Interface                      Status         Protocol Description", ...ifEntries(d).map(([n, i]) => `${pad(short(n), 31)}${pad(!i.up ? "admin down" : physUp(d, n) ? "up" : "down", 15)}${pad(yes(lineUp(d, n)), 9)}${i.desc}`.trimEnd())]],
     ["show interfaces <if>", (d, c) => { const f = ifName(c[0]); return f ? showInterface(d, f) : null; }], ["show vlan brief", d => showVlanBrief(d)], ["show vlan", d => showVlanBrief(d)],
     ["show mac address-table", d => showMac(d)], ["show mac address-table dynamic", d => showMac(d)], ["show arp", d => showArp(d)], ["show ip arp", d => showArp(d)],
     ["show spanning-tree summary", d => showSpanSummary(d)], ["show spanning-tree", d => Object.keys(d.vlans).map(Number).filter(v => v < 1002 && stpPorts(d, v).ports.length).flatMap((v, k) => [...(k ? [""] : []), ...showStp(d, v)])], ["show spanning-tree vlan <n>", (d, c) => showStp(d, +c[0])],
@@ -938,6 +969,11 @@ const DEV = (() => {
     const full = SHOW.find(([pat]) => match(toks, pat));
     if (d.kind !== "switch" && full && SWITCH_ONLY.test(full[0])) return [" ".repeat(5) + "^", "% Invalid input detected at '^' marker.", "(that is a switch command; this device is a router)"];
     if (match(toks, "show ip interface")) return showIpInt(d);
+    // show interfaces fa0/1 status: the heading and that port's row of show interfaces status
+    if (toks.length === 4 && /^int/i.test(toks[1]) && /^stat/i.test(toks[3]) && ifName(toks[2])) {
+      const all = showIntStatus(d), want = short(ifName(toks[2]).long);
+      return [all[0], ...all.slice(1).filter(l => l.split(/\s+/)[0] === want)];
+    }
     // show access-lists 10 (or a name): just that list, as IOS prints it; an unknown name prints nothing
     if (toks.length === 3 && /^acc/i.test(toks[1]) && kw(toks[0], "show") || toks.length === 4 && kw(toks[1], "ip") && /^acc/i.test(toks[2])) {
       const nm = toks[toks.length - 1]; if (nm !== "|") { const all = showAcls(d), out = []; let on = false;
@@ -948,8 +984,12 @@ const DEV = (() => {
     for (const [pat, fn] of SHOW) { const c = match(toks, pat); if (c) { const out = fn(d, c); if (out) return out; } }
     // "show running-config | include x": filter the output, as IOS does
     const pipe = toks.indexOf("|");
-    if (pipe > 0) { const base = show(d, toks.slice(0, pipe)), how = (toks[pipe + 1] || "").toLowerCase(), pat = toks.slice(pipe + 2).join(" ").toLowerCase();
-      if (base && base.sim !== false) { if (how.startsWith("s")) { const out = []; let on = false; for (const l of base) { if (!/^\s/.test(l)) on = l.toLowerCase().includes(pat); if (on) out.push(l); } return out; } if (how.startsWith("b")) { const k = base.findIndex(l => l.toLowerCase().includes(pat)); return k < 0 ? [] : base.slice(k); } return base.filter(l => how.startsWith("e") ? !l.toLowerCase().includes(pat) : l.toLowerCase().includes(pat)); } }
+    if (pipe > 0) { const typed = String(d.rawLine || "").match(/\|\s*\S+\s+(.*)$/), base = show(d, toks.slice(0, pipe)), how = (toks[pipe + 1] || "").toLowerCase(), pat = (typed ? typed[1].trim() : toks.slice(pipe + 2).join(" ")).toLowerCase();
+      // IOS reads the pattern as a regular expression ("include enable|service" matches either word); one that is not
+      // valid as one is matched as plain text
+      let re = null; try { re = new RegExp(pat, "i"); } catch (e) { re = null; }
+      const hit = l => re ? re.test(l) : l.toLowerCase().includes(pat);
+      if (base && base.sim !== false) { if (how.startsWith("s")) { const out = []; let on = false; for (const l of base) { if (!/^\s/.test(l)) on = hit(l); if (on) out.push(l); } return out; } if (how.startsWith("b")) { const k = base.findIndex(hit); return k < 0 ? [] : base.slice(k); } return base.filter(l => how.startsWith("e") ? !hit(l) : hit(l)); } }
     return Object.assign([`(this lab does not model the output of "${toks.join(" ")}" yet)`], { sim: false });
   }
 
@@ -964,7 +1004,10 @@ const DEV = (() => {
     const t = words(line); if (!t.length) return [];
     if (d.kind === "pc") return pc(d, t);
     if (d.kind === "linux") return linux(d, t);
-    if (kw(t[0], "do") && t.length > 1 && /^(config|dhcp)/.test(mode)) return run(d, "exec", t.slice(1).join(" "));
+    d.rawLine = line;   // the line as typed, for free text such as a description or a filter pattern
+    if (kw(t[0], "do") && t.length > 1 && /^(config|dhcp)/.test(mode)) return run(d, "exec", String(line).trim().replace(/^\S+\s+/, ""));
+    // show is an EXEC command: in a configuration mode IOS rejects it at its first letter (use do show ...)
+    if (starts(t, "show") && /^(config|dhcp)/.test(mode)) return [" ".repeat((prompt || "R1(config)#").length) + "^", "% Invalid input detected at '^' marker.", ""];
     if (starts(t, "show")) return show(d, t);
     if (mode === "user" && match(t, "enable")) return [];
     if (match(t, "configure terminal")) return ["Enter configuration commands, one per line.  End with CNTL/Z."];
@@ -988,11 +1031,37 @@ const DEV = (() => {
     const big = (t.find((x, k) => kw(t[k - 1] || "", "size") && /^\d+$/.test(x)) || 100), n = +(t.find((x, k) => kw(t[k - 1] || "", "repeat") && /^\d+$/.test(x)) || 5);
     const out = [];
     if (name) { if (!ip) return [`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"})`, `% Unrecognized host or address, or protocol not running.`]; out.push(`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"}) [OK]`, ""); }
-    const ok = d.kind !== "router" || !isIp(ip) || canReach(d, ip), mark = ok ? "!" : ".";
+    let ok = d.kind !== "router" || !isIp(ip) || canReach(d, ip), mark = ok ? "!" : ".", first = "";
+    // on a LAN whose hosts this world defines, a first ping waits for ARP (.!!!!), and an address nobody holds gets
+    // no ARP reply: five timeouts and an Incomplete entry
+    const lan = d.kind === "router" && isIp(ip) && ok && lanOf(d, ip);
+    if (lan) {
+      d.arp = d.arp || []; d.incomplete = d.incomplete || [];
+      if (!lanHost(d, ip)) { ok = false; mark = "."; if (!d.incomplete.includes(ip)) d.incomplete.push(ip); }
+      else if (!d.arp.some(a => a[0] === ip) && ip !== d.ifs[lan].ip) { first = "."; d.arp.push([ip, lanMac(d.w, ip), lan, "0"]); d.incomplete = d.incomplete.filter(x => x !== ip); }
+    }
+    const got = ok ? n - first.length : 0;
+    if (lan) return [...out, "Type escape sequence to abort.", `Sending ${n}, ${big}-byte ICMP Echos to ${ip}, timeout is 2 seconds:`, (first + mark.repeat(n - first.length)).slice(0, 70),
+      got ? `Success rate is ${Math.floor(100 * got / n)} percent (${got}/${n}), round-trip min/avg/max = 1/1/2 ms` : `Success rate is 0 percent (0/${n})`];
     return [...out, "Type escape sequence to abort.", `Sending ${n}, ${big}-byte ICMP Echos to ${/:/.test(ip) ? v6(ip) : ip}, timeout is 2 seconds:`, ...(t.some(x => /^df-bit$/i.test(x)) ? ["Packet sent with the DF bit set"] : []), mark.repeat(Math.min(n, 70)), ...(n > 70 ? [mark.repeat(n - 70)] : []),
       ok ? `Success rate is 100 percent (${n}/${n}), round-trip min/avg/max = 1/1/2 ms` : `Success rate is 0 percent (0/${n})`];
   }
   // a router reaches an address on its own up interfaces' networks, or through a route in its table
+  // R1's and R2's LANs (192.168.1.0/24 and 192.168.2.0/24): the interface on that LAN, if the address is on it
+  function lanOf(d, ip) {
+    const e = Object.entries(d.ifs).find(([n, i]) => i.ip && i.mask === "255.255.255.0" && /^192\.168\.[12]\.\d+$/.test(i.ip) && inNet(ip, i.ip, i.mask) && lineUp(d, n));
+    return e && e[0];
+  }
+  // who is on those LANs: the gateway, the two switches, the two PCs, any address a device in the session holds, an
+  // address this router leased or knows by name
+  function lanHost(d, ip) {
+    const h = +ip.split(".")[3];
+    if ([1, 2, 3, 10, 11].includes(h)) return true;
+    if (d.w.devs.some(x => x.ifs && Object.values(x.ifs).some(i => i.ip === ip))) return true;
+    if ((d.arp || []).some(a => a[0] === ip)) return true;
+    if (d.hosts && Object.values(d.hosts).includes(ip)) return true;
+    return !!(d.dhcp && d.dhcp.order && d.dhcp.order.length && leasesOf(d).some(l => l[0] === ip));
+  }
   function canReach(d, ip) {
     return Object.entries(d.ifs).some(([n, i]) => i.ip && inNet(ip, i.ip, i.mask) && lineUp(d, n)) || [...connected(d), ...installed(d)].some(r => inNet(ip, r.net, p2m(r.p)));
   }
@@ -1033,7 +1102,7 @@ const DEV = (() => {
   function lanMac(w, ip) {
     for (const x of w.devs) if (x.ifs) for (const [n, i] of Object.entries(x.ifs)) if (i.ip === ip) return macOf(x, n);
     const h = +ip.split(".")[3];
-    return h === 1 ? macAt("router", 1, 2) : h <= 9 ? macAt("switch", h - 1, 27) : "0050.7966.68" + hx(h, 2);
+    return h === 1 ? macAt("router", 1, 2) : h <= 9 ? macAt("switch", h - 1, 27) : h < 100 ? "0050.7966.68" + String(h).padStart(2, "0") : "0050.7966.6" + h;
   }
   /* a Windows PC */
   function pc(d, t) {
@@ -1143,11 +1212,11 @@ const DEV = (() => {
       if (r.via && /^fe80/i.test(r.via) && !r.out) return ["% Interface has to be specified for a link-local nexthop"];
       d.v6routes = d.v6routes.filter(x => !(x.seed && v6net(x.net, x.p) === v6net(r.net, r.p))); d.v6routes.push(r); return [];
     }
-    if (starts(t, "description") && cur) { tg().forEach(([, i]) => { i.desc = t.slice(1).join(" "); }); return []; }
+    if (starts(t, "description") && cur) { const raw = String(d.rawLine || "").trim().replace(/^\S+\s*/, "") || t.slice(1).join(" "); tg().forEach(([, i]) => { i.desc = raw; }); return []; }
     if (starts(t, "speed") && cur) { tg().forEach(([, i]) => { i.speed = kw(t[1], "auto") ? null : t[1]; }); return []; }
     if (starts(t, "duplex") && cur) { tg().forEach(([, i]) => { i.duplex = kw(t[1], "auto") ? null : (t[1] || "").toLowerCase().startsWith("h") ? "half" : "full"; }); return []; }
     if (match(t, "no switchport") && cur) { tg().forEach(([, i]) => { i.routed = true; i.mode = null; }); return []; }
-    if (match(t, "switchport trunk encapsulation dot1q") && cur) { if (d.kind === "switch" && d.model !== 3560) return ["                                  ^", "% Invalid input detected at '^' marker."]; tg().forEach(([, i]) => { i.encap = true; }); return []; }
+    if (match(t, "switchport trunk encapsulation dot1q") && cur) { if (d.kind === "switch" && d.model !== 3560) return [" ".repeat(`${d.host}(${mode})#switchport trunk `.length) + "^", "% Invalid input detected at '^' marker."]; tg().forEach(([, i]) => { i.encap = true; }); return []; }
     if (starts(t, "switchport mode") && cur) {
       const m = t.slice(2).join(" ").toLowerCase(), admin = /^t/.test(m) ? "trunk" : /^a/.test(m) ? "access" : /des/.test(m) ? "dynamic desirable" : /auto/.test(m) ? "dynamic auto" : "access";
       if (admin === "trunk" && d.kind === "switch" && d.model === 3560 && !cur.encap && !d.range) return [`Command rejected: An interface whose trunk encapsulation is "Auto" can not be configured to "trunk" mode.`];
@@ -1163,7 +1232,15 @@ const DEV = (() => {
     if (match(t, "switchport nonegotiate") && cur) { tg().forEach(([, i]) => { i.noneg = true; }); return []; }
     if (starts(t, "switchport access vlan") && cur) { const v = +t[3]; tg().forEach(([, i]) => { i.vlan = v; }); if (!d.vlans[v]) { d.vlans[v] = "VLAN" + String(v).padStart(4, "0"); return ["% Access VLAN does not exist. Creating vlan " + v]; } return []; }
     if (starts(t, "switchport voice vlan") && cur) { const v = +t[3]; tg().forEach(([, i]) => { i.voice = v; }); if (!d.vlans[v]) { d.vlans[v] = "VLAN" + String(v).padStart(4, "0"); return ["% Voice VLAN does not exist. Creating vlan " + v]; } return []; }
-    if (starts(t, "switchport trunk native vlan") && cur) { tg().forEach(([, i]) => { i.native = +t[4]; }); return []; }
+    if (starts(t, "switchport trunk native vlan") && cur) { tg().forEach(([, i]) => { i.native = +t[4]; });
+      // CDP carries each end's native VLAN: on the uplink to the other switch, a mismatch is logged, as IOS does
+      const n = d.cur;
+      if (d.kind === "switch" && d.cdp && !d.range && n === d.up[0] && d.ifs[n].mode === "trunk" && lineUp(d, n)) {
+        const peerName = `SW${d.n === 1 ? 2 : 1}`, peer = find(d.w, peerName), pn = peer && peer.up ? peer.up[0] : n, pi = peer && peer.ifs && peer.ifs[pn];
+        const theirs = (pi && pi.native) || 1, mine = d.ifs[n].native || 1;
+        if (theirs !== mine) return [`${now()}: %CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on ${n} (${mine}), with ${peerName} ${pn} (${theirs}).`];
+      }
+      return []; }
     if (starts(t, "switchport trunk allowed vlan") && cur) {
       const op = (t[4] || "").toLowerCase(), list = t[5] || "";
       for (const [, i] of tg()) {
@@ -1189,6 +1266,9 @@ const DEV = (() => {
     }
     if (starts(t, "vlan") && /^\d+$/.test(t[1] || "") && /^config(-vlan)?$/.test(mode)) { if (!d.vlans) return []; if (!d.vlans[t[1]]) d.vlans[t[1]] = "VLAN" + String(t[1]).padStart(4, "0"); d.curVlan = t[1]; return []; }
     if (starts(t, "name") && mode === "config-vlan" && d.curVlan) { d.vlans[d.curVlan] = t[1]; return []; }
+    if (kw(t[0], "no") && kw(t[1] || "", "vlan") && /^\d+$/.test(t[2] || "") && /^config(-vlan)?$/.test(mode) && d.vlans) {
+      const v = +t[2]; if (v === 1 || (v >= 1002 && v <= 1005)) return [`%Default VLAN ${v} may not be deleted.`];
+      delete d.vlans[v]; return []; }
     if (starts(t, "spanning-tree portfast") && mode !== "config" && cur) { tg().forEach(([, i]) => { i.portfast = true; });
       return ["%Warning: portfast should only be enabled on ports connected to a single", " host. Connecting hubs, concentrators, switches, bridges, etc... to this", " interface  when portfast is enabled, can cause temporary bridging loops.", " Use with CAUTION", "", `%Portfast has been configured on ${d.cur} but will only`, " have effect when the interface is in a non-trunking mode."]; }
     if (starts(t, "spanning-tree bpduguard enable") && cur) { tg().forEach(([, i]) => { i.bpduguard = true; }); return []; }
@@ -1220,12 +1300,15 @@ const DEV = (() => {
     if (match(t, "ip routing")) { if (d.kind === "switch") d.routing = true; return []; }
     if (starts(t, "ip default-gateway")) { d.gw = t[2]; d.gwSet = true; return []; }
     if (starts(t, "ip route") && t.length >= 5) {
-      const ad = /^\d+$/.test(t[5] || "") ? +t[5] : 1, p = m2p(t[3]);
+      const sOut = ifName(t[4]) && !isIp(t[4]) ? ifName(t[4]).long : null, rest = t.slice(sOut ? 5 : 4);
+      const via = isIp(rest[0] || "") ? rest.shift() : null, ad = /^\d+$/.test(rest[0] || "") ? +rest[0] : 1, p = m2p(t[3]);
+      if (!via && !sOut) return [];
       // your route replaces the example route to the same prefix, unless yours is a backup (a higher AD), which leaves it in place
-      d.routes = d.routes.filter(r => !(r.seed && r.net === t[2] && r.p === p && ad <= r.ad) && !(r.code[0] === "S" && r.net === t[2] && r.p === p && r.via === t[4]));
-      d.routes.push({ code: t[2] === "0.0.0.0" ? "S*" : "S", net: t[2], p, ad, metric: 0, via: t[4] }); return [];
+      d.routes = d.routes.filter(r => !(r.seed && r.net === t[2] && r.p === p && ad <= r.ad) && !(r.code[0] === "S" && r.net === t[2] && r.p === p && r.via === via && (r.sOut || null) === sOut));
+      d.routes.push({ code: t[2] === "0.0.0.0" ? "S*" : "S", net: t[2], p, ad, metric: 0, via, ...(sOut ? { sOut } : {}) }); return [];
     }
-    if (kw(t[0], "no") && starts(t.slice(1), "ip route")) { const p = m2p(t[4] || "0.0.0.0"); d.routes = d.routes.filter(r => !(r.code[0] === "S" && r.net === t[3] && r.p === p && (!t[5] || r.via === t[5]))); return []; }
+    if (kw(t[0], "no") && starts(t.slice(1), "ip route")) { const p = m2p(t[4] || "0.0.0.0"), o = t[5] && ifName(t[5]) && !isIp(t[5]) ? ifName(t[5]).long : null, v = o ? t[6] : t[5];
+      d.routes = d.routes.filter(r => !(r.code[0] === "S" && r.net === t[3] && r.p === p && (!o || r.sOut === o) && (!v || !isIp(v) || r.via === v))); return []; }
     // HSRP and VRRP
     if (starts(t, "standby version") && cur) { d.hsrpVer[d.cur] = +t[2]; return []; }
     if (starts(t, "standby") && cur && /^\d+$/.test(t[1] || "")) {
@@ -1249,7 +1332,10 @@ const DEV = (() => {
       return [`The name for the keys will be: ${d.host}.${d.domain}`, ...(bits ? [""] : ["Choose the size of the key modulus in the range of 360 to 4096 for your", "  General Purpose Keys. Choosing a key modulus greater than 512 may take", "  a few minutes.", "", "How many bits in the modulus [512]: 2048"]), `% The key modulus size is ${bits || 2048} bits`, `% Generating ${bits || 2048} bit RSA keys, keys will be non-exportable...`, "[OK] (elapsed time was 1 seconds)", "", ...(was ? [] : [`${now()}: %SSH-5-ENABLED: SSH 1.99 has been enabled`])];
     }
     if (starts(t, "ip ssh version")) { d.ssh.ver = +t[3]; return []; }
-    if (starts(t, "enable secret")) { d.secret = true; return []; }
+    // enable secret: hashed; IOS 15.2(4)M makes an MD5 (type 5) hash unless an algorithm is named (scrypt 9, sha256 8)
+    if (starts(t, "enable secret") || starts(t, "enable algorithm-type")) { const a = t.find((x, k) => kw(t[k - 1] || "", "algorithm-type")) || "";
+      d.secret = { type: /^sc/i.test(a) ? 9 : /^sh/i.test(a) ? 8 : 5, pw: t[t.length - 1] }; return []; }
+    if (starts(t, "enable password") && t[2]) { d.enablePw = t[t.length - 1]; return []; }
     if (starts(t, "username")) { const priv = t.find((x, k) => kw(t[k - 1] || "", "privilege")); d.users = (d.users || []).filter(u => u.name !== t[1]); d.users.push({ name: t[1], priv }); return []; }
     if (match(t, "service password-encryption")) { d.pwEnc = true; return []; }
     if (starts(t, "line console") || starts(t, "line con")) { d.line = "con"; return []; }

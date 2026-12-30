@@ -141,7 +141,64 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 write memory
 write</pre>
 <p>To undo a command, repeat it with <code>no</code> in front: <code>no hostname R1</code> puts the default name back.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Know each prompt: <code>&gt;</code> user EXEC, <code>#</code> privileged EXEC, <code>(config)#</code> global config, <code>(config-if)#</code> interface config.</li><li>enable secret wins over enable password. Type 7 (service password-encryption) is weak. Secret uses type 5, 8 or 9 hashing.</li><li>Unsaved changes vanish on reload. copy running-config startup-config (or write memory) saves them to NVRAM.</li><li>show commands need privileged mode or the do prefix inside config mode.</li><li>Console default: 9600 baud, 8 data bits, no parity, 1 stop bit.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Know each prompt: <code>&gt;</code> user EXEC, <code>#</code> privileged EXEC, <code>(config)#</code> global config, <code>(config-if)#</code> interface config.</li><li>enable secret wins over enable password. Type 7 (service password-encryption) is weak. Secret uses type 5, 8 or 9 hashing.</li><li>Unsaved changes vanish on reload. copy running-config startup-config (or write memory) saves them to NVRAM.</li><li>show commands need privileged mode or the do prefix inside config mode.</li><li>Console default: 9600 baud, 8 data bits, no parity, 1 stop bit.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Moving between modes, and show from config mode with do</summary><pre class="devex-t">R1&gt;enable
+R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#show ip interface brief
+           ^
+% Invalid input detected at '^' marker.
+
+R1(config)#do show ip interface brief
+Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/0     10.0.12.1       YES manual up                    up
+GigabitEthernet0/1     192.168.1.1     YES manual up                    up
+GigabitEthernet0/2     unassigned      YES unset  administratively down down
+Serial0/0/0            unassigned      YES unset  administratively down down
+R1(config)#end
+*Dec 21 10:33:02.534: %SYS-5-CONFIG_I: Configured from console by console
+R1#disable</pre><p class="devex-n">&gt; is user EXEC, # is privileged EXEC, (config)# is global configuration. show is an EXEC command, so in config mode IOS rejects it at the first letter; do runs it without leaving. end returns to #, disable to &gt;.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: enable secret, enable password and type 7, in the running config</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#enable password cisco
+R1(config)#enable secret ccna
+R1(config)#service password-encryption
+R1(config)#end
+*Dec 21 10:33:06.682: %SYS-5-CONFIG_I: Configured from console by console
+R1#show running-config | include enable|service
+service timestamps log datetime msec
+service password-encryption
+enable secret 5 $1$GEoW$TvdR0sIOjH7ZWkYWDvtRGs
+enable password 7 0822455D0A16</pre><p class="devex-n">The secret wins at the enable prompt: only ccna works. It is a hash (type 5, MD5, on this IOS 15.2; newer IOS makes type 8 or 9). service password-encryption turned the plain enable password into type 7, which is easily reversed, and left the secret alone.</p></details><details class="devex"><summary>See it on Router <span class="devex-k">(router)</span>: Set the hostname and save it, so it survives a reload</summary><pre class="devex-t">Router#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+Router(config)#hostname R1
+R1(config)#end
+*Dec 21 10:33:08.756: %SYS-5-CONFIG_I: Configured from console by console
+R1#copy running-config startup-config
+Destination filename [startup-config]?
+Building configuration...
+[OK]
+R1#show startup-config | include hostname
+hostname R1</pre><p class="devex-n">The running config lives in RAM and is lost on reload; copy running-config startup-config (or write memory) saves it to NVRAM, where the router reads it at boot.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A console password, and log messages that stop cutting into your typing</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#line con 0
+R1(config-line)#password ccnacon
+R1(config-line)#login
+R1(config-line)#logging synchronous
+R1(config-line)#end
+*Dec 21 10:33:12.904: %SYS-5-CONFIG_I: Configured from console by console
+R1#show running-config | section line con
+line con 0
+ password ccnacon
+ logging synchronous
+ login</pre><p class="devex-n">Line settings are typed in line configuration mode, R1(config-line)#. login makes the console ask for the password; logging synchronous reprints your half typed line after a log message.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: show version: the IOS, the uptime and the config register</summary><pre class="devex-t">R1#show version
+Cisco IOS Software, C2900 Software (C2900-UNIVERSALK9-M), Version 15.2(4)M5, RELEASE SOFTWARE (fc2)
+
+R1 uptime is 2 hours, 14 minutes
+System image file is &quot;flash:c2900-universalk9-mz.SPA.152-4.M5.bin&quot;
+
+Cisco CISCO2911/K9 (revision 1.0) with 524288K bytes of memory.
+3 Gigabit Ethernet interfaces
+1 Serial interface
+Configuration register is 0x2102</pre><p class="devex-n">0x2102 is the normal config register: boot IOS from flash and load the startup config.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>enable</code></td><td>user EXEC to privileged EXEC</td></tr><tr><td><code>configure terminal</code></td><td>privileged EXEC to global configuration</td></tr><tr><td><code>hostname R1</code></td><td>names the device (the prompt changes)</td></tr><tr><td><code>enable secret Cisco123</code></td><td>hashed password for privileged mode</td></tr><tr><td><code>enable password cisco</code></td><td>plain text password for privileged mode (avoid)</td></tr><tr><td><code>service password-encryption</code></td><td>turns plain text passwords into weak type 7</td></tr><tr><td><code>show running-config</code></td><td>shows the active configuration</td></tr><tr><td><code>show startup-config</code></td><td>shows the saved configuration</td></tr><tr><td><code>copy running-config startup-config</code></td><td>saves the configuration</td></tr><tr><td><code>do show ip interface brief</code></td><td>runs a show command from config mode</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> First configuration and passwords</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 20 minutes</span><span>CLI Lab app: lab d04</span></div>

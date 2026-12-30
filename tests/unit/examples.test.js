@@ -15,7 +15,13 @@ test("every card an example names exists, every example shows on its day's notes
   for (const id of Object.keys(EXAMPLES_BY_CARD)) assert.ok(ids.has(id), "no card " + id);
   for (const [d, keys] of Object.entries(EXAMPLES_BY_DAY)) {
     const page = fs.readdirSync(ROOT).find(f => f.startsWith(`day-${String(d).padStart(2, "0")}-`));
-    for (const k of keys) assert.ok(read(page).includes(DEVICE_EXAMPLES[k].title.replace(/&/g, "&amp;")), `${k} on ${page}`);
+    const { exampleHTML } = require("../../anki/examples.js"), html = read(page);
+    for (const k of keys) {
+      assert.ok(html.includes(DEVICE_EXAMPLES[k].title.replace(/&/g, "&amp;")), `${k} on ${page}`);
+      // the whole example, character for character: text such as a hash ($1$...) must not be rewritten on the way in
+      assert.ok(html.includes(exampleHTML(k).replace(/<details class="devex"( open)?>/, "")), `${k} appears on ${page} exactly as built`);
+    }
+    assert.equal((html.match(/<section class="exam" id="exam">/g) || []).length, 1, `${page} has one Exam focus section`);
   }
   const { next } = require("../../tools/examples.js");
   assert.equal(next("config", "interface g0/0"), "config-if"); assert.equal(next("config", "interface g0/0.10"), "config-subif");

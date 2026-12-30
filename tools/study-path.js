@@ -10,7 +10,7 @@ const DAYS = load("anki", ["core.js"]).get("DAYS");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const M = s => `<!--path-->${s}<!--/path-->`;
 // CSS gets CSS comment markers: an HTML comment inside <style> is read as part of a selector and drops the rule after it
-const strip = s => s.replace(/<!--path-->[\s\S]*?<!--\/path-->/g, "").replace(/\/\*path\*\/[\s\S]*?\/\*\/path\*\//g, "");
+const strip = s => s.replace(/<!--path-->[\s\S]*?<!--\/path-->/g, () => "").replace(/\/\*path\*\/[\s\S]*?\/\*\/path\*\//g, "");
 const MC = s => `/*path*/${s}/*/path*/`;
 const file = d => DAYS[d][2] + ".html";
 
@@ -40,10 +40,10 @@ const EXAM_CSS = TOPO.CSS + `.matchq{display:grid;gap:8px;margin:10px 0}.mrow{di
 .exlabel{margin:12px 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.revopts .wo{display:block;font-size:13.5px;color:var(--muted);margin:2px 0 4px}.rev ol.steps{padding-left:22px}.rev ol.steps li{margin:3px 0}.rev.got summary{color:var(--ok)}
 .score-hero h2{font-size:34px;margin:2px 0}.revisit li{margin:6px 0}.rev{border-bottom:1px solid var(--line);padding:8px 0}.rev summary{color:var(--ink);font-weight:600;font-size:15px}.revopts{padding-left:20px}.revopts li.right{color:var(--ok);font-weight:600}.revopts li.wrong{color:var(--bad)}
 .keyhint{display:none}@media (hover:hover) and (pointer:fine){.keyhint{display:block}}.hist{font-size:14px}.hist td,.hist th{padding:6px 4px}.qt em{font-weight:400;color:var(--muted)}`;
-const addCss = (s, css) => s.replace("</style>", MC("\n" + css + "\n") + "</style>");
+const addCss = (s, css) => s.replace("</style>", () => MC("\n" + css + "\n") + "</style>");
 
 const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
-const addIcon = s => s.replace('<link rel="manifest"', ICON + '<link rel="manifest"');
+const addIcon = s => s.replace('<link rel="manifest"', () => ICON + '<link rel="manifest"');
 /* ---------- day pages ---------- */
 // acronyms in the notes: underlined, hover or tap for the meaning (notes-ac.js, with the apps' glossary)
 const AC_CSS = `.devex{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}.devex summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:.95rem}.devex-k{color:var(--muted);font-weight:500}.devex-t{margin:0;padding:10px 12px;overflow-x:auto;white-space:pre;font-family:var(--mono);font-size:.78rem;line-height:1.4;background:var(--code);color:#d7e3f4}.devex-n{margin:8px 12px 10px;font-size:.92rem}
@@ -57,7 +57,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 @media (hover:hover) and (pointer:fine){#acpop .acclose{display:none}}`;
 const dayFiles = {}; for (const d of Object.keys(DAYS).map(Number)) dayFiles[d] = [file(d), DAYS[d][0]];
 {
-  write("notes-ac.js", read("notes-ac.js").replace(/\/\*days\*\/[\s\S]*?\/\*\/days\*\//, "/*days*/" + JSON.stringify(dayFiles) + "/*/days*/"));
+  write("notes-ac.js", read("notes-ac.js").replace(/\/\*days\*\/[\s\S]*?\/\*\/days\*\//, () => "/*days*/" + JSON.stringify(dayFiles) + "/*/days*/"));
 }
 // device examples (tools/examples.js): each day's sessions, after its Exam focus box
 const { EXAMPLES_BY_DAY, exampleHTML } = require("../anki/examples.js");
@@ -66,40 +66,40 @@ const AC_JS = M('<script src="anki/glossary.js?v=0"></script><script src="anki/m
 for (const d of Object.keys(DAYS).map(Number)) {
   let s = addIcon(strip(read(file(d))));
   s = addCss(addCss(s, PATH_CSS), AC_CSS);
-  s = s.replace("</body>", AC_JS + "</body>");
-  if (devicesSection(d)) s = s.replace(/(<section class="exam" id="exam">[\s\S]*?<\/section>)/, "$1" + devicesSection(d));
-  if (STAR[d]) s = s.replace(/(<div class="chips">)/, `$1${M(`<span class="chip star">★ High value: ${esc(STAR[d])}</span>`)}`);
+  s = s.replace("</body>", () => AC_JS + "</body>");
+  if (devicesSection(d)) s = s.replace(/(<section class="exam" id="exam">[\s\S]*?<\/section>)/, m => m + devicesSection(d));
+  if (STAR[d]) s = s.replace(/(<div class="chips">)/, m => m + M(`<span class="chip star">★ High value: ${esc(STAR[d])}</span>`));
   if (SKIM[d]) {
     const k = SKIM[d], next = d < 68 ? `<a href="${file(d + 1)}">Next: Day ${d + 1}, ${esc(DAYS[d + 1][0])} →</a>` : "";
     const see = k.see.length ? `<p>Where this is tested: ${k.see.map(x => `<a href="${file(x)}">Day ${x}, ${esc(DAYS[x][0])}</a>`).join(" · ")}.</p>` : "";
     s = s.replace("</header>", "</header>" + M(`<section class="skimbox" id="skim"><h2><span class="num">Skim</span> 10 minutes: not on the v2.0 exam</h2><p>Cisco dropped this day's topics. Keep only this:</p><ul>${k.keep.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${see}<p class="muted">The full notes, lab and knowledge check below are optional background.</p><p>${next}</p></section>`));
-    s = s.replace(/(<div class="labmeta">)/, `$1${M("<span>Optional: not on v2.0</span>")}`);
+    s = s.replace(/(<div class="labmeta">)/, m => m + M("<span>Optional: not on v2.0</span>"));
   }
-  if (STAR_LABS.includes(d)) s = s.replace(/(<div class="labmeta">)/, `$1${M('<span class="wk">★ Weekend lab</span>')}`);
+  if (STAR_LABS.includes(d)) s = s.replace(/(<div class="labmeta">)/, m => m + M('<span class="wk">★ Weekend lab</span>'));
   // a skimmed day's exam focus lists what the v1.1 exam asked: say so where you read it
-  if (SKIM[d]) s = s.replace('<section class="exam" id="exam"><h2>Exam focus</h2>', '<section class="exam" id="exam"><h2>Exam focus</h2>' + M('<p class="v2note">These were this day\'s points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p>'));
+  if (SKIM[d]) s = s.replace('<section class="exam" id="exam"><h2>Exam focus</h2>', () => '<section class="exam" id="exam"><h2>Exam focus</h2>' + M('<p class="v2note">These were this day\'s points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p>'));
   write(file(d), s);
 }
 
 /* ---------- home page ---------- */
 let h = strip(read("index.html"));
 h = addIcon(addCss(addCss(h, PATH_CSS), HOME_CSS));
-h = h.replace('<a href="cli-lab/">', M('<a href="exam.html"><b>Practice exams →</b><span>Diagnostic and full mock, weighted like v2.0, with labs, drag and drop and the other exam formats</span></a>') + '<a href="cli-lab/">');
-h = h.replace("</header>", "</header>" + M('<section class="today" id="today"><h2>Today</h2><p class="muted">Loading your plan…</p></section>'));
+h = h.replace('<a href="cli-lab/">', () => M('<a href="exam.html"><b>Practice exams →</b><span>Diagnostic and full mock, weighted like v2.0, with labs, drag and drop and the other exam formats</span></a>') + '<a href="cli-lab/">');
+h = h.replace("</header>", () => "</header>" + M('<section class="today" id="today"><h2>Today</h2><p class="muted">Loading your plan…</p></section>'));
 const nStar = Object.keys(STAR).length, nSkim = Object.keys(SKIM).length;
-h = h.replace('<ol class="daylist">', M(`<section class="path" id="path"><h2>Your v2.0 study path</h2><p>Keep Jeremy's order: each day builds on the one before. What changes is how much time each day gets.</p><ul>
+h = h.replace('<ol class="daylist">', () => M(`<section class="path" id="path"><h2>Your v2.0 study path</h2><p>Keep Jeremy's order: each day builds on the one before. What changes is how much time each day gets.</p><ul>
 <li><span class="badge star">★</span> <b>${nStar} high value days.</b> Most exam weight per hour, mostly in the two 25% domains. Give them your full attention and their knowledge check.</li>
 <li><span class="badge skim">Skim</span> <b>${nSkim} days Cisco dropped.</b> 10 minutes each: a short box at the top says what v2.0 still needs, and the rest is optional.</li>
 <li><b>${STAR_LABS.length} weekend labs</b> marked ★ Weekend lab. Do one or two in a weekend block instead of a lab every day.</li>
 <li><b><a href="exam.html">Practice exams</a></b> tell you when you are ready: two full mocks in a row at 85%+ with no domain under 75%.</li></ul></section>`) + '<ol class="daylist">');
 h = h.replace(/(<span class="dn">(\d\d)<\/span><span class="dt">)([^<]+)(<\/span>)/g, (m, a, n, t, b) => { const d = +n; return a + t + (STAR[d] ? M('<span class="badge star">★</span>') : "") + (SKIM[d] ? M('<span class="badge skim">Skim · 10 min</span>') : "") + b; });
 // the home page's scripts run after it draws (defer keeps their order), so a slow download never holds up the first paint
-h = h.replace("<script>if('serviceWorker' in navigator)", M('<script src="anki/core.js?v=0" defer></script><script src="coach.js?v=0" defer></script><script src="today.js?v=0" defer></script>') + "<script>if('serviceWorker' in navigator)");
+h = h.replace("<script>if('serviceWorker' in navigator)", () => M('<script src="anki/core.js?v=0" defer></script><script src="coach.js?v=0" defer></script><script src="today.js?v=0" defer></script>') + "<script>if('serviceWorker' in navigator)");
 // how this open went, as Safari measured it: when the page drew after loading began, whether the offline cache was in
 // charge, and whether it was opened as the home screen app. Seconds of black before a fast "drawn" mean iOS was
 // starting the app; a slow "drawn" means the page or the network.
-h = h.replace("<p class=\"tip-line\">Unofficial", M('<p class="tip-line" id="loadtiming"></p>') + "<p class=\"tip-line\">Unofficial");
-h = h.replace("</body>", M(`<script>addEventListener("load", function () { setTimeout(function () {
+h = h.replace("<p class=\"tip-line\">Unofficial", () => M('<p class="tip-line" id="loadtiming"></p>') + "<p class=\"tip-line\">Unofficial");
+h = h.replace("</body>", () => M(`<script>addEventListener("load", function () { setTimeout(function () {
   var el = document.getElementById("loadtiming"); if (!el || !window.performance || !performance.getEntriesByType) return;
   var n = performance.getEntriesByType("navigation")[0] || {}, p = performance.getEntriesByName("first-contentful-paint")[0];
   var s = function (ms) { return (Math.max(0, ms) / 1000).toFixed(2) + " s"; };
@@ -110,8 +110,8 @@ h = h.replace("</body>", M(`<script>addEventListener("load", function () { setTi
 write("index.html", h);
 
 /* ---------- practice exam page, built from the home page's head so it looks the same ---------- */
-const head = h.slice(0, h.indexOf("<body")).replace(/<title>[^<]*<\/title>/, "<title>Practice exams | CCNA notes</title>");
-const foot = h.match(/<footer>[\s\S]*?<\/footer>/)[0].replace("Scores are kept on this device only.", "Exam results are kept on this device only.");
+const head = h.slice(0, h.indexOf("<body")).replace(/<title>[^<]*<\/title>/, () => "<title>Practice exams | CCNA notes</title>");
+const foot = h.match(/<footer>[\s\S]*?<\/footer>/)[0].replace("Scores are kept on this device only.", () => "Exam results are kept on this device only.");
 write("exam.html", addCss(head, EXAM_CSS) + `<body class="practice"><div class="wrap">
 <nav class="pager"><a href="index.html">← All days</a><a href="anki/">Anki</a><a href="cli-lab/">CLI lab</a></nav>
 <header class="hero"><p class="kicker">CCNA 200-301 v2.0 · Practice exams</p><h1>Practice exams</h1>

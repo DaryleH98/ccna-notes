@@ -137,7 +137,45 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>!</code></td><td>reply received</td></tr><tr><td><code>.</code></td><td>timed out, no reply</td></tr><tr><td><code>U</code></td><td>a router sent back "destination unreachable"</td></tr></tbody></table>
 <p>A first ping of <code>.!!!!</code> is normal. The router had to ARP first and the first echo timed out while it waited.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>ARP request: broadcast. ARP reply: unicast.</li><li>For a remote destination, the host ARPs for the default gateway, not for the remote host.</li><li>.!!!! on the first ping is ARP, not a fault. Repeated U means a router has no route or an ACL blocks the traffic.</li><li>Routers keep ARP entries for 4 hours by default. Switches keep MAC entries for 5 minutes.</li><li>show arp (or show ip arp) on IOS, arp -a on Windows.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>ARP request: broadcast. ARP reply: unicast.</li><li>For a remote destination, the host ARPs for the default gateway, not for the remote host.</li><li>.!!!! on the first ping is ARP, not a fault. Repeated U means a router has no route or an ACL blocks the traffic.</li><li>Routers keep ARP entries for 4 hours by default. Switches keep MAC entries for 5 minutes.</li><li>show arp (or show ip arp) on IOS, arp -a on Windows.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A first ping waits for ARP: .!!!!</summary><pre class="devex-t">R1#show arp
+Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+Internet  10.0.12.1           -       00d0.9701.0001  ARPA   GigabitEthernet0/0
+Internet  10.0.12.2           4       00d0.9702.0001  ARPA   GigabitEthernet0/0
+Internet  192.168.1.1         -       00d0.9701.0002  ARPA   GigabitEthernet0/1
+Internet  192.168.1.10        4       0050.7966.6810  ARPA   GigabitEthernet0/1
+R1#ping 192.168.1.11
+Type escape sequence to abort.
+Sending 5, 100-byte ICMP Echos to 192.168.1.11, timeout is 2 seconds:
+.!!!!
+Success rate is 80 percent (4/5), round-trip min/avg/max = 1/1/2 ms
+R1#ping 192.168.1.11
+Type escape sequence to abort.
+Sending 5, 100-byte ICMP Echos to 192.168.1.11, timeout is 2 seconds:
+!!!!!
+Success rate is 100 percent (5/5), round-trip min/avg/max = 1/1/2 ms
+R1#show arp
+Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+Internet  10.0.12.1           -       00d0.9701.0001  ARPA   GigabitEthernet0/0
+Internet  10.0.12.2           4       00d0.9702.0001  ARPA   GigabitEthernet0/0
+Internet  192.168.1.1         -       00d0.9701.0002  ARPA   GigabitEthernet0/1
+Internet  192.168.1.10        4       0050.7966.6810  ARPA   GigabitEthernet0/1
+Internet  192.168.1.11        0       0050.7966.6811  ARPA   GigabitEthernet0/1</pre><p class="devex-n">192.168.1.11 was not in the ARP table, so the first echo timed out (.) while R1 broadcast an ARP request; the unicast reply filled the table, and the second ping is !!!!!. Age 0 is a fresh entry; - is the router's own address.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: No ARP reply: Incomplete</summary><pre class="devex-t">R1#ping 192.168.1.50
+Type escape sequence to abort.
+Sending 5, 100-byte ICMP Echos to 192.168.1.50, timeout is 2 seconds:
+.....
+Success rate is 0 percent (0/5)
+R1#show arp
+Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+Internet  10.0.12.1           -       00d0.9701.0001  ARPA   GigabitEthernet0/0
+Internet  10.0.12.2           4       00d0.9702.0001  ARPA   GigabitEthernet0/0
+Internet  192.168.1.1         -       00d0.9701.0002  ARPA   GigabitEthernet0/1
+Internet  192.168.1.10        4       0050.7966.6810  ARPA   GigabitEthernet0/1
+Internet  192.168.1.50        0       Incomplete      ARPA</pre><p class="devex-n">Nobody answered the ARP request for 192.168.1.50, so there is no MAC and every echo timed out: the host is down, in another VLAN, or Layer 1 or 2 is broken.</p></details><details class="devex"><summary>See it on C <span class="devex-k">(switch)</span>: The ARP table on a Windows PC</summary><pre class="devex-t">C:\&gt;arp -a
+
+Interface: 192.168.1.10 --- 0x4
+  Internet Address      Physical Address      Type
+  192.168.1.1           00-d0-97-01-00-02     dynamic
+  192.168.1.255         ff-ff-ff-ff-ff-ff     static</pre><p class="devex-n">Windows writes MACs with dashes; IOS uses dotted groups of four (show arp). ff-ff-ff-ff-ff-ff is the broadcast MAC.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ping 192.168.1.20</code></td><td>tests reachability with ICMP echo</td></tr><tr><td><code>show arp</code></td><td>router ARP table</td></tr><tr><td><code>arp -a</code></td><td>Windows ARP table</td></tr><tr><td><code>arp -d</code></td><td>Windows: clears the ARP table</td></tr><tr><td><code>show mac address-table</code></td><td>which MAC sits on which switch port</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Catch ARP in the act</h2>
     <div class="labmeta"><span>Packet Tracer</span><span>About 20 minutes</span><span>CLI Lab app: lab d06</span></div>

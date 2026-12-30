@@ -138,7 +138,38 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <tr><td>D</td><td>224 to 239</td><td>1110</td><td>multicast</td></tr><tr><td>E</td><td>240 to 255</td><td>1111</td><td>reserved</td></tr></tbody></table>
 <p>127.0.0.0/8 is loopback. Pinging 127.0.0.1 tests your own TCP/IP stack without touching the network.</p>
 <p>Private ranges (RFC 1918), which are free to use inside any organisation and are not routed on the internet: 10.0.0.0/8, 172.16.0.0/12 (172.16 to 172.31), 192.168.0.0/16. 169.254.0.0/16 is APIPA, the address a Windows PC gives itself when DHCP fails.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Usable hosts = 2^host bits − 2. Network and broadcast addresses cannot be assigned to hosts.</li><li>Know the class ranges by first octet, and that 127 is loopback, not Class A.</li><li>RFC 1918 private ranges: 10/8, 172.16/12, 192.168/16. A host with 169.254.x.x failed to reach a DHCP server.</li><li>Be quick at binary: the mask octets 128 192 224 240 248 252 254 255 should be instant.</li><li>Questions often give an address like 172.20.5.9 and ask "which is private" or "which class". 172.20 is private (inside 172.16 to 172.31).</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Usable hosts = 2^host bits − 2. Network and broadcast addresses cannot be assigned to hosts.</li><li>Know the class ranges by first octet, and that 127 is loopback, not Class A.</li><li>RFC 1918 private ranges: 10/8, 172.16/12, 192.168/16. A host with 169.254.x.x failed to reach a DHCP server.</li><li>Be quick at binary: the mask octets 128 192 224 240 248 252 254 255 should be instant.</li><li>Questions often give an address like 172.20.5.9 and ask "which is private" or "which class". 172.20 is private (inside 172.16 to 172.31).</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A router interface starts administratively down</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/2
+R1(config-if)#ip address 10.0.13.1 255.255.255.252
+R1(config-if)#do show ip interface brief
+Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/0     10.0.12.1       YES manual up                    up
+GigabitEthernet0/1     192.168.1.1     YES manual up                    up
+GigabitEthernet0/2     10.0.13.1       YES manual administratively down down
+Serial0/0/0            unassigned      YES unset  administratively down down
+R1(config-if)#no shutdown
+*Dec 21 10:33:14.978: %LINK-3-UPDOWN: Interface GigabitEthernet0/2, changed state to up
+*Dec 21 10:33:18.226: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/2, changed state to up
+R1(config-if)#end
+*Dec 21 10:33:20.300: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ip interface brief
+Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/0     10.0.12.1       YES manual up                    up
+GigabitEthernet0/1     192.168.1.1     YES manual up                    up
+GigabitEthernet0/2     10.0.13.1       YES manual up                    up
+Serial0/0/0            unassigned      YES unset  administratively down down</pre><p class="devex-n">With an address but no no shutdown, Status is administratively down. After no shutdown: Status (Layer 1) and Protocol (Layer 2) both up. A switch port, unlike a router interface, is enabled by default.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Label a port, and read every label at once</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/0
+R1(config-if)#description ## to R2 G0/0 ##
+R1(config-if)#end
+*Dec 21 10:33:24.448: %SYS-5-CONFIG_I: Configured from console by console
+R1#show interfaces description
+Interface                      Status         Protocol Description
+Gi0/0                          up             up       ## to R2 G0/0 ##
+Gi0/1                          up             up       LAN
+Gi0/2                          admin down     down
+Se0/0/0                        admin down     down</pre><p class="devex-n">A description changes nothing on the wire; it documents the link for the next person, in show interfaces description and the running config.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ping 127.0.0.1</code></td><td>tests the local TCP/IP stack (on a PC)</td></tr><tr><td><code>ipconfig</code></td><td>Windows: shows the PC's IP, mask and gateway</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Binary drills and host addressing</h2>
     <div class="labmeta"><span>Paper and Packet Tracer</span><span>About 25 minutes</span></div>

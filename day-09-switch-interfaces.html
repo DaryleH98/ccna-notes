@@ -135,7 +135,63 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 SW1(config-if-range)# description unused
 SW1(config-if-range)# shutdown</pre>
 <p>Shutting down unused ports is a basic security practice: nobody can plug in and get access.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Late collisions on a link point to a duplex mismatch. CRC errors point to cabling or interference.</li><li>If autonegotiation is disabled on one side, the other side uses half duplex at 10 or 100 Mbps and full at 1 Gbps.</li><li>Each switch port is its own collision domain. A hub is one collision domain for all its ports.</li><li>In show interfaces status, a-full and a-100 mean the value was autonegotiated. full and 100 without the a- mean they were set by hand.</li><li>CSMA/CD only matters in half duplex.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Late collisions on a link point to a duplex mismatch. CRC errors point to cabling or interference.</li><li>If autonegotiation is disabled on one side, the other side uses half duplex at 10 or 100 Mbps and full at 1 Gbps.</li><li>Each switch port is its own collision domain. A hub is one collision domain for all its ports.</li><li>In show interfaces status, a-full and a-100 mean the value was autonegotiated. full and 100 without the a- mean they were set by hand.</li><li>CSMA/CD only matters in half duplex.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: Fix the speed and duplex by hand, and read the result</summary><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#interface fa0/1
+SW1(config-if)#speed 100
+SW1(config-if)#duplex full
+SW1(config-if)#end
+*Dec 21 10:33:26.522: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show interfaces fa0/1 status
+Port      Name               Status       Vlan       Duplex  Speed  Type
+Fa0/1                        connected    10         full   100    10/100BaseTX</pre><p class="devex-n">a-full a-100 means negotiated (auto); full 100 means fixed by hand. Fix both ends the same way: if the PC stays on auto, it senses 100 but cannot negotiate duplex, falls back to half, and you have a duplex mismatch.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: Configure several ports at once</summary><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#interface range fa0/7 - 8
+SW1(config-if-range)#description spare
+SW1(config-if-range)#shutdown
+*Dec 21 10:33:30.670: %LINK-5-CHANGED: Interface FastEthernet0/7, changed state to administratively down
+*Dec 21 10:33:32.744: %LINK-5-CHANGED: Interface FastEthernet0/8, changed state to administratively down
+SW1(config-if-range)#end
+*Dec 21 10:33:36.892: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show interfaces status
+Port      Name               Status       Vlan       Duplex  Speed  Type
+Fa0/1                        connected    10         a-full a-100  10/100BaseTX
+Fa0/2                        connected    10         a-full a-100  10/100BaseTX
+Fa0/3                        connected    10         a-full a-100  10/100BaseTX
+Fa0/4                        connected    10         a-full a-100  10/100BaseTX
+Fa0/5                        connected    20         a-full a-100  10/100BaseTX
+Fa0/6                        connected    20         a-full a-100  10/100BaseTX
+Fa0/7     spare              disabled     20         auto   auto   10/100BaseTX
+Fa0/8     spare              disabled     20         auto   auto   10/100BaseTX
+Fa0/9                        notconnect   1          auto   auto   10/100BaseTX
+Fa0/10                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/11                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/12                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/13                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/14                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/15                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/16                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/17                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/18                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/19                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/20                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/21                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/22                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/23                       notconnect   1          auto   auto   10/100BaseTX
+Fa0/24                       notconnect   1          auto   auto   10/100BaseTX
+Gi0/1     uplink to SW2      connected    trunk      a-full a-1000 10/100/1000BaseTX
+Gi0/2                        notconnect   1          auto   auto   10/100/1000BaseTX</pre><p class="devex-n">Every command in R1(config-if-range)# applies to each port in the range. Shut ports show disabled; an unused port with no cable shows notconnect, a working one connected.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: Where the error counters are: show interfaces</summary><pre class="devex-t">SW1#show interfaces fa0/2
+FastEthernet0/2 is up, line protocol is up (connected)
+  Hardware is Fast Ethernet, address is 0019.aa01.0002 (bia 0019.aa01.0002)
+  MTU 1500 bytes, BW 100000 Kbit/sec, DLY 100 usec,
+  Full-duplex, 100Mb/s, media type is 10/100BaseTX
+  5 minute input rate 2000 bits/sec, 3 packets/sec
+     1523 packets input, 210431 bytes, 0 no buffer
+     0 runts, 0 giants, 0 throttles
+     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored
+     1490 packets output, 198211 bytes, 0 underruns
+     0 output errors, 0 collisions, 0 interface resets
+     0 babbles, 0 late collision, 0 deferred</pre><p class="devex-n">A healthy port: zero runts, giants, CRC and collisions. Rising CRC with no collisions points to Layer 1 (cable, optic, interference); late collisions on the half duplex side point to a duplex mismatch.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>speed 100</code></td><td>sets the speed manually</td></tr><tr><td><code>duplex full</code></td><td>sets the duplex manually</td></tr><tr><td><code>interface range f0/5 - 12</code></td><td>configures several ports at once</td></tr><tr><td><code>show interfaces status</code></td><td>speed, duplex, VLAN and state of every port</td></tr><tr><td><code>show interfaces f0/1</code></td><td>counters: runts, giants, CRC, late collisions</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Create and fix a duplex mismatch</h2>
     <div class="labmeta"><!--path--><span class="wk">★ Weekend lab</span><!--/path--><span>Packet Tracer or the CLI Lab app</span><span>About 20 minutes</span><span>CLI Lab app: lab d09</span></div>
