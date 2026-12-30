@@ -302,3 +302,27 @@ rows("a router's name lookups", [
   ["DNS off: no Translating line, just the error", [[R, "no ip domain lookup"], ["R1#", "ping SRV2"]], /^% Unrecognized host or address, or protocol not running\.$/, ["not", /Translating/]],
   ["a name in the router's own host table: no DNS query", [["R1#", "ping SRV1"]], /Sending 5, 100-byte ICMP Echos to 10\.2\.2\.80/, ["not", /Translating/]],
 ]);
+
+rows("output filters, aliases and the remaining show forms", [
+  ["| exclude drops the matching lines", [["R1#", "show ip interface brief | exclude unassigned"]], /^GigabitEthernet0\/0 /m, ["not", /unassigned/]],
+  ["| begin starts at the first match", [["R1#", "show ip interface brief | begin Serial"]], /^Serial0\/0\/0 /, ["not", /GigabitEthernet/]],
+  ["| begin with no match prints nothing", [["R1#", "show ip interface brief | begin Nothing"]], ["not", /./]],
+  ["| include with a pattern that is not a valid regex still matches its text", [["R1#", "show ip interface brief | include 0/0 ("]], ["not", /GigabitEthernet0\/1/]],
+  ["| i is include", [["R1#", "show ip interface brief | i 0/1"]], /^GigabitEthernet0\/1 /, ["not", /0\/0 /]],
+  ["show vlan is the VLAN table too", [["SW1#", "show vlan"]], /^10 +\S+ +active/m],
+  ["show ip arp is show arp", [["R1#", "show ip arp"]], /^Internet  10\.0\.12\.2 /m],
+  ["show mac address-table dynamic", [["SW1#", "show mac address-table dynamic"]], /DYNAMIC +Fa0\/1/],
+  ["a router pings a name from DNS: Translating ... [OK]", [["R1#", "ping www.example.com"]], /^Translating "www\.example\.com"\.\.\.domain server \(8\.8\.8\.8\) \[OK\]$/m, /Sending 5, 100-byte ICMP Echos to 93\.184\.216\.34/],
+  ["portfast on a trunk shows each VLAN on it", [[S, "interface g0/1"], [SI, "switchport mode trunk"], [SI, "spanning-tree portfast trunk"], ["SW1#", "show spanning-tree interface g0/1 portfast"]], /^VLAN0001 +enabled\nVLAN0010 +enabled\nVLAN0020 +enabled$/m],
+  ["CDP off: show cdp neighbors detail says so", [[R, "no cdp run"], ["R1#", "show cdp neighbors detail"]], /^% CDP is not enabled$/],
+  ["show ip protocols on a router that originates a default route", [[R, "router ospf 1"], ["R1(config-router)#", "default-information originate"], ["R1#", "show ip protocols"]],
+    /^  It is an autonomous system boundary router\n Redistributing External Routes from,$/m],
+  ["a PC pings a name that an ACL blocks: the name is shown with its address",
+    [[R, "access-list 110 deny icmp any host 93.184.216.34"], [R, "access-list 110 permit ip any any"], [R, "interface g0/1"], [RI, "ip access-group 110 in"], [PC, "ping www.example.com"]],
+    /^Pinging www\.example\.com \[93\.184\.216\.34\] with 32 bytes of data:$/m, /Destination net unreachable/],
+  ["and when the replies are dropped",
+    [[R, "access-list 11 deny host 93.184.216.34"], [R, "access-list 11 permit any"], [R, "interface g0/1"], [RI, "ip access-group 11 out"], [PC, "ping www.example.com"]],
+    /^Pinging www\.example\.com \[93\.184\.216\.34\] with 32 bytes of data:$/m, /Request timed out\./],
+  ["ipconfig /all names the PC and its DHCP server", [[PC, "ipconfig /all"]], /Host Name . . . . . . . . . . . . : PC1/, /DHCP Server . . . . . . . . . . . : 192\.168\.1\.1/],
+  ["ipconfig /displaydns and /flushdns", [[PC, "ipconfig /flushdns"]], /^Successfully flushed the DNS Resolver Cache\.$/m],
+]);
