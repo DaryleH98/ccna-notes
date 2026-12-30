@@ -201,6 +201,7 @@ const DEV = (() => {
     if (has(/^ip arp inspection/) && d.dai) d.dai = { vlans: [], validate: [] };
     // a Layer 3 switch (a 3560): a lab that picks the trunk encapsulation, makes a routed port or turns routing on
     if (has(/^(switchport trunk encapsulation|no switchport$|ip routing$)/) && d.kind === "switch") d.model = 3560;
+    if (has(/^(do )?(show power inline|power inline)\b/) && d.kind === "switch") d.poe = true;
     // IPv6 addresses the drill sets replace the example address on that interface
     cur = null; for (const t of T) { const f = ifOf(t); if (f) cur = f; else if (cur && starts(t, "ipv6 address") && d.ifs[cur] && d.ifs[cur].v6) d.ifs[cur].v6 = d.ifs[cur].v6.filter(a => !a.seed); }
     // a route the drill removes was there before it started (a lab's broken static route)
@@ -545,6 +546,7 @@ const DEV = (() => {
       }
       for (const ty of ["broadcast", "multicast", "unicast"]) if (i.storm && i.storm[ty]) L.push(` storm-control ${ty} level ${i.storm[ty].up.toFixed(2)}${i.storm[ty].down !== i.storm[ty].up ? " " + i.storm[ty].down.toFixed(2) : ""}`);
       if (i.storm && i.storm.action) L.push(` storm-control action ${i.storm.action}`); if (i.raguard) L.push(` ipv6 nd raguard attach-policy ${i.raguard}`);
+      if (i.poeAdmin && i.poeAdmin !== "auto") L.push(` power inline ${i.poeAdmin}`);
       if (i.portfast) L.push(" spanning-tree portfast"); if (i.bpduguard) L.push(" spanning-tree bpduguard enable"); if (i.rootGuard) L.push(" spanning-tree guard root"); if (i.loopGuard) L.push(" spanning-tree guard loop");
       if (i.ip) L.push(` ip address ${i.ip} ${i.mask}`); else if (i.dhcp) L.push(" ip address dhcp"); else if (d.kind === "router" || isRouted(n) || i.routed) L.push(" no ip address");
       if (i.helper) L.push(` ip helper-address ${i.helper}`);
@@ -589,7 +591,7 @@ const DEV = (() => {
     const s = d.kind === "switch", m = d.model === 3560;
     return [`Cisco IOS Software, ${s ? (m ? "C3560 Software (C3560-IPSERVICESK9-M)" : "C2960 Software (C2960-LANBASEK9-M)") : "C2900 Software (C2900-UNIVERSALK9-M)"}, Version ${s ? "15.0(2)SE11, RELEASE SOFTWARE (fc3)" : "15.2(4)M5, RELEASE SOFTWARE (fc2)"}`, "",
       `${d.host} uptime is 2 hours, 14 minutes`, `System image file is "flash:${s ? (m ? "c3560-ipservicesk9-mz.150-2.SE11.bin" : "c2960-lanbasek9-mz.152-2.SE4.bin") : "c2900-universalk9-mz.SPA.152-4.M5.bin"}"`, "",
-      `${s ? (m ? "cisco WS-C3560-24PS" : "cisco WS-C2960-24TT-L") : "Cisco CISCO2911/K9"} (revision 1.0) with 524288K bytes of memory.`, ...ifCounts(d), "Configuration register is 0x2102"];
+      `${s ? (m ? "cisco WS-C3560-24PS" : d.poe ? "cisco WS-C2960-24PC-L" : "cisco WS-C2960-24TT-L") : "Cisco CISCO2911/K9"} (revision 1.0) with 524288K bytes of memory.`, ...ifCounts(d), "Configuration register is 0x2102"];
   }
   // show version counts each interface type on its own line, as IOS does: "24 FastEthernet interfaces"
   function ifCounts(d) {
@@ -868,6 +870,20 @@ const DEV = (() => {
     return [`Session ${k}`, "---------", "Type                   : Local Session", "Source Ports           :", ...["both", "rx", "tx"].filter(by).map(dir => `    ${pad(dir === "both" ? "Both" : dir.toUpperCase(), 19)}: ${by(dir)}`),
       `Destination Ports      : ${sn.dst || ""}`, ...(sn.dst ? ["    Encapsulation      : Native", "          Ingress      : Disabled"] : [])];
   }
+  const hasPoe = d => d.kind === "switch" && (d.poe || d.model === 3560);
+  const poePorts = d => Object.keys(d.ifs).filter(n => /^FastEthernet0\/\d+$/.test(n));
+  // a powered device: the phone on Fa0/1, if its port gives power and is not shut down
+  const poeDevice = (d, n) => n === "FastEthernet0/1" ? { name: "IP Phone 7960", w: 6.3, cls: "n/a" } : null;
+  const poeOn = (d, n) => { const i = d.ifs[n]; return !!poeDevice(d, n) && i.up && (i.poeAdmin || "auto") !== "never"; };
+  function showPoe(d, only) {
+    const want = only && ifName(only) ? ifName(only).long : null, ports = poePorts(d).filter(n => !want || n === want);
+    if (want && !ports.length) return [" ".repeat(18) + "^", "% Invalid input detected at '^' marker."];
+    const used = poePorts(d).filter(n => poeOn(d, n)).reduce((t, n) => t + poeDevice(d, n).w, 0), total = 370;
+    const row = n => { const i = d.ifs[n], on = poeOn(d, n), pd = poeDevice(d, n), adm = (i.poeAdmin || "auto") === "never" ? "off" : (i.poeAdmin || "auto");
+      return `${pad(short(n), 10)}${pad(adm, 7)}${pad(on ? "on" : "off", 11)}${pad(on ? pd.w.toFixed(1) : "0.0", 8)}${pad(on ? pd.name : "n/a", 20)}${pad(on ? pd.cls : "n/a", 6)}15.4`; };
+    return [...(want ? [] : [`Available:${total.toFixed(1)}(w)  Used:${used.toFixed(1)}(w)  Remaining:${(total - used).toFixed(1)}(w)`, ""]),
+      "Interface Admin  Oper       Power   Device              Class Max", "                            (Watts)", "--------- ------ ---------- ------- ------------------- ----- ----", ...ports.map(row)];
+  }
   function showDaiIfs(d) {
     return [" Interface        Trust State     Rate (pps)    Burst Interval", " ---------------  -----------     ----------    --------------",
       ...Object.entries(d.ifs).filter(([n, i]) => /^(Fast|Gigabit)/.test(n) && !i.routed).map(([n, i]) => ` ${pad(short(n), 17)}${pad(i.daiTrust ? "Trusted" : "Untrusted", 16)}${lpad(i.daiTrust ? "None" : (i.daiRate || 15), 10)}${lpad(i.daiTrust ? "N/A" : 1, 18)}`)];
@@ -1059,7 +1075,7 @@ const DEV = (() => {
     ["show ip arp inspection vlan <n>", (d, c) => showDai(d, c[0])], ["show ip arp inspection interfaces", d => showDaiIfs(d)],
     ["show ip arp inspection statistics", d => daiStats(d, d.dai && !d.dai.seed ? d.dai.vlans : [10])], ["show ip arp inspection", d => showDai(d)],
     ["show vrrp brief", d => ["Interface          Grp Pri Time  Own Pre State   Master addr     Group addr", ...(Object.keys(d.vrrp).length ? Object.entries(d.vrrp).flatMap(([n, gs]) => Object.entries(gs).map(([g, v]) => { const pri = v.pri || 100, win = pri > 100; return `${pad(short(n), 19)}${pad(g, 4)}${pad(pri, 4)}${pad(Math.round((256 - pri) * 1000 / 256 + 3000), 6)}${pad("", 5)}${pad(v.pre === false ? "N" : "Y", 3)}${pad(win ? "Master" : "Backup", 8)}${pad(win ? (d.ifs[n] || {}).ip : n2ip(ip2n(v.vip) - 252), 16)}${v.vip}`; })) : ["Gi0/1              1   110 3570       Y  Master  192.168.1.1     192.168.1.254"])]],
-    ["show power inline", () => ["Available:370.0(w)  Used:15.4(w)  Remaining:354.6(w)", "", "Interface Admin  Oper       Power   Device              Class Max", "                           (Watts)", "--------- ------ ---------- ------- ------------------- ----- ----", "Fa0/1     auto   on         6.3     IP Phone 7960       n/a   15.4", "Fa0/2     auto   off        0.0     n/a                 n/a   15.4"]],
+    ["show power inline <if>", (d, c) => showPoe(d, c[0])], ["show power inline", d => showPoe(d)],
     // optics are reported only for SFP ports with a module in them: this lab's 2960-24TT-L switches and 2911 routers have
     // copper ports only, so IOS prints nothing (an optic reading on a copper port would be invented)
     ["show interfaces transceiver", () => []],
@@ -1086,6 +1102,7 @@ const DEV = (() => {
   function show(d, toks) {
     const full = SHOW.find(([pat]) => match(toks, pat));
     if (d.kind !== "switch" && full && SWITCH_ONLY.test(full[0])) return [" ".repeat(5) + "^", "% Invalid input detected at '^' marker.", "(that is a switch command; this device is a router)"];
+    if (d.kind === "switch" && !hasPoe(d) && /^pow/i.test(toks[1] || "")) return [" ".repeat(`${d.host}#show `.length) + "^", "% Invalid input detected at '^' marker.", "(this WS-C2960-24TT-L has no PoE)"];
     if (match(toks, "show ip interface")) return showIpInt(d);
     if (toks.length === 4 && /^run/i.test(toks[1]) && /^int/i.test(toks[2]) && ifName(toks[3])) {
       const n = ifName(toks[3]).long, all = showRun(d), k = all.indexOf(`interface ${n}`); if (k < 0) return ["                               ^", "% Invalid input detected at '^' marker."];
@@ -1493,6 +1510,14 @@ const DEV = (() => {
       const f = ifName(t[5] || ""); if (f && kw(t[3], "source")) { sn.src.push({ n: f.short, dir: (t[6] || "both").toLowerCase() }); return []; }
       if (f && kw(t[3], "destination")) { sn.dst = f.short; return []; } return []; }
     if (match(t, "ip scp server enable")) { d.scp = true; return []; }
+    if (starts(t, "power inline") && cur && d.kind === "switch") {
+      if (!hasPoe(d)) return [" ".repeat(`${d.host}(${mode})#`.length) + "^", "% Invalid input detected at '^' marker."];
+      const how = (t[2] || "").toLowerCase(), adm = how.startsWith("n") ? "never" : how.startsWith("s") ? "static" : "auto", out = [];
+      for (const [n, i] of tg()) { const was = poeOn(d, n); i.poeAdmin = adm; const now2 = poeOn(d, n);
+        if (was && !now2 && poeDevice(d, n)) { i.proto = false; out.push(`${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to down`, `${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to down`); }
+        if (!was && now2) { out.push(`${now()}: %ILPOWER-7-DETECT: Interface ${short(n)}: Power Device detected: Cisco PD`, `${now()}: %ILPOWER-5-POWER_GRANTED: Interface ${short(n)}: Power granted`);
+          i.proto = true; out.push(`${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to up`, `${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to up`); } }
+      return out; }
     if (kw(t[0], "aaa") && t[1] && d.aaa) { const l = t.join(" "), head = l.split(" ").slice(0, 4).join(" "); d.aaa.lines = d.aaa.lines.filter(x => x.split(" ").slice(0, 4).join(" ") !== head); d.aaa.lines.push(l); return []; }
     // tacacs server NAME / radius server NAME: a block of its own (address ipv4 ..., key ...)
     if ((starts(t, "tacacs server") || starts(t, "radius server")) && t[2]) { d.aaa = d.aaa || { lines: [], servers: [] }; d.aaa.servers = d.aaa.servers || [];

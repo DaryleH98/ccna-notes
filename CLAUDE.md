@@ -57,7 +57,8 @@ does. Guard: the example build fails on a show with empty output unless the exam
 
 ### Output that ignores the configuration is a stand in, not a model
 `show interfaces status err-disabled` printed a made up Fa0/5 line whenever nothing was err disabled; EtherChannel
-showed every member bundled and DTP trunked every uplink, whatever either end said. They looked right in one case
+showed every member bundled and DTP trunked every uplink, whatever either end said; show power inline printed the
+same two ports (with a total that did not add up) on a 2960-24TT-L, a model with no PoE at all. They looked right in one case
 and taught the wrong thing in the others. Guard: when an example shows a feature, probe it in the cases its cards
 test (both ends, the failure case, the recovery) before writing the example, and test each case in
 tests/unit/cli-output.test.js. Features are worked out from both ends of a link when the other device is in the lab.

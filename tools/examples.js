@@ -49,11 +49,11 @@ function next(mode, cmd) {
 // IOS command forms the examples use that the CLI lab's drills (and so its parser) have not taught it yet: each is real
 // IOS in the mode it is listed under, reviewed once here rather than allowed example by example
 const EXTRA = {
-  exec: [/^show running-config interface \S+$/, /^show ip dhcp snooping$/, /^show ip arp inspection (interfaces|statistics)$/, /^show storm-control( \S+)?$/, /^show ipv6 nd raguard policy \S+$/, /^show monitor session \d+$/, /^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show (running|startup)-config \| (include|section|begin) \S+( \S+)?$/,
+  exec: [/^show power inline( (fa|gi)\d\/\d+)?$/i, /^show running-config interface \S+$/, /^show ip dhcp snooping$/, /^show ip arp inspection (interfaces|statistics)$/, /^show storm-control( \S+)?$/, /^show ipv6 nd raguard policy \S+$/, /^show monitor session \d+$/, /^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show (running|startup)-config \| (include|section|begin) \S+( \S+)?$/,
     /^disable$/, /^show interfaces (fa|gi)\d\/\d+ status$/i],
   config: [/^monitor session \d+ (source|destination) interface (g|gi|fa)\d\/\d+( both| rx| tx)?$/i, /^enable password \S+$/, /^no vlan \d+$/, /^ip route \S+ \S+ (g|gi|gigabitethernet|fa|fastethernet|s|se|serial)\d+\/\d+(\/\d+)?( \d+\.\d+\.\d+\.\d+)?( \d{1,3})?$/i, /^ipv6 route \S+\/\d+ (g|gi|gigabitethernet)\d\/\d( fe80::\S+)?( \d{1,3})?$/i],
   "config-radius-server": [/^key \S+$/],
-  "config-if": [/^switchport port-security mac-address [0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/i, /^storm-control (broadcast|multicast|unicast) level \d+(\.\d+)?( \d+(\.\d+)?)?$/, /^switchport trunk allowed vlan (add |remove |except )?[\d,-]+$/, /^interface (vlan \d+|(g|gi|fa)\d\/\d+|port-channel \d+)$/i, /^switchport mode dynamic (auto|desirable)$/,
+  "config-if": [/^power inline (auto|never|static)$/, /^switchport port-security mac-address [0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/i, /^storm-control (broadcast|multicast|unicast) level \d+(\.\d+)?( \d+(\.\d+)?)?$/, /^switchport trunk allowed vlan (add |remove |except )?[\d,-]+$/, /^interface (vlan \d+|(g|gi|fa)\d\/\d+|port-channel \d+)$/i, /^switchport mode dynamic (auto|desirable)$/,
     /^no spanning-tree (bpduguard enable|guard (root|loop)|portfast)$/],
   "config-ext-nacl": [/^(\d+ )?(permit|deny) (ip|tcp|udp|icmp) .+$/],
   "config-std-nacl": [/^(\d+ )?(permit|deny) (host \S+|any|\S+ \S+)$/]
@@ -84,7 +84,9 @@ function build() {
         const leaves = /^config|^dhcp-config$/.test(m) && /^(end|exit)$/.test(cmd);
         const piped = cmd.match(/^((?:do )?show .+?) \| (include|exclude|section|begin) \S/), base = piped ? piped[1] : cmd;
         const rb = piped ? JSON.parse(cli.run(`(() => JSON.stringify(parseLine(globalThis.__iosdb, ${JSON.stringify(m)}, ${JSON.stringify(base)})))()`)) : r;
-        if (rb.st !== "ok" && !leaves && !(ex.allow || []).includes(base) && !(EXTRA[m] || []).some(re => re.test(base)) && !(EXTRA[m] || []).some(re => re.test(cmd))) problems.push(`${where}: "${p}${cmd}" is not valid in ${m} (${r.st}${r.tok ? ' at "' + r.tok + '"' : ""})`);
+        if (rb.st !== "ok" && !leaves && !(ex.allow || []).includes(base) && !(EXTRA[m] || []).some(re => re.test(base)) && !(EXTRA[m] || []).some(re => re.test(cmd))
+          // do runs an EXEC command from a configuration mode: what follows do is checked as EXEC
+          && !(/^do /.test(base) && EXTRA.exec.some(re => re.test(base.slice(3))))) problems.push(`${where}: "${p}${cmd}" is not valid in ${m} (${r.st}${r.tok ? ' at "' + r.tok + '"' : ""})`);
       }
       const nxt = ex.steps[k + 1];
       if (nxt && hostOf(nxt[0]) === hostOf(p)) {

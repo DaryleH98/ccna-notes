@@ -544,7 +544,12 @@ const EXAMPLES = [
       ["R1(config)#", "ip route 10.2.2.0 255.255.255.0 10.0.12.2"], ["R1(config)#", "end"], ["R1#", "show ip route 10.2.2.0"]],
     note: "OSPF's route has AD 110 and metric (cost) 2. A static with AD 115 is only a backup: it stays out of the table while OSPF's route exists. A normal static (AD 1) beats OSPF and takes over. AD compares routes from different sources to the same prefix; the lower wins (EIGRP 90 would beat OSPF 110 too)." },
   /* ---------- Day 46: QoS at the access port ---------- */
-  // no PoE example: this lab's SW1 is a WS-C2960-24TT-L, a model with no PoE, so a real one has no show power inline table
+  { key: "poe-budget", day: 46, title: "The PoE budget, and what power inline never does to a phone",
+    cards: ["k46_bjomph", "k46_1f7jinq", "k46_77k36f", "k46_69664"],
+    fresh: true,
+    steps: [["SW1#", "show power inline"], ["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/1"], ["SW1(config-if)#", "power inline never"],
+      ["SW1(config-if)#", "do show power inline fa0/1"], ["SW1(config-if)#", "power inline auto"], ["SW1(config-if)#", "end"], ["SW1#", "show power inline fa0/1"]],
+    note: "A PoE switch (a 2960-24PC-L; the lab's usual 24TT-L has no PoE) is the PSE, the phone the PD. Available, Used and Remaining are the budget in watts: when it runs out, new devices get no power. never cuts the phone's power, so the phone goes down, and the PC behind it with it; auto (the default) detects the phone and powers it again. 15.4 W is the 802.3af maximum per port; 802.3at (PoE+) gives 30 W, 802.3bt 60 or 90 W." },
   { key: "voice-vlan-phone", day: 46, title: "A phone and a PC on one port: data VLAN 10, voice VLAN 11",
     cards: ["k46_sfl4ig", "k46_cur5u8", "k65_1rcsfdo", "k46_1t0753j"],
     steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/1"], ["SW1(config-if)#", "switchport mode access"], ["SW1(config-if)#", "switchport access vlan 10"],

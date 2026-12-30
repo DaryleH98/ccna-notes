@@ -1,5 +1,5 @@
 // Offline cache for the CCNA notes app. Bump VERSION after any content change.
-const VERSION = 'ccna-v2.0-06a1788cbf';
+const VERSION = 'ccna-v2.0-de28774714';
 const ASSETS = [
  "./",
  "day-01-network-devices.html",
@@ -76,7 +76,7 @@ const ASSETS = [
  "anki/glossary.js?v=19e5adea",
  "anki/modes.js?v=2d21e2b2",
  "anki/objectives.js?v=df3656db",
- "cli-lab/devsim.js?v=8b099c82",
+ "cli-lab/devsim.js?v=d07b8df9",
  "cli-lab/match.js?v=a573583d",
  "coach.js?v=c2a286a3",
  "exam-bank.js?v=493289b8",

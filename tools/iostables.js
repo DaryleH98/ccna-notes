@@ -51,7 +51,7 @@ const TABLES = [
   // show ipv6 ospf neighbor
   { head: "Neighbor ID     Pri   State           Dead Time   Interface ID    Interface", at: [0, 16, 22, 38, 50, 66] },
   // show power inline (a second heading line, then a dashed rule)
-  { head: "Interface Admin  Oper       Power   Device              Class Max", at: [0, 10, 17, 28, 36, 56, 62], more: ["                           (Watts)"], rule: true,
+  { head: "Interface Admin  Oper       Power   Device              Class Max", at: [0, 10, 17, 28, 36, 56, 62], more: ["                            (Watts)"], rule: true,
     names: ["Interface", "Admin", "Oper", "Power (W)", "Device", "Class", "Max"] },
   // show port-security (a second heading line, then a dashed rule)
   { head: "Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action", at: [0, 13, 28, 41, 60], more: ["                (Count)       (Count)          (Count)"], rule: true,

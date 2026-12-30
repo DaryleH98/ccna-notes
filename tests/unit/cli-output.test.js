@@ -493,3 +493,22 @@ test("DAI, DHCP snooping, storm control, RA guard and SPAN show what was configu
   go("SW1(config)#", "monitor session 1 source interface fa0/1"); go("SW1(config)#", "monitor session 1 destination interface fa0/24");
   assert.match(go("SW1#", "show monitor session 1"), /Both +: Fa0\/1\nDestination Ports +: Fa0\/24/);
 });
+
+test("PoE: the 24TT-L has none; a PoE lab gets the 24PC-L, whose budget adds up and whose phone power never cuts off", () => {
+  const plain2960 = lab([["SW1#", "show vlan brief"]]);
+  assert.match(plain2960.go("SW1#", "show power inline"), /^ {9}\^\n% Invalid input detected/);
+  plain2960.go("SW1(config)#", "interface fa0/1"); assert.match(plain2960.go("SW1(config-if)#", "power inline never"), /Invalid input/);
+  assert.match(plain2960.go("SW1#", "show version"), /WS-C2960-24TT-L/);
+  const { go } = lab([["SW1#", "show power inline"]]);
+  assert.match(go("SW1#", "show version"), /WS-C2960-24PC-L/);
+  const t = go("SW1#", "show power inline");
+  assert.match(t, /^Available:370\.0\(w\)  Used:6\.3\(w\)  Remaining:363\.7\(w\)$/m, "Used is what the ports draw");
+  assert.equal((t.match(/^Fa0\/\d+ /gm) || []).length, 24, "every PoE port is listed");
+  go("SW1(config)#", "interface fa0/1");
+  assert.match(go("SW1(config-if)#", "power inline never"), /Interface FastEthernet0\/1, changed state to down/);
+  assert.match(go("SW1#", "show power inline"), /Used:0\.0\(w\)[\s\S]*^Fa0\/1 +off +off +0\.0/m);
+  assert.match(go("SW1#", "show interfaces status"), /^Fa0\/1 .*notconnect/m, "the phone, and the PC behind it, lost the link");
+  assert.match(go("SW1#", "show running-config interface fa0/1"), / power inline never/);
+  assert.match(go("SW1(config-if)#", "power inline auto"), /%ILPOWER-7-DETECT: Interface Fa0\/1: Power Device detected: Cisco PD\n.*%ILPOWER-5-POWER_GRANTED: Interface Fa0\/1: Power granted/);
+  assert.match(lab([["R1#", "show power inline"]]).go("R1#", "show power inline"), /switch command/, "a router has none");
+});
