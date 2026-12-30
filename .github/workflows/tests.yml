@@ -12,6 +12,7 @@ jobs:
   unit:
     name: Unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20   # a hung test or a lost runner fails here instead of running for hours
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -24,6 +25,7 @@ jobs:
   browsers:
     name: End to end (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20   # a hung test or a lost runner fails here instead of running for hours
     strategy:
       fail-fast: false
       matrix:
@@ -48,13 +50,14 @@ jobs:
           esac
       - name: Run
         env: { BROWSER: "${{ matrix.browser }}" }
-        run: node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/e2e/*.test.js"
+        run: node --test --test-concurrency=1 --test-timeout=180000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/e2e/*.test.js"
       - if: failure()
         run: node tests/lib/annotate.js results.tap ${{ matrix.browser }}
 
   safari:
     name: Safari (${{ matrix.where }})
     runs-on: macos-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -79,6 +82,6 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
       - name: Run
         env: { SAFARI_SIMULATOR: "${{ matrix.where == 'iphone-simulator' && '1' || '' }}" }
-        run: node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/safari/*.test.js"
+        run: node --test --test-concurrency=1 --test-timeout=180000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/safari/*.test.js"
       - if: failure()
         run: node tests/lib/annotate.js results.tap safari-${{ matrix.where }}
