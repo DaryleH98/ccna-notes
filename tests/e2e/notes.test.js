@@ -196,3 +196,14 @@ test("on a weak signal, a saved page shows in well under a second instead of wai
   }
   await ctx.close(); env.problems.splice(0);
 });
+
+test("the home page reports how this open went, and its scripts run after it draws without breaking Today", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload();
+  await p.waitForFunction(() => /This open: drawn/.test(document.getElementById("loadtiming").textContent));
+  const t = await p.textContent("#loadtiming");
+  assert.match(t, /^This open: drawn \d+\.\d\d s after loading began, page arrived after \d+\.\d\d s · offline cache in charge: yes · home screen app: no$/);
+  assert.equal(await p.locator('script[src*="today.js"][defer]').count(), 1);
+  assert.ok(await p.locator("#today, .today").count(), "the Today plan still draws");
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

@@ -88,7 +88,20 @@ h = h.replace('<ol class="daylist">', M(`<section class="path" id="path"><h2>You
 <li><b>${STAR_LABS.length} weekend labs</b> marked ★ Weekend lab. Do one or two in a weekend block instead of a lab every day.</li>
 <li><b><a href="exam.html">Practice exams</a></b> tell you when you are ready: two full mocks in a row at 85%+ with no domain under 75%.</li></ul></section>`) + '<ol class="daylist">');
 h = h.replace(/(<span class="dn">(\d\d)<\/span><span class="dt">)([^<]+)(<\/span>)/g, (m, a, n, t, b) => { const d = +n; return a + t + (STAR[d] ? M('<span class="badge star">★</span>') : "") + (SKIM[d] ? M('<span class="badge skim">Skim · 10 min</span>') : "") + b; });
-h = h.replace("<script>if('serviceWorker' in navigator)", M('<script src="anki/core.js?v=0"></script><script src="coach.js?v=0"></script><script src="today.js?v=0"></script>') + "<script>if('serviceWorker' in navigator)");
+// the home page's scripts run after it draws (defer keeps their order), so a slow download never holds up the first paint
+h = h.replace("<script>if('serviceWorker' in navigator)", M('<script src="anki/core.js?v=0" defer></script><script src="coach.js?v=0" defer></script><script src="today.js?v=0" defer></script>') + "<script>if('serviceWorker' in navigator)");
+// how this open went, as Safari measured it: when the page drew after loading began, whether the offline cache was in
+// charge, and whether it was opened as the home screen app. Seconds of black before a fast "drawn" mean iOS was
+// starting the app; a slow "drawn" means the page or the network.
+h = h.replace("<p class=\"tip-line\">Unofficial", M('<p class="tip-line" id="loadtiming"></p>') + "<p class=\"tip-line\">Unofficial");
+h = h.replace("</body>", M(`<script>addEventListener("load", function () { setTimeout(function () {
+  var el = document.getElementById("loadtiming"); if (!el || !window.performance || !performance.getEntriesByType) return;
+  var n = performance.getEntriesByType("navigation")[0] || {}, p = performance.getEntriesByName("first-contentful-paint")[0];
+  var s = function (ms) { return (Math.max(0, ms) / 1000).toFixed(2) + " s"; };
+  el.textContent = "This open: drawn " + (p ? s(p.startTime) : "(not measured)") + " after loading began, page arrived after " + s(n.responseStart || 0) +
+    " · offline cache in charge: " + (navigator.serviceWorker && navigator.serviceWorker.controller ? "yes" : "no") +
+    " · home screen app: " + (navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "yes" : "no");
+}, 300); });</script>`) + "</body>");
 write("index.html", h);
 
 /* ---------- practice exam page, built from the home page's head so it looks the same ---------- */
