@@ -80,7 +80,8 @@ const PROMPTS = (() => {
       RE.lastIndex = 0; let m;
       while ((m = RE.exec(t))) { const p = (m[2] || "") + m[3]; if (isPrompt(p)) found.push([m.index + m[1].length, p]); }
       if (!found.length) continue;
-      const block = n.parentElement.closest("pre, code, .term, li, p, td, dd, div") || n.parentElement;
+      // the block whose earlier text names the interface: the whole session, not one line of the phone layout (div.dl)
+      const block = n.parentElement.closest("pre, code, .term, li, p, td, dd, div:not(.dl)") || n.parentElement;
       let prior = "";
       try { const r = document.createRange(); r.setStart(block, 0); r.setEnd(n, 0); prior = r.toString().slice(-3000); } catch (e) {}
       const frag = document.createDocumentFragment(); let at = 0;

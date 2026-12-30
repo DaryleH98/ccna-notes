@@ -1,0 +1,91 @@
+// The IOS tables the device examples show, and how to read each one as rows of named values for a phone in portrait,
+// where an 80 column table does not fit. Each table is listed by its heading line, exactly as IOS prints it, with the
+// column where each value starts. They were set by hand against the real IOS layouts (and the CLI lab's simulator,
+// which prints them the same way): a heading in this list is never guessed at.
+//
+// split(lines) turns an example's output into blocks: a plain line, or a table with its rows cut into cells. The build
+// (tools/examples.js) fails if a line looks like a table heading that is not listed here, or if a row does not cut
+// cleanly (a cut inside a value), so a new table is added here, checked, before it can show.
+const TABLES = [
+  // show ip interface brief
+  { head: "Interface              IP-Address      OK? Method Status                Protocol", at: [0, 23, 39, 43, 50, 72] },
+  // show ip ospf interface brief
+  { head: "Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C", at: [0, 13, 19, 35, 54, 60, 66] },
+  // show ip ospf neighbor (Pri is right aligned under its heading)
+  { head: "Neighbor ID     Pri   State           Dead Time   Address         Interface", at: [0, 16, 22, 38, 50, 66] },
+  // show standby brief
+  { head: "Interface   Grp  Pri P State   Active          Standby         Virtual IP", at: [0, 12, 17, 21, 23, 31, 47, 63] },
+  // show vrrp brief
+  { head: "Interface          Grp Pri Time  Own Pre State   Master addr     Group addr", at: [0, 19, 23, 27, 33, 37, 41, 49, 65] },
+  // show cdp neighbors
+  { head: "Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID", at: [0, 17, 35, 46, 58, 68] },
+  // show lldp neighbors
+  { head: "Device ID           Local Intf     Hold-time  Capability      Port ID", at: [0, 20, 35, 46, 62] },
+  // show hosts
+  { head: "Host                      Port  Flags      Age Type   Address(es)", at: [0, 26, 32, 43, 47, 54] },
+  // show ip dhcp binding (its heading takes three lines; the second column is named by the first)
+  { head: "IP address      Client-ID/              Lease expiration        Type       State      Interface", at: [0, 16, 40, 64, 75, 86],
+    more: ["                Hardware address/", "                User name"], names: ["IP address", "Client-ID", "Lease expiration", "Type", "State", "Interface"] },
+  // show ip nat translations
+  { head: "Pro Inside global      Inside local       Outside local      Outside global", at: [0, 4, 23, 42, 61] },
+  // show mac address-table (a dashed rule under the heading)
+  { head: "Vlan    Mac Address       Type        Ports", at: [0, 8, 26, 38], rule: true },
+  // show arp
+  { head: "Protocol  Address          Age (min)  Hardware Addr   Type   Interface", at: [0, 10, 27, 38, 54, 61] },
+  // show interfaces description
+  { head: "Interface                      Status         Protocol Description", at: [0, 31, 46, 55] },
+  // show interfaces status (Speed and Type values start a column left of their headings, as on IOS)
+  { head: "Port      Name               Status       Vlan       Duplex  Speed  Type", at: [0, 10, 29, 42, 53, 60, 67] },
+  // show interfaces status err-disabled
+  { head: "Port      Name               Status       Reason               Err-disabled Vlans", at: [0, 10, 29, 42, 63] },
+  // show vlan brief (a dashed rule; a long port list goes on under the Ports column)
+  { head: "VLAN Name                             Status    Ports", at: [0, 5, 38, 48], rule: true },
+  // show interfaces trunk, its four parts
+  { head: "Port        Mode             Encapsulation  Status        Native vlan", at: [0, 12, 29, 44, 58] },
+  { head: "Port        Vlans allowed on trunk", at: [0, 12] },
+  { head: "Port        Vlans allowed and active in management domain", at: [0, 12] },
+  { head: "Port        Vlans in spanning tree forwarding state and not pruned", at: [0, 12] }
+];
+const BY_HEAD = new Map(TABLES.map(t => [t.head, t]));
+// a line that looks like a table heading: words in columns, no digits, not a prompt, a log message or a sentence
+const looksLikeHead = l => !/\d/.test(l) && !/^\s|^%|^\*|[#>]|:\s|\.$/.test(l) && /\S {2,}\S/.test(l) && l.trim().split(/\s{2,}/).length >= 3;
+const isRule = l => /^-+( +-+)+\s*$/.test(l);
+const words = s => s.trim().split(/\s+/).filter(Boolean).join(" ");
+const nameOf = (t, k) => t.names ? t.names[k] : t.head.slice(t.at[k], t.at[k + 1]).trim();
+
+// cut one row at the table's columns: null if a cut falls inside a value
+function cut(row, t) {
+  const cells = [];
+  for (let k = 0; k < t.at.length; k++) {
+    const a = t.at[k], b = t.at[k + 1];
+    if (b !== undefined && b < row.length && row[b - 1] !== " " && row[b] !== " ") return null;
+    cells.push((b === undefined ? row.slice(a) : row.slice(a, b)).trim());
+  }
+  return words(cells.join(" ")) === words(row) ? cells : null;
+}
+
+// the blocks of one example: { line } or { table: names, rows: [[cell]] }; problems lists what could not be read
+function split(lines) {
+  const out = [], problems = [];
+  for (let k = 0; k < lines.length;) {
+    const l = lines[k], t = BY_HEAD.get(l.trimEnd());
+    if (!t) { if (looksLikeHead(l)) problems.push(`a table heading that tools/iostables.js does not list: "${l}"`); out.push({ line: l }); k++; continue; }
+    let j = k + 1;
+    for (const m of t.more || []) { if ((lines[j] || "").trimEnd() !== m) problems.push(`"${l}" should go on with "${m}"`); j++; }
+    if (t.rule) { if (!isRule(lines[j] || "")) problems.push(`"${l}" should have a dashed rule under it`); j++; }
+    const rows = [];
+    for (; j < lines.length; j++) {
+      const r = lines[j];
+      if (!r.trim() || BY_HEAD.has(r.trimEnd()) || /^\S+[#>]/.test(r) || /^\*\w{3} /.test(r) || /^Total /.test(r) || /^%/.test(r)) break;
+      // a line with text only in the last column carries on the row above (show vlan brief's ports)
+      if (rows.length && !r.slice(0, t.at[t.at.length - 1]).trim()) { const last = rows[rows.length - 1]; last[last.length - 1] = [last[last.length - 1], r.trim()].filter(Boolean).join(", "); continue; }
+      const cells = cut(r, t);
+      if (!cells) { problems.push(`a row of "${l.trim().split(/\s{2,}/)[0]}…" that does not fit its columns: "${r}"`); rows.push(null); continue; }
+      rows.push(cells);
+    }
+    out.push({ table: t.at.map((_, n) => nameOf(t, n)), rows: rows.filter(Boolean) });
+    k = j;
+  }
+  return { blocks: out, problems };
+}
+module.exports = { TABLES, split, cut, looksLikeHead };

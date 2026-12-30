@@ -10,6 +10,7 @@
 //   - an example that changes the configuration verifies it with a show command
 //   - the output comes from the CLI lab's simulator, never typed by hand, and contains no IOS error
 // Run: node tools/examples.js   (writes anki/examples.js and cli-lab/examples.js, which must be identical)
+const IOSTABLES = require("./iostables.js");
 const fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 const { load, CLI } = require("../tests/lib/load");
@@ -103,7 +104,11 @@ function build() {
     // a show that prints nothing verifies nothing, and usually means a filter or a command the simulator got wrong
     tx.forEach((lines, k) => { if (/#\s*(do )?show /.test(lines[0]) && !lines.slice(1).some(x => x.trim()) && !(ex.expectEmpty || []).includes(k)) problems.push(`${where}: "${lines[0]}" printed nothing`); });
     const host = hostOf(ex.steps[0][0]);
-    out[ex.key] = { title: ex.title, day: ex.day, dev: host, kind: KIND[host[0]] || "device", note: ex.note || "", lines: tx.flat() };
+    const lines = tx.flat(), ph = IOSTABLES.split(lines);
+    ph.problems.forEach(x => problems.push(`${where}: ${x}`));
+    // p: the phone layout, a plain line as a string, a table as { h: headings, r: rows of values }
+    out[ex.key] = { title: ex.title, day: ex.day, dev: host, kind: KIND[host[0]] || "device", note: ex.note || "", lines,
+      p: ph.blocks.map(b => b.table ? { h: b.table, r: b.rows } : b.line) };
     for (const id of ex.cards || []) (byCard[id] = byCard[id] || []).push(ex.key);
     (byDay[ex.day] = byDay[ex.day] || []).push(ex.key);
   }
@@ -118,10 +123,16 @@ function text() {
     "const EXAMPLES_BY_CARD = " + JSON.stringify(byCard) + ";\n" +
     "const EXAMPLES_BY_DAY = " + JSON.stringify(byDay) + ";\n" +
     "// one example as HTML: a disclosure that opens to the session (prompts are tappable, see modes.js)\n" +
+    "// Two layouts: the session as the device prints it (pre.devex-t), and on a narrow screen (a phone held upright) a\n" +
+    "// phone layout (div.devex-p): lines wrap, and each table row is a block of named values. The switch at the top shows\n" +
+    "// the device layout on a phone too (CSS in anki/style.css and the notes pages picks the layout).\n" +
     "function exampleHTML(key, open) {\n" +
     "  const e = DEVICE_EXAMPLES[key]; if (!e) return \"\";\n" +
     "  const h = s => String(s).replace(/[&<>\"]/g, c => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\" }[c]));\n" +
+    "  const phone = (e.p || []).map(b => typeof b === \"string\" ? `<div class=\"dl\">${h(b) || \"&nbsp;\"}</div>` :\n" +
+    "    `<div class=\"dt\">${b.r.map(r => `<div class=\"dr\">${r.map((c, k) => c ? `<span class=\"dc\"><i>${h(b.h[k])}</i> ${h(c)}</span>` : \"\").join(\"\")}</div>`).join(\"\")}</div>`).join(\"\");\n" +
     "  return `<details class=\"devex\"${open ? \" open\" : \"\"}><summary>See it on ${h(e.dev)} <span class=\"devex-k\">(${h(e.kind)})</span>: ${h(e.title)}</summary>` +\n" +
+    "    `<label class=\"devex-sw\"><input type=\"checkbox\"> As printed on the device</label><div class=\"devex-p\">${phone}</div>` +\n" +
     "    `<pre class=\"devex-t\">${h(e.lines.join(\"\\n\"))}</pre>${e.note ? `<p class=\"devex-n\">${h(e.note)}</p>` : \"\"}</details>`;\n" +
     "}\n" +
     "if (typeof module !== \"undefined\") module.exports = { DEVICE_EXAMPLES, EXAMPLES_BY_CARD, EXAMPLES_BY_DAY, exampleHTML };\n";

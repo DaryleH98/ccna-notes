@@ -12,7 +12,8 @@
   // not part of a longer word, a hyphenated optic name (10GBASE-LR), an address or a version number
   const re = new RegExp("(?<![A-Za-z0-9_\\-:.])(" + keys.join("|") + ")(s?)(?![A-Za-z0-9_])", "g");
   const SKIP_TAG = /^(CODE|PRE|KBD|SAMP|A|SVG|ABBR|BUTTON|SCRIPT|STYLE|TEXTAREA|SELECT|OPTION|H1)$/;
-  const SKIP_BOX = "nav, footer, .chips, .pager, .topo, .labmeta, #acpop";
+  // device output is not prose: its phone layout (.devex-p) is skipped like the pre it mirrors
+  const SKIP_BOX = "nav, footer, .chips, .pager, .topo, .labmeta, #acpop, .devex-p";
 
   function mark(root) {
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode(n) {
