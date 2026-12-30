@@ -96,9 +96,11 @@ const EXAMPLES = [
   /* ---------- Day 29: First hop redundancy ---------- */
   { key: "hsrp-config", day: 29, title: "HSRP group 1: R1 active, also after a reboot",
     cards: ["k29_1gd5ayz", "k29_14n8csk", "k29_5esjro"],
-    steps: [["R1#", "configure terminal"], ["R1(config)#", "interface g0/1"], ["R1(config-if)#", "standby 1 ip 192.168.1.254"], ["R1(config-if)#", "standby 1 priority 110"],
+    // the card's own addressing: G0/0 on the 10.1.1.0/24 LAN, so the virtual IP 10.1.1.1 is in the interface's subnet
+    setup: [["R1(config)#", "interface g0/0"], ["R1(config-if)#", "ip address 10.1.1.2 255.255.255.0"]],
+    steps: [["R1#", "show ip interface brief | include GigabitEthernet0/0"], ["R1#", "configure terminal"], ["R1(config)#", "interface g0/0"], ["R1(config-if)#", "standby 1 ip 10.1.1.1"], ["R1(config-if)#", "standby 1 priority 110"],
       ["R1(config-if)#", "standby 1 preempt"], ["R1(config-if)#", "end"], ["R1#", "show standby brief"]],
-    note: "The PCs use the virtual IP, 192.168.1.254, as their gateway. Priority 110 is above the default 100, and preempt (the P column) lets R1 take the active role back after it reboots." },
+    note: "G0/0 is 10.1.1.2/24, so the virtual IP 10.1.1.1 is in its subnet (IOS warns, and the group stays in Init, if it is not). The hosts on that LAN use 10.1.1.1 as their gateway, not R1's own 10.1.1.2. Priority 110 is above the default 100, and preempt (the P column) lets R1 take the active role back after it reboots. Standby is unknown: no second router has joined the group yet." },
   { key: "hsrp-no-preempt", day: 29, title: "Without preempt, a higher priority router stays standby",
     cards: ["k29_k37otn", "k29_dye9vq", "k29_1pivcuj"],
     steps: [["R1#", "configure terminal"], ["R1(config)#", "interface g0/1"], ["R1(config-if)#", "standby 1 ip 192.168.1.254"], ["R1(config-if)#", "standby 1 priority 110"],

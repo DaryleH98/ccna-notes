@@ -177,7 +177,7 @@ test("interface range, VLAN names, SVIs and trunks follow the configuration", ()
   assert.match(go("SW1#", "show interfaces trunk"), /allowed and active in management domain\nGi0\/1\s+10,30\n/, "VLAN 99 does not exist, so it is not active");
 });
 test("ACLs, NAT and HSRP show what was configured", () => {
-  const { go } = lab([["R1(config)#", "access-list 5 deny 10.1.1.0 0.0.0.255"], ["R1(config)#", "ip access-list extended WEB"], ["R1(config)#", "ip nat inside source static 10.0.0.11 100.0.0.1"], ["R1(config-if)#", "standby 1 ip 192.168.1.254"], ["R2(config-if)#", "standby 1 ip 192.168.1.254"]]);
+  const { go } = lab([["R1(config)#", "access-list 5 deny 10.1.1.0 0.0.0.255"], ["R1(config)#", "ip access-list extended WEB"], ["R1(config)#", "ip nat inside source static 10.0.0.11 100.0.0.1"], ["R1(config-if)#", "standby 1 ip 192.168.1.254"], ["R2(config)#", "interface g0/1"], ["R2(config-if)#", "ip address 192.168.1.2 255.255.255.0"], ["R2(config-if)#", "standby 1 ip 192.168.1.254"]]);
   go("R1(config)#", "access-list 5 deny 10.1.1.0 0.0.0.255"); go("R1(config)#", "access-list 5 permit any");
   go("R1(config)#", "ip access-list extended WEB"); go("R1(config-ext-nacl)#", "permit tcp any host 10.0.0.10 eq 80");
   assert.equal(go("R1#", "show access-lists"), "Standard IP access list 5\n    10 deny   10.1.1.0, wildcard bits 0.0.0.255\n    20 permit any\nExtended IP access list WEB\n    10 permit tcp any host 10.0.0.10 eq www");
@@ -185,7 +185,8 @@ test("ACLs, NAT and HSRP show what was configured", () => {
   assert.match(go("R1#", "show ip nat translations"), /---\s+100\.0\.0\.1\s+10\.0\.0\.11/);
   go("R1(config)#", "interface g0/1"); go("R1(config-if)#", "standby 1 priority 200"); go("R1(config-if)#", "standby 1 preempt");
   assert.match(go("R1(config-if)#", "standby 1 ip 192.168.1.254"), /Standby -> Active/, "alone in the group, R1 becomes active");
-  go("R2(config)#", "interface g0/1"); go("R2(config-if)#", "standby 1 ip 192.168.1.254");
+  // HSRP peers share the LAN: R2's G0/1 joins 192.168.1.0/24 before it can join the group
+  go("R2(config)#", "interface g0/1"); go("R2(config-if)#", "ip address 192.168.1.2 255.255.255.0"); go("R2(config-if)#", "standby 1 ip 192.168.1.254");
   assert.match(go("R2#", "show standby brief"), /Gi0\/1\s+1\s+100\s+Standby 192\.168\.1\.1\s+local\s+192\.168\.1\.254/);
 });
 test("spanning tree elects the root among the lab's switches, and the loser of the third link blocks", () => {
@@ -667,4 +668,87 @@ test("OSPF priority 0 at both ends of a broadcast link: no DR, so the routers st
   assert.doesNotMatch(go("R1#", "show ip route ospf"), /^O /m);
   go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "ip ospf priority 1");
   assert.match(go("R1#", "show ip ospf neighbor"), /^2\.2\.2\.2 +1 +FULL\/DR/m, "one router able to be DR: it is elected and both go FULL");
+});
+
+// Configure, then read it back: every line the running config can print is reached from the command that sets it.
+// A handler whose pattern never matches (the aaa lesson) fails here, because its line never shows up.
+test("round trip: what you configure is what show running-config prints, in IOS's own form", () => {
+  const R = "R1(config)#", RI = "R1(config-if)#", S = "SW1(config)#", SI = "SW1(config-if)#";
+  const rows = [
+    // [lab text that picks the device, steps, lines that must appear]
+    ["", [[R, "boot system flash:c2900.bin"]], ["boot system flash:c2900.bin"]],
+    ["", [[R, "clock timezone EST -5"]], ["clock timezone EST -5"]],
+    ["", [[R, "ip host SRV1 10.0.0.9"], [R, "ip name-server 8.8.8.8"], [R, "no ip domain lookup"], [R, "ip dns server"]], ["ip host SRV1 10.0.0.9", "ip name-server 8.8.8.8", "no ip domain lookup", "ip dns server"]],
+    ["", [[R, "ip dhcp pool LAN"], ["R1(dhcp-config)#", "domain-name example.com"], ["R1(dhcp-config)#", "lease 7"]], ["ip dhcp pool LAN", " domain-name example.com", " lease 7"]],
+    ["", [[R, "interface tunnel 0"], ["R1(config-if)#", "tunnel source g0/0"], ["R1(config-if)#", "tunnel destination 203.0.113.2"]], ["interface Tunnel0", " tunnel source GigabitEthernet0/0", " tunnel destination 203.0.113.2"]],
+    ["", [[R, "interface g0/1"], [RI, "ip helper-address 10.0.0.5"], [RI, "ip access-group 10 in"], [RI, "ip access-group 20 out"]], [" ip helper-address 10.0.0.5", " ip access-group 10 in", " ip access-group 20 out"]],
+    ["", [[R, "interface g0/1"], [RI, "ip address dhcp"]], [" ip address dhcp"]],
+    ["", [[R, "interface g0/1"], [RI, "ipv6 address fe80::1 link-local"]], [" ipv6 address FE80::1 link-local"]],
+    ["", [[R, "interface g0/1"], [RI, "standby version 2"], [RI, "standby 1 ip 192.168.1.254"]], [" standby version 2", " standby 1 ip 192.168.1.254"]],
+    ["", [[R, "router ospf 1"], ["R1(config-router)#", "default-information originate"], ["R1(config-router)#", "auto-cost reference-bandwidth 10000"], ["R1(config-router)#", "passive-interface g0/1"]], [" default-information originate", " auto-cost reference-bandwidth 10000", " passive-interface GigabitEthernet0/1"]],
+    ["", [[R, "router eigrp 100"], ["R1(config-router)#", "network 10.0.0.0 0.255.255.255"]], ["router eigrp 100", " network 10.0.0.0 0.255.255.255"]],
+    ["", [[R, "ip nat inside source static 192.168.1.10 203.0.113.10"], [R, "ip nat pool POOL 203.0.113.20 203.0.113.30 netmask 255.255.255.0"]], ["ip nat inside source static 192.168.1.10 203.0.113.10", "ip nat pool POOL 203.0.113.20 203.0.113.30 netmask 255.255.255.0"]],
+    ["", [[R, "ip access-list extended WEB"], ["R1(config-ext-nacl)#", "permit tcp any any eq 443"]], ["ip access-list extended WEB", " permit tcp any any eq 443"]],
+    ["", [[R, "logging trap warnings"], [R, "logging host 10.0.0.50"], [R, "ntp server 10.0.0.1"], [R, "ntp master"]], ["logging trap warnings", "logging host 10.0.0.50", "ntp server 10.0.0.1", "ntp master"]],
+    // switches
+    ["", [[S, "ip default-gateway 192.168.1.1"], [S, "spanning-tree mode rapid-pvst"], [S, "spanning-tree vlan 10 priority 4096"]], ["ip default-gateway 192.168.1.1", "spanning-tree mode rapid-pvst", "spanning-tree vlan 10 priority 4096"]],
+    ["switchport trunk encapsulation dot1q", [[S, "interface g0/1"], [SI, "switchport trunk encapsulation dot1q"], [SI, "switchport mode trunk"], [SI, "switchport trunk allowed vlan 10,20"], [SI, "switchport trunk native vlan 99"], [SI, "switchport nonegotiate"]],
+      [" switchport trunk encapsulation dot1q", " switchport trunk allowed vlan 10,20", " switchport trunk native vlan 99", " switchport nonegotiate"]],
+    ["", [[S, "interface fa0/5"], [SI, "switchport mode access"], [SI, "switchport voice vlan 150"], [SI, "switchport port-security"], [SI, "switchport port-security violation restrict"], [SI, "switchport port-security mac-address 0050.7966.6810"]],
+      [" switchport voice vlan 150", " switchport port-security violation restrict", " switchport port-security mac-address 0050.7966.6810"]],
+    ["", [[S, "interface fa0/5"], [SI, "storm-control broadcast level 20.00"], [SI, "storm-control action shutdown"], [SI, "spanning-tree portfast"], [SI, "spanning-tree bpduguard enable"]],
+      [" storm-control broadcast level 20.00", " storm-control action shutdown", " spanning-tree portfast", " spanning-tree bpduguard enable"]],
+    ["", [[S, "interface g0/1"], [SI, "spanning-tree guard root"]], [" spanning-tree guard root"]],
+    ["", [[S, "interface g0/1"], [SI, "spanning-tree guard loop"]], [" spanning-tree guard loop"]],
+    ["power inline", [[S, "interface fa0/1"], [SI, "power inline never"]], [" power inline never"]],
+    ["", [[S, "ipv6 nd raguard policy HOSTS"], ["SW1(config-ra-guard)#", "device-role host"], [S, "interface fa0/5"], [SI, "ipv6 nd raguard attach-policy HOSTS"]], ["ipv6 nd raguard policy HOSTS", " device-role host", " ipv6 nd raguard attach-policy HOSTS"]],
+    ["", [[S, "monitor session 1 source interface fa0/5"], [S, "monitor session 1 destination interface fa0/10"]], ["monitor session 1 source interface Fa0/5", "monitor session 1 destination interface Fa0/10"]],
+  ];
+  for (const [text, steps, want] of rows) {
+    const host = steps[0][0].slice(0, 3);
+    const { go } = lab([[host + "#", "show running-config"], [host + "#", text || "show running-config"]]);
+    for (const [p, l] of steps) { const o = go(p, l); assert.doesNotMatch(o, /^% (Invalid input|Incomplete command|Ambiguous command|Unknown command)|does not model/m, `${l}: ${o}`); }
+    const run = go(host + "#", "show running-config").split("\n");
+    for (const w of want) assert.ok(run.includes(w), `${steps.map(s => s[1]).join(" ; ")}\n  missing: "${w}"`);
+  }
+});
+
+test("HSRP: the virtual IP must be in the interface's subnet, or the group stays in Init", () => {
+  let { go } = lab([["R1#", "show standby brief"]]);
+  go("R1(config)#", "interface g0/0");
+  assert.equal(go("R1(config-if)#", "standby 1 ip 10.1.1.1"), "% Warning: address is not within a subnet on this interface", "G0/0 is 10.0.12.1/24: no state change logged");
+  assert.match(go("R1#", "show standby brief"), /^Gi0\/0 +1 +100 +Init +unknown +unknown +10\.1\.1\.1$/m);
+  ({ go } = lab([["R1#", "show standby brief"]]));
+  go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "ip address 10.1.1.2 255.255.255.0");
+  assert.match(go("R1(config-if)#", "standby 1 ip 10.1.1.1"), /Grp 1 state Standby -> Active/);
+  assert.match(go("R1#", "show standby brief"), /^Gi0\/0 +1 +100 +Active +local +unknown +10\.1\.1\.1$/m);
+});
+
+test("ip address dhcp: the running config shows the command, and a static address replaces it", () => {
+  const { go } = lab([["R1#", "show running-config"]]);
+  go("R1(config)#", "interface g0/1"); go("R1(config-if)#", "ip address dhcp");
+  assert.match(go("R1#", "show running-config interface g0/1"), /^ ip address dhcp$/m);
+  assert.match(go("R1#", "show ip interface brief"), /^GigabitEthernet0\/1 +\S+ +YES DHCP /m);
+  go("R1(config)#", "interface g0/1"); go("R1(config-if)#", "ip address 192.168.1.1 255.255.255.0");
+  assert.match(go("R1#", "show running-config interface g0/1"), /^ ip address 192\.168\.1\.1 255\.255\.255\.0$/m);
+  assert.match(go("R1#", "show ip interface brief"), /^GigabitEthernet0\/1 +192\.168\.1\.1 +YES manual /m);
+});
+
+test("a lab's premise holds: the far network it pings, the LAN its HSRP group is on, LLDP it reads", () => {
+  // Day 12 lab: PC, SW1, R1, R2, then 192.168.4.0/24. With R2 in the lab, R1 still learns the far network from it
+  let { go } = lab([["C:\\>", "ping 192.168.4.1"], ["R1#", "show ip route 192.168.4.1"], ["R2#", "show arp"]]);
+  assert.match(go("R1#", "show ip route 192.168.4.1"), /Routing entry for 192\.168\.4\.0\/24\n  Known via "ospf 1"/);
+  assert.match(go("R2#", "show arp"), /192\.168\.2\.10 +4 +0050\.7966\.6820/, "R2's LAN host has its own MAC, not PC1's 0050.7966.6810");
+  // a lab that adds the route itself starts without it
+  ({ go } = lab([["R1(config)#", "ip route 192.168.4.0 255.255.255.0 10.0.12.2"], ["R1#", "show ip route 192.168.4.1"]]));
+  assert.match(go("R1#", "show ip route 192.168.4.1"), /% Network not in table/);
+  // "HSRP on R1 G0/0, VIP 10.1.1.1": G0/0 is on 10.1.1.0/24 in that drill
+  ({ go } = lab([["R1(config-if)#", "standby 1 ip 10.1.1.1"]]));
+  assert.match(go("R1(config-if)#", "standby 1 ip 10.1.1.1"), /Standby -> Active/);
+  assert.match(go("R1(config-if)#", "standby 2 ip 172.16.9.1"), /% Warning: address is not within a subnet on this interface/, "a virtual IP the drill did not set up still gets the warning");
+  // LLDP is off by default; a drill that reads it without teaching lldp run starts with it on
+  ({ go } = lab([["SW1#", "show lldp neighbors"]]));
+  assert.match(go("SW1#", "show lldp neighbors"), /^SW2 +Gi0\/1 +120/m);
+  ({ go } = lab([["SW1(config)#", "lldp run"], ["SW1#", "show lldp neighbors"]]));
+  assert.match(go("SW1#", "show lldp neighbors"), /% LLDP is not enabled/, "a drill that teaches lldp run starts without it");
 });

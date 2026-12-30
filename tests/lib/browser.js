@@ -22,10 +22,22 @@ async function setup() {
   const server = await start();
   const browser = await pw[B.type].launch({ ...B.launch, ...(B.type === "chromium" ? { args: ["--ignore-certificate-errors"] } : {}) });
   const problems = [];
+  // COVERAGE=<dir> (Chromium only): every page records which of the app's code ran, written as V8 coverage on close
+  const COV = B.type === "chromium" && process.env.COVERAGE, covPages = new Set();
+  async function dump(p) {
+    if (!covPages.delete(p) || p.isClosed()) return;
+    try { const r = await p.coverage.stopJSCoverage(); require("fs").writeFileSync(require("path").join(COV, `e2e-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.json`), JSON.stringify({ result: r.filter(x => x.url.startsWith(server.url)) })); } catch (e) { /* a page already gone */ }
+  }
   async function phone(opts = {}) {
     server.setDown(false);   // a test that failed while "offline" must not take the next test down with it
     const ctx = await browser.newContext({ ...devices["iPhone 13"], ignoreHTTPSErrors: true, acceptDownloads: true, ...opts });
     ctx.on("page", watch);
+    if (COV) {
+      require("fs").mkdirSync(COV, { recursive: true });
+      const np = ctx.newPage.bind(ctx), cl = ctx.close.bind(ctx);
+      ctx.newPage = async () => { const p = await np(); await p.coverage.startJSCoverage({ resetOnNavigation: false }); covPages.add(p); return p; };
+      ctx.close = async (...a) => { for (const p of ctx.pages()) await dump(p); return cl(...a); };
+    }
     return ctx;
   }
   function watch(p) {
@@ -44,6 +56,6 @@ async function setup() {
   // offline: the server stops answering, so the app must open from its own offline copy. This is real network failure,
   // which works the same in every browser (Playwright's simulated offline mode does not reach WebKit's service worker).
   const offline = v => server.setDown(v);
-  return { server, browser, phone, problems, url: server.url, overflow, offline, name: NAME, engine: B.type, async close() { await browser.close(); await server.close(); } };
+  return { server, browser, phone, problems, url: server.url, overflow, offline, name: NAME, engine: B.type, async close() { for (const p of [...covPages]) await dump(p); await browser.close(); await server.close(); } };
 }
 module.exports = { setup };

@@ -13,6 +13,9 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - core.js, style.css, glossary.js, objectives.js, modes.js and examples.js must stay identical in anki/ and cli-lab/.
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
+- `npm run coverage` reports coverage of the site's scripts (unit and Chromium e2e merged). The target is 90% of
+  blocks (78.6% when the tool was added, lines 97.8%); a change must not lower it. Lines alone flatter this code,
+  whose handlers are long single lines. Service workers (sw.js) are not measured: page coverage cannot see them.
 
 ## Lessons
 
@@ -108,3 +111,14 @@ Guard: those callers pass `{ quiet: true }` to DEV.run; a test checks a quiet co
 A fuzzer that reports zero problems may be matching nothing, and an ACL check reported a simulator bug that was its own
 regex reading "standard" as the ACL name. Guard: a checking script prints a tally of what it saw (states, cases), and
 a failure is reproduced directly against the simulator before it is called a bug.
+
+### Search before you write
+A new seeding rule for networks a lab pings duplicated remoteRoutes(), which already did it; the real bug was that
+routes learned from a real R2 replaced the seeded ones. Guard: grep for the behavior (its output, its comment words)
+before adding a mechanism, and a test covers the lab with R2 present as well as without.
+
+### An example must answer its own card
+The HSRP card asked for G0/0 and 10.1.1.1; its example used G0/1 and 192.168.1.254 because 10.1.1.1 did not fit the
+lab network, and the simulator accepted a virtual IP outside the interface's subnet. Guard: the example sets up the
+card's addressing (and shows it); HSRP warns and stays in Init outside the subnet, tested; a drill whose premise puts
+an interface on a LAN gets that address (prep), and the lab replay reports every IOS message, not only errors.

@@ -81,7 +81,7 @@ const DEV = (() => {
     return { kind: "router", host, n, peer, ifs, saved: true,
       routes: [{ code: "S*", net: "0.0.0.0", p: 0, ad: 1, metric: 0, via: `10.0.12.${peer}`, seed: true },
         { code: "O", net: n === 1 ? "10.2.2.0" : "10.1.1.0", p: 24, ad: 110, metric: 2, via: `10.0.12.${peer}`, out: "GigabitEthernet0/0", seed: true, proto: "ospf" }],
-      arp: [[`10.0.12.${peer}`, macAt("router", peer, 1), "GigabitEthernet0/0"], [`192.168.${n}.10`, "0050.7966.6810", "GigabitEthernet0/1"]],
+      arp: [[`10.0.12.${peer}`, macAt("router", peer, 1), "GigabitEthernet0/0"], [`192.168.${n}.10`, `0050.7966.68${n}0`, "GigabitEthernet0/1"]],
       // the example routers' IDs (1.1.1.1, 2.2.2.2) are configured, as on a real router: a restart keeps them
       ospf: { on: true, pid: 1, rid: `${n}.${n}.${n}.${n}`, active: `${n}.${n}.${n}.${n}`, ref: 100, nets: [{ net: "10.0.12.0", wc: "0.0.0.255", area: "0" }, { net: `192.168.${n}.0`, wc: "0.0.0.255", area: "0" }], passive: [], def: false },
       eigrp: { as: 100, nets: [{ net: "10.0.12.0", wc: "0.0.0.255" }], passive: [], seed: true },
@@ -167,7 +167,19 @@ const DEV = (() => {
       if (!cur) continue;
       if (isNoShut(t) && !(cur in first)) first[cur] = "up"; else if (isShut(t) && !(cur in first)) first[cur] = "down";
       if (starts(t, "ip address") && isIp(t[2])) own.push([cur, t[2], t[3] || "255.255.255.0"]);
+      if (starts(t, "standby") && kw(t[2] || "", "ip") && isIp(t[3])) (prep.vips = prep.vips || []).push([cur, t[3]]);
     }
+    // the drill's premise: an interface given an HSRP virtual IP sits on that LAN. Unless the drill addresses it itself,
+    // it gets the LAN's .2 (or .3 if the virtual IP is .2), so the right answer is accepted as on a real router
+    for (const [n, vip] of prep.vips || []) {
+      const i = d.ifs[n] = d.ifs[n] || newIf(d, n);
+      if (own.some(o => o[0] === n) || (i.ip && i.mask && inNet(vip, i.ip, i.mask))) continue;
+      const base = vip.split(".").slice(0, 3).join(".");
+      Object.assign(i, { ip: base + (vip.endsWith(".2") ? ".3" : ".2"), mask: "255.255.255.0" });
+    }
+    delete prep.vips;
+    // a drill that reads LLDP without teaching lldp run starts with LLDP on (it is off by default on IOS)
+    if (lines.some(l => /^\s*(do\s+)?show lldp/i.test(l)) && !lines.some(l => /^\s*(no\s+)?lldp run/i.test(l))) d.lldp = true;
     for (const [n, ch] of Object.entries(first)) if (ch === "up" && !/^(Loopback|Tunnel|Port-channel)/.test(n) && !/\./.test(n)) {
       const i = d.ifs[n] = d.ifs[n] || newIf(d, n); i.up = false; i.proto = true; if (d.kind === "router" && !/^Vlan/.test(n)) Object.assign(i, { ip: null, mask: null });
     }
@@ -242,6 +254,7 @@ const DEV = (() => {
       if (!ip || inNet(ip, "10.0.12.0", "255.255.255.0") || Object.values(d.ifs).some(i => i.ip && inNet(ip, i.ip, i.mask)) || d.routes.some(r => r.p > 0 && inNet(ip, r.net, p2m(r.p)))) continue;
       if (T.some(x => starts(x, "ip route") && isIp(x[2]) && inNet(ip, x[2], x[3] || "255.255.255.0"))) continue;
       d.routes.push({ code: "O", net: netOf(ip, "255.255.255.0"), p: 24, ad: 110, metric: 2, via: `10.0.12.${d.peer}`, out: "GigabitEthernet0/0", seed: true, proto: "ospf" });
+      (d.far = d.far || []).push(netOf(ip, "255.255.255.0"));   // with a real R2 in the lab, it is learned from R2 (learnedOspf)
     }
   }
   const classfulWc = ip => { const a = +String(ip).split(".")[0]; return a < 128 ? "0.255.255.255" : a < 192 ? "0.0.255.255" : "0.0.0.255"; };
@@ -343,6 +356,7 @@ const DEV = (() => {
       out.push({ code: "O", net: lo ? x.i.ip : netOf(x.i.ip, x.i.mask), p, ad: 110, metric: myCost + ospfCost(nb, x.n, x.i), via, out: "GigabitEthernet0/0", proto: "ospf" });
     }
     out.push({ code: "O", net: nb.n === 1 ? "10.1.1.0" : "10.2.2.0", p: 24, ad: 110, metric: myCost + 1, via, out: "GigabitEthernet0/0", proto: "ospf" });
+    for (const net of d.far || []) out.push({ code: "O", net, p: 24, ad: 110, metric: myCost + 1, via, out: "GigabitEthernet0/0", proto: "ospf" });
     if (nb.ospf.def && installed(nb).some(r => r.p === 0 && r.code !== "O*E2")) out.push({ code: "O*E2", net: "0.0.0.0", p: 0, ad: 110, metric: 1, via, out: "GigabitEthernet0/0", proto: "ospf" });
     return out;
   }
@@ -608,7 +622,8 @@ const DEV = (() => {
       if (i.storm && i.storm.action) L.push(` storm-control action ${i.storm.action}`); if (i.raguard) L.push(` ipv6 nd raguard attach-policy ${i.raguard}`);
       if (i.poeAdmin && i.poeAdmin !== "auto") L.push(` power inline ${i.poeAdmin}`);
       if (i.portfast) L.push(" spanning-tree portfast"); if (i.bpduguard) L.push(" spanning-tree bpduguard enable"); if (i.rootGuard) L.push(" spanning-tree guard root"); if (i.loopGuard) L.push(" spanning-tree guard loop");
-      if (i.ip) L.push(` ip address ${i.ip} ${i.mask}`); else if (i.dhcp) L.push(" ip address dhcp"); else if (d.kind === "router" || isRouted(n) || i.routed) L.push(" no ip address");
+      // a DHCP client shows the command, not the leased address (that is in show ip interface brief, method DHCP)
+      if (i.dhcp) L.push(" ip address dhcp"); else if (i.ip) L.push(` ip address ${i.ip} ${i.mask}`); else if (d.kind === "router" || isRouted(n) || i.routed) L.push(" no ip address");
       if (i.helper) L.push(` ip helper-address ${i.helper}`);
       if (i.acl && i.acl.in) L.push(` ip access-group ${i.acl.in} in`); if (i.acl && i.acl.out) L.push(` ip access-group ${i.acl.out} out`);
       if (i.nat) L.push(` ip nat ${i.nat}`);
@@ -771,8 +786,11 @@ const DEV = (() => {
       return `${pad(short(x.n), 13)}${pad(d.ospf.pid, 6)}${pad(x.area, 16)}${pad(x.i.ip + "/" + m2p(x.i.mask), 19)}${pad(ospfCost(d, x.n, x.i), 6)}${pad(ospfRole(d, x), 6)}${nb}/${nb}`; })];
   }
   // HSRP: the higher priority wins (then the higher IP); a router without preempt stays standby until the active one fails
+  // the virtual IP must be in the interface's subnet; otherwise the group stays in Init ("wrong subnet for this interface")
+  const vipOk = (d, n, vip) => { const i = d.ifs[n] || {}; return !!(i.ip && i.mask && vip && inNet(vip, i.ip, i.mask)); };
   function hsrpState(d, n, g) {
     const me = d.hsrp[n][g], myIp = (d.ifs[n] || {}).ip || "0.0.0.0", pri = me.pri || 100;
+    if (!vipOk(d, n, me.vip)) return { active: false, init: true, peer: { ip: null } };
     const peers = d.w.devs.filter(x => x !== d && x.hsrp).flatMap(x => Object.entries(x.hsrp).filter(([, gs]) => gs[g] && gs[g].vip === me.vip).map(([pn, gs]) => { const o = gs[g], oip = (x.ifs[pn] || {}).ip, opri = o.pri || 100; return { ip: oip, pri: opri, t: o.t, pre: !!o.pre, better: opri > pri || (opri === pri && ip2n(oip || "0.0.0.0") > ip2n(myIp)) }; }));
     const peer = peers[0];
     if (!peer) return { active: true, peer: { ip: null } };
@@ -783,7 +801,7 @@ const DEV = (() => {
   function showStandbyBrief(d) {
     const head = ["                     P indicates configured to preempt.", "                     |", "Interface   Grp  Pri P State   Active          Standby         Virtual IP"];
     const rows = Object.entries(d.hsrp).flatMap(([n, gs]) => Object.entries(gs).filter(([, h]) => h.vip).map(([g, h]) => { const s = hsrpState(d, n, g);
-      return `${pad(short(n), 12)}${pad(g, 5)}${pad(h.pri || 100, 4)}${h.pre ? "P" : " "} ${pad(s.active ? "Active" : "Standby", 8)}${pad(s.active ? "local" : s.peer.ip, 16)}${pad(s.active ? s.peer.ip || "unknown" : "local", 16)}${h.vip}`; }));
+      return `${pad(short(n), 12)}${pad(g, 5)}${pad(h.pri || 100, 4)}${h.pre ? "P" : " "} ${pad(s.init ? "Init" : s.active ? "Active" : "Standby", 8)}${pad(s.init ? "unknown" : s.active ? "local" : s.peer.ip, 16)}${pad(s.init ? "unknown" : s.active ? s.peer.ip || "unknown" : "local", 16)}${h.vip}`; }));
     return [...head, ...(rows.length ? rows : Object.keys(d.hsrp).length ? [] : ["Gi0/1       1    100   Active  local           192.168.1.3     192.168.1.254"])];
   }
   function showV6Brief(d) {
@@ -1541,7 +1559,7 @@ const DEV = (() => {
       for (const [n, i] of Object.entries(d.ifs)) if (n !== d.cur && i.ip && (inNet(t[2], i.ip, i.mask) || inNet(i.ip, t[2], mask))) return [`% ${netOf(t[2], mask)} overlaps with ${n}`];
       if (d.kind === "switch" && !isRouted(d.cur) && !cur.routed) return ["                    ^", "% Invalid input detected at '^' marker.", "(a switch port needs no switchport before it can take an IP address)"];
       if (/\./.test(d.cur) && !cur.dot1q) return ["% Configuring IP routing on a LAN subinterface is only allowed if that subinterface is already configured as part of an IEEE 802.10, IEEE 802.1Q, or ISL vLAN."];
-      cur.ip = t[2]; cur.mask = mask; return [];
+      cur.ip = t[2]; cur.mask = mask; delete cur.dhcp; return [];   // a static address replaces ip address dhcp
     }
     if (starts(t, "ipv6 address") && cur) {
       const a = t[2] || "";
@@ -1666,7 +1684,7 @@ const DEV = (() => {
     if (starts(t, "standby version") && cur) { d.hsrpVer[d.cur] = +t[2]; return []; }
     if (starts(t, "standby") && cur && /^\d+$/.test(t[1] || "")) {
       const g = t[1], gs = d.hsrp[d.cur] = d.hsrp[d.cur] || {}, h = gs[g] = gs[g] || {};
-      if (kw(t[2], "ip")) { h.vip = t[3]; h.t = ++HSRP_T; const s = hsrpState(d, d.cur, g); if (!lineUp(d, d.cur)) return []; return [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Speak -> Standby`, ...(s.active ? [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Standby -> Active`] : [])]; }
+      if (kw(t[2], "ip")) { h.vip = t[3]; h.t = ++HSRP_T; const s = hsrpState(d, d.cur, g); if (s.init) return ["% Warning: address is not within a subnet on this interface"]; if (!lineUp(d, d.cur)) return []; return [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Speak -> Standby`, ...(s.active ? [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Standby -> Active`] : [])]; }
       const wasActive = h.vip ? hsrpState(d, d.cur, g).active : false;
       if (kw(t[2], "priority")) h.pri = +t[3]; if (kw(t[2], "preempt")) h.pre = true;
       if (h.vip && !wasActive && hsrpState(d, d.cur, g).active) return [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Standby -> Active`];
