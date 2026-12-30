@@ -1315,6 +1315,9 @@ const DEV = (() => {
     if (d.kind === "pc") return pc(d, t);
     if (d.kind === "linux") return linux(d, t);
     d.rawLine = line;   // the line as typed, for free text such as a description or a filter pattern
+    // s, co, con... are ambiguous on a real router (show, ssh, setup; configure, connect, copy): IOS asks for more letters
+    { const root = /^(exec|user)$/.test(mode) ? 0 : kw(t[0], "do") && t[0].length >= 2 ? 1 : -1;
+      if (root >= 0 && t[root] && typeof IOS_MIN !== "undefined" && Object.keys(IOS_MIN).some(w => tooShort(t[root], w))) return [`% Ambiguous command:  "${t.slice(0, root + 1).join(" ")}"`]; }
     if (kw(t[0], "do") && t.length > 1 && /^(config|dhcp)/.test(mode)) return run(d, "exec", String(line).trim().replace(/^\S+\s+/, ""));
     // show is an EXEC command: in a configuration mode IOS rejects it at its first letter (use do show ...)
     if (starts(t, "show") && /^(config|dhcp)/.test(mode)) return [" ".repeat((prompt || "R1(config)#").length) + "^", "% Invalid input detected at '^' marker.", ""];

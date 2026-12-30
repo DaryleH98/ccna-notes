@@ -7,6 +7,7 @@ const dirs = process.argv.slice(2);
 const norm = u => {
   let p = u.replace(/^file:\/\//, "").replace(/^https?:\/\/[^/]+\/ccna-notes\//, "/").replace(/\?.*$/, "");
   p = p.replace(/^\/tmp\/ccna-tools-[^/]+\//, "/").replace(ROOT + "/", "/");
+  p = p.replace(/^(\.\/)+/, "").replace(/\/\.\//g, "/");   // ./cli-lab/devsim.js is cli-lab/devsim.js
   if (!p.startsWith("/")) p = "/" + p;
   return p.slice(1);
 };

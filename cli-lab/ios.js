@@ -139,6 +139,8 @@ function parseLine(db, mode, line) {
     col = starts[Math.min(i, starts.length - 1)] || 0;
     if (!c.length) return { st: "invalid", at: col, tok: toks[i] };
     if (c.length > 1) return { st: "ambiguous", tok: toks[i], at: col, options: c.map(k => k.kw) };
+    // an EXEC command's first word shorter than IOS allows (s for show, con for configure) is ambiguous on a router
+    if (i === r.skip && c[0].kw && (r.skip || mode === "exec" || mode === "user") && typeof tooShort === "function" && tooShort(toks[i], c[0].kw)) return { st: "ambiguous", tok: toks[i], at: col, options: [c[0].kw] };
     node = c[0];
     if (node.ph === "line") break;   // description text runs to the end of the line
   }
@@ -190,7 +192,8 @@ function iosHelp(db, mode, line) {
   const startAt = done.length ? r.skip : 0;
   for (let i = startAt; i < done.length; i++) {
     const c = candidates(node, done[i], done[i - 1]);
-    if (c.length !== 1) return { lines: [c.length ? `% Ambiguous command: "${done.slice(0, i + 1).join(" ")}"` : "% Unrecognized command"] };
+    const short = c.length === 1 && i === r.skip && c[0].kw && (r.skip || mode === "exec" || mode === "user") && typeof tooShort === "function" && tooShort(done[i], c[0].kw);
+    if (c.length !== 1 || short) return { lines: [c.length ? `% Ambiguous command: "${done.slice(0, i + 1).join(" ")}"` : "% Unrecognized command"] };
     path = (path ? path + " " : "") + (c[0].kw || c[0].key);
     node = c[0];
   }
@@ -220,6 +223,8 @@ function iosComplete(db, mode, line) {
   if (!node) return null;
   if (!done.length && r.skip) return line.replace(/\S+$/, "do ");
   for (let i = done.length ? r.skip : 0; i < done.length; i++) { const c = candidates(node, done[i], done[i - 1]); if (c.length !== 1) return null; node = c[0]; }
+  // a first EXEC word too short for IOS (s, con) does not complete: on a router other commands share those letters
+  if (done.length === r.skip && (r.skip || mode === "exec" || mode === "user") && typeof IOS_MIN !== "undefined" && Object.keys(IOS_MIN).some(w => tooShort(part, w))) return null;
   const kws = Object.values(node.kids).filter(k => k.kw && k.kw.startsWith(low));
   const ifs = Object.values(node.kids).filter(k => k.iface && k.iface.startsWith(low) && !/\d/.test(part));
   const exact = kws.find(k => k.kw === low);

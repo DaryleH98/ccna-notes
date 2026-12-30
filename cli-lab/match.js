@@ -5,6 +5,10 @@ function norm(s) {
   s = s.trim().replace(/\s+/g, " ").replace(/(\d)\s*-\s*(\d)/g, "$1 - $2").replace(/\s*,\s*/g, ",");
   return s.replace(/(^|\s)([A-Za-z][A-Za-z-]*) ?(\d+(?:\/\d+)*(?:\.\d+)?)(?=\s|$)/g, (m, sp, a, n) => { for (const [r, f] of IFN) if (r.test(a.toLowerCase())) return sp + f + n; return m; });
 }
+// the fewest letters IOS accepts for an EXEC command that shares its first letters with others (show, ssh, setup,
+// send...; configure, connect, copy...). Fewer is "% Ambiguous command", so con t is not conf t.
+const IOS_MIN = { show: 2, configure: 4, connect: 4, copy: 3, clear: 3, clock: 3, telnet: 3, terminal: 3, disable: 4, debug: 3, delete: 3, reload: 3, write: 2, ping: 2 };
+const tooShort = (tok, word) => !!IOS_MIN[word] && tok.length < IOS_MIN[word] && tok.toLowerCase() !== word && word.startsWith(tok.toLowerCase());
 function matchOne(typed, expected) {
   const u = norm(typed).split(" "), e = norm(expected).split(" ");
   if (u.length !== e.length) return false;
@@ -13,6 +17,7 @@ function matchOne(typed, expected) {
     const ut = u[i].toLowerCase(), el = et.toLowerCase();
     if (ut === el) return true;
     const keyword = /^[a-z][a-z-]*$/.test(et) && !/^(fe80|ffff)/.test(el);   // keywords may be shortened, values must be exact
+    if (i === 0 && tooShort(ut, el)) return false;
     return keyword && el.startsWith(ut) && ut.length >= Math.min(i === 0 ? 2 : 1, el.length);
   });
 }
