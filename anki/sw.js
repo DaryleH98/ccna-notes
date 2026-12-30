@@ -1,5 +1,5 @@
 // Offline cache for CCNA Anki. The build script changes VERSION whenever a file changes.
-const VERSION = "anki-a191bd243a";
+const VERSION = "anki-2750ad1c20";
 const ASSETS = ["./","index.html","style.css?v=6c1b7969","modes.js?v=79aa19ad","core.js?v=825d066a","objectives.js?v=df3656db","notes.js?v=eb6e1391","glossary.js?v=19e5adea","diag.js?v=df155c2e","cards.js?v=a2326644","subnetwork.js?v=317c0396","hints.js?v=da606286","app.js?v=b42def4a","manifest.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 // navigation preload (Safari 15.4+, Chrome, Edge): page requests start without waiting for the service worker to boot
