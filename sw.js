@@ -96,7 +96,9 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('ccna-v') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // navigation preload (Safari 15.4+, Chrome, Edge): page requests start without waiting for the service worker to boot
+  const preload = self.registration.navigationPreload ? self.registration.navigationPreload.enable().catch(() => {}) : Promise.resolve();
+  e.waitUntil(preload.then(() => caches.keys()).then(keys => Promise.all(keys.filter(k => k.startsWith('ccna-v') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
@@ -105,7 +107,8 @@ self.addEventListener('fetch', e => {
     // a page is always answered: the network copy if it is good, else the saved page, else the saved home page, else a
     // short offline page (Safari shows a blank screen if a service worker answers a page with nothing)
     const saved = () => caches.match(e.request, {ignoreSearch: true}).then(hit => hit || caches.match('index.html')).then(hit => hit || new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font:17px system-ui;padding:24px;background:#10141c;color:#e7ecf3"><h1>Offline</h1><p>This page is not saved on this phone yet. Reconnect and pull down to reload.</p>', { headers: { "content-type": "text/html; charset=utf-8" } }));
-    const net = fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin', redirect: 'manual'})
+    // navigation preload: the browser starts this request while it is still starting the service worker
+    const net = Promise.resolve(e.preloadResponse).then(pre => pre || fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin', redirect: 'manual'}))
       // a redirect (…/anki to …/anki/) goes back to the browser to follow; a service worker may not answer a page with a
       // response that has already been redirected
       .then(r => { if (r.type === 'opaqueredirect') return r; if (!r.ok) return caches.match(e.request, {ignoreSearch: true}).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; });
