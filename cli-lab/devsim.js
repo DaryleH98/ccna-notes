@@ -199,7 +199,8 @@ const DEV = (() => {
     if (has(/^channel-group /)) { d.chan = {}; d.chanSeed = false; }
     if (has(/^ip dhcp snooping/) && d.snoop) d.snoop = { on: false, vlans: [], opt82: true };
     if (has(/^ip arp inspection/) && d.dai) d.dai = { vlans: [], validate: [] };
-    if (has(/^switchport trunk encapsulation/) && d.kind === "switch") d.model = 3560;
+    // a Layer 3 switch (a 3560): a lab that picks the trunk encapsulation, makes a routed port or turns routing on
+    if (has(/^(switchport trunk encapsulation|no switchport$|ip routing$)/) && d.kind === "switch") d.model = 3560;
     // IPv6 addresses the drill sets replace the example address on that interface
     cur = null; for (const t of T) { const f = ifOf(t); if (f) cur = f; else if (cur && starts(t, "ipv6 address") && d.ifs[cur] && d.ifs[cur].v6) d.ifs[cur].v6 = d.ifs[cur].v6.filter(a => !a.seed); }
     // a route the drill removes was there before it started (a lab's broken static route)
@@ -291,7 +292,7 @@ const DEV = (() => {
 
   /* interface state, worked out as IOS does */
   function lineUp(d, n) {
-    const i = d.ifs[n]; if (!i || !i.up) return false;
+    const i = d.ifs[n]; if (!i || !i.up || i.err) return false;
     if (/^Vlan/.test(n)) return svisUp(d, +n.slice(4));
     if (/\./.test(n)) return lineUp(d, n.split(".")[0]);
     if (/^Tunnel/.test(n)) return !!(i.tun && i.tun.src && i.tun.dst && i.ip);
@@ -483,7 +484,7 @@ const DEV = (() => {
       const gone = d.vlans && !i.routed && i.mode !== "trunk" && !d.vlans[i.vlan || 1];
       const err = i.err ? "err-disabled" : !i.up ? "disabled" : gone ? "inactive" : i.proto ? "connected" : "notconnect";
       const vl = i.routed ? "routed" : i.mode === "trunk" ? "trunk" : i.vlan;
-      const dup = i.duplex ? i.duplex : i.proto && i.up ? "a-full" : "auto", spd = i.speed ? i.speed : i.proto && i.up ? (/^Fa/.test(short(n)) ? "a-100" : "a-1000") : "auto";
+      const live = i.proto && i.up && !i.err, dup = i.duplex ? i.duplex : live ? "a-full" : "auto", spd = i.speed ? i.speed : live ? (/^Fa/.test(short(n)) ? "a-100" : "a-1000") : "auto";
       return `${pad(short(n), 10)}${pad(i.desc.slice(0, 18), 19)}${pad(err, 13)}${pad(vl, 11)}${pad(dup, 7)}${pad(spd, 7)}${/^Fa/.test(short(n)) ? "10/100BaseTX" : /^Po/.test(short(n)) ? "" : "10/100/1000BaseTX"}`.trimEnd();
     });
     return ["Port      Name               Status       Vlan       Duplex  Speed  Type", ...rows];
@@ -540,7 +541,7 @@ const DEV = (() => {
         if (i.ps) { L.push(" switchport port-security"); if (i.ps.max > 1) L.push(` switchport port-security maximum ${i.ps.max}`); if (i.ps.viol !== "shutdown") L.push(` switchport port-security violation ${i.ps.viol}`); if (i.ps.sticky) L.push(" switchport port-security mac-address sticky"); }
         if (i.chan) L.push(` channel-group ${i.chan.g} mode ${i.chan.mode}`);
       }
-      if (i.portfast) L.push(" spanning-tree portfast"); if (i.bpduguard) L.push(" spanning-tree bpduguard enable");
+      if (i.portfast) L.push(" spanning-tree portfast"); if (i.bpduguard) L.push(" spanning-tree bpduguard enable"); if (i.rootGuard) L.push(" spanning-tree guard root"); if (i.loopGuard) L.push(" spanning-tree guard loop");
       if (i.ip) L.push(` ip address ${i.ip} ${i.mask}`); else if (i.dhcp) L.push(" ip address dhcp"); else if (d.kind === "router" || isRouted(n) || i.routed) L.push(" no ip address");
       if (i.helper) L.push(` ip helper-address ${i.helper}`);
       if (i.acl && i.acl.in) L.push(` ip access-group ${i.acl.in} in`); if (i.acl && i.acl.out) L.push(` ip access-group ${i.acl.out} out`);
@@ -623,18 +624,20 @@ const DEV = (() => {
   }
   const stpCost = (d, n, v) => { const i = d.ifs[n]; return (i.stpCost && i.stpCost[v]) || (/^Fast/.test(n) ? 19 : 4); };
   function stpPorts(d, v) {
-    const r = stpRoot(d, v), ports = [];
+    let r = stpRoot(d, v); const ports = [];
     const up = n => d.ifs[n] && d.ifs[n].up && d.ifs[n].proto && !d.ifs[n].routed;
     const [g1, g2] = d.up;
-    let rootPort = null, cost = 0;
+    let rootPort = null, cost = 0, inc = null;
     if (!r.me) {
       const c1 = up(g1) ? stpCost(d, g1, v) : Infinity, c2 = up(g2) && d.ifs[g2].mode === "trunk" ? stpCost(d, g2, v) + 4 : Infinity;
       rootPort = c2 < c1 ? g2 : g1; cost = Math.min(c1, c2);
+      if (d.ifs[rootPort] && d.ifs[rootPort].rootGuard) { inc = rootPort; rootPort = null; cost = 0; r = { ...r, me: true, prio: prioOf(d, v), mac: bridgeMac(d) }; }
     }
     for (const [n, i] of Object.entries(d.ifs)) {
       if (/^(Vlan|Loopback|Tunnel|Port-channel)/.test(n) || !up(n) || i.chan) continue;
       if (i.mode === "access" && i.vlan !== v) continue; if (i.mode === "trunk" && !allowedSet(i).has(v)) continue;
       let role = "Desg", sts = "FWD";
+      if (n === inc) { ports.push({ n, role, sts: "BKN*", cost: stpCost(d, n, v), id: "128." + (Object.keys(d.ifs).indexOf(n) + 1), inc: true }); continue; }
       if (n === rootPort) role = "Root";
       else if (!r.me && i.mode === "trunk" && (n === g1 || n === g2)) {
         // the other uplink leads to the other non-root switch: the switch with the higher bridge ID blocks it
@@ -652,7 +655,7 @@ const DEV = (() => {
       `  Root ID    Priority    ${r.prio + v}`, `             Address     ${r.mac}`, ...(r.me ? ["             This bridge is the root"] : [`             Cost        ${cost}`, `             Port        ${Object.keys(d.ifs).indexOf(rootPort) + 1} (${rootPort})`]),
       `             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec`, "", `  Bridge ID  Priority    ${me}  (priority ${me - v} sys-id-ext ${v})`, `             Address     ${bridgeMac(d)}`, "",
       "Interface           Role Sts Cost      Prio.Nbr Type", "------------------- ---- --- --------- -------- --------------------------------",
-      ...ports.map(p => `${pad(short(p.n), 20)}${pad(p.role, 5)}${pad(p.sts, 4)}${pad(p.cost, 10)}${pad(p.id, 9)}P2p${p.edge ? " Edge" : ""}`)];
+      ...ports.map(p => `${pad(short(p.n), 20)}${pad(p.role, 5)}${p.sts.length > 3 ? p.sts : pad(p.sts, 4)}${pad(p.cost, 10)}${pad(p.id, 9)}P2p${p.edge ? " Edge" : ""}${p.inc ? " *ROOT_Inc" : ""}`)];
   }
   function showTrunk(d) {
     const t = Object.entries(d.ifs).filter(([, i]) => i.mode === "trunk" && !i.routed && i.up && i.proto && !i.chan).map(([n, i]) => [short(n), i]);
@@ -678,7 +681,7 @@ const DEV = (() => {
   function switchportOf(d, ifn) {
     const i = d.ifs[ifn.long] || {}, trunk = i.mode === "trunk";
     if (i.routed) return [`Name: ${ifn.short}`, "Switchport: Disabled"];
-    return [`Name: ${ifn.short}`, "Switchport: Enabled", `Administrative Mode: ${i.admin === "trunk" ? "trunk" : i.admin && i.admin.startsWith("dynamic") ? i.admin : "static access"}`, `Operational Mode: ${trunk ? "trunk" : "static access"}`,
+    return [`Name: ${ifn.short}`, "Switchport: Enabled", `Administrative Mode: ${i.admin === "trunk" ? "trunk" : i.admin && i.admin.startsWith("dynamic") ? i.admin : "static access"}`, `Operational Mode: ${!lineUp(d, ifn.long) ? "down" : trunk ? "trunk" : "static access"}`,
       `Administrative Trunking Encapsulation: ${i.encap || d.model !== 3560 ? "dot1q" : "negotiate"}`, ...(trunk ? ["Operational Trunking Encapsulation: dot1q"] : []),
       `Negotiation of Trunking: ${i.noneg || i.admin === "access" ? "Off" : "On"}`, `Access Mode VLAN: ${i.vlan || 1} (${d.vlans && !d.vlans[i.vlan || 1] ? "Inactive" : vlanName(d, i.vlan || 1)})`, `Trunking Native Mode VLAN: ${i.native || 1} (${(i.native || 1) === 1 ? "default" : vlanName(d, i.native)})`,
       `Voice VLAN: ${i.voice ? i.voice + " (" + vlanName(d, i.voice) + ")" : "none"}`, `Trunking VLANs Enabled: ${i.allowed ? vlanText(i.allowed) : "ALL"}`];
@@ -882,17 +885,69 @@ const DEV = (() => {
     }
     return out;
   }
+  // each member's state, as IOS decides it. The far end is SW2's same port when SW2 is in the lab, else a switch set up to
+  // match. LACP forms if at least one end is active, PAgP if at least one is desirable, on only with on; a negotiating
+  // end facing a different protocol, or on, stands alone (I), while an on end bundles blindly. A member whose settings
+  // differ from the first member's is suspended (s); a member whose link is down is D.
+  const bpduIn = (d, n) => d.kind === "switch" && (d.up || []).includes(n) && !!d.ifs[n] && d.ifs[n].up && d.ifs[n].proto && !d.ifs[n].routed;
+  const guarded = (d, n) => { const i = d.ifs[n]; return !!i && (i.bpduguard || (d.stp && d.stp.bpduDefault && (i.portfast || (d.stp.pfDefault && i.mode !== "trunk")))); };
+  function tripBpdu(d, n) {
+    const i = d.ifs[n]; if (i.err || !guarded(d, n) || !bpduIn(d, n)) return [];
+    i.err = "bpduguard";
+    return [`${now()}: %SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port ${short(n)} with BPDU Guard enabled. Disabling port.`,
+      `${now()}: %PM-4-ERR_DISABLE: bpduguard error detected on ${short(n)}, putting ${short(n)} in err-disable state`,
+      `${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to down`, `${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to down`];
+  }
+  function farEnd(d, n) {
+    if (d.kind !== "switch" || !(d.up || []).includes(n) || !d.ifs[n] || !d.ifs[n].proto) return { admin: "access", host: true };
+    const peer = find(d.w, `SW${d.n === 1 ? 2 : 1}`), pi = peer && peer.ifs && peer.ifs[n];
+    return pi ? { admin: pi.admin || "dynamic auto", noneg: !!pi.noneg } : { admin: "trunk" };
+  }
+  function dtpMode(d, n) {
+    const i = d.ifs[n], me = i.admin || "dynamic auto";
+    if (me === "trunk") return "trunk"; if (me === "access") return "access";
+    const far = farEnd(d, n); if (far.host || far.admin === "access") return "access";
+    if (far.admin === "trunk") return far.noneg ? "access" : "trunk";
+    return me === "dynamic desirable" || far.admin === "dynamic desirable" ? "trunk" : "access";
+  }
+  // after a change at either end, both ends of each uplink settle again
+  function settleDtp(w) {
+    for (const x of w.devs.filter(x => x.kind === "switch" && x.ifs)) for (const n of x.up || [])
+      if (x.ifs[n] && /^dynamic/.test(x.ifs[n].admin || "") && !x.ifs[n].chan) x.ifs[n].mode = dtpMode(x, n);
+  }
+  function chanFlag(d, g, n) {
+    const c = d.chan[g], i = d.ifs[n], mine = (i.chan && i.chan.mode) || "on";
+    if (!lineUp(d, n) && !(i.up && i.proto)) return "D";
+    const first = d.ifs[c.ports[0]], same = (a, b) => (a || null) === (b || null);
+    if (n !== c.ports[0] && !(same(i.speed, first.speed) && same(i.duplex, first.duplex) && same(i.mode, first.mode) && (i.vlan || 1) === (first.vlan || 1) &&
+      same(i.allowed && [...i.allowed].join(), first.allowed && [...first.allowed].join()) && (i.native || 1) === (first.native || 1) && !!i.routed === !!first.routed)) return "s";
+    const peer = d.kind === "switch" ? find(d.w, `SW${d.n === 1 ? 2 : 1}`) : null, pi = peer && peer.ifs && peer.ifs[n];
+    const theirs = pi && pi.chan ? pi.chan.mode : peer && pi ? "none" : { active: "active", passive: "active", desirable: "desirable", auto: "desirable", on: "on" }[mine];
+    const proto = m => /^(active|passive)$/.test(m) ? "LACP" : /^(desirable|auto)$/.test(m) ? "PAgP" : m === "on" ? "on" : "none";
+    if (mine === "on") return "P";
+    if (proto(theirs) !== proto(mine)) return "I";
+    const lead = proto(mine) === "LACP" ? "active" : "desirable";
+    return mine === lead || theirs === lead ? "P" : "I";
+  }
   function showEtherchannel(d) {
-    const head = ["Flags:  D - down        P - bundled in port-channel", "        I - stand-alone s - suspended", "        H - Hot-standby (LACP only)", "        R - Layer3      S - Layer2", "        U - in use      f - failed to allocate aggregator", ""];
+    const head = ["Flags:  D - down        P - bundled in port-channel", "        I - stand-alone s - suspended", "        H - Hot-standby (LACP only)", "        R - Layer3      S - Layer2", "        U - in use      f - failed to allocate aggregator", "", "        M - not in use, minimum links not met", "        u - unsuitable for bundling", "        w - waiting to be aggregated", "        d - default port", ""];
     const groups = Object.entries(d.chan || {});
-    const rows = groups.length ? groups.map(([g, c]) => { const l3 = c.ports.some(p => d.ifs[p].routed); return `${pad(g, 7)}${pad("Po" + g + "(" + (l3 ? "R" : "S") + "U)", 16)}${pad(c.proto, 10)}${c.ports.map(p => short(p) + "(P)").join("    ")}`; }) : d.chanSeed ? ["1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(P)"] : [];
+    const rows = groups.length ? groups.map(([g, c]) => { const l3 = c.ports.some(p => d.ifs[p].routed), fl = c.ports.map(p => chanFlag(d, g, p));
+      return `${pad(g, 7)}${pad("Po" + g + "(" + (l3 ? "R" : "S") + (fl.includes("P") ? "U" : "D") + ")", 16)}${pad(c.proto, 10)}${c.ports.map((p, k) => short(p) + "(" + fl[k] + ")").join("    ")}`; }) : d.chanSeed ? ["1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(P)"] : [];
     return [...head, `Number of channel-groups in use: ${rows.length}`, `Number of aggregators:           ${rows.length}`, "", "Group  Port-channel  Protocol    Ports", "------+-------------+-----------+-----------------------------------------------", ...rows];
   }
   function showSpanSummary(d) {
     const vs = Object.keys(d.vlans).map(Number).filter(v => v < 1002), roots = vs.filter(v => stpRoot(d, v).me);
-    return [`Switch is in ${d.stp.mode} mode`, `Root bridge for: ${roots.length ? roots.map(v => "VLAN" + String(v).padStart(4, "0")).join(", ") : "none"}`, `PortFast Default            is ${d.stp.pfDefault ? "enabled" : "disabled"}`, `PortFast BPDU Guard Default is ${d.stp.bpduDefault ? "enabled" : "disabled"}`, "",
-      "Name                   Blocking Listening Learning Forwarding STP Active", "---------------------- -------- --------- -------- ---------- ----------",
-      ...vs.map(v => { const ps = stpPorts(d, v).ports, b = ps.filter(p => p.sts === "BLK").length; return `${pad("VLAN" + String(v).padStart(4, "0"), 23)}${lpad(b, 8)}${lpad(0, 10)}${lpad(0, 9)}${lpad(ps.length - b, 11)}${lpad(ps.length, 11)}`; })];
+    // as IOS 15.0 prints it: the settings, then one row per VLAN and the totals
+    const on = x => x ? "enabled" : "disabled", rule = "---------------------- -------- --------- -------- ---------- ----------";
+    const rows = vs.map(v => { const ps = stpPorts(d, v).ports, blk = ps.filter(p => p.sts !== "FWD").length; return [v, blk, ps.length - blk, ps.length]; });
+    const row = (name, b, f, a) => `${pad(name, 23)}${lpad(b, 8)}${lpad(0, 10)}${lpad(0, 9)}${lpad(f, 11)}${lpad(a, 11)}`, sum = k => rows.reduce((t, x) => t + x[k], 0);
+    return [`Switch is in ${d.stp.mode} mode`, `Root bridge for: ${roots.length ? roots.map(v => "VLAN" + String(v).padStart(4, "0")).join(", ") : "none"}`,
+      "Extended system ID           is enabled", `Portfast Default             is ${on(d.stp.pfDefault)}`, `PortFast BPDU Guard Default  is ${on(d.stp.bpduDefault)}`,
+      "Portfast BPDU Filter Default is disabled", "Loopguard Default            is disabled", "EtherChannel misconfig guard is enabled", "UplinkFast                   is disabled",
+      "BackboneFast                 is disabled", "Configured Pathcost method used is short", "",
+      "Name                   Blocking Listening Learning Forwarding STP Active", rule,
+      ...rows.map(([v, b2, f, a2]) => row("VLAN" + String(v).padStart(4, "0"), b2, f, a2)), rule, row(`${rows.length} vlan${rows.length === 1 ? "" : "s"}`, sum(1), sum(2), sum(3))];
   }
   function showIpInt(d, only) {
     return ifEntries(d).filter(([n]) => !only || n === only).flatMap(([n, i]) => [`${n} is ${statusOf(d, n)}, line protocol is ${yes(lineUp(d, n))}`,
@@ -921,7 +976,7 @@ const DEV = (() => {
     ["show ip route <ip>", (d, c) => isIp(c[0]) ? (d.kind === "switch" && !d.routing ? showIpRoute(d) : routeFor(d, c[0])) : null],
     ["show mac address-table interface <if>", (d, c) => { const f = ifName(c[0]); return f ? filterMac(d, f.short) : null; }], ["show mac address-table address <mac>", (d, c) => filterMac(d, c[0])],
     ["show interfaces <if> switchport", (d, c) => { const f = ifName(c[0]); return f ? switchportOf(d, f) : null; }],
-    ["show interfaces status err-disabled", d => ["Port      Name               Status       Reason               Err-disabled Vlans", ...(Object.entries(d.ifs).filter(([, i]) => i.err).map(([n, i]) => `${pad(short(n), 10)}${pad("", 19)}${pad("err-disabled", 13)}${i.err}`)), ...(Object.values(d.ifs).some(i => i.err) ? [] : ["Fa0/5                        err-disabled bpduguard"])]],
+    ["show interfaces status err-disabled", d => ["Port      Name               Status       Reason               Err-disabled Vlans", ...(Object.entries(d.ifs).filter(([, i]) => i.err).map(([n, i]) => `${pad(short(n), 10)}${pad((i.desc || "").slice(0, 18), 19)}${pad("err-disabled", 13)}${i.err}`))]],
     ["show ip eigrp neighbors", d => d.eigrp ? [`EIGRP-IPv4 Neighbors for AS(${d.eigrp.as})`, "H   Address                 Interface              Hold Uptime   SRTT   RTO  Q  Seq", "                                                   (sec)         (ms)       Cnt Num", ...eigrpNbrs(d).map((x, k) => `${pad(k, 4)}${pad(x.ip, 24)}${pad(short(x.n), 23)}${pad(12, 5)}${pad("00:21:07", 9)}${pad(1, 7)}${pad(100, 5)}${pad(0, 3)}9`)] : []],
     ["show ip ospf interface brief", d => showOspfBrief(d)],
     ["show ip ospf interface <if>", (d, c) => { const f = ifName(c[0]); return f ? showOspfIf(d, f.long) : null; }], ["show ip ospf interface", d => showOspfIf(d)],
@@ -969,6 +1024,11 @@ const DEV = (() => {
     const full = SHOW.find(([pat]) => match(toks, pat));
     if (d.kind !== "switch" && full && SWITCH_ONLY.test(full[0])) return [" ".repeat(5) + "^", "% Invalid input detected at '^' marker.", "(that is a switch command; this device is a router)"];
     if (match(toks, "show ip interface")) return showIpInt(d);
+    if (toks.length === 4 && /^run/i.test(toks[1]) && /^int/i.test(toks[2]) && ifName(toks[3])) {
+      const n = ifName(toks[3]).long, all = showRun(d), k = all.indexOf(`interface ${n}`); if (k < 0) return ["                               ^", "% Invalid input detected at '^' marker."];
+      let j = k + 1; while (j < all.length && /^ /.test(all[j])) j++;
+      return ["Building configuration...", "", `Current configuration : ${all.slice(k, j).join("\n").length + 4} bytes`, "!", ...all.slice(k, j), "end"];
+    }
     // show interfaces fa0/1 status: the heading and that port's row of show interfaces status
     if (toks.length === 4 && /^int/i.test(toks[1]) && /^stat/i.test(toks[3]) && ifName(toks[2])) {
       const all = showIntStatus(d), want = short(ifName(toks[2]).long);
@@ -1177,7 +1237,8 @@ const DEV = (() => {
       for (const [n, i] of tg()) { if (i.up) continue; const before = lineUp(d, n); i.up = true; if (i.err) i.err = null;
         if (/^Vlan/.test(n)) { if (lineUp(d, n)) out.push(`${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to up`, `${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to up`); continue; }
         if (!/\./.test(n)) out.push(`${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to up`);
-        if (lineUp(d, n) && !before) out.push(`${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to up`); }
+        if (lineUp(d, n) && !before) out.push(`${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to up`);
+        out.push(...tripBpdu(d, n)); }
       return out;
     }
     if (isShut(t) && tg().length) {
@@ -1223,13 +1284,14 @@ const DEV = (() => {
       const out = [];
       for (const [n, i] of tg()) { const before = i.mode;
         // a dynamic port trunks on an uplink to another switch (which trunks or negotiates), and stays access toward a host
-        const op = admin === "trunk" ? "trunk" : admin === "access" ? "access" : /^(Gigabit|Port-channel)/.test(n) && i.proto ? "trunk" : "access";
-        Object.assign(i, { admin, mode: op }); if (i.chan) continue;
+        Object.assign(i, { admin }); const op = /^Port-channel/.test(n) ? (admin === "access" ? "access" : "trunk") : dtpMode(d, n);
+        Object.assign(i, { mode: op }); if (i.chan) continue;
         if (before !== op && op === "trunk" && i.up && i.proto && d.kind === "switch") out.push(`${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to down`, `${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to up`);
         if (/^Port-channel/.test(n)) for (const p of ((d.chan || {})[n.replace(/\D/g, "")] || { ports: [] }).ports) Object.assign(d.ifs[p], { admin, mode: op }); }
+      if (d.w) settleDtp(d.w);
       return out;
     }
-    if (match(t, "switchport nonegotiate") && cur) { tg().forEach(([, i]) => { i.noneg = true; }); return []; }
+    if (match(t, "switchport nonegotiate") && cur) { tg().forEach(([, i]) => { i.noneg = true; }); if (d.w) settleDtp(d.w); return []; }
     if (starts(t, "switchport access vlan") && cur) { const v = +t[3]; tg().forEach(([, i]) => { i.vlan = v; }); if (!d.vlans[v]) { d.vlans[v] = "VLAN" + String(v).padStart(4, "0"); return ["% Access VLAN does not exist. Creating vlan " + v]; } return []; }
     if (starts(t, "switchport voice vlan") && cur) { const v = +t[3]; tg().forEach(([, i]) => { i.voice = v; }); if (!d.vlans[v]) { d.vlans[v] = "VLAN" + String(v).padStart(4, "0"); return ["% Voice VLAN does not exist. Creating vlan " + v]; } return []; }
     if (starts(t, "switchport trunk native vlan") && cur) { tg().forEach(([, i]) => { i.native = +t[4]; });
@@ -1271,7 +1333,10 @@ const DEV = (() => {
       delete d.vlans[v]; return []; }
     if (starts(t, "spanning-tree portfast") && mode !== "config" && cur) { tg().forEach(([, i]) => { i.portfast = true; });
       return ["%Warning: portfast should only be enabled on ports connected to a single", " host. Connecting hubs, concentrators, switches, bridges, etc... to this", " interface  when portfast is enabled, can cause temporary bridging loops.", " Use with CAUTION", "", `%Portfast has been configured on ${d.cur} but will only`, " have effect when the interface is in a non-trunking mode."]; }
-    if (starts(t, "spanning-tree bpduguard enable") && cur) { tg().forEach(([, i]) => { i.bpduguard = true; }); return []; }
+    if (starts(t, "spanning-tree guard") && cur && t[2]) { const g = (t[2] || "").toLowerCase(); tg().forEach(([, i]) => { i.rootGuard = /^r/.test(g); i.loopGuard = /^l/.test(g); }); return []; }
+    if (kw(t[0], "no") && starts(t.slice(1), "spanning-tree guard") && cur) { tg().forEach(([, i]) => { i.rootGuard = false; i.loopGuard = false; }); return []; }
+    if (kw(t[0], "no") && starts(t.slice(1), "spanning-tree bpduguard") && cur) { tg().forEach(([, i]) => { i.bpduguard = false; }); return []; }
+    if (starts(t, "spanning-tree bpduguard enable") && cur) { tg().forEach(([, i]) => { i.bpduguard = true; }); return tg().flatMap(([n]) => tripBpdu(d, n)); }
     if (starts(t, "spanning-tree guard") && cur) { tg().forEach(([, i]) => { i.guard = t[2]; }); return []; }
     if (starts(t, "spanning-tree portfast bpduguard default")) { d.stp.bpduDefault = true; return []; }
     if (starts(t, "spanning-tree portfast default")) { d.stp.pfDefault = true; return ["%Warning: this command enables portfast by default on all interfaces. You", " should now disable portfast explicitly on switched ports leading to hubs,", " switches and bridges as they may create temporary bridging loops."]; }
@@ -1279,7 +1344,7 @@ const DEV = (() => {
     if (starts(t, "spanning-tree vlan") && d.stp && cur && /^config-if/.test(mode)) { const v = +t[2]; tg().forEach(([, i]) => { if (kw(t[3], "cost")) (i.stpCost = i.stpCost || {})[v] = +t[4]; }); return []; }
     if (starts(t, "spanning-tree vlan") && d.stp) {
       for (const v of parseVlans(t[2])) {
-        if (kw(t[3], "priority")) d.stp.prio[v] = +t[4];
+        if (kw(t[3], "priority")) { const pr = +t[4]; if (!/^\d+$/.test(t[4] || "") || pr % 4096 || pr > 61440) return ["% Bridge Priority must be in increments of 4096.", "% Allowed values are:", "  0     4096  8192  12288 16384 20480 24576 28672", "  32768 36864 40960 45056 49152 53248 57344 61440"]; d.stp.prio[v] = pr; }
         if (kw(t[3], "root")) {
           // the macro: primary goes to 24576, or 4096 below the current root if that is already lower; secondary to 28672
           const others = d.w.devs.filter(x => x.kind === "switch" && x !== d).map(x => prioOf(x, v)), low = others.length ? Math.min(...others) : 24576;
@@ -1291,7 +1356,8 @@ const DEV = (() => {
     if (starts(t, "channel-group") && cur) {
       const g = t[1], mode2 = (t[3] || "on").toLowerCase(); d.chan = d.chan || {};
       const c = d.chan[g] = d.chan[g] || { proto: /^(active|passive)/.test(mode2) ? "LACP" : /^(desirable|auto)/.test(mode2) ? "PAgP" : "-", ports: [] }, fresh = !d.ifs["Port-channel" + g];
-      for (const [n, i] of tg()) { if (!c.ports.includes(n)) c.ports.push(n); i.chan = { g, mode: mode2 }; }
+      // a port bundled toward the other switch is one of the two uplinks, cabled to it: its link is up
+      for (const [n, i] of tg()) { if (!c.ports.includes(n)) c.ports.push(n); i.chan = { g, mode: mode2 }; if (d.kind === "switch" && (d.up || []).includes(n)) i.proto = true; }
       if (fresh) { d.ifs["Port-channel" + g] = IF({ routed: tg().some(([, i]) => i.routed), admin: (cur || {}).admin, mode: tg().some(([, i]) => i.routed) ? null : (cur || {}).mode }); return [`Creating a port-channel interface Port-channel ${g}`]; }
       return [];
     }

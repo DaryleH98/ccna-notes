@@ -138,7 +138,32 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <li>Within one protocol: lowest metric. Equal metrics: load share.</li></ol>
 <div class="trap"><p>A RIP route for 10.1.1.0/24 beats an OSPF route for 10.1.0.0/16 for traffic to 10.1.1.5. AD is only compared between routes to the same prefix.</p></div></section><section><h2>Floating static routes</h2><pre>ip route 10.0.0.0 255.0.0.0 192.168.1.2 130</pre>
 <p>A static route with an AD higher than the dynamic protocol (130 above OSPF's 110) stays out of the routing table while the OSPF route exists. If the OSPF route disappears, the floating static appears as a backup.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Learn the AD table: connected 0, static 1, eBGP 20, EIGRP 90, OSPF 110, RIP 120, iBGP 200.</li><li>Order of decision: longest prefix, then AD (same prefix, different sources), then metric (same protocol).</li><li>Floating static: add an AD higher than the primary route's AD. It is invisible in show ip route until needed.</li><li>[110/2]: 110 is AD, 2 is metric. Exhibits ask you to name which route is used for a given destination.</li><li>OSPF and IS-IS are link state. RIP and EIGRP are distance vector (EIGRP is sometimes called advanced distance vector).</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Learn the AD table: connected 0, static 1, eBGP 20, EIGRP 90, OSPF 110, RIP 120, iBGP 200.</li><li>Order of decision: longest prefix, then AD (same prefix, different sources), then metric (same protocol).</li><li>Floating static: add an AD higher than the primary route's AD. It is invisible in show ip route until needed.</li><li>[110/2]: 110 is AD, 2 is metric. Exhibits ask you to name which route is used for a given destination.</li><li>OSPF and IS-IS are link state. RIP and EIGRP are distance vector (EIGRP is sometimes called advanced distance vector).</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Administrative distance: a floating static waits behind OSPF</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">R1#show ip route 10.2.2.0</div><div class="dl">Routing entry for 10.2.2.0/24</div><div class="dl">  Known via &quot;ospf 1&quot;, distance 110, metric 2, type intra area</div><div class="dl">  Last update from 10.0.12.2 on GigabitEthernet0/0, 00:12:41 ago</div><div class="dl">  Routing Descriptor Blocks:</div><div class="dl">  * 10.0.12.2, from 2.2.2.2, 00:12:41 ago, via GigabitEthernet0/0</div><div class="dl">      Route metric is 2, traffic share count is 1</div><div class="dl">R1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">R1(config)#ip route 10.2.2.0 255.255.255.0 10.0.12.2 115</div><div class="dl">R1(config)#do show ip route 10.2.2.0</div><div class="dl">Routing entry for 10.2.2.0/24</div><div class="dl">  Known via &quot;ospf 1&quot;, distance 110, metric 2, type intra area</div><div class="dl">  Last update from 10.0.12.2 on GigabitEthernet0/0, 00:12:41 ago</div><div class="dl">  Routing Descriptor Blocks:</div><div class="dl">  * 10.0.12.2, from 2.2.2.2, 00:12:41 ago, via GigabitEthernet0/0</div><div class="dl">      Route metric is 2, traffic share count is 1</div><div class="dl">R1(config)#ip route 10.2.2.0 255.255.255.0 10.0.12.2</div><div class="dl">R1(config)#end</div><div class="dl">*Dec 21 10:35:56.672: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">R1#show ip route 10.2.2.0</div><div class="dl">Routing entry for 10.2.2.0/24</div><div class="dl">  Known via &quot;static&quot;, distance 1, metric 0</div><div class="dl">  Routing Descriptor Blocks:</div><div class="dl">  * 10.0.12.2</div><div class="dl">      Route metric is 0, traffic share count is 1</div></div><pre class="devex-t">R1#show ip route 10.2.2.0
+Routing entry for 10.2.2.0/24
+  Known via &quot;ospf 1&quot;, distance 110, metric 2, type intra area
+  Last update from 10.0.12.2 on GigabitEthernet0/0, 00:12:41 ago
+  Routing Descriptor Blocks:
+  * 10.0.12.2, from 2.2.2.2, 00:12:41 ago, via GigabitEthernet0/0
+      Route metric is 2, traffic share count is 1
+R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#ip route 10.2.2.0 255.255.255.0 10.0.12.2 115
+R1(config)#do show ip route 10.2.2.0
+Routing entry for 10.2.2.0/24
+  Known via &quot;ospf 1&quot;, distance 110, metric 2, type intra area
+  Last update from 10.0.12.2 on GigabitEthernet0/0, 00:12:41 ago
+  Routing Descriptor Blocks:
+  * 10.0.12.2, from 2.2.2.2, 00:12:41 ago, via GigabitEthernet0/0
+      Route metric is 2, traffic share count is 1
+R1(config)#ip route 10.2.2.0 255.255.255.0 10.0.12.2
+R1(config)#end
+*Dec 21 10:35:56.672: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ip route 10.2.2.0
+Routing entry for 10.2.2.0/24
+  Known via &quot;static&quot;, distance 1, metric 0
+  Routing Descriptor Blocks:
+  * 10.0.12.2
+      Route metric is 0, traffic share count is 1</pre><p class="devex-n">OSPF's route has AD 110 and metric (cost) 2. A static with AD 115 is only a backup: it stays out of the table while OSPF's route exists. A normal static (AD 1) beats OSPF and takes over. AD compares routes from different sources to the same prefix; the lower wins (EIGRP 90 would beat OSPF 110 too).</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip route 10.0.0.0 255.0.0.0 192.168.1.2 130</code></td><td>floating static route with AD 130</td></tr><tr><td><code>show ip route</code></td><td>routes with [AD/metric]</td></tr><tr><td><code>show ip route 10.1.1.5</code></td><td>which route a destination uses</td></tr><tr><td><code>show ip protocols</code></td><td>routing protocols running and their settings</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Floating static backup</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d24</span></div>

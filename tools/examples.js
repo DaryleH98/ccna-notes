@@ -49,10 +49,11 @@ function next(mode, cmd) {
 // IOS command forms the examples use that the CLI lab's drills (and so its parser) have not taught it yet: each is real
 // IOS in the mode it is listed under, reviewed once here rather than allowed example by example
 const EXTRA = {
-  exec: [/^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show (running|startup)-config \| (include|section|begin) \S+( \S+)?$/,
+  exec: [/^show running-config interface \S+$/, /^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show (running|startup)-config \| (include|section|begin) \S+( \S+)?$/,
     /^disable$/, /^show interfaces (fa|gi)\d\/\d+ status$/i],
   config: [/^enable password \S+$/, /^no vlan \d+$/, /^ip route \S+ \S+ (g|gi|gigabitethernet|fa|fastethernet|s|se|serial)\d+\/\d+(\/\d+)?( \d+\.\d+\.\d+\.\d+)?( \d{1,3})?$/i, /^ipv6 route \S+\/\d+ (g|gi|gigabitethernet)\d\/\d( fe80::\S+)?( \d{1,3})?$/i],
-  "config-if": [/^switchport trunk allowed vlan (add |remove |except )?[\d,-]+$/],
+  "config-if": [/^switchport trunk allowed vlan (add |remove |except )?[\d,-]+$/, /^interface (vlan \d+|(g|gi|fa)\d\/\d+|port-channel \d+)$/i, /^switchport mode dynamic (auto|desirable)$/,
+    /^no spanning-tree (bpduguard enable|guard (root|loop)|portfast)$/],
   "config-ext-nacl": [/^(\d+ )?(permit|deny) (ip|tcp|udp|icmp) .+$/],
   "config-std-nacl": [/^(\d+ )?(permit|deny) (host \S+|any|\S+ \S+)$/]
 };

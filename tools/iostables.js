@@ -40,6 +40,14 @@ const TABLES = [
   { head: "Port      Name               Status       Reason               Err-disabled Vlans", at: [0, 10, 29, 42, 63] },
   // show vlan brief (a dashed rule; a long port list goes on under the Ports column)
   { head: "VLAN Name                             Status    Ports", at: [0, 5, 38, 48], rule: true },
+  // show spanning-tree (a dashed rule; IOS glues BKN* to the cost, "BKN*4")
+  { head: "Interface           Role Sts Cost      Prio.Nbr Type", at: [0, 20, 25, 29, 39, 48], rule: true },
+  // show spanning-tree summary
+  { head: "Name                   Blocking Listening Learning Forwarding STP Active", at: [0, 23, 31, 41, 50, 61], rule: true },
+  // show etherchannel summary (its rule has + where the columns meet)
+  { head: "Group  Port-channel  Protocol    Ports", at: [0, 7, 21, 33], rule: true },
+  // show ip route on a switch that does not route: the heading of an empty cache, then a sentence, no rows
+  { head: "Host               Gateway           Last Use    Total Uses  Interface", at: [0, 19, 37, 49, 61], plain: true },
   // show interfaces trunk, its four parts
   { head: "Port        Mode             Encapsulation  Status        Native vlan", at: [0, 12, 29, 44, 58] },
   { head: "Port        Vlans allowed on trunk", at: [0, 12] },
@@ -49,7 +57,7 @@ const TABLES = [
 const BY_HEAD = new Map(TABLES.map(t => [t.head, t]));
 // a line that looks like a table heading: words in columns, no digits, not a prompt, a log message or a sentence
 const looksLikeHead = l => !/\d/.test(l) && !/^\s|^%|^\*|[#>]|:\s|\.$/.test(l) && /\S {2,}\S/.test(l) && l.trim().split(/\s{2,}/).length >= 3;
-const isRule = l => /^-+( +-+)+\s*$/.test(l);
+const isRule = l => /^-+([ +]+-+)+\s*$/.test(l);
 const words = s => s.trim().split(/\s+/).filter(Boolean).join(" ");
 const nameOf = (t, k) => t.names ? t.names[k] : t.head.slice(t.at[k], t.at[k + 1]).trim();
 
@@ -58,10 +66,11 @@ function cut(row, t) {
   const cells = [];
   for (let k = 0; k < t.at.length; k++) {
     const a = t.at[k], b = t.at[k + 1];
-    if (b !== undefined && b < row.length && row[b - 1] !== " " && row[b] !== " ") return null;
+    if (b !== undefined && b < row.length && row[b - 1] !== " " && row[b - 1] !== "*" && row[b] !== " ") return null;
     cells.push((b === undefined ? row.slice(a) : row.slice(a, b)).trim());
   }
-  return words(cells.join(" ")) === words(row) ? cells : null;
+  // every character of the row, in order, is in the cells (IOS glues some values, as in BKN*4, so spaces are not compared)
+  return cells.join("").replace(/\s+/g, "") === row.replace(/\s+/g, "") ? cells : null;
 }
 
 // the blocks of one example: { line } or { table: names, rows: [[cell]] }; problems lists what could not be read
@@ -70,13 +79,14 @@ function split(lines) {
   for (let k = 0; k < lines.length;) {
     const l = lines[k], t = BY_HEAD.get(l.trimEnd());
     if (!t) { if (looksLikeHead(l)) problems.push(`a table heading that tools/iostables.js does not list: "${l}"`); out.push({ line: l }); k++; continue; }
+    if (t.plain) { out.push({ line: l }); k++; continue; }
     let j = k + 1;
     for (const m of t.more || []) { if ((lines[j] || "").trimEnd() !== m) problems.push(`"${l}" should go on with "${m}"`); j++; }
     if (t.rule) { if (!isRule(lines[j] || "")) problems.push(`"${l}" should have a dashed rule under it`); j++; }
     const rows = [];
     for (; j < lines.length; j++) {
       const r = lines[j];
-      if (!r.trim() || BY_HEAD.has(r.trimEnd()) || /^\S+[#>]/.test(r) || /^\*\w{3} /.test(r) || /^Total /.test(r) || /^%/.test(r)) break;
+      if (!r.trim() || BY_HEAD.has(r.trimEnd()) || /^\S+[#>]/.test(r) || /^\*\w{3} /.test(r) || /^Total /.test(r) || /^%/.test(r) || isRule(r)) break;
       // a line with text only in the last column carries on the row above (show vlan brief's ports)
       if (rows.length && !r.slice(0, t.at[t.at.length - 1]).trim()) { const last = rows[rows.length - 1]; last[last.length - 1] = [last[last.length - 1], r.trim()].filter(Boolean).join(", "); continue; }
       const cells = cut(r, t);

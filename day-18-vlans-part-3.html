@@ -146,7 +146,78 @@ R1(config)# ip route 10.1.10.0 255.255.255.0 10.0.0.2
 R1(config)# ip route 10.1.20.0 255.255.255.0 10.0.0.2</pre>
 <p>A switch port refuses an IP address until you type <code>no switchport</code>. It then shows "routed" in show interfaces status. Routes are needed both ways: a default on the switch, and routes back to the VLAN subnets on the router.</p>
 <p>To strip an old ROAS config fast: <code>default interface g0/0</code> resets the interface to factory settings.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Layer 3 switch checklist: ip routing, SVIs with IP and no shutdown, VLANs exist, a port in each VLAN is up, PCs use the SVI as gateway.</li><li>An SVI is down if its VLAN does not exist or has no up ports, or if it is shut down.</li><li>no switchport turns a switch port into a routed port that accepts an IP address.</li><li>Native VLAN on a router: encapsulation dot1q N native, or the IP on the physical interface.</li><li>Layer 3 switching scales better than ROAS because traffic between VLANs does not cross one trunk twice.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Layer 3 switch checklist: ip routing, SVIs with IP and no shutdown, VLANs exist, a port in each VLAN is up, PCs use the SVI as gateway.</li><li>An SVI is down if its VLAN does not exist or has no up ports, or if it is shut down.</li><li>no switchport turns a switch port into a routed port that accepts an IP address.</li><li>Native VLAN on a router: encapsulation dot1q N native, or the IP on the physical interface.</li><li>Layer 3 switching scales better than ROAS because traffic between VLANs does not cross one trunk twice.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: SVIs route between VLANs only once ip routing is on</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#vlan 10</div><div class="dl">SW1(config-vlan)#exit</div><div class="dl">SW1(config)#interface vlan 10</div><div class="dl">SW1(config-if)#ip address 10.10.10.1 255.255.255.0</div><div class="dl">SW1(config-if)#no shutdown</div><div class="dl">*Dec 21 10:34:30.190: %LINK-3-UPDOWN: Interface Vlan10, changed state to up</div><div class="dl">*Dec 21 10:34:32.264: %LINEPROTO-5-UPDOWN: Line protocol on Interface Vlan10, changed state to up</div><div class="dl">SW1(config-if)#interface vlan 30</div><div class="dl">SW1(config-if)#ip address 10.10.30.1 255.255.255.0</div><div class="dl">SW1(config-if)#no shutdown</div><div class="dl">SW1(config-if)#do show ip route</div><div class="dl">Default gateway is 192.168.1.1</div><div class="dl">&nbsp;</div><div class="dl">Host               Gateway           Last Use    Total Uses  Interface</div><div class="dl">ICMP redirect cache is empty</div><div class="dl">SW1(config-if)#exit</div><div class="dl">SW1(config)#ip routing</div><div class="dl">SW1(config)#end</div><div class="dl">*Dec 21 10:34:36.412: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show ip interface brief | include Vlan</div><div class="dl">Vlan1                  192.168.1.2     YES manual up                    up</div><div class="dl">Vlan10                 10.10.10.1      YES manual up                    up</div><div class="dl">Vlan30                 10.10.30.1      YES manual up                    down</div><div class="dl">SW1#show ip route connected</div><div class="dl">Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP</div><div class="dl">       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area</div><div class="dl">       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2</div><div class="dl">       E1 - OSPF external type 1, E2 - OSPF external type 2</div><div class="dl">       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2</div><div class="dl">       ia - IS-IS inter area, * - candidate default, U - per-user static route</div><div class="dl">       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP</div><div class="dl">       + - replicated route, % - next hop override</div><div class="dl">&nbsp;</div><div class="dl">Gateway of last resort is not set</div><div class="dl">&nbsp;</div><div class="dl">      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks</div><div class="dl">C        10.10.10.0/24 is directly connected, Vlan10</div><div class="dl">L        10.10.10.1/32 is directly connected, Vlan10</div><div class="dl">      192.168.1.0/24 is variably subnetted, 2 subnets, 2 masks</div><div class="dl">C        192.168.1.0/24 is directly connected, Vlan1</div><div class="dl">L        192.168.1.2/32 is directly connected, Vlan1</div></div><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#vlan 10
+SW1(config-vlan)#exit
+SW1(config)#interface vlan 10
+SW1(config-if)#ip address 10.10.10.1 255.255.255.0
+SW1(config-if)#no shutdown
+*Dec 21 10:34:30.190: %LINK-3-UPDOWN: Interface Vlan10, changed state to up
+*Dec 21 10:34:32.264: %LINEPROTO-5-UPDOWN: Line protocol on Interface Vlan10, changed state to up
+SW1(config-if)#interface vlan 30
+SW1(config-if)#ip address 10.10.30.1 255.255.255.0
+SW1(config-if)#no shutdown
+SW1(config-if)#do show ip route
+Default gateway is 192.168.1.1
+
+Host               Gateway           Last Use    Total Uses  Interface
+ICMP redirect cache is empty
+SW1(config-if)#exit
+SW1(config)#ip routing
+SW1(config)#end
+*Dec 21 10:34:36.412: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show ip interface brief | include Vlan
+Vlan1                  192.168.1.2     YES manual up                    up
+Vlan10                 10.10.10.1      YES manual up                    up
+Vlan30                 10.10.30.1      YES manual up                    down
+SW1#show ip route connected
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       + - replicated route, % - next hop override
+
+Gateway of last resort is not set
+
+      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+C        10.10.10.0/24 is directly connected, Vlan10
+L        10.10.10.1/32 is directly connected, Vlan10
+      192.168.1.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.1.0/24 is directly connected, Vlan1
+L        192.168.1.2/32 is directly connected, Vlan1</pre><p class="devex-n">Before ip routing the switch has no routing table, only a default gateway, so the SVIs cannot route between VLANs. Vlan30 is up/down: VLAN 30 does not exist on the switch. An SVI is up/up only when its VLAN exists, an access port in it (or a trunk carrying it) is up, and the SVI is not shut down.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: A routed port on a Layer 3 switch</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#ip routing</div><div class="dl">SW1(config)#interface g0/2</div><div class="dl">SW1(config-if)#no switchport</div><div class="dl">SW1(config-if)#ip address 10.0.99.2 255.255.255.252</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:34:38.486: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show interfaces g0/2 switchport</div><div class="dl">Name: Gi0/2</div><div class="dl">Switchport: Disabled</div><div class="dl">SW1#show running-config interface g0/2</div><div class="dl">Building configuration...</div><div class="dl">&nbsp;</div><div class="dl">Current configuration : 85 bytes</div><div class="dl">!</div><div class="dl">interface GigabitEthernet0/2</div><div class="dl"> no switchport</div><div class="dl"> ip address 10.0.99.2 255.255.255.252</div><div class="dl">end</div></div><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#ip routing
+SW1(config)#interface g0/2
+SW1(config-if)#no switchport
+SW1(config-if)#ip address 10.0.99.2 255.255.255.252
+SW1(config-if)#end
+*Dec 21 10:34:38.486: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show interfaces g0/2 switchport
+Name: Gi0/2
+Switchport: Disabled
+SW1#show running-config interface g0/2
+Building configuration...
+
+Current configuration : 85 bytes
+!
+interface GigabitEthernet0/2
+ no switchport
+ ip address 10.0.99.2 255.255.255.252
+end</pre><p class="devex-n">no switchport turns the port into a Layer 3 interface, like a router's: it takes an IP address and belongs to no VLAN. Only a Layer 3 switch (a 3560 here) can do this; it is down here because nothing is plugged in.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: The native VLAN on a router subinterface</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">R1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">R1(config)#interface g0/2.99</div><div class="dl">R1(config-subif)#encapsulation dot1q 99 native</div><div class="dl">R1(config-subif)#ip address 10.99.0.1 255.255.255.0</div><div class="dl">R1(config-subif)#end</div><div class="dl">*Dec 21 10:34:42.634: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">R1#show running-config | section 0/2.99</div><div class="dl">interface GigabitEthernet0/2.99</div><div class="dl"> encapsulation dot1Q 99 native</div><div class="dl"> ip address 10.99.0.1 255.255.255.0</div></div><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/2.99
+R1(config-subif)#encapsulation dot1q 99 native
+R1(config-subif)#ip address 10.99.0.1 255.255.255.0
+R1(config-subif)#end
+*Dec 21 10:34:42.634: %SYS-5-CONFIG_I: Configured from console by console
+R1#show running-config | section 0/2.99
+interface GigabitEthernet0/2.99
+ encapsulation dot1Q 99 native
+ ip address 10.99.0.1 255.255.255.0</pre><p class="devex-n">native makes the subinterface take the untagged frames, which must match the switch trunk's native VLAN (99 here).</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip routing</code></td><td>enables routing on a multilayer switch</td></tr><tr><td><code>interface vlan 10</code></td><td>creates the SVI for VLAN 10</td></tr><tr><td><code>no switchport</code></td><td>makes a switch port a routed port</td></tr><tr><td><code>encapsulation dot1q 99 native</code></td><td>subinterface for the native VLAN</td></tr><tr><td><code>default interface g0/0</code></td><td>resets an interface to defaults</td></tr><tr><td><code>show ip route</code></td><td>SVI subnets appear as connected routes</td></tr><tr><td><code>show interfaces status</code></td><td>routed ports show "routed"</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Move from ROAS to a Layer 3 switch</h2>
     <div class="labmeta"><!--path--><span class="wk">★ Weekend lab</span><!--/path--><span>Packet Tracer (3650 switch) or the CLI Lab app</span><span>About 40 minutes</span><span>CLI Lab app: lab d18</span></div>

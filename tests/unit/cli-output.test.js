@@ -393,3 +393,62 @@ test("subinterfaces are listed right after their parent", () => {
   const names = go("R1#", "show ip interface brief").split("\n").slice(1).map(l => l.split(/\s+/)[0]);
   assert.deepEqual(names, ["GigabitEthernet0/0", "GigabitEthernet0/1", "GigabitEthernet0/2", "GigabitEthernet0/2.10", "GigabitEthernet0/2.20", "Serial0/0/0"]);
 });
+
+test("DTP is worked out from both ends", () => {
+  const run = (sw2, sw1) => { const { go } = lab([["SW2(config-if)#", sw2], ["SW1(config-if)#", sw1]]);
+    go("SW2(config)#", "interface g0/1"); go("SW2(config-if)#", sw2); go("SW1(config)#", "interface g0/1"); go("SW1(config-if)#", sw1);
+    return go("SW1#", "show interfaces g0/1 switchport").match(/Operational Mode: (.*)/)[1]; };
+  assert.equal(run("switchport mode dynamic auto", "switchport mode dynamic auto"), "static access", "auto with auto never trunks");
+  assert.equal(run("switchport mode dynamic desirable", "switchport mode dynamic auto"), "trunk");
+  assert.equal(run("switchport mode trunk", "switchport mode dynamic auto"), "trunk");
+  assert.equal(run("switchport mode access", "switchport mode dynamic desirable"), "static access");
+  const { go } = lab([["SW1(config-if)#", "switchport mode dynamic auto"]]);
+  go("SW1(config)#", "interface g0/2"); go("SW1(config-if)#", "switchport mode dynamic auto");
+  assert.match(go("SW1#", "show interfaces g0/2 switchport"), /Operational Mode: down/, "no cable, no operational mode");
+});
+
+test("BPDU guard err disables only a port that hears BPDUs, with IOS's messages; recovery needs the cause gone", () => {
+  const { go } = lab([["SW1(config-if)#", "spanning-tree bpduguard enable"]]);
+  assert.equal(go("SW1#", "show interfaces status err-disabled"), "Port      Name               Status       Reason               Err-disabled Vlans", "nothing err disabled: just the heading");
+  go("SW1(config)#", "interface fa0/5"); assert.equal(go("SW1(config-if)#", "spanning-tree bpduguard enable"), "", "a PC sends no BPDUs");
+  go("SW1(config)#", "interface g0/1");
+  const t = go("SW1(config-if)#", "spanning-tree bpduguard enable");
+  assert.match(t, /%SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port Gi0\/1 with BPDU Guard enabled\. Disabling port\.[\s\S]*%PM-4-ERR_DISABLE: bpduguard error detected on Gi0\/1, putting Gi0\/1 in err-disable state/);
+  assert.match(go("SW1#", "show interfaces status err-disabled"), /^Gi0\/1 +uplink to SW2 +err-disabled bpduguard$/m);
+  go("SW1(config-if)#", "shutdown"); assert.match(go("SW1(config-if)#", "no shutdown"), /BLOCK_BPDUGUARD/, "BPDUs still arrive: err disabled again");
+  go("SW1(config-if)#", "no spanning-tree bpduguard enable"); go("SW1(config-if)#", "shutdown"); go("SW1(config-if)#", "no shutdown");
+  assert.match(go("SW1#", "show interfaces status"), /^Gi0\/1 +uplink to SW2 +connected/m);
+});
+
+test("STP: priority in steps of 4096; root guard blocks a superior BPDU as ROOT_Inc; the summary as IOS 15.0 prints it", () => {
+  const { go } = lab([["SW1(config)#", "spanning-tree vlan 10 root primary"], ["SW2#", "show spanning-tree"], ["SW3#", "show spanning-tree"]]);
+  assert.match(go("SW1(config)#", "spanning-tree vlan 20 priority 5000"), /^% Bridge Priority must be in increments of 4096\./);
+  go("SW1(config)#", "spanning-tree vlan 10 root primary"); go("SW1(config)#", "interface g0/1"); go("SW1(config-if)#", "spanning-tree guard root");
+  go("SW2(config)#", "spanning-tree vlan 10 priority 0");
+  const t = go("SW1#", "show spanning-tree vlan 10");
+  assert.match(t, /This bridge is the root/);
+  assert.match(t, /^Gi0\/1 +Desg BKN\*4 +128\.25 +P2p \*ROOT_Inc$/m);
+  const sm = go("SW1#", "show spanning-tree summary").split("\n");
+  assert.deepEqual(sm.slice(2, 11).map(l => l.split(/ +is /)[0]), ["Extended system ID", "Portfast Default", "PortFast BPDU Guard Default", "Portfast BPDU Filter Default", "Loopguard Default", "EtherChannel misconfig guard", "UplinkFast", "BackboneFast", "Configured Pathcost method used"]);
+  assert.match(sm[sm.length - 1], /^\d+ vlans +\d+ +0 +0 +\d+ +\d+$/, "a totals row");
+});
+
+test("EtherChannel: each member's flag comes from both ends' modes and the member's own settings", () => {
+  // SW2 is in the lab only when its end is set; without it, the far end is assumed to match
+  const sum = (sw2mode, extra) => { const { go } = lab([...(sw2mode ? [["SW2(config-if-range)#", "channel-group 1 mode " + sw2mode]] : []), ["SW1(config-if-range)#", "channel-group 1 mode active"]]);
+    if (sw2mode) { go("SW2(config)#", "interface range g0/1 - 2"); go("SW2(config-if-range)#", "channel-group 1 mode " + sw2mode); go("SW2(config-if-range)#", "interface port-channel 1"); go("SW2(config-if)#", "switchport mode trunk"); }
+    go("SW1(config)#", "interface range g0/1 - 2"); go("SW1(config-if-range)#", "channel-group 1 mode " + (extra && extra.mine || "active")); go("SW1(config-if-range)#", "interface port-channel 1"); go("SW1(config-if)#", "switchport mode trunk");
+    if (extra && extra.after) for (const [p, l] of extra.after) go(p, l);
+    return go("SW1#", "show etherchannel summary").split("\n").pop(); };
+  assert.match(sum(null), /Po1\(SU\) +LACP +Gi0\/1\(P\) +Gi0\/2\(P\)/);
+  assert.match(sum("passive", { mine: "passive" }), /Po1\(SD\) +LACP +Gi0\/1\(I\) +Gi0\/2\(I\)/, "passive with passive never bundles");
+  assert.match(sum("desirable"), /Po1\(SD\) +LACP +Gi0\/1\(I\) +Gi0\/2\(I\)/, "LACP against PAgP");
+  assert.match(sum(null, { after: [["SW1(config)#", "interface g0/2"], ["SW1(config-if)#", "speed 100"]] }), /Gi0\/1\(P\) +Gi0\/2\(s\)/, "a member that does not match is suspended");
+});
+
+test("show running-config interface; a lab that routes on a switch gets a Layer 3 switch", () => {
+  const { go } = lab([["SW1(config)#", "ip routing"], ["SW1(config-if)#", "no switchport"]]);
+  go("SW1(config)#", "interface g0/2"); go("SW1(config-if)#", "no switchport"); go("SW1(config-if)#", "ip address 10.0.99.2 255.255.255.252");
+  assert.match(go("SW1#", "show running-config interface g0/2"), /^Building configuration\.\.\.\n\nCurrent configuration : \d+ bytes\n!\ninterface GigabitEthernet0\/2\n no switchport\n ip address 10\.0\.99\.2 255\.255\.255\.252\nend$/);
+  assert.match(go("SW1#", "show version"), /C3560/);
+});
