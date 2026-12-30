@@ -213,3 +213,92 @@ rows("the PC, a switch's trunk list, NTP, QoS and the routing protocol summary",
     [[R, "ip dhcp excluded-address 192.168.1.1 192.168.1.9"], [R, "ip dhcp pool LAN"], ["R1(dhcp-config)#", "network 192.168.1.0 255.255.255.0"], ["R1(dhcp-config)#", "default-router 192.168.1.1"], ["R1#", "show ip dhcp pool"]],
     /^Pool LAN :$/m, /^ Total addresses                : 254$/m, /^ Leased addresses               : 1$/m, /^ 192\.168\.1\.11 +192\.168\.1\.1 +- 192\.168\.1\.254 +1$/m],
 ]);
+
+// R2's inbound ACL on the link: what a router's traceroute (UDP 49152 -> 33434) meets on its way
+const r2in = acl => [...acl.map(l => [R2, l]), [R2, "interface g0/0"], [R2I, "ip access-group 140 in"], ["R1#", "traceroute 10.2.2.80"]];
+rows("ACL port and address matching, on real traffic", [
+  ["range covering the traceroute port: denied (!A)", r2in(["access-list 140 deny udp any any range 33434 33534", "access-list 140 permit ip any any"]), /^  1 10\.0\.12\.2 !A  \*  !A/m],
+  ["gt below the port: denied", r2in(["access-list 140 deny udp any any gt 33000", "access-list 140 permit ip any any"]), /!A/],
+  ["lt below the port: not matched, so permitted", r2in(["access-list 140 deny udp any any lt 1024", "access-list 140 permit ip any any"]), ["not", /!A/]],
+  ["neq a port other than the traceroute's: matched, denied", r2in(["access-list 140 deny udp any any neq 53", "access-list 140 permit ip any any"]), /!A/],
+  ["a source port compared too (traceroute's source is 49152)", r2in(["access-list 140 deny udp any range 49000 50000 any", "access-list 140 permit ip any any"]), /!A/],
+  ["a source host, not this one: not matched", r2in(["access-list 140 deny udp host 10.0.12.9 any", "access-list 140 permit ip any any"]), ["not", /!A/]],
+  ["a source wildcard covering R1's link address: denied", r2in(["access-list 140 deny udp 10.0.12.0 0.0.0.255 any", "access-list 140 permit ip any any"]), /!A/],
+  ["DNS allowed by eq 53 and everything else TCP: nslookup works",
+    [[R, "access-list 141 permit udp host 192.168.1.10 any eq 53"], [R, "access-list 141 deny udp any any"], [R, "access-list 141 permit ip any any"], [R, "interface g0/1"], [RI, "ip access-group 141 in"], [PC, "nslookup www.example.com"]],
+    /^Name:    www\.example\.com/m, ["not", /timed out/]],
+  ["DNS from another host only: the PC's lookup times out",
+    [[R, "access-list 141 permit udp host 192.168.1.99 any eq 53"], [R, "access-list 141 deny udp any any"], [R, "access-list 141 permit ip any any"], [R, "interface g0/1"], [RI, "ip access-group 141 in"], [PC, "nslookup www.example.com"]], /DNS request timed out/],
+]);
+
+rows("show commands in all their forms", [
+  ["a Layer 2 switch has no routing table: show ip route ADDRESS shows its gateway", [["SW1#", "show ip route 10.2.2.80"]], /^Default gateway is 192\.168\.1\.1$/m],
+  ["the MAC table for one port", [["SW1#", "show mac address-table interface fa0/1"]], /^ +10 +0050\.7966\.6801 +DYNAMIC +Fa0\/1$/m, ["not", /Fa0\/2/], /Total Mac Addresses for this criterion: 1/],
+  ["the MAC table for one address", [["SW1#", "show mac address-table address 0050.7966.6805"]], /^ +20 +0050\.7966\.6805 +DYNAMIC +Fa0\/5$/m, /criterion: 1/],
+  ["show ip ospf interface for every OSPF interface", [["R1#", "show ip ospf interface"]], /^GigabitEthernet0\/0 is up, line protocol is up/m, /^GigabitEthernet0\/1 is up, line protocol is up/m],
+  ["the OSPF database names this router", [["R1#", "show ip ospf database"]], /OSPF Router with ID \(1\.1\.1\.1\) \(Process ID 1\)/, /Router Link States \(Area 0\)/],
+  ["show storm-control with no interface lists the ports", [[S, "interface fa0/5"], [SI, "storm-control broadcast level 20.00"], ["SW1#", "show storm-control"]], /^Fa0\/5 +Forwarding +20\.00%/m],
+  ["show monitor lists every SPAN session", [[S, "monitor session 1 source interface fa0/5"], [S, "monitor session 1 destination interface fa0/10"], ["SW1#", "show monitor"]], /^Session 1\n---------/m],
+  ["show port-security: a summary of the secure ports", [[S, "interface fa0/1"], [SI, "switchport mode access"], [SI, "switchport port-security"], ["SW1#", "show port-security"]], /^ +Fa0\/1 +1 +\d+ +\d+ +Shutdown$/m],
+  ["a switch's flash holds the 2960 image", [["SW1#", "show flash:"]], /c2960-lanbasek9-mz\.152-2\.SE4\.bin/],
+  ["show running-config interface for an interface the router does not have", [["R1#", "show running-config interface g0/9"]], /% Invalid input detected at '\^' marker\./],
+  ["show ip interface with no interface lists them all", [["R1#", "show ip interface"]], /^GigabitEthernet0\/0 is up, line protocol is up\n  Internet address is 10\.0\.12\.1\/24/m],
+  ["CDP off on the far end: no neighbor", [[R2, "no cdp run"], ["R1#", "show cdp neighbors"]], /^Device ID +Local Intrfce/m, ["not", /^R2 /m]],
+  ["show clock in a configured time zone", [[R, "clock timezone EST -5"], ["R1#", "show clock"]], /^\*0\d:\d\d:\d\d\.123 EST Mon Dec 21 2026$/],
+]);
+
+const serial = [[R, "interface s0/0/0"], [RI, "ip address 172.16.1.1 255.255.255.252"], [RI, "no shutdown"], [R, "router ospf 1"], ["R1(config-router)#", "network 172.16.1.0 0.0.0.3 area 0"]];
+rows("interface types: bandwidth, delay, OSPF cost and network type as IOS sets them", [
+  ["a serial link: T1 bandwidth and its delay", [...serial, ["R1#", "show interfaces s0/0/0"]], /^  MTU 1500 bytes, BW 1544 Kbit\/sec, DLY 20000 usec,$/m],
+  ["a serial link is point to point for OSPF (no DR), cost 64", [...serial, ["R1#", "show ip ospf interface s0/0/0"]], /Network Type POINT_TO_POINT, Cost: 64$/m, /State POINT_TO_POINT$/m],
+  ["ip ospf network broadcast on a serial link makes it broadcast", [...serial, [R, "interface s0/0/0"], [RI, "ip ospf network broadcast"], ["R1#", "show ip ospf interface s0/0/0"]], /Network Type BROADCAST, Cost: 64$/m],
+  ["a port channel of two gigabit links: 2 Gb/s", [[S, "interface range g0/1 - 2"], ["SW1(config-if-range)#", "channel-group 1 mode on"], ["SW1#", "show interfaces port-channel 1"]],
+    /^  Hardware is EtherChannel, address is \S+ \(bia \S+\)$/m, /BW 2000000 Kbit\/sec/],
+  ["a loopback in OSPF: a stub host", [[R, "interface loopback 0"], [RI, "ip address 1.1.1.1 255.255.255.255"], [R, "router ospf 1"], ["R1(config-router)#", "network 1.1.1.1 0.0.0.0 area 0"], ["R1#", "show ip ospf interface loopback 0"]],
+    /Network Type LOOPBACK, Cost: 1\n  Loopback interface is treated as a stub Host$/m],
+  ["DTP desirable: the trunk table names the mode", [[S, "interface g0/1"], [SI, "switchport mode dynamic desirable"], ["SW1#", "show interfaces trunk"]], /^Gi0\/1 +desirable +802\.1q +trunking +1$/m],
+  ["port security on a shut port: Secure-down", [[S, "interface fa0/7"], [SI, "switchport mode access"], [SI, "switchport port-security"], [SI, "shutdown"], ["SW1#", "show port-security interface fa0/7"]], /^Port Status +: Secure-down$/m],
+  ["DAI enabled on VLAN 20", [[S, "ip arp inspection vlan 20"], ["SW1#", "show ip arp inspection"]], /^ +20 +Enabled +Active/m],
+]);
+
+rows("hosts: the PC, a Linux server", [
+  ["arp -d empties the PC's cache", [[PC, "arp -d"], [PC, "arp -a"]], ["not", /192\.168\.1\.1 /]],
+  ["a ping off the LAN ARPs for the gateway first", [[PC, "arp -d"], [PC, "ping 10.2.2.80"], [PC, "arp -a"]], /^  192\.168\.1\.1 +00-d0-97-01-00-02 +dynamic$/m],
+  ["nslookup for mail servers, in the zone and outside it", [[PC, "nslookup -type=mx example.com"]], /^example\.com\tMX preference = 10, mail exchanger = mail\.example\.com$/m],
+  ["no domain, no mail server", [[PC, "nslookup -type=mx example.org"]], /\*\*\* dns\.google can't find example\.org: Non-existent domain/],
+  ["Linux: ifconfig, route -n and ip addr", [["$", "route -n"]], /^0\.0\.0\.0 +192\.168\.1\.1 +0\.0\.0\.0 +UG /m],
+  ["Linux ip addr", [["$", "ip addr"]], /inet 192\.168\.1\.50\/24 brd 192\.168\.1\.255 scope global eth0/],
+  ["an IPv6 static route", [[R, "ipv6 unicast-routing"], [R, "ipv6 route 2001:db8:9::/64 2001:db8:0:12::2"], ["R1#", "show ipv6 route static"]], /^S   2001:DB8:9::\/64 \[1\/0\]\n     via 2001:DB8:0:12::2$/m],
+]);
+
+rows("no forms put the default back, and IOS's refusals", [
+  ["no spanning-tree guard", [[S, "interface g0/1"], [SI, "spanning-tree guard root"], [SI, "no spanning-tree guard"], ["SW1#", "show running-config interface g0/1"]], ["not", /guard/]],
+  ["spanning-tree mode pvst", [[S, "spanning-tree mode rapid-pvst"], [S, "spanning-tree mode pvst"], ["SW1#", "show spanning-tree summary"]], /^Switch is in pvst mode$/m],
+  ["no ip ospf hello-interval and dead-interval: back to 10 and 40, and the neighbor returns",
+    [[R, "interface g0/0"], [RI, "ip ospf hello-interval 5"], [RI, "no ip ospf hello-interval"], [RI, "ip ospf dead-interval 20"], [RI, "no ip ospf dead-interval"], ["R1#", "show ip ospf interface g0/0"]], /Hello 10, Dead 40, Wait 40/],
+  ["the neighbor comes back when the timers match again", [[R, "interface g0/0"], [RI, "ip ospf hello-interval 5"], [RI, "no ip ospf hello-interval"]], /from LOADING to FULL, Loading Done/],
+  ["no ip helper-address, no ip access-group", [[R, "interface g0/1"], [RI, "ip helper-address 10.0.0.5"], [RI, "no ip helper-address"], [RI, "ip access-group 10 out"], [RI, "no ip access-group 10 out"], ["R1#", "show ip interface g0/1"]],
+    /^  Helper address is not set$/m, /^  Outgoing access list is not set$/m],
+  ["no switchport trunk allowed vlan: all VLANs again", [[S, "interface g0/1"], [SI, "switchport mode trunk"], [SI, "switchport trunk allowed vlan 10"], [SI, "no switchport trunk allowed vlan"], ["SW1#", "show interfaces trunk"]], /allowed on trunk\nGi0\/1       1-4094$/m],
+  ["EIGRP: a classful network statement, no passive-interface, no network",
+    [[R, "router eigrp 100"], ["R1(config-router)#", "network 10.0.0.0"], ["R1(config-router)#", "network 192.168.1.0"], ["R1(config-router)#", "passive-interface g0/1"], ["R1(config-router)#", "no passive-interface g0/1"], ["R1(config-router)#", "no network 192.168.1.0"], ["R1#", "show running-config | section eigrp"]],
+    /^router eigrp 100\n network 10\.0\.0\.0 0\.255\.255\.255$/m, ["not", /passive|192\.168/]],
+  ["EIGRP: the neighbor comes up when the link's network is added", [[R, "router eigrp 100"], ["R1(config-router)#", "network 10.0.0.0"]], /%DUAL-5-NBRCHANGE: EIGRP-IPv4 100: Neighbor 10\.0\.12\.2 \(GigabitEthernet0\/0\) is up: new adjacency/],
+  ["logging console and logging HOST in the running config", [[R, "logging console warnings"], [R, "logging 10.0.0.50"], [R, "logging buffered 16384"], ["R1#", "show running-config | include logging"]],
+    /^logging buffered 16384\nlogging console warnings\n/m, /^logging host 10\.0\.0\.50$/m],
+  ["and in show logging", [[R, "logging console warnings"], ["R1#", "show logging"]], /^    Console logging: level warnings,/m],
+  ["cdp run brings CDP back; no lldp run turns LLDP off", [[R, "no cdp run"], [R, "cdp run"], [R, "lldp run"], [R, "no lldp run"], ["R1#", "show lldp neighbors"]], /^% LLDP is not enabled$/],
+  ["cdp run again: the neighbor is back", [[R, "no cdp run"], [R, "cdp run"], ["R1#", "show cdp neighbors"]], /^R2 +Gig 0\/0 +\d+ +R S I +CISCO2911 +Gig 0\/0$/m],
+  ["an IP address on a switch port is refused", [[S, "interface fa0/3"], [SI, "ip address 10.0.0.1 255.255.255.0"]], /% Invalid input detected at '\^' marker\./],
+  ["a subinterface needs its VLAN first", [[R, "interface g0/1.10"], ["R1(config-subif)#", "ip address 10.10.0.1 255.255.255.0"]], /^% Configuring IP routing on a LAN subinterface is only allowed if that subinterface is already configured as part of an IEEE 802\.10, IEEE 802\.1Q, or ISL vLAN\.$/],
+  ["the default VLANs cannot be deleted", [[S, "no vlan 1002"]], /^%Default VLAN 1002 may not be deleted\.$/],
+  ["an address with no mask is incomplete", [[R, "interface g0/2"], [RI, "ip address 172.16.5.1"]], /^% Incomplete command\.$/],
+  ["and is not configured", [[R, "interface g0/2"], [RI, "ip address 172.16.5.1"], ["R1#", "show ip interface brief"]], /^GigabitEthernet0\/2 +unassigned/m],
+  ["crypto key generate rsa with no size asks for it", [[R, "crypto key generate rsa"]], /^How many bits in the modulus \[512\]: /m],
+]);
+
+rows("a router's name lookups", [
+  ["a name not found, DNS on: the router asks its DNS server", [["R1#", "ping SRV2"]], /^Translating "SRV2"\.\.\.domain server \(8\.8\.8\.8\)\n% Unrecognized host or address, or protocol not running\.$/],
+  ["DNS off: no Translating line, just the error", [[R, "no ip domain lookup"], ["R1#", "ping SRV2"]], /^% Unrecognized host or address, or protocol not running\.$/, ["not", /Translating/]],
+  ["a name in the router's own host table: no DNS query", [["R1#", "ping SRV1"]], /Sending 5, 100-byte ICMP Echos to 10\.2\.2\.80/, ["not", /Translating/]],
+]);

@@ -373,7 +373,9 @@ const DEV = (() => {
       .map(([n, i]) => ({ n, i, area: i.ospfArea != null ? i.ospfArea : d.ospf.nets.find(x => wcMatch(i.ip, x.net, x.wc)).area, how: i.ospfArea != null ? "Interface Enable" : "Network Statement" }));
   }
   const nbrFacing = (d, n) => n === "GigabitEthernet0/0" || /^Tunnel/.test(n);
-  const ospfType = (n, i) => /^Loopback/.test(n) ? "LOOPBACK" : (i.ospfNet === "point-to-point" || /^Tunnel/.test(n)) ? "POINT_TO_POINT" : "BROADCAST";
+  // a serial link (HDLC) and a tunnel are point to point by default, Ethernet is broadcast; ip ospf network overrides it
+  const netDefault = n => /^(Serial|Tunnel)/.test(n || "") ? "point-to-point" : "broadcast";
+  const ospfType = (n, i) => /^Loopback/.test(n) ? "LOOPBACK" : (i.ospfNet || netDefault(n)) === "point-to-point" ? "POINT_TO_POINT" : "BROADCAST";
   const ospfCost = (d, n, i) => i.ospfCost || (/^Loopback/.test(n) ? 1 : Math.max(1, Math.floor(d.ospf.ref * 1000 / bwOf(n))));
   const timersOf = i => ({ hello: (i && i.hello) || 10, dead: (i && i.dead) || ((i && i.hello) || 10) * 4 });
   function peerTimers(d, n) {
@@ -544,7 +546,7 @@ const DEV = (() => {
     return [`${n} is ${st}, line protocol is ${yes(up)}${up && d.kind === "switch" && !/^Vlan/.test(n) ? " (connected)" : ""}`,   // a switch port, not an SVI
       /^Loop/.test(n) ? "  Hardware is Loopback" : `  Hardware is ${fast ? "Fast Ethernet" : /^Vlan/.test(n) ? "EtherSVI" : /^Port/.test(n) ? "EtherChannel" : "Gigabit Ethernet"}, address is ${macOf(d, n)} (bia ${macOf(d, n)})`,
       ...(i.desc ? [`  Description: ${i.desc}`] : []), ...(i.ip ? [`  Internet address is ${i.ip}/${m2p(i.mask)}`] : []),
-      /^Loop/.test(n) ? "  MTU 1514 bytes, BW 8000000 Kbit/sec, DLY 5000 usec," : `  MTU ${i.mtu || 1500} bytes, BW ${bw} Kbit/sec, DLY ${fast ? 100 : 10} usec,`,
+      /^Loop/.test(n) ? "  MTU 1514 bytes, BW 8000000 Kbit/sec, DLY 5000 usec," : `  MTU ${i.mtu || 1500} bytes, BW ${bw} Kbit/sec, DLY ${/^Serial/.test(n) ? 20000 : fast ? 100 : 10} usec,`,
       ...(/^(Loop|Vlan|Port)/.test(n) ? [] : [`  ${i.duplex === "half" ? "Half" : "Full"}-duplex, ${i.speed ? i.speed + "Mb/s" : fast ? "100Mb/s" : "1000Mb/s"}, media type is ${fast ? "10/100BaseTX" : "10/100/1000BaseTX"}`]),
       `  5 minute input rate 2000 bits/sec, 3 packets/sec`, `     1523 packets input, 210431 bytes, 0 no buffer`, `     0 runts, 0 giants, 0 throttles`,
       `     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored`, `     1490 packets output, 198211 bytes, 0 underruns`, `     0 output errors, 0 collisions, 0 interface resets`, `     0 babbles, 0 late collision, 0 deferred`];
@@ -643,6 +645,8 @@ const DEV = (() => {
     for (const [name, pol] of Object.entries(d.raguard || {})) L.push("!", `ipv6 nd raguard policy ${name}`, ` device-role ${pol.role}`);
     for (const [n2, sn] of Object.entries(d.span || {})) { for (const x of sn.src) L.push(`monitor session ${n2} source interface ${x.n}${x.dir !== "both" ? " " + x.dir : ""}`); if (sn.dst) L.push(`monitor session ${n2} destination interface ${sn.dst}`); }
     // logging to a server and SNMP, where IOS prints them: after the routes and ACLs, before the lines
+    if (d.log && d.log.buffered) L.push(`logging buffered ${d.log.buffered.size}${d.log.buffered.level && d.log.buffered.level !== "debugging" ? " " + d.log.buffered.level : ""}`);
+    if (d.log && d.log.console && d.log.console !== "debugging") L.push(`logging console ${d.log.console}`);
     if (d.log && d.log.trap && d.log.trap !== "informational") L.push(`logging trap ${d.log.trap}`);
     for (const h of (d.log && d.log.hosts) || []) L.push(`logging host ${h}`);
     for (const l of d.snmp || []) L.push(l);
@@ -1294,7 +1298,7 @@ const DEV = (() => {
     if (d.w && d.w.prompts && !d.w.made) { d.w.made = true; for (const h of new Set(d.w.prompts.map(hostOf))) labDev(d.w, h); }
     const before = d.kind === "router" || d.kind === "switch" ? snapOthers(d) : [];
     const tw = words(line), ridBefore = d.ospf && d.ospf.active;
-    const curOspf = d.cur && d.ifs && d.ifs[d.cur], netNow = curOspf ? (curOspf.ospfNet || "broadcast") : null, netTo = starts(tw, "ip ospf network") ? (kw(tw[3] || "", "point-to-point") ? "point-to-point" : "broadcast") : null;
+    const curOspf = d.cur && d.ifs && d.ifs[d.cur], netNow = curOspf ? (curOspf.ospfNet || netDefault(d.cur)) : null, netTo = starts(tw, "ip ospf network") ? (kw(tw[3] || "", "point-to-point") ? "point-to-point" : "broadcast") : null;
     const clearing = d.kind === "router" && !!d.ospf && (match(tw, "clear ip ospf process") || (!!netTo && netTo !== netNow));
     const mineBefore = d.kind === "router" && d.ospf && d.ospf.on ? ospfNbrs(d).map(y => [y.n, y.rid]) : [];
     const fhrpBefore = d.kind === "router" ? fhrpStates(d) : [];
@@ -1393,7 +1397,9 @@ const DEV = (() => {
     const name = !isIp(target) && !/:/.test(target) ? target : null, ip = name ? resolve(d, name) : target;
     const big = (t.find((x, k) => kw(t[k - 1] || "", "size") && /^\d+$/.test(x)) || 100), n = +(t.find((x, k) => kw(t[k - 1] || "", "repeat") && /^\d+$/.test(x)) || 5);
     const out = [];
-    if (name) { if (!ip) return [`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"})`, `% Unrecognized host or address, or protocol not running.`]; out.push(`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"}) [OK]`, ""); }
+    // with ip domain lookup off, the router does not ask a DNS server: no "Translating" line
+    if (name) { if (!ip) return [...(d.lookup === false ? [] : [`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"})`]), `% Unrecognized host or address, or protocol not running.`]; { const local = d.hosts && Object.keys(d.hosts).some(h => h.toLowerCase() === name.toLowerCase());   // ip host: no DNS query
+      if (!local) out.push(`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"}) [OK]`, ""); } }
     let ok = d.kind !== "router" || !isIp(ip) || canReach(d, ip), mark = ok ? "!" : ".", first = "";
     const srcIf = t.find((x, k) => kw(t[k - 1] || "", "source")), sf = srcIf && ifName(srcIf), src = sf && d.ifs[sf.long] && d.ifs[sf.long].ip ? d.ifs[sf.long].ip : (d.ifs["GigabitEthernet0/0"] || {}).ip;
     if (ok && isIp(ip) && d.kind === "router") { const back = Object.entries(d.ifs).find(([n, i]) => i.ip && inNet(ip, i.ip, i.mask)) || (lanOf(d, ip) ? null : ["GigabitEthernet0/0", d.ifs["GigabitEthernet0/0"]]);
@@ -1551,6 +1557,7 @@ const DEV = (() => {
       const target = t[t.length - 1], dnsBlocked = !isIp(target) && pcPath(d, "8.8.8.8", "udp", 53), ip = isIp(target) ? target : dnsBlocked ? null : resolve(d, target);
       if (!ip) return [`Ping request could not find host ${target}. Please check the name and try again.`];
       const via = pcPath(d, ip, "icmp");
+      if (!inNet(ip, "192.168.1.0", "255.255.255.0") && !d.arp.some(a => a[0] === "192.168.1.1")) d.arp.unshift(["192.168.1.1", winMac(macAt("router", 1, 2))]);   // off the LAN: the gateway's MAC first
       if (via && via.deny) return ["", `Pinging ${isIp(target) ? ip : `${target} [${ip}]`} with 32 bytes of data:`, ...Array(4).fill(`Reply from ${via.deny}: Destination net unreachable.`), "", `Ping statistics for ${ip}:`, "    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),"];
       if (via && via.drop) return ["", `Pinging ${isIp(target) ? ip : `${target} [${ip}]`} with 32 bytes of data:`, ...Array(4).fill("Request timed out."), "", `Ping statistics for ${ip}:`, "    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),"];
       // an address on the PC's own LAN is learned by ARP; Cisco devices answer with TTL 255, Windows hosts with 128, less one per router crossed
@@ -1635,6 +1642,7 @@ const DEV = (() => {
       return out;
     }
     if (starts(t, "ip address dhcp") && cur) return dhcpClient(d);
+    if (starts(t, "ip address") && cur && isIp(t[2]) && !t[3] && !kw(t[2], "dhcp")) return ["% Incomplete command."];
     if (starts(t, "ip address") && cur && isIp(t[2])) {
       const mask = isIp(t[3]) ? t[3] : "255.255.255.0";
       for (const [n, i] of Object.entries(d.ifs)) if (n !== d.cur && i.ip && (inNet(t[2], i.ip, i.mask) || inNet(i.ip, t[2], mask))) return [`% ${netOf(t[2], mask)} overlaps with ${n}`];
@@ -1930,7 +1938,7 @@ const DEV = (() => {
       cur.ospfPri = +t[3]; return [];
     }
     if (starts(t, "ip ospf network") && cur) { const was = d.ospf && d.ospf.on ? ospfNbrs(d).filter(x => x.n === d.cur) : [], to = kw(t[3] || "", "point-to-point") ? "point-to-point" : "broadcast";
-      if ((cur.ospfNet || "broadcast") === to) return []; cur.ospfNet = to; delete cur.ospfPriElected;
+      if ((cur.ospfNet || netDefault(d.cur)) === to) return []; cur.ospfNet = to; delete cur.ospfPriElected;
       return [...was.map(x => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from FULL to DOWN, Neighbor Down: Interface down or detached`),
         ...ospfNbrs(d).filter(x => x.n === d.cur).map(x => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`)]; }
     if (kw(t[0], "no") && starts(t.slice(1), "ip ospf hello-interval") && cur) { cur.hello = null; return ospfUpMsgs(d, () => {}); }
