@@ -52,3 +52,32 @@ test("a troubleshooting ticket: its fault is set up quietly, there are several d
   assert.deepEqual(Array.from(LAB.grade(q, [])), [false], "R2's link is still down");
   assert.deepEqual(Array.from(LAB.grade(q, [["R2", "configure terminal"], ["R2", "interface g0/0"], ["R2", "no shutdown"]])), [true]);
 });
+
+test("a global command typed in a submode: IOS runs it in global configuration, so the prompt goes back to (config)#", () => {
+  const rows = [
+    ["config-if", "hostname EDGE", "config"], ["config-line", "service password-encryption", "config"], ["config-router", "ip route 0.0.0.0 0.0.0.0 10.0.0.1", "config"],
+    ["config-if", "access-list 10 permit any", "config"], ["config-if", "no ip domain-lookup", "config"], ["config-if", "ntp server 10.0.0.1", "config"],
+    ["config-if", "spanning-tree mode rapid-pvst", "config"], ["config-if", "cdp run", "config"], ["config-if", "ipv6 unicast-routing", "config"],
+    ["config-if", "ip nat inside source list 1 interface g0/0 overload", "config"], ["config-if", "ip dhcp excluded-address 10.0.0.1", "config"],
+    // the same first words as submode commands stay in the submode
+    ["config-line", "logging synchronous", "config-line"], ["config-if", "clock rate 64000", "config-if"], ["config-if", "cdp enable", "config-if"],
+    ["config-if", "spanning-tree portfast", "config-if"], ["config-if", "ip address 10.0.0.1 255.255.255.0", "config-if"], ["config-if", "ip nat inside", "config-if"],
+    ["config-if", "ip helper-address 10.0.0.5", "config-if"], ["config-if", "service-policy output WAN", "config-if"], ["config-if", "ip dhcp snooping trust", "config-if"],
+    ["config", "hostname EDGE", "config"], ["config", "tacacs server T1", "config-server-tacacs"], ["config", "radius server R1", "config-radius-server"],
+  ];
+  assert.deepEqual(rows.filter(([m, l, want]) => next(m, l) !== want).map(([m, l, want]) => `${m} + "${l}": ${next(m, l)}, not ${want}`), []);
+});
+
+test("the lab terminal runs such a line in global configuration and shows (config)# after it", () => {
+  const st = LAB.terminal({ dev: "R1#", sol: [] });
+  st.step("configure terminal"); st.step("interface g0/1");
+  assert.equal(st.prompt(), "R1(config-if)#");
+  const r = st.step("hostname EDGE");
+  assert.equal(r.prompt, "R1(config-if)#", "typed at the interface prompt");
+  assert.equal(st.prompt(), "EDGE(config)#", "renamed, and back in global configuration");
+  st.step("end");
+  assert.match(st.step("show running-config | include hostname").out.join("\n"), /^hostname EDGE$/m);
+  // grading replays the same way, so the line counts
+  const q = { dev: "R1#", sol: [], checks: [{ show: "show running-config | include hostname", re: "^hostname EDGE$" }] };
+  assert.deepEqual(Array.from(LAB.grade(q, ["configure terminal", "interface g0/1", "hostname EDGE"])), [true]);
+});

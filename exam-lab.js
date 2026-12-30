@@ -7,6 +7,29 @@ const LAB = (() => {
   const kw = (t, w, min) => !!t && low(t).length >= (min || 1) && w.startsWith(low(t));
   const SUFFIX = { user: ">", exec: "#" };
   const promptOf = (host, mode) => host + (SUFFIX[mode] || `(${mode})#`);
+  // a global configuration command, which IOS runs from any configuration submode, leaving the submode. Words that are
+  // also submode commands are told apart by the word after them (logging synchronous is a line command, clock rate an
+  // interface one, cdp enable and spanning-tree portfast interface ones)
+  function isGlobal(t) {
+    const [a, b, c, e] = t.map(low);
+    if (!a) return false;
+    if (kw(a, "no", 2) && t.length > 1) return isGlobal(t.slice(1));
+    if (["hostname", "username", "banner", "access-list", "ntp", "snmp-server", "crypto", "aaa", "vtp", "boot", "monitor", "errdisable", "enable"].some(w => kw(a, w, Math.min(4, w.length)))) return true;
+    if (kw(a, "service", 4) && b && !/^(instance|policy)/.test(b)) return true;
+    if (kw(a, "ip", 2) && b) {
+      if (["route", "domain", "domain-name", "domain-lookup", "name-server", "host", "default-gateway", "routing", "ssh", "scp", "http"].some(w => kw(b, w, 2))) return true;
+      if (kw(b, "nat", 3)) return !!c && (kw(c, "pool", 2) || (kw(c, "inside", 2) && !!e && kw(e, "source", 2)));
+      if (kw(b, "dhcp", 2)) return !!c && kw(c, "excluded-address", 2);
+      return false;
+    }
+    if (kw(a, "logging", 3)) return !b || !kw(b, "synchronous", 2);
+    if (kw(a, "clock", 3)) return !!b && (kw(b, "timezone", 2) || kw(b, "summer-time", 2));
+    if (kw(a, "cdp", 3) || kw(a, "lldp", 3)) return !!b && kw(b, "run", 2);
+    if (kw(a, "spanning-tree", 4)) return !!b && (kw(b, "mode", 2) || kw(b, "vlan", 2) || (kw(b, "portfast", 4) && !!c && kw(c, "default", 3)));
+    if (kw(a, "ipv6", 4)) return !!b && (kw(b, "unicast-routing", 2) || kw(b, "route", 5));
+    return false;
+  }
+  const SUBMODE = m => /^config-|^dhcp-config$/.test(m);
   // the mode a line leads to
   function nextMode(mode, t) {
     if (!t.length) return mode;
@@ -26,6 +49,9 @@ const LAB = (() => {
     if (kw(a, "class-map", 7)) return "config-cmap";
     if (kw(a, "policy-map", 8)) return "config-pmap";
     if (mode === "config-pmap" && kw(a, "class", 5)) return "config-pmap-c";
+    if (kw(a, "tacacs", 3) && b && kw(b, "server", 3)) return "config-server-tacacs";
+    if (kw(a, "radius", 3) && b && kw(b, "server", 3)) return "config-radius-server";
+    if (SUBMODE(mode) && isGlobal(t)) return "config";   // IOS runs it in global configuration and leaves the submode
     return mode;
   }
   // a terminal: the devices, each with its own host name and mode; step() runs one line on the device in use and returns what it
@@ -53,7 +79,10 @@ const LAB = (() => {
       if (!t.length) return { prompt: p, out: [] };
       st.lines.push(st.multi ? [st.active, line] : line);
       let out = [];
-      try { out = DEV.run(st.dev, x.mode, line, p) || []; } catch (e) { out = []; }
+      // a global command typed in a submode runs in global configuration, as on a router (the submode is left first)
+      const up = SUBMODE(x.mode) && isGlobal(t) && nextMode(x.mode, t) === "config";
+      if (up) { try { DEV.run(st.dev, x.mode, "exit", p, { quiet: true }); } catch (e) { /* never break a lab */ } }
+      try { out = DEV.run(st.dev, up ? "config" : x.mode, line, p) || []; } catch (e) { out = []; }
       if (out.sim === false) out = [`% This practice lab does not model "${line.trim()}".`];
       x.host = renamed(x.host, x.mode, t); x.mode = nextMode(x.mode, t);
       return { prompt: p, out: Array.from(out) };
@@ -79,6 +108,6 @@ const LAB = (() => {
       return ch.not ? !hit : hit;   // not: passes when the output does not show it (a wrong line that must be gone)
     });
   }
-  return { terminal, grade, nextMode, promptOf };
+  return { terminal, grade, nextMode, promptOf, isGlobal };
 })();
 if (typeof module !== "undefined") module.exports = { LAB };
