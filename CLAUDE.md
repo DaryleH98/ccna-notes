@@ -82,3 +82,12 @@ The hello mismatch example said R2 sends hellos every 10 seconds, but showed onl
 Six other notes asserted another device's settings that were configured in hidden setup. Guard: when a note states
 something about another device, a step shows it on that device (or, as with debug ip ospf hello, in output that
 carries it); hidden setup builds the scene but proves nothing.
+
+### Both ends of a cable, everywhere
+After the hello timer fix, a sweep found the same fault across the simulator: R1 or SW1 ignored what R2 or SW2 did
+(an area or passive change, OSPF removed, a shut port, an MTU or a duplicate router ID, CDP or LLDP off, an ACL).
+Guard: peerEnd() in cli-lab/devsim.js finds the device at the other end of a cable when the lab has it (it makes the
+device if the lab names it but has not used it yet), and link state, OSPF, CDP, LLDP and the ping path read it. The
+"far end counts" test in tests/unit/cli-output.test.js covers each case. When the far device is not in the lab, the
+example neighbor is assumed to be set up to match. Every CLI lab lab and drill answer is also replayed through the
+simulator and must print no IOS error.

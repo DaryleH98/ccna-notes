@@ -528,3 +528,52 @@ test("OSPF hello timers are compared with the neighbor's real settings; debug ip
   assert.match(go("R1#", "show ip ospf neighbor"), /^2\.2\.2\.2 +1 +FULL/m);
   assert.doesNotMatch(go("R1#", "debug ip ospf hello"), /Mismatched/);
 });
+
+test("the far end counts: what R2 or SW2 does changes what R1 or SW1 sees, as on real devices", () => {
+  const two = () => lab([["R1#", "show ip ospf neighbor"], ["R2#", "show ip ospf neighbor"]]);
+  const full = go => /^2\.2\.2\.2 +1 +FULL/m.test(go("R1#", "show ip ospf neighbor"));
+  let { go } = two(); assert.ok(full(go), "both ends as seeded: FULL");
+  ({ go } = two()); go("R2(config)#", "interface g0/0"); assert.match(go("R2(config-if)#", "ip ospf 1 area 1"), /FULL to DOWN/); assert.equal(go("R1#", "show ip ospf neighbor"), "", "area mismatch");
+  ({ go } = two()); go("R2(config)#", "no router ospf 1"); assert.equal(go("R1#", "show ip ospf neighbor"), "", "no OSPF on R2");
+  ({ go } = two()); go("R2(config)#", "router ospf 1"); go("R2(config-router)#", "passive-interface g0/0"); assert.equal(go("R1#", "show ip ospf neighbor"), "", "R2 passive");
+  ({ go } = two()); go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "shutdown");
+  assert.match(go("R1#", "show ip interface brief"), /^GigabitEthernet0\/0 +10\.0\.12\.1 +YES manual down +down$/m, "the far end shut: this end's link is down");
+  assert.match(go("R1#", "ping 10.0.12.2"), /\.\.\.\.\.\nSuccess rate is 0 percent/); assert.doesNotMatch(go("R1#", "show cdp neighbors"), /^R2 /m);
+  ({ go } = two()); go("R2(config)#", "router ospf 1"); go("R2(config-router)#", "router-id 1.1.1.1");
+  assert.ok(full(go), "a new router ID waits for the restart: until then R2 is still 2.2.2.2");
+  assert.match(go("R2#", "clear ip ospf process"), /%OSPF-4-DUP_RTRID_NBR: OSPF detected duplicate router-id 1\.1\.1\.1 from 10\.0\.12\.1 on interface GigabitEthernet0\/0/);
+  assert.equal(go("R1#", "show ip ospf neighbor"), "");
+  ({ go } = two()); go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "ip mtu 1400");
+  assert.ok(full(go), "an MTU changed under a FULL adjacency is not checked until it forms again");
+  go("R2#", "clear ip ospf process");
+  assert.match(go("R1#", "show ip ospf neighbor"), /^2\.2\.2\.2 +1 +EXCHANGE\/DR/m, "the larger MTU end: EXCHANGE");
+  assert.match(go("R2#", "show ip ospf neighbor"), /^1\.1\.1\.1 +1 +EXSTART\/BDR/m, "the smaller: EXSTART");
+  assert.match(go("R2#", "show ip ospf interface g0/0"), /Router ID 2\.2\.2\.2/, "the router ID survives the restart (it is configured)");
+  ({ go } = two()); go("R2(config)#", "no cdp run"); assert.doesNotMatch(go("R1#", "show cdp neighbors"), /^R2 /m, "CDP off at the far end");
+  ({ go } = two()); go("R2(config)#", "access-list 101 deny icmp any any"); go("R2(config)#", "access-list 101 permit ip any any"); go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "ip access-group 101 in");
+  assert.match(go("R1#", "ping 10.2.2.80"), /^U\.U\.U\nSuccess rate is 0 percent/m, "R2's ACL denies the ping: U");
+  const sw = lab([["SW1#", "show cdp neighbors"], ["SW2#", "show cdp neighbors"]]);
+  sw.go("SW1(config)#", "lldp run"); assert.match(sw.go("SW1#", "show lldp neighbors"), /Total entries displayed: 0/, "LLDP off on SW2: no neighbor");
+  sw.go("SW2(config)#", "lldp run"); assert.match(sw.go("SW1#", "show lldp neighbors"), /^SW2 /m);
+  sw.go("SW2(config)#", "interface g0/1"); sw.go("SW2(config-if)#", "shutdown");
+  assert.match(sw.go("SW1#", "show interfaces status"), /^Gi0\/1 +uplink to SW2 +notconnect/m);
+});
+
+test("every CLI lab lab, build and typing drill: its model answer, typed into the simulator, prints no IOS error", () => {
+  const c2 = load("cli-lab", ["core.js", "match.js", "devsim.js", "drills.js"]);
+  const res = JSON.parse(c2.run(`(() => {
+    const alts = a => String(a).split(/ \\| (?!(?:include|exclude|section|begin|count|i|e|s|b|inc|exc|sec|beg)\\b)/).map(s => s.trim());
+    const modeOf = p => /^[A-Z]:\\\\>$/.test(p) ? "windows" : /\\$\\s*$/.test(p) ? "linux" : (p.match(/\\(([a-z0-9-]+)\\)#$/) || [, p.endsWith("#") ? "exec" : "user"])[1];
+    const ERR = /^%\\s*(Invalid input|Incomplete command|Ambiguous command|Unknown command|Unrecognized)|this lab does not model/m;
+    const out = []; let steps = 0;
+    for (const it of ITEMS) {
+      const s = it.s ? it.s.map(x => [x[0], alts(x[1])[0]]) : it.kind === "type" && it.p && it.ans && !/[A-Z]{2,}/.test(alts(it.ans)[0]) ? [[it.p, alts(it.ans)[0]]] : null;
+      if (!s) continue;
+      const d = DEV.create(s[0][0], s.map(x => x[1]), s.map(x => x[0]));
+      for (const [p, l] of s) { steps++; const o = DEV.run(d, modeOf(p), l, p).map(x => typeof x === "string" ? x : x.t || "").join("\\n"); if (ERR.test(o)) out.push((it.id || it.task) + ": " + p + l); }
+    }
+    return JSON.stringify({ steps, out });
+  })()`));
+  assert.ok(res.steps > 900, "the answers were replayed");
+  assert.deepEqual(res.out, []);
+});
