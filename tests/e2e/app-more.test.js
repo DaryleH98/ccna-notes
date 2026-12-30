@@ -134,3 +134,31 @@ test("Back returns to the page you came from, or the notes home when you arrived
   await p.click("#nav-back"); await p.waitForURL(/\/ccna-notes\/$/);
   await ctx.close();
 });
+
+test("a global command typed in a submode: accepted as IOS does, leaving the submode; but a skipped setting is not skipped", async () => {
+  const { ctx, p } = await cliOpen();
+  // Day 4 lab: ... login, exit, service password-encryption
+  await p.evaluate(() => { ST.rounds = 0; const it = ITEMS.find(i => i.id === "l4_55ha9d"); practice(it); });
+  const s = await p.evaluate(() => steps(cur).map(x => [x[0], alts(x[1])[0]]));
+  const k = s.findIndex(x => x[1] === "exit" && /config-line/.test(x[0]));
+  for (let i = 0; i < k; i++) await type(p, s[i][1].replace(/\b[A-Z]{2,}\b/g, m => ({ NAME: "BRANCH1", PASS: "Cisco123" })[m] || m));
+  assert.equal(await p.evaluate(() => alts(steps(cur)[run.step][1])[0]), "exit", "at the line prompt, where exit is next");
+  await type(p, "service password-encryption");
+  const term = await p.textContent("#term");
+  assert.match(term, /\(config-line\)#service password-encryption/, "typed at the line prompt, as on the router");
+  assert.match(term, /IOS ran it in global configuration and left config-line, as if you had typed exit\./);
+  assert.equal(await p.evaluate(() => run.wrong), null, "not marked wrong");
+  assert.equal(await p.evaluate(() => run.miss), 0);
+  await ctx.close();
+  // a line that would skip a setting (not just exit) stays wrong, with IOS's reason
+  const o = await cliOpen(), q = o.p;
+  await q.evaluate(() => { ST.rounds = 0; const it = ITEMS.find(i => i.id === "l4_55ha9d"); practice(it); });
+  const t = await q.evaluate(() => steps(cur).map(x => [x[0], alts(x[1])[0]]));
+  const login = t.findIndex(x => x[1] === "login");
+  for (let i = 0; i < login; i++) await type(q, t[i][1].replace(/\b[A-Z]{2,}\b/g, m => ({ NAME: "BRANCH1", PASS: "Cisco123" })[m] || m));
+  await type(q, "service password-encryption");
+  assert.ok(await q.evaluate(() => !!run.wrong), "login would be skipped: still the step to do");
+  assert.match(await q.textContent("#term"), /A router would take service here: a global command typed in line configuration/);
+  await o.ctx.close();
+  assert.deepEqual(env.problems.splice(0), []);
+});

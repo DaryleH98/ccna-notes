@@ -74,4 +74,5 @@ test("help in the other modes, do listed once, and why a line was rejected", () 
   assert.match(hint("config", "show ip route").hint, /put do in front: do show ip route/);
   assert.match(hint("config", "network 10.0.0.0 0.255.255.255 area 0").hint, /belongs in router configuration \(config-router\)#/);
   assert.equal(hint("exec", "show clock").st, "valid", "a real command, just not this step's");
+  assert.match(hint("config-if", "router ospf 1").hint, /^A router would take router here: a global command typed in interface configuration \(config-if\)# runs in global configuration and leaves interface configuration \(config-if\)#\. This step asks for another line first\.$/);
 });

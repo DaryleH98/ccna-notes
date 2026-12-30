@@ -79,9 +79,22 @@ function undo() {
 }
 
 /* the terminal */
+// a global configuration command typed in a submode (router ospf 1 at R1(config-if)#): IOS runs it in global
+// configuration and leaves the submode, as if exit had been typed. The drill does the same when the steps in between are
+// only exit lines and the line answers the global step after them; a skipped line that configures something is not skipped
+const SUBMODE = m => /^config-|^dhcp-config$/.test(m);
+function implicitExit(val) {
+  const s = steps(cur); let j = run.step;
+  if (run.retry || !SUBMODE(modeOf(s[j][0]))) return null;
+  while (j < s.length && SUBMODE(modeOf(s[j][0])) && alts(s[j][1]).some(a => /^exit$/i.test(a.trim()))) j++;
+  return j > run.step && j < s.length && modeOf(s[j][0]) === "config" && acceptsFilled(val, s[j][1]) ? j : null;
+}
 function submitLine(val) {
-  const st = steps(cur)[run.step];
+  let st = steps(cur)[run.step], from = null;
   if (!val.trim()) return;
+  if (!acceptsFilled(val, st[1])) { const j = implicitExit(val); if (j != null) {
+    for (let k = run.step; k < j; k++) { const e = steps(cur)[k]; try { DEV.run(run.dev, modeOf(e[0]), "exit", e[0], { quiet: true }); } catch (x) { /* never break a drill */ } }
+    from = st[0]; run.step = j; st = steps(cur)[j]; } }
   // command history, as on a router: every line typed in this drill, right or wrong, for Up and Down
   if (run.hist[run.hist.length - 1] !== val.trim()) run.hist.push(val.trim());
   run.hi = null;
@@ -89,7 +102,7 @@ function submitLine(val) {
     const canon = alts(st[1]).map(a => hasBlank(a) ? fillBlanks(val, a) : matchOne(val, a) ? a : null).find(Boolean), exact = norm(val).toLowerCase() === norm(canon).toLowerCase();
     let out = [], info = null; try { out = DEV.run(run.dev, modeOf(st[0]), val, st[0]); } catch (e) { out = []; }   // never let the simulation break a drill
     try { info = ST.cmdInfo ? describe(val, modeOf(st[0])) : null; } catch (e) { info = null; }
-    run.lines.push({ p: st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2], out, info, table: /^\s*(do\s+)?sh/i.test(val) });   // show output keeps its columns; messages wrap
+    run.lines.push({ p: from || st[0], v: val, ok: true, canon: exact ? null : canon, note: st[2], implicit: from ? `A global command in ${modeOf(from)} mode: IOS ran it in global configuration and left ${modeOf(from)}, as if you had typed exit.` : null, out, info, table: /^\s*(do\s+)?sh/i.test(val) });   // show output keeps its columns; messages wrap
     run.wrong = null; run.help = null; run.draft = "";
     if (!run.retry && run.lineT) { run.secs += Math.min(LINE_CAP_SECS, (Date.now() - run.lineT) / 1000); }
     run.lineT = Date.now();
@@ -139,7 +152,7 @@ const rateKeys = sug => `<div class="rate">${RATES.map(([k, l, r]) => `<button c
 
 function termHTML(it) {
   const all = steps(it), memory = it.kind === "lab" && !ST.showSteps;
-  const hist = run.lines.map(l => `<span class="pr">${esc(l.p)}</span>${esc(l.v)}${l.canon ? `   <span class="dim">= ${esc(l.canon)}</span>` : ""}${l.out && l.out.length ? `\n<span class="devout${l.table ? "" : " devmsg"}">${esc(l.out.join("\n"))}</span>` : ""}${l.info ? `\n<span class="cmdinfo">! ${esc(l.info.text)}${l.info.day ? ` (Day ${l.info.day})` : ""}</span>` : ""}`).join("\n");
+  const hist = run.lines.map(l => `<span class="pr">${esc(l.p)}</span>${esc(l.v)}${l.canon ? `   <span class="dim">= ${esc(l.canon)}</span>` : ""}${l.out && l.out.length ? `\n<span class="devout${l.table ? "" : " devmsg"}">${esc(l.out.join("\n"))}</span>` : ""}${l.implicit ? `\n<span class="cmdinfo">! ${esc(l.implicit)}</span>` : ""}${l.info ? `\n<span class="cmdinfo">! ${esc(l.info.text)}${l.info.day ? ` (Day ${l.info.day})` : ""}</span>` : ""}`).join("\n");
   const curP = run.done ? "" : all[run.step][0];
   const w = run.wrong, why = w && w.why;
   const iosErr = why && why.ios ? why.ios.map(l => `<span class="err">${esc(l.startsWith(" ") || l === "^" ? " ".repeat(curP.length) + l : l)}</span>`).join("\n") + "\n" : "";

@@ -253,6 +253,8 @@ function wrongModeHint(db, mode, line) {
   else if (mode === "user" && elsewhere.some(m => m === "exec")) hint = `${word} needs privileged EXEC (#). Type enable first.`;
   else if (mode === "user") hint = `${word} is a ${modeName(elsewhere[0])} command. Type enable, then configure terminal first.`;
   else if (mode === "exec" && elsewhere.includes("config")) hint = `${word} is a global configuration command. At the # prompt, type configure terminal (conf t) first.`;
+  // IOS would run it here (a global command typed in a submode leaves the submode), but this step asks for another line first
+  else if (/^config-|^dhcp-config$/.test(mode) && elsewhere.includes("config")) hint = `A router would take ${word} here: a global command typed in ${modeName(mode)} runs in global configuration and leaves ${modeName(mode)}. This step asks for another line first.`;
   else {
     const target = elsewhere.find(m => m === "config") || elsewhere.find(m => IF_FAMILY.includes(m)) || elsewhere[0];
     const how = db.enter[target];
