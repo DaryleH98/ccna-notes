@@ -10,9 +10,10 @@ self.addEventListener("fetch", e => {
   if (u.origin !== location.origin && !font) return;
   if (u.origin === location.origin && !u.pathname.includes("/anki/")) return;
   if (e.request.mode === "navigate") {   // pages: network first so updates show at once; cache when offline
-    // always answer a page: Safari shows a blank screen if a service worker answers it with nothing
+    // always answer a page: Safari shows a blank screen if a service worker answers it with nothing. A redirect goes back
+    // to the browser to follow (a page may not be answered with a response that was already redirected)
     const saved = () => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || caches.match("index.html")).then(hit => hit || new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font:17px system-ui;padding:24px;background:#10141c;color:#e7ecf3"><h1>Offline</h1><p>This page is not saved on this phone yet. Reconnect and pull down to reload.</p>', { headers: { "content-type": "text/html; charset=utf-8" } }));
-    e.respondWith(fetch(new Request(e.request.url, { cache: "no-cache", credentials: "same-origin" })).then(r => { if (!r.ok) return caches.match(e.request, { ignoreSearch: true }).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; }).catch(saved));
+    e.respondWith(fetch(e.request.url, { cache: "no-cache", credentials: "same-origin", redirect: "manual" }).then(r => { if (r.type === "opaqueredirect") return r; if (!r.ok) return caches.match(e.request, { ignoreSearch: true }).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; }).catch(saved));
     return;
   }
   // Scripts: the exact versioned address from the cache, otherwise the network. An older copy is used only offline.

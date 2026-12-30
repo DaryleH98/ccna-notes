@@ -166,3 +166,16 @@ test("prompts in the notes: tap R1(config-if)# to see the mode, the device and t
   assert.match(await p.textContent("#acpop"), /On a router: [\s\S]*On a switch: [\s\S]*switch port/, "with no hostname, both meanings");
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("an address without its final slash (…/anki) is redirected and opens, even with the offline cache in charge", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  await p.goto(env.url); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload();
+  await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  for (const app of ["anki", "cli-lab"]) {
+    const r = await p.goto(env.url + app);
+    assert.ok(r && r.ok(), `${app}: ${r && r.status()}`);
+    assert.ok(p.url().endsWith(`/${app}/`), "redirected to the folder: " + p.url());
+    await p.waitForSelector("#stage .card");
+  }
+  await ctx.close(); env.problems.splice(0);
+});
