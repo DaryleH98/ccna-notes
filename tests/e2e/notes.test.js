@@ -179,3 +179,20 @@ test("an address without its final slash (…/anki) is redirected and opens, eve
   }
   await ctx.close(); env.problems.splice(0);
 });
+
+test("on a weak signal, a saved page shows in well under a second instead of waiting for the network", async () => {
+  const ctx = await env.phone(), p = await ctx.newPage();
+  for (const page of ["", "day-29-first-hop-redundancy-protocols.html", "anki/", "cli-lab/"]) {
+    await p.goto(env.url + page); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload();
+    await p.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await p.waitForTimeout(500);
+    env.server.setDelay(4000);   // every answer now takes 4 s
+    const t0 = Date.now();
+    await p.goto(env.url + page, { waitUntil: "commit" });
+    await p.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length, null, { polling: 50 });
+    const ms = Date.now() - t0;
+    env.server.setDelay(0);
+    assert.ok(ms < 1500, `${page || "home"}: blank for ${ms} ms`);
+  }
+  await ctx.close(); env.problems.splice(0);
+});

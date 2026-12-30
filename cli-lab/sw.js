@@ -1,5 +1,5 @@
 // Offline cache for CCNA CLI lab. The build script changes VERSION whenever a file changes.
-const VERSION = "cli-lab-cdcec4fad4";
+const VERSION = "cli-lab-8a4945b387";
 const ASSETS = ["./","index.html","style.css?v=6c1b7969","modes.js?v=79aa19ad","core.js?v=825d066a","objectives.js?v=df3656db","notes.js?v=eb6e1391","glossary.js?v=19e5adea","match.js?v=a573583d","help.js?v=177dedaf","ios.js?v=8833e541","netmath.js?v=81872ecd","explain.js?v=76b1ec97","routes.js?v=a169a6ba","trainer.js?v=6c5927d4","refs.js?v=a600f77c","drills.js?v=455808a3","subnetwork.js?v=317c0396","cmdinfo.js?v=8def18ad","devsim.js?v=5858742c","topologies.js?v=3d49040c","app.js?v=0dfd92cd","manifest.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("cli-lab-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -13,7 +13,16 @@ self.addEventListener("fetch", e => {
     // always answer a page: Safari shows a blank screen if a service worker answers it with nothing. A redirect goes back
     // to the browser to follow (a page may not be answered with a response that was already redirected)
     const saved = () => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || caches.match("index.html")).then(hit => hit || new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font:17px system-ui;padding:24px;background:#10141c;color:#e7ecf3"><h1>Offline</h1><p>This page is not saved on this phone yet. Reconnect and pull down to reload.</p>', { headers: { "content-type": "text/html; charset=utf-8" } }));
-    e.respondWith(fetch(e.request.url, { cache: "no-cache", credentials: "same-origin", redirect: "manual" }).then(r => { if (r.type === "opaqueredirect") return r; if (!r.ok) return caches.match(e.request, { ignoreSearch: true }).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; }).catch(saved));
+    const net = fetch(e.request.url, { cache: "no-cache", credentials: "same-origin", redirect: "manual" }).then(r => { if (r.type === "opaqueredirect") return r; if (!r.ok) return caches.match(e.request, { ignoreSearch: true }).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; });
+    // on a weak signal, do not keep the screen blank waiting for the network: after 0.4 s show the saved copy if there
+    // is one (the network answer still refreshes the cache, so the next open is current)
+    const slow = new Promise(r => setTimeout(r, 400)).then(() => caches.match(e.request, { ignoreSearch: true }));
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith(new Promise(resolve => {
+      let done = false; const use = r => { if (r && !done) { done = true; resolve(r); } };
+      net.then(use, () => saved().then(use));
+      slow.then(use);
+    }));
     return;
   }
   // Scripts: the exact versioned address from the cache, otherwise the network. An older copy is used only offline.
