@@ -114,3 +114,23 @@ test("an exam in progress is kept across a reload", async () => {
   assert.match(await text(".qmeta"), /Question 2 of \d+/);
   assert.ok(oi >= 0);
 });
+
+// Where the time goes when the home page opens in real Safari: printed in the workflow log, so slow opens on an iPhone
+// can be traced to the service worker's start, the network or the page itself
+test("timing: opening the home page with the offline cache in charge", async () => {
+  await driver.get(url("")); await waitFor("h1");
+  await driver.wait(async () => js("return !!(navigator.serviceWorker && navigator.serviceWorker.controller)"), 15000).catch(() => {});
+  const rows = [];
+  for (let k = 1; k <= 3; k++) {
+    await driver.get(url("")); await waitFor("h1");
+    await driver.sleep(300);
+    const t = await js(`const n = performance.getEntriesByType("navigation")[0] || {}, p = performance.getEntriesByName("first-contentful-paint")[0];
+      return { sw: !!navigator.serviceWorker.controller, workerStart: Math.round(n.workerStart || 0), fetchStart: Math.round(n.fetchStart || 0),
+        responseStart: Math.round(n.responseStart || 0), responseEnd: Math.round(n.responseEnd || 0), domInteractive: Math.round(n.domInteractive || 0),
+        domContentLoaded: Math.round(n.domContentLoadedEventEnd || 0), load: Math.round(n.loadEventEnd || 0), firstPaint: p ? Math.round(p.startTime) : null };`);
+    rows.push(t);
+    console.log(`SAFARI TIMING open ${k}: ` + JSON.stringify(t));
+  }
+  // a page served from the cache should start arriving within a second in Safari
+  assert.ok(rows.some(r => r.responseStart < 1500), "the home page starts arriving within 1.5 s");
+});
