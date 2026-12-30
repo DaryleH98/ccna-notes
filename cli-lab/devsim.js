@@ -869,7 +869,7 @@ const DEV = (() => {
   }
   function showAcls(d) {
     const names = Object.keys(d.acls || {}).sort((a, b) => /^\d+$/.test(a) && /^\d+$/.test(b) ? a - b : /^\d+$/.test(a) ? -1 : /^\d+$/.test(b) ? 1 : 0);
-    return names.flatMap(nm => { const a = d.acls[nm]; return [`${a.type} IP access list ${nm}`, ...a.lines.map(l => `    ${l.seq} ${l.text}${l.hits ? ` (${l.hits} match${l.hits > 1 ? "es" : ""})` : ""}`)]; });
+    return names.flatMap(nm => { const a = d.acls[nm]; return [`${a.type} IP access list ${nm}`, ...a.lines.filter(l => !l.remark).map(l => `    ${l.seq} ${l.text}${l.hits ? ` (${l.hits} match${l.hits > 1 ? "es" : ""})` : ""}`)]; });
   }
   function showNatTrans(d) {
     const head = "Pro Inside global      Inside local       Outside local      Outside global";
@@ -1008,6 +1008,33 @@ const DEV = (() => {
     for (let k = 1; k < size - 1; k++) { const ip = n2ip(net + k); if (d.dhcp.excl.some(([a, b]) => ip2n(ip) >= ip2n(a) && ip2n(ip) <= ip2n(b || a))) continue; if (p.gw === ip || taken.includes(ip)) continue; return ip; }
     return null;
   }
+  // show ip protocols, for OSPF as IOS 15 prints it: the router ID, the areas, how each network is enabled, the passive
+  // interfaces, and the neighbors routes are learned from
+  function showIpProtocols(d) {
+    const out = ["*** IP Routing is NSF aware ***", ""];
+    if (d.kind !== "router" || !d.ospf || !d.ospf.on) return out;
+    const ifs = ospfIfs(d), areas = [...new Set(ifs.map(x => String(x.area)))], byIf = ifs.filter(x => x.how === "Interface Enable");
+    out.push(`Routing Protocol is "ospf ${d.ospf.pid}"`, "  Outgoing update filter list for all interfaces is not set", "  Incoming update filter list for all interfaces is not set",
+      ...(d.ospf.def ? ["  It is an autonomous system boundary router", " Redistributing External Routes from,"] : []),
+      `  Router ID ${d.ospf.active || d.ospf.rid || bestRid(d)}`, `  Number of areas in this router is ${areas.length}. ${areas.length} normal 0 stub 0 nssa`, "  Maximum path: 4",
+      "  Routing for Networks:", ...d.ospf.nets.map(x => `    ${x.net} ${x.wc} area ${x.area}`),
+      ...areas.flatMap(a => { const l = byIf.filter(x => String(x.area) === a); return l.length ? [`  Routing on Interfaces Configured Explicitly (Area ${a}):`, ...l.map(x => `    ${x.n}`)] : []; }),
+      ...(d.ospf.passive.length ? ["  Passive Interface(s):", ...d.ospf.passive.map(n => `    ${n}`)] : []),
+      "  Routing Information Sources:", "    Gateway         Distance      Last Update", ...ospfNbrs(d).map(x => `    ${pad(x.rid, 16)}${lpad(110, 8)}      00:12:41`),
+      "  Distance: (default is 110)", "");
+    return out;
+  }
+  // show ip dhcp pool: each pool's size, its leases and the next address it will offer
+  function showDhcpPool(d) {
+    return d.dhcp.order.filter(nm => d.dhcp.pools[nm].net).flatMap(nm => {
+      const p = d.dhcp.pools[nm], net = ip2n(p.net), size = 2 ** (32 - m2p(p.mask)) - 2, first = nextFree(d, p, []);
+      const leased = [...(first ? [first] : []), ...d.w.leases.filter(x => x.server === d && x.pool === nm).map(l => l.ip)];
+      const nextIp = nextFree(d, p, leased) || "0.0.0.0";
+      return [`Pool ${nm} :`, " Utilization mark (high/low)    : 100 / 0", " Subnet size (first/next)       : 0 / 0", ` Total addresses                : ${size}`, ` Leased addresses               : ${leased.length}`,
+        " Pending event                  : none", " 1 subnet is currently in the pool :", " Current index        IP address range                    Leased addresses",
+        ` ${pad(nextIp, 21)}${pad(n2ip(net + 1), 17)}- ${pad(n2ip(net + size), 18)}${leased.length}`];
+    });
+  }
   function showDhcpBinding(d) {
     const ls = d.dhcp.order.length ? leasesOf(d) : [["192.168.1.10", "0100.5079.6668.10", "GigabitEthernet0/1"], ["192.168.1.11", "0100.5079.6668.11", "GigabitEthernet0/1"]];
     return ["Bindings from all pools not associated with VRF:", "IP address      Client-ID/              Lease expiration        Type       State      Interface", "                Hardware address/", "                User name", ...ls.map(([ip, cid, n]) => `${pad(ip, 16)}${pad(cid, 24)}${pad("Dec 22 2026 10:01 AM", 24)}${pad("Automatic", 11)}${pad("Active", 11)}${n}`)];
@@ -1055,7 +1082,7 @@ const DEV = (() => {
   function showPolicy(d, n) {
     const i = d.ifs[n] || {}, bw = bwOf(n);
     const pm = i.policy && d.qos.pmaps[i.policy.name];
-    if (!pm) { if (d.qos.seed) return [` ${n}`, "", "  Service-policy output: WAN-OUT", "", "    Class-map: VOICE (match-any)", "      1543 packets, 246880 bytes", "      Match: dscp ef (46)", `      Priority: 20% (${bw * 0.2} kbps), burst bytes 50000, b/w exceed drops: 0`, "", "    Class-map: class-default (match-any)", "      8811 packets, 5012332 bytes", "      Queueing", "      Fair-queue: per-flow queue limit 16 packets"]; return [` ${n}`, "", "  no service policy configured"]; }
+    if (!pm) { if (d.qos.seed && n === "GigabitEthernet0/0") return [` ${n}`, "", "  Service-policy output: WAN-OUT", "", "    Class-map: VOICE (match-any)", "      1543 packets, 246880 bytes", "      Match: dscp ef (46)", `      Priority: 20% (${bw * 0.2} kbps), burst bytes 50000, b/w exceed drops: 0`, "", "    Class-map: class-default (match-any)", "      8811 packets, 5012332 bytes", "      Queueing", "      Fair-queue: per-flow queue limit 16 packets"]; return [` ${n}`, "", "  no service policy configured"]; }
     const out = [` ${n}`, "", `  Service-policy ${i.policy.dir}: ${i.policy.name}`];
     for (const c of pm.classes) {
       const cm = d.qos.cmaps[c.name] || { type: "match-any", match: c.name === "class-default" ? "any" : "" };
@@ -1181,7 +1208,7 @@ const DEV = (() => {
       const on = !!(i.portfast || (d.stp && d.stp.pfDefault && i.mode !== "trunk")); return (i.mode === "trunk" ? [1, 10, 20] : [i.vlan || 1]).map(v => `${pad("VLAN" + String(v).padStart(4, "0"), 20)}${on ? "enabled" : "disabled"}`); }],
     ["show cdp neighbors detail", d => showCdp(d, true)], ["show cdp neighbors", d => showCdp(d, false)], ["show lldp neighbors", d => showLldp(d)],
     ["show ntp associations", d => showNtpAssoc(d)], ["show ntp status", d => showNtpStatus(d)],
-    ["show ip dhcp binding", d => showDhcpBinding(d)],
+    ["show ip dhcp binding", d => showDhcpBinding(d)], ["show ip dhcp pool", d => showDhcpPool(d)], ["show ip protocols", d => showIpProtocols(d)],
     ["show ip nat statistics", d => showNatStats(d)], ["show ip nat translations", d => showNatTrans(d)],
     ["show ip dhcp snooping binding", d => showSnoopBinding(d)], ["show ip dhcp snooping", d => showSnoop(d)],
     ["show ip arp inspection vlan <n>", (d, c) => showDai(d, c[0])], ["show ip arp inspection interfaces", d => showDaiIfs(d)],
@@ -1448,7 +1475,8 @@ const DEV = (() => {
     return false;
   }
   function pcPath(d, ip, proto, dport) {
-    const w = d.w, r1 = w && labDev(w, "R1"); if (!r1 || !r1.ifs || inNet(ip, "192.168.1.0", "255.255.255.0")) return null;
+    // R1 is the PC's gateway, so it is in every lab the PC is in, named or not (a lab may only show the PC and R2)
+    const w = d.w, r1 = w && (find(w, "R1") || device(w, "R1")); if (!r1 || !r1.ifs || inNet(ip, "192.168.1.0", "255.255.255.0")) return null;
     const gi = r1.ifs["GigabitEthernet0/1"]; if (!gi) return null;
     const src = "192.168.1.10", gw = gi.ip || "192.168.1.1", pkt = { proto, src, dst: ip, sport: 50000, dport, icmp: "echo" };
     if (gi.acl && gi.acl.in && !aclPermits(r1, gi.acl.in, pkt)) return { deny: gw, hop: 1 };
@@ -1480,7 +1508,7 @@ const DEV = (() => {
   }
   // copy: the prompts IOS asks, with file names kept exactly as typed (t is the raw words of the line)
   function copy(d, t) {
-    const src = t[1] || "", dst = t[2] || "", url = x => x.match(/^(tftp|ftp|scp|sftp):(?:\/\/(?:([^@/]+)@)?([^/]+)\/(.+))?$/i);
+    const fs = x => /^(tftp|ftp|scp|sftp)$/i.test(x || "") ? x + ":" : x || "", src = fs(t[1]), dst = fs(t[2]), url = x => x.match(/^(tftp|ftp|scp|sftp):(?:\/\/(?:([^@/]+)@)?([^/]+)\/(.+))?$/i);
     const su = url(src), du = url(dst), base = p => String(p).split("/").pop(), secure = u => u && /^s/i.test(u[1]);
     const img = (d.w.lines.join("\n").match(/boot system flash:?(\S+)/) || [, "c2900-universalk9-mz.SPA.155-3.M4a.bin"])[1];
     const bang = "!".repeat(39), size = 97794040;
@@ -1509,10 +1537,12 @@ const DEV = (() => {
   function pc(d, t) {
     const c = t.join(" ").toLowerCase(), w = d.w;
     if (/^ipconfig \/all/.test(c)) return ["Windows IP Configuration", "", "   Host Name . . . . . . . . . . . . : PC1", "", "Ethernet adapter Ethernet0:", "", "   Physical Address. . . . . . . . . : 00-50-79-66-68-10", "   DHCP Enabled. . . . . . . . . . . : Yes", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10(Preferred)", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1", "   DHCP Server . . . . . . . . . . . : 192.168.1.1", "   DNS Servers . . . . . . . . . . . : 8.8.8.8"];
-    if (/^ipconfig \/release/.test(c)) return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   Connection-specific DNS Suffix  . :", "   Default Gateway . . . . . . . . . :"];
-    if (/^ipconfig \/renew/.test(c)) return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1"];
+    if (/^ipconfig \/release/.test(c)) { d.released = true; return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   Connection-specific DNS Suffix  . :", "   Default Gateway . . . . . . . . . :"]; }
+    if (/^ipconfig \/renew/.test(c)) { d.released = false; return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1"]; }
     if (/^ipconfig \/flushdns/.test(c)) return ["Windows IP Configuration", "", "Successfully flushed the DNS Resolver Cache."];
     if (/^ipconfig \/displaydns/.test(c)) return ["Windows IP Configuration", "", "    www.example.com", "    ----------------------------------------", "    Record Name . . . . . : www.example.com", "    Record Type . . . . . : 1", "    Time To Live  . . . . : 3412", "    A (Host) Record . . . : 93.184.216.34"];
+    if (/^ipconfig$/.test(c) && d.released) return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   Connection-specific DNS Suffix  . :", "   Default Gateway . . . . . . . . . :"];
+    if (/^ping /.test(c) && d.released) return ["", `Pinging ${t[t.length - 1]} with 32 bytes of data:`, ...Array(4).fill("PING: transmit failed. General failure."), "", `Ping statistics for ${t[t.length - 1]}:`, "    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),"];
     if (/^ipconfig/.test(c)) return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1"];
     if (/^arp -a/.test(c)) return ["", "Interface: 192.168.1.10 --- 0x4", "  Internet Address      Physical Address      Type", ...d.arp.map(([ip, mac]) => `  ${pad(ip, 22)}${pad(mac, 22)}dynamic`), "  192.168.1.255         ff-ff-ff-ff-ff-ff     static"];
     if (/^arp -d/.test(c)) { d.arp = []; return []; }
@@ -1532,7 +1562,11 @@ const DEV = (() => {
     if (/^tracert /.test(c) && isIp(t[1] || "")) { const via = pcPath(d, t[1], "icmp");
       if (via && via.deny) { w.traffic++; const hops = via.hop === 1 ? [] : ["  1    <1 ms    <1 ms    <1 ms  192.168.1.1", ...(via.deny !== "192.168.1.1" ? ["  2     1 ms     1 ms     1 ms  " + via.deny] : [])];
         return ["", `Tracing route to ${t[1]} over a maximum of 30 hops`, "", ...hops, `  ${hops.length + 1}  ${via.deny}  reports: Destination net unreachable.`, "", "Trace complete."]; }
-      if (via && via.drop) { w.traffic++; return ["", `Tracing route to ${t[1]} over a maximum of 30 hops`, "", ...[1, 2, 3].map(k => `  ${k}     *        *        *     Request timed out.`), "", "Trace complete."]; } }
+      if (via && via.drop) { w.traffic++;
+        const r1 = labDev(w, "R1"), gi = r1.ifs["GigabitEthernet0/1"], e0 = r1.ifs["GigabitEthernet0/0"], te = { proto: "icmp", icmp: "time-exceeded", src: "10.0.12.2", dst: "192.168.1.10" };
+        const r2back = (!e0 || !e0.acl || !e0.acl.in || aclPermits(r1, e0.acl.in, te)) && (!gi.acl || !gi.acl.out || aclPermits(r1, gi.acl.out, te));
+        const local = Object.values(r1.ifs).some(i => i.ip && inNet(t[1], i.ip, i.mask)), hops = ["  1    <1 ms    <1 ms    <1 ms  192.168.1.1", ...(local ? [] : [r2back ? "  2     1 ms     1 ms     1 ms  10.0.12.2" : "  2     *        *        *     Request timed out."])];
+        return ["", `Tracing route to ${t[1]} over a maximum of 30 hops`, "", ...hops, ...Array.from({ length: 30 - hops.length }, (_, k) => `${String(hops.length + k + 1).padStart(3)}     *        *        *     Request timed out.`), "", "Trace complete."]; } }
     if (/^tracert /.test(c)) { w.traffic++; return ["", `Tracing route to ${t[1]} over a maximum of 30 hops`, "", "  1    <1 ms    <1 ms    <1 ms  192.168.1.1", "  2     1 ms     1 ms     1 ms  10.0.12.2", `  3     2 ms     2 ms     2 ms  ${t[1]}`, "", "Trace complete."]; }
     // nslookup asks the PC's DNS server, 8.8.8.8 (dns.google): an A record, an MX record (-type=mx) or a PTR (an address).
     // A query an ACL blocks on the way (UDP 53) times out
@@ -1655,7 +1689,7 @@ const DEV = (() => {
       }
       return []; }
     if (starts(t, "switchport trunk allowed vlan") && cur) {
-      const op = (t[4] || "").toLowerCase(), list = t[5] || "";
+      const op = (t[4] || "").toLowerCase(), list = t.slice(5).join("");
       for (const [, i] of tg()) {
         const now0 = new Set(allowedSet(i));
         if (kw(op, "add")) parseVlans(list).forEach(v => now0.add(v)), i.allowed = now0;
@@ -1827,7 +1861,8 @@ const DEV = (() => {
     // ACLs
     if (starts(t, "access-list") && /^\d+$/.test(t[1] || "")) {
       const nm = t[1], ext = (+nm >= 100 && +nm <= 199) || (+nm >= 2000 && +nm <= 2699), a = d.acls[nm] = d.acls[nm] || { type: ext ? "Extended" : "Standard", lines: [] };
-      const seq = (a.lines.length ? a.lines[a.lines.length - 1].seq : 0) + 10; a.lines.push({ seq, text: aceText(t.slice(2), ext), typed: t.slice(2).join(" ") }); return [];
+      const rem = kw(t[2] || "", "remark"), last = a.lines.filter(l => !l.remark).map(l => l.seq).pop() || 0;
+      a.lines.push({ seq: rem ? last + 5 : last + 10, text: aceText(t.slice(2), ext), typed: t.slice(2).join(" "), remark: rem || undefined }); return [];
     }
     if (starts(t, "ip access-list") && t[3]) { const ext = kw(t[2], "extended"); d.curAcl = t[3]; d.acls[t[3]] = d.acls[t[3]] || { type: ext ? "Extended" : "Standard", lines: [], named: true }; return []; }
     if (/^config-(std|ext)-nacl$/.test(mode) && d.curAcl) {
@@ -1835,8 +1870,8 @@ const DEV = (() => {
       if (kw(t[0], "no") && /^\d+$/.test(t[1] || "")) { a.lines = a.lines.filter(l => l.seq !== +t[1]); return []; }
       const hasSeq = /^\d+$/.test(t[0]), body = hasSeq ? t.slice(1) : t;
       if (["permit", "deny", "remark"].some(x => kw(body[0] || "", x))) {
-        const seq = hasSeq ? +t[0] : (a.lines.length ? Math.max(...a.lines.map(l => l.seq)) : 0) + 10;
-        a.lines.push({ seq, text: aceText(body, a.type === "Extended"), typed: (hasSeq ? t[0] + " " : "") + body.join(" ") }); a.lines.sort((x, y) => x.seq - y.seq); return [];
+        const rem = kw(body[0] || "", "remark"), top = Math.max(0, ...a.lines.filter(l => !l.remark).map(l => l.seq)), seq = hasSeq ? +t[0] : rem ? top + 5 : top + 10;
+        a.lines.push({ seq, text: aceText(body, a.type === "Extended"), typed: (hasSeq ? t[0] + " " : "") + body.join(" "), remark: rem || undefined }); a.lines.sort((x, y) => x.seq - y.seq); return [];
       }
     }
     if (starts(t, "ip access-group") && cur) { cur.acl = cur.acl || {}; cur.acl[(t[3] || "in").toLowerCase().startsWith("o") ? "out" : "in"] = t[2]; return []; }
@@ -1923,8 +1958,10 @@ const DEV = (() => {
     if (match(t, "no cdp enable") && cur) { cur.nocdp = true; return []; }
     if (match(t, "lldp run")) { d.lldp = true; return []; } if (match(t, "no lldp run")) { d.lldp = false; return []; }
     // NTP and the clock
-    if (starts(t, "ntp server")) { d.ntp.servers.push(t[2]); return []; }
-    if (starts(t, "ntp master")) { d.ntp.master = /^\d+$/.test(t[2] || "") ? +t[2] : 8; d.ntp.masterSet = !!t[2]; return []; }
+    if (starts(t, "ntp server")) { d.ntp.seed = false; if (!d.ntp.servers.includes(t[2])) d.ntp.servers.push(t[2]); return []; }
+    if (starts(t, "ntp master")) { d.ntp.seed = false; d.ntp.master = /^\d+$/.test(t[2] || "") ? +t[2] : 8; d.ntp.masterSet = !!t[2]; return []; }
+    if (kw(t[0], "no") && kw(t[1] || "", "ntp") && kw(t[2] || "", "server")) { d.ntp.seed = false; d.ntp.servers = d.ntp.servers.filter(x => x !== t[3]); return []; }
+    if (kw(t[0], "no") && kw(t[1] || "", "ntp") && kw(t[2] || "", "master")) { d.ntp.seed = false; d.ntp.master = null; d.ntp.masterSet = false; return []; }
     if (starts(t, "clock timezone")) { d.tz = { name: t[2], off: +t[3] }; return []; }
     // logging
     if (starts(t, "logging buffered")) { const nums = t.slice(2); d.log.buffered = { size: /^\d{4,}$/.test(nums[0] || "") ? +nums[0] : 8192, level: levelName(nums.find(x => /^\d$/.test(x) || /^[a-z]/i.test(x)) || "debugging") }; return []; }
@@ -1978,7 +2015,7 @@ const DEV = (() => {
       const what = !rest.length || kw(rest[0], "any") ? "any" : kw(rest[0], "host") ? rest[1] : isIp(rest[1]) && rest[1] !== "0.0.0.0" ? `${rest[0]}, wildcard bits ${rest[1]}` : rest[0];
       return `${pad(act, 6)} ${what}`.replace(/^permit /, "permit ");
     }
-    return `${act} ${rest.map((x, k) => /^\d+$/.test(x) && /^(eq|neq|gt|lt)$/i.test(rest[k - 1] || "") ? (PORTS[x] || x) : x).join(" ")}`;
+    return `${act} ${rest.map((x, k) => /^\d+$/.test(x) && (/^(eq|neq|gt|lt|range)$/i.test(rest[k - 1] || "") || /^range$/i.test(rest[k - 2] || "")) ? (PORTS[x] || x) : x).join(" ")}`;
   }
   return { create, run, ifName, show, words, _match: match, _v6: v6 };
 })();
