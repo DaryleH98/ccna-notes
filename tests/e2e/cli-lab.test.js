@@ -391,3 +391,15 @@ test("prompts in the CLI lab terminal are marked as you type, and name the inter
   assert.match(await p.textContent("#term"), /ip address 10\.1\.1\.2/, "typing still works with the prompts marked");
   await ctx.close();
 });
+
+test("Reference: the IOS modes sheet lists every mode, with tappable prompts", async () => {
+  const { ctx, p } = await open();
+  await p.click("#m-tools"); await p.click('[data-tool="ref"]');
+  await p.waitForSelector("#ref-modes");
+  const rows = await p.locator("#ref-modes .refcard").count();
+  assert.equal(rows, await p.evaluate(() => Object.keys(PROMPTS.LIST).length), "a row for every mode");
+  assert.match(await p.textContent("#ref-modes"), /IOS modes[\s\S]*Common mistake[\s\S]*R1\(config-subif\)#[\s\S]*encapsulation dot1q must come before ip address/);
+  await p.locator('#ref-modes abbr.mode[data-prompt="R1(config-router)#"]').first().tap();
+  assert.match(await p.textContent("#acpop"), /Router configuration mode[\s\S]*Common mistake: network takes a wildcard mask/);
+  await ctx.close();
+});

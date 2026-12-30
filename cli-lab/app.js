@@ -418,8 +418,10 @@ function renderTools(st) {
     return;
   }
   if (tool === "trainer") { renderTrainer(body); return; }
-  body.innerHTML = `<div class="row">${REF_SHEETS.map(r => `<a class="chip" href="#ref-${r.id}">${esc(r.title)}</a>`).join("")}</div>` + REF_SHEETS.map(r => `<div class="panel" id="ref-${r.id}"><h3>${esc(r.title)} ${dayLink(r.day)}</h3><p class="foot">${abbrify(esc(r.note))}</p><div class="tablewrap"><table class="ref"><tr>${r.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${r.rows.map(row => `<tr>${row.map(c => `<td>${abbrify(esc(c))}</td>`).join("")}</tr>`).join("")}</table></div></div>`).join("");
+  body.innerHTML = `<div class="row">${REF_SHEETS.map(r => `<a class="chip" href="#ref-${r.id}">${esc(r.title)}</a>`).join("")}</div>` + REF_SHEETS.map(r => `<div class="panel" id="ref-${r.id}"><h3>${esc(r.title)} ${dayLink(r.day)}</h3><p class="foot">${abbrify(esc(r.note))}</p>${r.cards ? refCards(r) : `<div class="tablewrap"><table class="ref"><tr>${r.head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${r.rows.map(row => `<tr>${row.map(c => `<td>${abbrify(esc(c))}</td>`).join("")}</tr>`).join("")}</table></div>`}</div>`).join("");
 }
+// a sheet too wide for a phone table: one card per row, the first two columns as its title, the rest as labelled lines
+const refCards = r => `<div class="refcards">${r.rows.map(row => `<div class="refcard"><div class="refcard-h"><code>${esc(row[0])}</code> <b>${esc(row[1])}</b></div>${row.slice(2).map((c, k) => c ? `<p><span class="lbl">${esc(r.head[k + 2])}:</span> ${k + 2 === 3 ? c.split(", ").map(x => `<code>${esc(x)}</code>`).join(" ") : abbrify(esc(c))}</p>` : "").join("")}</div>`).join("")}</div>`;
 function configResultHTML(r) {
   if (!r.lines.length) return `<p class="foot">Paste a config first.</p>`;
   const known = r.lines.filter(l => l.known).length;

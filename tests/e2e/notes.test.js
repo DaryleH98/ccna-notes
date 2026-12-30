@@ -158,7 +158,7 @@ test("prompts in the notes: tap R1(config-if)# to see the mode, the device and t
   await p.goto(env.url + "day-29-first-hop-redundancy-protocols.html"); await p.waitForSelector("abbr.mode");
   await p.locator("#lab details.sol summary").first().click();
   await p.locator('#lab abbr.mode[data-prompt="R1(config-if)#"]').first().tap();
-  assert.match(await p.textContent("#acpop"), /R1\(config-if\)#\s*Interface configuration mode[\s\S]*router R1[\s\S]*IP address[\s\S]*end returns straight to R1#/);
+  assert.match(await p.textContent("#acpop"), /R1\(config-if\)#\s*Interface configuration mode[\s\S]*router R1[\s\S]*IP address[\s\S]*Common mistake: ip address belongs here[\s\S]*Interface NAME moves straight to another interface[\s\S]*end returns straight to R1#/);
   await p.tap("h1"); assert.ok(await p.locator("#acpop").isHidden(), "a tap elsewhere closes it");
   await p.goto(env.url + "day-04-intro-to-the-cli.html"); await p.waitForSelector("abbr.mode");
   assert.deepEqual(await p.locator("#exam abbr.mode").allTextContents(), ["(config)#", "(config-if)#"], "prompts named in the text too");

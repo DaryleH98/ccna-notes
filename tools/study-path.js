@@ -46,7 +46,7 @@ const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
 const addIcon = s => s.replace('<link rel="manifest"', ICON + '<link rel="manifest"');
 /* ---------- day pages ---------- */
 // acronyms in the notes: underlined, hover or tap for the meaning (notes-ac.js, with the apps' glossary)
-const AC_CSS = `abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
+const AC_CSS = `#acpop .mistake{border-left:3px solid var(--warn);padding-left:8px;margin:8px 0}abbr.mode{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
 .exam p.bg{color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px;font-size:.95em}.exam li.bg{color:var(--muted)}.exam p.v2note{color:var(--muted);font-size:.95em;margin:0 0 6px}
 abbr.ac{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px}
 abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent);outline:none}

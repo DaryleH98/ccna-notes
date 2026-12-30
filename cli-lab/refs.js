@@ -24,4 +24,7 @@ function commandOfDay(items, done, key, isV2) {
   if (!pool.length) return null;
   return pool[parseInt(hash("cotd" + key), 36) % pool.length];
 }
+// IOS modes: built from the shared mode list (modes.js), so the sheet and the tap-a-prompt popups always agree
+if (typeof PROMPTS !== "undefined") REF_SHEETS.unshift({ id: "modes", title: "IOS modes", day: 4, note: "Where each prompt puts you, how you got there, what you type there, and the mistake that costs marks. Tap any prompt in the notes, the cards or the terminal for the same help.",
+  head: ["Prompt", "Mode", "Reached with", "Example commands", "Common mistake"], rows: PROMPTS.table(), cards: true });   // too wide for a table on a phone
 if (typeof module !== "undefined") module.exports = { REF_SHEETS, commandOfDay };

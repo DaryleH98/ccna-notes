@@ -38,3 +38,20 @@ test("every prompt the CLI lab, the notes and the cards use is explained", () =>
   assert.deepEqual(missing, [], "add these modes to anki/modes.js");
   assert.equal(fs.readFileSync(path.join(ROOT, "anki/modes.js"), "utf8"), fs.readFileSync(path.join(ROOT, "cli-lab/modes.js"), "utf8"));
 });
+
+test("every mode has an example prompt, example commands and a common mistake, and the CLI lab's reference sheet lists them all", () => {
+  for (const k of Object.keys(PROMPTS.LIST)) {
+    const m = PROMPTS.MORE[k];
+    assert.ok(m && m.eg && m.cmds && m.mistake.length > 30, k);
+    assert.deepEqual(found(m.eg), [m.eg], k + ": the example is a prompt the app marks");
+    assert.equal(PROMPTS.info(m.eg, "").key, k, k + ": and it means this mode");
+  }
+  assert.match(PROMPTS.info("R1(config-if)#", "").mistake, /ip address belongs here/);
+  assert.match(PROMPTS.info("R1(config-if)#", "").leave, /^interface NAME moves straight to another interface/);
+  global.PROMPTS = PROMPTS;
+  delete require.cache[require.resolve("../../cli-lab/refs.js")];
+  const { REF_SHEETS } = require("../../cli-lab/refs.js");
+  const sheet = REF_SHEETS.find(r => r.id === "modes");
+  assert.ok(sheet && sheet.rows.length === Object.keys(PROMPTS.LIST).length && sheet.head.length === 5);
+  assert.ok(sheet.rows.every(r => r.length === 5 && r.every(Boolean)));
+});
