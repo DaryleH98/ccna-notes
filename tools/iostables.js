@@ -48,6 +48,24 @@ const TABLES = [
   { head: "Group  Port-channel  Protocol    Ports", at: [0, 7, 21, 33], rule: true },
   // show ip route on a switch that does not route: the heading of an empty cache, then a sentence, no rows
   { head: "Host               Gateway           Last Use    Total Uses  Interface", at: [0, 19, 37, 49, 61], plain: true },
+  // show ipv6 ospf neighbor
+  { head: "Neighbor ID     Pri   State           Dead Time   Interface ID    Interface", at: [0, 16, 22, 38, 50, 66] },
+  // show power inline (a second heading line, then a dashed rule)
+  { head: "Interface Admin  Oper       Power   Device              Class Max", at: [0, 10, 17, 28, 36, 56, 62], more: ["                           (Watts)"], rule: true,
+    names: ["Interface", "Admin", "Oper", "Power (W)", "Device", "Class", "Max"] },
+  // show port-security (a second heading line, then a dashed rule)
+  { head: "Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action", at: [0, 13, 28, 41, 60], more: ["                (Count)       (Count)          (Count)"], rule: true,
+    names: ["Secure Port", "MaxSecureAddr", "CurrentAddr", "SecurityViolation", "Security Action"] },
+  // show ip dhcp snooping: the trusted and rate limited ports
+  { head: "Interface                  Trusted    Allow option    Rate limit (pps)", at: [0, 27, 38, 54], rule: true },
+  // show ip dhcp snooping binding
+  { head: "MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface", at: [0, 20, 37, 49, 64, 70], rule: true },
+  // show ip arp inspection interfaces (indented by one space)
+  { head: " Interface        Trust State     Rate (pps)    Burst Interval", at: [0, 18, 34, 44], rule: true },
+  // show storm-control
+  { head: "Interface  Filter State   Upper        Lower        Current", at: [0, 11, 26, 39, 52], rule: true },
+  // show ipv6 nd raguard policy: where the policy is applied
+  { head: "Target               Type  Policy               Feature        Target range", at: [0, 21, 27, 48, 63] },
   // show interfaces trunk, its four parts
   { head: "Port        Mode             Encapsulation  Status        Native vlan", at: [0, 12, 29, 44, 58] },
   { head: "Port        Vlans allowed on trunk", at: [0, 12] },
@@ -56,8 +74,8 @@ const TABLES = [
 ];
 const BY_HEAD = new Map(TABLES.map(t => [t.head, t]));
 // a line that looks like a table heading: words in columns, no digits, not a prompt, a log message or a sentence
-const looksLikeHead = l => !/\d/.test(l) && !/^\s|^%|^\*|[#>]|:\s|\.$/.test(l) && /\S {2,}\S/.test(l) && l.trim().split(/\s{2,}/).length >= 3;
-const isRule = l => /^-+([ +]+-+)+\s*$/.test(l);
+const looksLikeHead = l => /[A-Za-z]/.test(l) && !/\d/.test(l) && !/^\s|^%|^\*|[#>]|:\s|\.$/.test(l) && /\S {2,}\S/.test(l) && l.trim().split(/\s{2,}/).length >= 3;
+const isRule = l => /^-+([ +]+-+)+\s*$/.test(l) || /^-{10,}\s*$/.test(l);
 const words = s => s.trim().split(/\s+/).filter(Boolean).join(" ");
 const nameOf = (t, k) => t.names ? t.names[k] : t.head.slice(t.at[k], t.at[k + 1]).trim();
 

@@ -542,6 +542,116 @@ const EXAMPLES = [
     cards: ["k24_gkzfxy", "k24_b0qnnd", "k24_1hijuyc", "k24_3lnvhk", "k11_fdornn", "k24_mlaqyr", "k24_1f2e032"],
     steps: [["R1#", "show ip route 10.2.2.0"], ["R1#", "configure terminal"], ["R1(config)#", "ip route 10.2.2.0 255.255.255.0 10.0.12.2 115"], ["R1(config)#", "do show ip route 10.2.2.0"],
       ["R1(config)#", "ip route 10.2.2.0 255.255.255.0 10.0.12.2"], ["R1(config)#", "end"], ["R1#", "show ip route 10.2.2.0"]],
-    note: "OSPF's route has AD 110 and metric (cost) 2. A static with AD 115 is only a backup: it stays out of the table while OSPF's route exists. A normal static (AD 1) beats OSPF and takes over. AD compares routes from different sources to the same prefix; the lower wins (EIGRP 90 would beat OSPF 110 too)." }
+    note: "OSPF's route has AD 110 and metric (cost) 2. A static with AD 115 is only a backup: it stays out of the table while OSPF's route exists. A normal static (AD 1) beats OSPF and takes over. AD compares routes from different sources to the same prefix; the lower wins (EIGRP 90 would beat OSPF 110 too)." },
+  /* ---------- Day 46: QoS at the access port ---------- */
+  // no PoE example: this lab's SW1 is a WS-C2960-24TT-L, a model with no PoE, so a real one has no show power inline table
+  { key: "voice-vlan-phone", day: 46, title: "A phone and a PC on one port: data VLAN 10, voice VLAN 11",
+    cards: ["k46_sfl4ig", "k46_cur5u8", "k65_1rcsfdo", "k46_1t0753j"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/1"], ["SW1(config-if)#", "switchport mode access"], ["SW1(config-if)#", "switchport access vlan 10"],
+      ["SW1(config-if)#", "switchport voice vlan 11"], ["SW1(config-if)#", "end"], ["SW1#", "show interfaces fa0/1 switchport"]],
+    note: "The phone learns VLAN 11 from the switch (by CDP) and tags its voice frames; the PC behind it stays untagged in VLAN 10. The phone is also where the trust boundary sits: its markings are trusted, a PC's are not." },
+
+  /* ---------- Day 48: AAA ---------- */
+  { key: "aaa-tacacs", day: 48, title: "TACACS+ logins, with local users as the fallback",
+    cards: ["k48_18wpc35", "k48_130re7v", "k48_k1n21v", "k48_1ue4g1k", "k48_1ott4u7", "k48_czwuie", "k48_iyph0d", "k48_13lhxdk"],
+    fresh: true,
+    steps: [["R1#", "configure terminal"], ["R1(config)#", "username admin secret Cisco123"], ["R1(config)#", "aaa new-model"], ["R1(config)#", "tacacs server TAC1"],
+      ["R1(config-server-tacacs)#", "address ipv4 10.0.0.5"], ["R1(config-server-tacacs)#", "key Cisco123"], ["R1(config-server-tacacs)#", "exit"],
+      ["R1(config)#", "aaa authentication login default group tacacs+ local"], ["R1(config)#", "end"], ["R1#", "show running-config | section aaa|tacacs"]],
+    note: "The local user comes first, so you are never locked out. The default list tries TACACS+ (TCP 49, encrypts the whole payload, can authorize each command) and falls back to local only if no server answers: a server that rejects the password is final. IOS adds aaa session-id common itself." },
+  { key: "aaa-radius", day: 48, title: "A RADIUS server",
+    cards: ["k48_10vm0lv", "k48_1x1s8b2"],
+    fresh: true,
+    steps: [["R1#", "configure terminal"], ["R1(config)#", "aaa new-model"], ["R1(config)#", "radius server RAD1"], ["R1(config-radius-server)#", "address ipv4 10.0.0.6 auth-port 1812 acct-port 1813"],
+      ["R1(config-radius-server)#", "key Cisco123"], ["R1(config-radius-server)#", "end"], ["R1#", "show running-config | section radius"]],
+    note: "RADIUS runs over UDP (1812 authentication, 1813 accounting) and encrypts only the password; it is the usual choice for network access (802.1X, VPN users)." },
+
+  /* ---------- Day 49: port security ---------- */
+  { key: "port-security-sticky", day: 49, title: "Port security with sticky MACs, written into the running config",
+    cards: ["k49_ibk2k9", "k49_ryh4mz", "k49_1hch2fc"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/5"], ["SW1(config-if)#", "switchport mode access"], ["SW1(config-if)#", "switchport port-security"],
+      ["SW1(config-if)#", "switchport port-security maximum 2"], ["SW1(config-if)#", "switchport port-security mac-address sticky"], ["SW1(config-if)#", "end"],
+      ["SW1#", "show port-security interface fa0/5"], ["SW1#", "show running-config interface fa0/5"]],
+    note: "The PC's MAC was learned and written into the running config as a sticky line. It survives a reload only if you save: copy running-config startup-config. The defaults, before maximum 2: one MAC, violation mode shutdown." },
+  { key: "port-security-violation", day: 49, title: "A violation in shutdown mode, and the recovery",
+    cards: ["k49_1bwyw3h", "k49_q0sip8", "k49_1ejcbbb"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/1"], ["SW1(config-if)#", "switchport mode access"], ["SW1(config-if)#", "switchport port-security mac-address 0050.7966.6899"],
+      ["SW1(config-if)#", "switchport port-security"], ["SW1(config-if)#", "end"], ["SW1#", "show port-security interface fa0/1"], ["SW1#", "show interfaces status err-disabled"]],
+    note: "Only 0050.7966.6899 is allowed (maximum 1), but the PC on Fa0/1 is 0050.7966.6801: a violation. Shutdown mode err disables the port (Secure-shutdown, count 1). Restrict would drop, log and count; protect would drop silently. Recover by fixing the cause, then shutdown and no shutdown (or errdisable recovery)." },
+  { key: "port-security-restrict", day: 49, title: "Violation mode restrict: dropped and counted, the port stays up",
+    cards: ["k49_mwtgyg"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/1"], ["SW1(config-if)#", "switchport mode access"], ["SW1(config-if)#", "switchport port-security violation restrict"],
+      ["SW1(config-if)#", "switchport port-security mac-address 0050.7966.6899"], ["SW1(config-if)#", "switchport port-security"], ["SW1(config-if)#", "end"], ["SW1#", "show port-security interface fa0/1"]],
+    note: "Secure-up with a violation count: restrict drops the PC's frames and logs them, but does not shut the port. Protect would drop them without a log or a count." },
+  { key: "port-security-dynamic", day: 49, title: "Port security needs a static port mode",
+    cards: ["k49_1eemvaq", "k49_nu3hpq"],
+    expectError: [3],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/9"], ["SW1(config-if)#", "switchport mode dynamic auto"], ["SW1(config-if)#", "switchport port-security"],
+      ["SW1(config-if)#", "switchport mode access"], ["SW1(config-if)#", "switchport port-security"], ["SW1(config-if)#", "end"], ["SW1#", "show port-security"]],
+    note: "A port that could become a trunk through DTP cannot have port security; set switchport mode access first." },
+
+  /* ---------- Day 50: DHCP snooping ---------- */
+  { key: "dhcp-snooping", day: 50, title: "DHCP snooping on VLAN 10, trusting the uplink",
+    cards: ["k50_r3y3ff", "k50_1xdak97", "k50_gt4z1k", "k50_1d5gtza", "k50_9dbz8k", "k50_16ez8zp", "k50_1tlz8vo"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "ip dhcp snooping"], ["SW1(config)#", "ip dhcp snooping vlan 10"], ["SW1(config)#", "no ip dhcp snooping information option"],
+      ["SW1(config)#", "interface g0/1"], ["SW1(config-if)#", "ip dhcp snooping trust"], ["SW1(config-if)#", "interface fa0/2"], ["SW1(config-if)#", "ip dhcp snooping limit rate 10"],
+      ["SW1(config-if)#", "end"], ["SW1#", "show ip dhcp snooping"]],
+    note: "Every port starts untrusted: a DHCP server answer (Offer, Ack, Nak) arriving on one is dropped, which stops a rogue server. Only Gi0/1, toward the real server, is trusted. Option 82 insertion is off, since a server that gets option 82 from a switch with no relay often drops the request; the rate limit stops a starvation flood." },
+  { key: "dhcp-snooping-binding", day: 50, title: "The DHCP snooping binding table",
+    cards: ["k50_1514g1q", "k51_i5dc0w"],
+    steps: [["SW1#", "show ip dhcp snooping binding"]],
+    note: "Each client's MAC, IP, lease, VLAN and port, learned from the DHCP exchange. DAI and IP Source Guard check traffic against this table." },
+
+  /* ---------- Day 51: Dynamic ARP Inspection ---------- */
+  { key: "dai", day: 51, title: "Dynamic ARP Inspection on VLAN 10",
+    cards: ["k51_1aiq7pw", "k51_151ax20", "k51_gc9zvc", "k51_1nu295f", "k51_tv990y", "k51_7u19rc"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "ip arp inspection vlan 10"], ["SW1(config)#", "ip arp inspection validate src-mac dst-mac ip"], ["SW1(config)#", "interface g0/1"],
+      ["SW1(config-if)#", "ip arp inspection trust"], ["SW1(config-if)#", "end"], ["SW1#", "show ip arp inspection vlan 10"], ["SW1#", "show ip arp inspection interfaces | include Fa0/1 |Gi"]],
+    note: "DAI checks each ARP on an untrusted port against the DHCP snooping bindings, stopping ARP spoofing. validate adds checks of the MACs and IPs inside the ARP. Untrusted ports are limited to 15 ARPs per second (more err disables them); the trusted uplink has no limit." },
+
+  /* ---------- Day 64: OSPFv3 ---------- */
+  { key: "ospfv3", day: 64, title: "OSPFv3: enabled on the interface, with a router ID",
+    cards: ["k64_5eoixl", "k64_z25411", "k64_lekvv8", "k64_1ut1vxp", "k64_1ipqgoz", "k64_bervh4"],
+    fresh: true,
+    steps: [["R1#", "configure terminal"], ["R1(config)#", "ipv6 unicast-routing"], ["R1(config)#", "ipv6 router ospf 1"], ["R1(config-rtr)#", "router-id 1.1.1.1"], ["R1(config-rtr)#", "exit"],
+      ["R1(config)#", "interface g0/0"], ["R1(config-if)#", "ipv6 ospf 1 area 0"], ["R1(config-if)#", "end"], ["R1#", "show ipv6 ospf neighbor"]],
+    note: "No network command: OSPFv3 is turned on per interface. The router ID is still a 32 bit number, taken from an IPv4 address if there is one, so an IPv6 only router needs router-id. Without ipv6 unicast-routing the router would not route IPv6 at all. Hellos go to FF02::5 (FF02::6 for the DR and BDR), from link local addresses." },
+
+  /* ---------- Day 65: storm control and RA guard ---------- */
+  { key: "storm-control", day: 65, title: "Storm control: cap broadcasts on a port",
+    cards: ["k65_8xzmwe", "k65_bg9bd0", "k65_khfztt", "k65_1flvaou"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/5"], ["SW1(config-if)#", "storm-control broadcast level 5 3"], ["SW1(config-if)#", "storm-control action trap"],
+      ["SW1(config-if)#", "end"], ["SW1#", "show storm-control fa0/5"]],
+    note: "Above 5% of the bandwidth in broadcasts the port drops them (the default action) until they fall below 3%; action trap also sends an SNMP trap, action shutdown err disables the port instead." },
+  { key: "ra-guard", day: 65, title: "RA guard: hosts may not advertise themselves as the IPv6 gateway",
+    cards: ["k65_4favr2", "k65_13sysl2", "k65_1hmoxe8"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "ipv6 nd raguard policy HOSTS"], ["SW1(config-nd-raguard)#", "device-role host"], ["SW1(config-nd-raguard)#", "exit"],
+      ["SW1(config)#", "interface fa0/5"], ["SW1(config-if)#", "ipv6 nd raguard attach-policy HOSTS"], ["SW1(config-if)#", "end"], ["SW1#", "show ipv6 nd raguard policy HOSTS"]],
+    note: "Router Advertisements arriving on Fa0/5 are dropped: only ports toward real routers (uplinks) should be left without the host policy." },
+
+  /* ---------- Day 66: SCP ---------- */
+  { key: "scp-backup", day: 66, title: "Back up the configuration over SCP",
+    cards: ["k66_16uxfeq", "k66_1l8eye1", "k66_u9eu2d", "k66_g4xuo4"],
+    steps: [["R1#", "configure terminal"], ["R1(config)#", "ip scp server enable"], ["R1(config)#", "end"], ["R1#", "copy running-config scp://admin@10.0.0.9/r1.cfg"], ["R1#", "show running-config | include scp"]],
+    note: "SCP runs over SSH (TCP 22), so the copy is encrypted and needs a login; TFTP has none and FTP sends the password in clear text. ip scp server enable lets others copy files to this router; it also needs SSH working and a privileged user. SFTP is a fuller file protocol over SSH (list, delete, resume)." },
+
+  /* ---------- Day 67: the troubleshooting toolkit ---------- */
+  { key: "pc-checklist", day: 67, title: "A PC that cannot reach the Internet: the checks in order",
+    cards: ["k67_1cmnsqe", "k67_r1itxc", "k67_ne5zfr", "k67_3tcg0g", "k67_mufsj"],
+    steps: [["C:\\>", "ipconfig /all"], ["C:\\>", "ping 192.168.1.1"], ["C:\\>", "ping 8.8.8.8"], ["C:\\>", "nslookup www.example.com"], ["C:\\>", "tracert 10.2.2.80"]],
+    note: "Own settings first (address, mask, gateway, DNS), then the gateway, then a remote address, then a name, then the path. The first step that fails is where to look. Windows uses tracert; macOS, Linux and IOS use traceroute." },
+  { key: "linux-checks", day: 67, title: "The same checks on a Linux host",
+    cards: ["k67_1finz5k", "k67_1iizl29"],
+    steps: [["admin@lab:~$", "ip address"], ["admin@lab:~$", "ip route"], ["admin@lab:~$", "cat /etc/resolv.conf"], ["admin@lab:~$", "traceroute 10.2.2.80"]],
+    note: "ip address for the address and mask, ip route for the default gateway, /etc/resolv.conf for the DNS server." },
+  { key: "ios-ping-trace", day: 67, title: "Ping and traceroute from the router",
+    cards: ["k67_14g4cbo", "k67_1ah1po4", "k67_f7pzt0", "k67_5dspbx"],
+    steps: [["R1#", "ping 10.2.2.80 source g0/1"], ["R1#", "traceroute 10.2.2.80"]],
+    note: "Sourcing the ping from G0/1 tests the return route to R1's LAN too, which a plain ping does not. ! is a reply, . a timeout, U unreachable, M could not fragment. In a traceroute, a * now and then is normal; stars from one hop onward mean traffic dies after the last hop that answered." },
+  { key: "span", day: 67, title: "SPAN: copy a port's traffic to a capture laptop",
+    cards: ["k67_1wiwt90", "k67_965abm"],
+    steps: [["SW1#", "configure terminal"], ["SW1(config)#", "monitor session 1 source interface fa0/1"], ["SW1(config)#", "monitor session 1 destination interface fa0/24"], ["SW1(config)#", "end"],
+      ["SW1#", "show monitor session 1"]],
+    note: "Frames in and out of Fa0/1 (Both) are copied to Fa0/24, where Wireshark can see whether packets arrive at all: DHCP steps, unanswered ARPs, SYNs with no reply." }
 ];
 if (typeof module !== "undefined") module.exports = { EXAMPLES };

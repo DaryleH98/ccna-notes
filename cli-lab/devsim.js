@@ -512,7 +512,7 @@ const DEV = (() => {
     if (d.secret) L.push(`enable secret ${d.secret.type || 5} ${fakeHash(d.secret.type || 5, d.secret.pw || "")}`);
     if (d.enablePw) L.push(d.pwEnc ? `enable password 7 ${type7(d.enablePw)}` : `enable password ${d.enablePw}`);
     for (const u of d.users || []) L.push(`username ${u.name}${u.priv ? " privilege " + u.priv : ""} secret 9 $9$${"y".repeat(20)}`);
-    if (d.aaa) L.push("aaa new-model", ...d.aaa.lines);
+    if (d.aaa) L.push("aaa new-model", "!", ...d.aaa.lines, ...(d.aaa.lines.length ? ["!"] : []), "aaa session-id common");
     if (d.tz) L.push(`clock timezone ${d.tz.name} ${d.tz.off}`);
     if (d.domain && d.domainSet) L.push(`ip domain name ${d.domain}`);
     for (const [h, ip] of Object.entries(d.hosts || {})) if (d.hostsSet) L.push(`ip host ${h} ${ip}`);
@@ -538,9 +538,13 @@ const DEV = (() => {
           L.push(` switchport mode ${i.admin === "trunk" ? "trunk" : i.admin && i.admin.startsWith("dynamic") ? i.admin : "access"}`);
           if (i.noneg) L.push(" switchport nonegotiate");
         }
-        if (i.ps) { L.push(" switchport port-security"); if (i.ps.max > 1) L.push(` switchport port-security maximum ${i.ps.max}`); if (i.ps.viol !== "shutdown") L.push(` switchport port-security violation ${i.ps.viol}`); if (i.ps.sticky) L.push(" switchport port-security mac-address sticky"); }
+        if (i.ps) { if (i.ps.max > 1) L.push(` switchport port-security maximum ${i.ps.max}`); if (i.ps.viol !== "shutdown") L.push(` switchport port-security violation ${i.ps.viol}`);
+          if (i.ps.on !== false) L.push(" switchport port-security"); for (const m of i.ps.macs || []) L.push(` switchport port-security mac-address ${m}`);
+          if (i.ps.sticky) { L.push(" switchport port-security mac-address sticky"); if (i.up && i.proto && !i.err && !(i.ps.macs || []).length) L.push(` switchport port-security mac-address sticky ${hostMac(d, n)}`); } }
         if (i.chan) L.push(` channel-group ${i.chan.g} mode ${i.chan.mode}`);
       }
+      for (const ty of ["broadcast", "multicast", "unicast"]) if (i.storm && i.storm[ty]) L.push(` storm-control ${ty} level ${i.storm[ty].up.toFixed(2)}${i.storm[ty].down !== i.storm[ty].up ? " " + i.storm[ty].down.toFixed(2) : ""}`);
+      if (i.storm && i.storm.action) L.push(` storm-control action ${i.storm.action}`); if (i.raguard) L.push(` ipv6 nd raguard attach-policy ${i.raguard}`);
       if (i.portfast) L.push(" spanning-tree portfast"); if (i.bpduguard) L.push(" spanning-tree bpduguard enable"); if (i.rootGuard) L.push(" spanning-tree guard root"); if (i.loopGuard) L.push(" spanning-tree guard loop");
       if (i.ip) L.push(` ip address ${i.ip} ${i.mask}`); else if (i.dhcp) L.push(" ip address dhcp"); else if (d.kind === "router" || isRouted(n) || i.routed) L.push(" no ip address");
       if (i.helper) L.push(` ip helper-address ${i.helper}`);
@@ -561,6 +565,10 @@ const DEV = (() => {
     for (const r of d.routes.filter(r => r.code.startsWith("S"))) L.push(`ip route ${r.net} ${p2m(r.p)}${r.sOut ? " " + r.sOut : ""}${r.via ? " " + r.via : ""}${r.ad !== 1 ? " " + r.ad : ""}`);
     for (const r of (d.v6routes || []).filter(r => !r.seed)) L.push(`ipv6 route ${v6(r.net)}/${r.p}${r.out ? " " + r.out : ""}${r.via ? " " + v6(r.via) : ""}${r.ad && r.ad !== 1 ? " " + r.ad : ""}`);
     for (const [name, a] of Object.entries(d.acls || {})) { if (a.seed) continue; if (a.named) { L.push(`ip access-list ${a.type.toLowerCase()} ${name}`, ...a.lines.map(l => ` ${l.typed}`)); } else L.push(...a.lines.map(l => `access-list ${name} ${l.typed}`)); }
+    for (const sv of (d.aaa && d.aaa.servers) || []) L.push("!", `${sv.kind} server ${sv.name}`, ...sv.lines.map(l => ` ${l.startsWith("key") && d.pwEnc ? "key 7 " + type7(l.split(" ").pop()) : l}`));
+    if (d.scp) L.push("ip scp server enable");
+    for (const [name, pol] of Object.entries(d.raguard || {})) L.push("!", `ipv6 nd raguard policy ${name}`, ` device-role ${pol.role}`);
+    for (const [n2, sn] of Object.entries(d.span || {})) { for (const x of sn.src) L.push(`monitor session ${n2} source interface ${x.n}${x.dir !== "both" ? " " + x.dir : ""}`); if (sn.dst) L.push(`monitor session ${n2} destination interface ${sn.dst}`); }
     // logging to a server and SNMP, where IOS prints them: after the routes and ACLs, before the lines
     if (d.log && d.log.trap && d.log.trap !== "informational") L.push(`logging trap ${d.log.trap}`);
     for (const h of (d.log && d.log.hosts) || []) L.push(`logging host ${h}`);
@@ -787,18 +795,45 @@ const DEV = (() => {
       ...ps.map(([n, i]) => `${lpad(short(n), 11)}${lpad(i.ps.max, 15)}${lpad(i.proto ? 1 : 0, 13)}${lpad(0, 19)}${lpad(i.ps.viol[0].toUpperCase() + i.ps.viol.slice(1), 18)}`),
       "---------------------------------------------------------------------------", `Total Addresses in System (excluding one mac per port)     : 0`, "Max Addresses limit in System (excluding one mac per port) : 4096"];
   }
+  // the host on an access port: its MAC, as the MAC address table has it (PC on Fa0/5 is 0050.7966.6805)
+  const hostMac = (d, n) => "0050.7966.68" + String(Object.keys(d.ifs).indexOf(n) + 1).padStart(2, "0");
+  // a violation: the host's MAC is not one the port allows (the allowed list is full of other MACs). shutdown err
+  // disables the port; restrict drops, logs and counts; protect drops silently
+  function psCheck(d, n) {
+    const i = d.ifs[n], p = i.ps; if (!p || !p.on || i.err || !i.up || !i.proto || i.mode !== "access") return [];
+    const mac = hostMac(d, n), macs = p.macs || [];
+    if (macs.includes(mac) || macs.length < p.max) return [];
+    p.count = (p.count || 0) + 1; p.last = mac;
+    const viol = () => `${now()}: %PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address ${mac} on port ${n}.`;
+    if (p.viol === "protect") { p.count--; return []; }
+    if (p.viol === "restrict") return [viol()];
+    i.err = "psecure-violation";
+    // in time order, as IOS logs them: the err disable, then the violation, then the link going down
+    const first = `${now()}: %PM-4-ERR_DISABLE: psecure-violation error detected on ${short(n)}, putting ${short(n)} in err-disable state`;
+    return [first, viol(),
+      `${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to down`, `${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to down`];
+  }
   function showPortSecIf(d, n) {
     const i = d.ifs[n] || {}, p = i.ps;
     if (!p) return ["Port Security              : Disabled", "Port Status                : Secure-down", "Violation Mode             : Shutdown", "Aging Time                 : 0 mins", "Aging Type                 : Absolute", "SecureStatic Address Aging : Disabled", "Maximum MAC Addresses      : 1", "Total MAC Addresses        : 0", "Configured MAC Addresses   : 0", "Sticky MAC Addresses       : 0", "Last Source Address:Vlan   : 0000.0000.0000:0", "Security Violation Count   : 0"];
     const on = i.up && i.proto;
     return ["Port Security              : Enabled", `Port Status                : ${i.err ? "Secure-shutdown" : on ? "Secure-up" : "Secure-down"}`, `Violation Mode             : ${p.viol[0].toUpperCase() + p.viol.slice(1)}`, `Aging Time                 : ${p.aging || 0} mins`, "Aging Type                 : Absolute", "SecureStatic Address Aging : Disabled",
-      `Maximum MAC Addresses      : ${p.max}`, `Total MAC Addresses        : ${on ? 1 : 0}`, "Configured MAC Addresses   : 0", `Sticky MAC Addresses       : ${on && p.sticky ? 1 : 0}`, `Last Source Address:Vlan   : ${on ? "0050.7966.68" + String(Object.keys(d.ifs).indexOf(n) + 1).padStart(2, "0") + ":" + (i.vlan || 1) : "0000.0000.0000:0"}`, "Security Violation Count   : 0"];
+      `Maximum MAC Addresses      : ${p.max}`, `Total MAC Addresses        : ${(p.macs || []).length || (on && !i.err ? 1 : 0)}`, `Configured MAC Addresses   : ${(p.macs || []).length}`, `Sticky MAC Addresses       : ${on && !i.err && p.sticky && !(p.macs || []).length ? 1 : 0}`, `Last Source Address:Vlan   : ${on || p.last ? hostMac(d, n) + ":" + (i.vlan || 1) : "0000.0000.0000:0"}`, `Security Violation Count   : ${p.count || 0}`];
   }
+  // show ip dhcp snooping, as IOS 15.0 prints it: the VLANs, option 82 and its checks, then the trusted or rate limited ports
   function showSnoop(d) {
-    const s = d.snoop; if (!s || s.seed) return ["Switch DHCP snooping is enabled", "DHCP snooping is configured on following VLANs:", "10,20", "Insertion of option 82 is enabled", "Interface                  Trusted    Allow option    Rate limit (pps)", "-----------------------    -------    ------------    ----------------", "GigabitEthernet0/1         yes        yes             unlimited", "FastEthernet0/1            no         no              15"];
-    const rows = Object.entries(d.ifs).filter(([, i]) => i.snoopTrust || i.snoopRate).map(([n, i]) => `${pad(n, 27)}${pad(i.snoopTrust ? "yes" : "no", 11)}${pad(i.snoopTrust ? "yes" : "no", 16)}${i.snoopRate || "unlimited"}`);
-    return [`Switch DHCP snooping is ${s.on ? "enabled" : "disabled"}`, "DHCP snooping is configured on following VLANs:", vlanText(new Set(s.vlans)), `Insertion of option 82 is ${s.opt82 ? "enabled" : "disabled"}`, "Interface                  Trusted    Allow option    Rate limit (pps)", "-----------------------    -------    ------------    ----------------", ...rows];
+    const s = d.snoop, seed = !s || s.seed, on = seed || s.on, vlans = seed ? [10, 20] : s.vlans, opt82 = seed ? true : s.opt82;
+    const rows = seed ? ["GigabitEthernet0/1         yes        yes             unlimited", "FastEthernet0/1            no         no              15"]
+      : Object.entries(d.ifs).filter(([, i]) => i.snoopTrust || i.snoopRate).map(([n, i]) => `${pad(n, 27)}${pad(i.snoopTrust ? "yes" : "no", 11)}${pad(i.snoopTrust ? "yes" : "no", 16)}${i.snoopRate || "unlimited"}`);
+    const live = vlans.filter(v => on && (!d.vlans || d.vlans[v]));
+    return [`Switch DHCP snooping is ${on ? "enabled" : "disabled"}`, "DHCP snooping is configured on following VLANs:", vlans.length ? vlanText(new Set(vlans)) : "none",
+      "DHCP snooping is operational on following VLANs:", live.length ? vlanText(new Set(live)) : "none", "DHCP snooping is configured on the following L3 Interfaces:", "",
+      `Insertion of option 82 is ${opt82 ? "enabled" : "disabled"}`, "   circuit-id default format: vlan-mod-port", `   remote-id: ${bridgeMac(d)} (MAC)`,
+      "Option 82 on untrusted port is not allowed", "Verification of hwaddr field is enabled", "Verification of giaddr field is enabled",
+      "DHCP snooping trust/rate is configured on the following Interfaces:", "",
+      "Interface                  Trusted    Allow option    Rate limit (pps)", "-----------------------    -------    ------------    ----------------", ...rows];
   }
+
   function showSnoopBinding(d) {
     const s = d.snoop, vl = s && !s.seed ? s.vlans : [10];
     const b = Object.entries(d.ifs).filter(([n, i]) => /^Fast/.test(n) && i.mode === "access" && vl.includes(i.vlan) && i.up && i.proto && !i.snoopTrust).slice(0, 4)
@@ -810,7 +845,32 @@ const DEV = (() => {
     const vs = only ? [+only] : vl;
     return [`Source Mac Validation      : ${val.includes("src-mac") ? "Enabled" : "Disabled"}`, `Destination Mac Validation : ${val.includes("dst-mac") ? "Enabled" : "Disabled"}`, `IP Address Validation      : ${val.includes("ip") ? "Enabled" : "Disabled"}`, "",
       " Vlan     Configuration    Operation   ACL Match          Static ACL", " ----     -------------    ---------   ---------          ----------", ...vs.map(v => `${lpad(v, 5)}     ${pad(vl.includes(v) ? "Enabled" : "Disabled", 17)}${vl.includes(v) ? "Active" : "Inactive"}`), "",
-      " Vlan      Forwarded        Dropped     DHCP Drops      ACL Drops", ...vs.map(v => `${lpad(v, 5)}${lpad(vl.includes(v) ? 211 : 0, 17)}${lpad(vl.includes(v) ? 3 : 0, 15)}${lpad(vl.includes(v) ? 3 : 0, 16)}${lpad(0, 15)}`)];
+      " Vlan     ACL Logging      DHCP Logging      Probe Logging", " ----     -----------      ------------      -------------", ...vs.map(v => `${lpad(v, 5)}     Deny             Deny              Off`),
+      ...(only ? [] : ["", ...daiStats(d, vs)])];
+  }
+  const daiStats = (d, vs) => [" Vlan      Forwarded        Dropped     DHCP Drops      ACL Drops", " ----      ---------        -------     ----------      ---------", ...vs.map(v => { const on = !d.dai || d.dai.seed || d.dai.vlans.includes(v); return `${lpad(v, 5)}${lpad(on ? 211 : 0, 15)}${lpad(on ? 3 : 0, 15)}${lpad(on ? 3 : 0, 15)}${lpad(0, 15)}`; })];
+  // every switch port: trusted ports have no rate limit; untrusted ones 15 packets per second, burst interval 1 second
+  // show storm-control: each port with a level for that traffic type, its state and the thresholds (no storm here, so Forwarding)
+  function showStorm(d, only, type) {
+    const ty = String(type || "broadcast").toLowerCase(), want = only && ifName(only) ? ifName(only).long : null;
+    const rows = Object.entries(d.ifs).filter(([n, i]) => (!want || n === want) && i.storm && i.storm[ty]).map(([n, i]) => `${pad(short(n), 11)}${pad("Forwarding", 15)}${lpad(i.storm[ty].up.toFixed(2) + "%", 11)}  ${lpad(i.storm[ty].down.toFixed(2) + "%", 11)}  ${lpad("0.00%", 10)}`);
+    if (want && !rows.length) rows.push(`${pad(short(want), 11)}${pad("inactive", 15)}${lpad("100.00%", 11)}  ${lpad("100.00%", 11)}  ${lpad("0.00%", 10)}`);
+    return ["Interface  Filter State   Upper        Lower        Current", "---------  -------------  -----------  -----------  ----------", ...rows];
+  }
+  function showRag(d, name) {
+    const pol = (d.raguard || {})[name]; if (!pol) return [`Policy ${name} not found`];
+    const on = Object.entries(d.ifs).filter(([, i]) => i.raguard === name).map(([n]) => `${pad(short(n), 21)}PORT  ${pad(name, 21)}RA guard       vlan all`);
+    return [`RA guard policy ${name} configuration:`, `  device-role ${pol.role}`, ...(on.length ? [`Policy ${name} is applied on the following targets:`, "Target               Type  Policy               Feature        Target range", ...on] : [])];
+  }
+  function showSpan(d, k) {
+    const sn = (d.span || {})[k]; if (!sn) return [`No SPAN configuration is present in the system.`];
+    const by = dir => sn.src.filter(x => x.dir === dir).map(x => x.n).join(",");
+    return [`Session ${k}`, "---------", "Type                   : Local Session", "Source Ports           :", ...["both", "rx", "tx"].filter(by).map(dir => `    ${pad(dir === "both" ? "Both" : dir.toUpperCase(), 19)}: ${by(dir)}`),
+      `Destination Ports      : ${sn.dst || ""}`, ...(sn.dst ? ["    Encapsulation      : Native", "          Ingress      : Disabled"] : [])];
+  }
+  function showDaiIfs(d) {
+    return [" Interface        Trust State     Rate (pps)    Burst Interval", " ---------------  -----------     ----------    --------------",
+      ...Object.entries(d.ifs).filter(([n, i]) => /^(Fast|Gigabit)/.test(n) && !i.routed).map(([n, i]) => ` ${pad(short(n), 17)}${pad(i.daiTrust ? "Trusted" : "Untrusted", 16)}${lpad(i.daiTrust ? "None" : (i.daiRate || 15), 10)}${lpad(i.daiTrust ? "N/A" : 1, 18)}`)];
   }
   // the DHCP server's leases: the first free address of each pool (a PC), plus any device in the drill that leased one
   function leasesOf(d) {
@@ -986,6 +1046,8 @@ const DEV = (() => {
     ["show ipv6 neighbors", d => { const n = "GigabitEthernet0/0", mac = macAt("router", d.peer || 2, 1), rows = [];
       if (d.ifs[n] && lineUp(d, n) && v6on(d, n)) { for (const a of v6globals(d, n)) { const g = v6expand(a.a).slice(0, 4); rows.push(v6text([...g, 0, 0, 0, a.eui ? 1 : (v6expand(a.a)[7] === 2 ? 1 : 2)])); } rows.push("FE80::" + (d.peer || 2)); }
       return ["IPv6 Address                              Age Link-layer Addr State Interface", ...rows.map(a => `${pad(a, 42)}${lpad(0, 3)} ${pad(mac, 16)}REACH ${short(n)}`)]; }],
+    ["show storm-control <if>", (d, c) => showStorm(d, c[0], "broadcast")], ["show storm-control <if> <x>", (d, c) => showStorm(d, c[0], c[1])], ["show storm-control", d => showStorm(d, null, "broadcast")],
+    ["show ipv6 nd raguard policy <x>", (d, c) => showRag(d, c[0])], ["show monitor session <n>", (d, c) => showSpan(d, c[0])], ["show monitor", d => Object.keys(d.span || {}).flatMap(k => showSpan(d, k))],
     ["show ipv6 ospf neighbor", d => [`            OSPFv3 Router with ID (${d.ospf3 && d.ospf3.rid ? d.ospf3.rid : "1.1.1.1"}) (Process ID ${d.ospf3 ? d.ospf3.pid : 1})`, "", "Neighbor ID     Pri   State           Dead Time   Interface ID    Interface", "2.2.2.2           1   FULL/DR         00:00:35    4               GigabitEthernet0/0"]],
     ["show ipv6 interface brief", d => showV6Brief(d)],
     ["show ipv6 interface <if>", (d, c) => { const f = ifName(c[0]); return f ? showV6If(d, f.long) : null; }],
@@ -994,7 +1056,8 @@ const DEV = (() => {
     ["show ip dhcp binding", d => showDhcpBinding(d)],
     ["show ip nat statistics", d => showNatStats(d)], ["show ip nat translations", d => showNatTrans(d)],
     ["show ip dhcp snooping binding", d => showSnoopBinding(d)], ["show ip dhcp snooping", d => showSnoop(d)],
-    ["show ip arp inspection vlan <n>", (d, c) => showDai(d, c[0])], ["show ip arp inspection", d => showDai(d)],
+    ["show ip arp inspection vlan <n>", (d, c) => showDai(d, c[0])], ["show ip arp inspection interfaces", d => showDaiIfs(d)],
+    ["show ip arp inspection statistics", d => daiStats(d, d.dai && !d.dai.seed ? d.dai.vlans : [10])], ["show ip arp inspection", d => showDai(d)],
     ["show vrrp brief", d => ["Interface          Grp Pri Time  Own Pre State   Master addr     Group addr", ...(Object.keys(d.vrrp).length ? Object.entries(d.vrrp).flatMap(([n, gs]) => Object.entries(gs).map(([g, v]) => { const pri = v.pri || 100, win = pri > 100; return `${pad(short(n), 19)}${pad(g, 4)}${pad(pri, 4)}${pad(Math.round((256 - pri) * 1000 / 256 + 3000), 6)}${pad("", 5)}${pad(v.pre === false ? "N" : "Y", 3)}${pad(win ? "Master" : "Backup", 8)}${pad(win ? (d.ifs[n] || {}).ip : n2ip(ip2n(v.vip) - 252), 16)}${v.vip}`; })) : ["Gi0/1              1   110 3570       Y  Master  192.168.1.1     192.168.1.254"])]],
     ["show power inline", () => ["Available:370.0(w)  Used:15.4(w)  Remaining:354.6(w)", "", "Interface Admin  Oper       Power   Device              Class Max", "                           (Watts)", "--------- ------ ---------- ------- ------------------- ----- ----", "Fa0/1     auto   on         6.3     IP Phone 7960       n/a   15.4", "Fa0/2     auto   off        0.0     n/a                 n/a   15.4"]],
     // optics are reported only for SFP ports with a module in them: this lab's 2960-24TT-L switches and 2911 routers have
@@ -1202,6 +1265,7 @@ const DEV = (() => {
     const c = t.join(" ");
     if (/^(ip (a|addr|address)( show)?|ifconfig)\b/.test(c)) return /^ifconfig/.test(c) ? ["eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500", "        inet 192.168.1.50  netmask 255.255.255.0  broadcast 192.168.1.255", "        ether 00:50:79:66:68:32  txqueuelen 1000  (Ethernet)"] : ["1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000", "    inet 127.0.0.1/8 scope host lo", "2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000", "    link/ether 00:50:79:66:68:32 brd ff:ff:ff:ff:ff:ff", "    inet 192.168.1.50/24 brd 192.168.1.255 scope global eth0"];
     if (/^(ip (r|route)|netstat -rn|route -n)\b/.test(c)) return /^ip/.test(c) ? ["default via 192.168.1.1 dev eth0 proto dhcp metric 100", "192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.50 metric 100"] : ["Kernel IP routing table", "Destination     Gateway         Genmask         Flags   MSS Window  irtt Iface", "0.0.0.0         192.168.1.1     0.0.0.0         UG        0 0          0 eth0", "192.168.1.0     0.0.0.0         255.255.255.0   U         0 0          0 eth0"];
+    if (/^cat \/etc\/resolv\.conf$/.test(c)) return ["# Generated by NetworkManager", "search lab.local", "nameserver 8.8.8.8"];
     if (/^traceroute /.test(c)) return [`traceroute to ${t[1]} (${t[1]}), 30 hops max, 60 byte packets`, " 1  192.168.1.1 (192.168.1.1)  0.512 ms  0.488 ms  0.471 ms", " 2  10.0.12.2 (10.0.12.2)  1.204 ms  1.188 ms  1.172 ms", ` 3  ${t[1]} (${t[1]})  2.311 ms  2.297 ms  2.284 ms`];
     if (/^ip neigh/.test(c)) return ["192.168.1.1 dev eth0 lladdr 00:11:22:33:44:01 REACHABLE"];
     if (/^curl /.test(c)) return ['{"response": [{"hostname": "SW1", "managementIpAddress": "192.168.1.2", "platformId": "WS-C2960-24TT-L"}, {"hostname": "R1", "managementIpAddress": "10.0.12.1", "platformId": "CISCO2911/K9"}], "version": "1.0"}'];
@@ -1238,7 +1302,7 @@ const DEV = (() => {
         if (/^Vlan/.test(n)) { if (lineUp(d, n)) out.push(`${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to up`, `${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to up`); continue; }
         if (!/\./.test(n)) out.push(`${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to up`);
         if (lineUp(d, n) && !before) out.push(`${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to up`);
-        out.push(...tripBpdu(d, n)); }
+        out.push(...tripBpdu(d, n), ...psCheck(d, n)); }
       return out;
     }
     if (isShut(t) && tg().length) {
@@ -1319,12 +1383,13 @@ const DEV = (() => {
     if (starts(t, "switchport port-security") && cur) {
       const rest = t.slice(2);
       for (const [n, i] of tg()) {
-        if (!rest.length) { if (i.admin && i.admin.startsWith("dynamic")) return [`Command rejected: ${n} is a dynamic port.`]; i.ps = i.ps || { max: 1, viol: "shutdown", sticky: false, aging: 0 }; continue; }
+        if (!rest.length) { if (i.admin && i.admin.startsWith("dynamic")) return [`Command rejected: ${n} is a dynamic port.`]; i.ps = i.ps || { max: 1, viol: "shutdown", sticky: false, aging: 0 }; i.ps.on = true; continue; }
         i.ps = i.ps || { max: 1, viol: "shutdown", sticky: false, aging: 0 };
         if (kw(rest[0], "maximum")) i.ps.max = +rest[1]; else if (kw(rest[0], "violation")) i.ps.viol = ["protect", "restrict", "shutdown"].find(v => v.startsWith((rest[1] || "").toLowerCase())) || "shutdown";
         else if (kw(rest[0], "mac-address") && kw(rest[1] || "", "sticky")) i.ps.sticky = true; else if (kw(rest[0], "aging") && kw(rest[1] || "", "time")) i.ps.aging = +rest[2];
+        else if (kw(rest[0], "mac-address") && /^[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/i.test(rest[1] || "")) { i.ps.macs = [...new Set([...(i.ps.macs || []), rest[1].toLowerCase()])]; }
       }
-      return [];
+      return tg().flatMap(([n]) => psCheck(d, n));
     }
     if (starts(t, "vlan") && /^\d+$/.test(t[1] || "") && /^config(-vlan)?$/.test(mode)) { if (!d.vlans) return []; if (!d.vlans[t[1]]) d.vlans[t[1]] = "VLAN" + String(t[1]).padStart(4, "0"); d.curVlan = t[1]; return []; }
     if (starts(t, "name") && mode === "config-vlan" && d.curVlan) { d.vlans[d.curVlan] = t[1]; return []; }
@@ -1412,8 +1477,28 @@ const DEV = (() => {
     if (starts(t, "transport input") && mode === "config-line") { d.vty.transport = t[2]; return []; }
     if (starts(t, "access-class") && mode === "config-line") { d.vty.acl = t[1]; return []; }
     if (starts(t, "logging synchronous")) { d.logsync = true; return []; }
-    if (starts(t, "aaa new-model")) { d.aaa = d.aaa || { lines: [] }; return []; }
-    if (starts(t, "aaa ") && d.aaa) { d.aaa.lines.push(t.join(" ")); return []; }
+    if (starts(t, "aaa new-model")) { d.aaa = d.aaa || { lines: [], servers: [] }; return []; }
+    // storm control: a rising (and optional falling) level in percent of the bandwidth, per traffic type; action trap or shutdown
+    if (starts(t, "storm-control") && cur && t[1]) {
+      for (const [, i] of tg()) { i.storm = i.storm || {};
+        if (kw(t[1], "action")) i.storm.action = (t[2] || "").toLowerCase().startsWith("s") ? "shutdown" : "trap";
+        else if (/^(broadcast|multicast|unicast)$/i.test(t[1]) && kw(t[2] || "", "level")) i.storm[t[1].toLowerCase()] = { up: +t[3], down: t[4] != null ? +t[4] : +t[3] }; }
+      return []; }
+    // RA guard: a named policy with a device role, attached to ports
+    if (starts(t, "ipv6 nd raguard policy") && t[4]) { d.raguard = d.raguard || {}; d.raguard[t[4]] = d.raguard[t[4]] || { role: "host" }; d.curRag = t[4]; return []; }
+    if (starts(t, "device-role") && mode === "config-nd-raguard" && d.curRag) { d.raguard[d.curRag].role = (t[1] || "host").toLowerCase(); return []; }
+    if (starts(t, "ipv6 nd raguard attach-policy") && cur) { tg().forEach(([, i]) => { i.raguard = t[4]; }); return []; }
+    // SPAN: monitor session N source / destination interface
+    if (starts(t, "monitor session") && /^\d+$/.test(t[2] || "")) { d.span = d.span || {}; const sn = d.span[t[2]] = d.span[t[2]] || { src: [], dst: null };
+      const f = ifName(t[5] || ""); if (f && kw(t[3], "source")) { sn.src.push({ n: f.short, dir: (t[6] || "both").toLowerCase() }); return []; }
+      if (f && kw(t[3], "destination")) { sn.dst = f.short; return []; } return []; }
+    if (match(t, "ip scp server enable")) { d.scp = true; return []; }
+    if (kw(t[0], "aaa") && t[1] && d.aaa) { const l = t.join(" "), head = l.split(" ").slice(0, 4).join(" "); d.aaa.lines = d.aaa.lines.filter(x => x.split(" ").slice(0, 4).join(" ") !== head); d.aaa.lines.push(l); return []; }
+    // tacacs server NAME / radius server NAME: a block of its own (address ipv4 ..., key ...)
+    if ((starts(t, "tacacs server") || starts(t, "radius server")) && t[2]) { d.aaa = d.aaa || { lines: [], servers: [] }; d.aaa.servers = d.aaa.servers || [];
+      const kind = kw(t[0], "tacacs") ? "tacacs" : "radius"; let sv = d.aaa.servers.find(x => x.kind === kind && x.name === t[2]); if (!sv) d.aaa.servers.push(sv = { kind, name: t[2], lines: [] }); d.curServer = sv; return []; }
+    if (/^config-(server-tacacs|radius-server)$/.test(mode) && d.curServer && (starts(t, "address") || starts(t, "key"))) {
+      const l = String(d.rawLine || t.join(" ")).trim().replace(/\s+/g, " "), k = kw(t[0], "key") ? "key" : "address"; d.curServer.lines = d.curServer.lines.filter(x => !x.startsWith(k)); d.curServer.lines.push(l.replace(/^(\S+)/, k)); return []; }
     // names and DNS
     // ip domain lookup turns name lookups on; it must not be read as ip domain-name lookup (domain abbreviates domain-name)
     if (match(t, "ip domain lookup") || match(t, "ip domain-lookup")) { d.lookup = true; return []; }

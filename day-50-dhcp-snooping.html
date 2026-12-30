@@ -138,7 +138,44 @@ SW1(config-if)# ip dhcp snooping trust
 SW1(config)# interface range f0/1 - 24
 SW1(config-if-range)# ip dhcp snooping limit rate 10</pre></section><section><h2>Rate limiting and option 82</h2><p>A rate limit (messages per second) on untrusted ports err-disables a port that floods DHCP, which stops starvation.</p>
 <p>The switch inserts option 82 (relay information) by default. A server that is not expecting it may refuse the requests, so labs often need <code>no ip dhcp snooping information option</code>.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Enable globally (ip dhcp snooping) and per VLAN (ip dhcp snooping vlan X). Both are required.</li><li>All ports are untrusted by default. Trust the port toward the legitimate server and uplinks.</li><li>DHCP OFFER and ACK arriving on an untrusted port are dropped.</li><li>The binding table feeds DAI and IP Source Guard.</li><li>Rate limit violations err-disable the port.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Enable globally (ip dhcp snooping) and per VLAN (ip dhcp snooping vlan X). Both are required.</li><li>All ports are untrusted by default. Trust the port toward the legitimate server and uplinks.</li><li>DHCP OFFER and ACK arriving on an untrusted port are dropped.</li><li>The binding table feeds DAI and IP Source Guard.</li><li>Rate limit violations err-disable the port.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: DHCP snooping on VLAN 10, trusting the uplink</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">SW1(config)#ip dhcp snooping</div><div class="dl">SW1(config)#ip dhcp snooping vlan 10</div><div class="dl">SW1(config)#no ip dhcp snooping information option</div><div class="dl">SW1(config)#interface g0/1</div><div class="dl">SW1(config-if)#ip dhcp snooping trust</div><div class="dl">SW1(config-if)#interface fa0/2</div><div class="dl">SW1(config-if)#ip dhcp snooping limit rate 10</div><div class="dl">SW1(config-if)#end</div><div class="dl">*Dec 21 10:36:36.352: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">SW1#show ip dhcp snooping</div><div class="dl">Switch DHCP snooping is enabled</div><div class="dl">DHCP snooping is configured on following VLANs:</div><div class="dl">10</div><div class="dl">DHCP snooping is operational on following VLANs:</div><div class="dl">10</div><div class="dl">DHCP snooping is configured on the following L3 Interfaces:</div><div class="dl">&nbsp;</div><div class="dl">Insertion of option 82 is disabled</div><div class="dl">   circuit-id default format: vlan-mod-port</div><div class="dl">   remote-id: 0019.aa01.0000 (MAC)</div><div class="dl">Option 82 on untrusted port is not allowed</div><div class="dl">Verification of hwaddr field is enabled</div><div class="dl">Verification of giaddr field is enabled</div><div class="dl">DHCP snooping trust/rate is configured on the following Interfaces:</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Interface</i> FastEthernet0/2</span><span class="dc"><i>Trusted</i> no</span><span class="dc"><i>Allow option</i> no</span><span class="dc"><i>Rate limit (pps)</i> 10</span></div><div class="dr"><span class="dc"><i>Interface</i> GigabitEthernet0/1</span><span class="dc"><i>Trusted</i> yes</span><span class="dc"><i>Allow option</i> yes</span><span class="dc"><i>Rate limit (pps)</i> unlimited</span></div></div></div><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#ip dhcp snooping
+SW1(config)#ip dhcp snooping vlan 10
+SW1(config)#no ip dhcp snooping information option
+SW1(config)#interface g0/1
+SW1(config-if)#ip dhcp snooping trust
+SW1(config-if)#interface fa0/2
+SW1(config-if)#ip dhcp snooping limit rate 10
+SW1(config-if)#end
+*Dec 21 10:36:36.352: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show ip dhcp snooping
+Switch DHCP snooping is enabled
+DHCP snooping is configured on following VLANs:
+10
+DHCP snooping is operational on following VLANs:
+10
+DHCP snooping is configured on the following L3 Interfaces:
+
+Insertion of option 82 is disabled
+   circuit-id default format: vlan-mod-port
+   remote-id: 0019.aa01.0000 (MAC)
+Option 82 on untrusted port is not allowed
+Verification of hwaddr field is enabled
+Verification of giaddr field is enabled
+DHCP snooping trust/rate is configured on the following Interfaces:
+
+Interface                  Trusted    Allow option    Rate limit (pps)
+-----------------------    -------    ------------    ----------------
+FastEthernet0/2            no         no              10
+GigabitEthernet0/1         yes        yes             unlimited</pre><p class="devex-n">Every port starts untrusted: a DHCP server answer (Offer, Ack, Nak) arriving on one is dropped, which stops a rogue server. Only Gi0/1, toward the real server, is trusted. Option 82 insertion is off, since a server that gets option 82 from a switch with no relay often drops the request; the rate limit stops a starvation flood.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: The DHCP snooping binding table</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#show ip dhcp snooping binding</div><div class="dt"><div class="dr"><span class="dc"><i>MacAddress</i> 00:50:79:66:68:01</span><span class="dc"><i>IpAddress</i> 192.168.10.11</span><span class="dc"><i>Lease(sec)</i> 86112</span><span class="dc"><i>Type</i> dhcp-snooping</span><span class="dc"><i>VLAN</i> 10</span><span class="dc"><i>Interface</i> FastEthernet0/1</span></div><div class="dr"><span class="dc"><i>MacAddress</i> 00:50:79:66:68:02</span><span class="dc"><i>IpAddress</i> 192.168.10.12</span><span class="dc"><i>Lease(sec)</i> 86098</span><span class="dc"><i>Type</i> dhcp-snooping</span><span class="dc"><i>VLAN</i> 10</span><span class="dc"><i>Interface</i> FastEthernet0/2</span></div><div class="dr"><span class="dc"><i>MacAddress</i> 00:50:79:66:68:03</span><span class="dc"><i>IpAddress</i> 192.168.10.13</span><span class="dc"><i>Lease(sec)</i> 86084</span><span class="dc"><i>Type</i> dhcp-snooping</span><span class="dc"><i>VLAN</i> 10</span><span class="dc"><i>Interface</i> FastEthernet0/3</span></div><div class="dr"><span class="dc"><i>MacAddress</i> 00:50:79:66:68:04</span><span class="dc"><i>IpAddress</i> 192.168.10.14</span><span class="dc"><i>Lease(sec)</i> 86070</span><span class="dc"><i>Type</i> dhcp-snooping</span><span class="dc"><i>VLAN</i> 10</span><span class="dc"><i>Interface</i> FastEthernet0/4</span></div></div><div class="dl">Total number of bindings: 4</div></div><pre class="devex-t">SW1#show ip dhcp snooping binding
+MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface
+------------------  ---------------  ----------  -------------  ----  --------------------
+00:50:79:66:68:01   192.168.10.11    86112       dhcp-snooping  10    FastEthernet0/1
+00:50:79:66:68:02   192.168.10.12    86098       dhcp-snooping  10    FastEthernet0/2
+00:50:79:66:68:03   192.168.10.13    86084       dhcp-snooping  10    FastEthernet0/3
+00:50:79:66:68:04   192.168.10.14    86070       dhcp-snooping  10    FastEthernet0/4
+Total number of bindings: 4</pre><p class="devex-n">Each client's MAC, IP, lease, VLAN and port, learned from the DHCP exchange. DAI and IP Source Guard check traffic against this table.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip dhcp snooping</code></td><td>enables snooping globally</td></tr><tr><td><code>ip dhcp snooping vlan 10</code></td><td>enables it for VLAN 10</td></tr><tr><td><code>ip dhcp snooping trust</code></td><td>trust this port</td></tr><tr><td><code>ip dhcp snooping limit rate 10</code></td><td>max 10 DHCP messages per second</td></tr><tr><td><code>no ip dhcp snooping information option</code></td><td>stop inserting option 82</td></tr><tr><td><code>show ip dhcp snooping</code></td><td>settings and trusted ports</td></tr><tr><td><code>show ip dhcp snooping binding</code></td><td>the binding table</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Stop a rogue DHCP server</h2>
     <div class="labmeta"><!--path--><span class="wk">★ Weekend lab</span><!--/path--><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d50</span></div>

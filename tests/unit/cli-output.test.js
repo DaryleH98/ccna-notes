@@ -452,3 +452,44 @@ test("show running-config interface; a lab that routes on a switch gets a Layer 
   assert.match(go("SW1#", "show running-config interface g0/2"), /^Building configuration\.\.\.\n\nCurrent configuration : \d+ bytes\n!\ninterface GigabitEthernet0\/2\n no switchport\n ip address 10\.0\.99\.2 255\.255\.255\.252\nend$/);
   assert.match(go("SW1#", "show version"), /C3560/);
 });
+
+test("port security: sticky MACs are written to the config; a violation follows the mode; no shutdown only helps once fixed", () => {
+  const { go } = lab([["SW1(config-if)#", "switchport port-security"]]);
+  go("SW1(config)#", "interface fa0/5"); go("SW1(config-if)#", "switchport mode access"); go("SW1(config-if)#", "switchport port-security"); go("SW1(config-if)#", "switchport port-security mac-address sticky");
+  assert.match(go("SW1#", "show running-config interface fa0/5"), / switchport port-security mac-address sticky\n switchport port-security mac-address sticky 0050\.7966\.6805\n/);
+  go("SW1(config)#", "interface fa0/1"); go("SW1(config-if)#", "switchport mode access"); go("SW1(config-if)#", "switchport port-security mac-address 0050.7966.6899");
+  const t = go("SW1(config-if)#", "switchport port-security");
+  assert.match(t, /%PM-4-ERR_DISABLE: psecure-violation error detected on Fa0\/1[\s\S]*%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address 0050\.7966\.6801 on port FastEthernet0\/1\./);
+  const times = t.split("\n").map(l => l.match(/(\d\d:\d\d:\d\d\.\d+)/)[1]); assert.deepEqual(times, [...times].sort(), "the messages are in time order");
+  assert.match(go("SW1#", "show port-security interface fa0/1"), /Port Status +: Secure-shutdown[\s\S]*Security Violation Count +: 1/);
+  go("SW1(config-if)#", "shutdown"); assert.match(go("SW1(config-if)#", "no shutdown"), /PSECURE_VIOLATION/, "still the wrong MAC: err disabled again");
+  go("SW1(config)#", "interface fa0/2"); go("SW1(config-if)#", "switchport mode access"); go("SW1(config-if)#", "switchport port-security violation restrict"); go("SW1(config-if)#", "switchport port-security mac-address 0050.7966.6899");
+  go("SW1(config-if)#", "switchport port-security");
+  assert.match(go("SW1#", "show port-security interface fa0/2"), /Port Status +: Secure-up[\s\S]*Violation Mode +: Restrict[\s\S]*Security Violation Count +: 1/);
+});
+
+test("AAA method lists and server blocks are kept in the running config", () => {
+  const { go } = lab([["R1(config)#", "aaa new-model"]]);
+  go("R1(config)#", "aaa new-model"); go("R1(config)#", "tacacs server TAC1"); go("R1(config-server-tacacs)#", "address ipv4 10.0.0.5"); go("R1(config-server-tacacs)#", "key Cisco123");
+  go("R1(config)#", "aaa authentication login default group tacacs+ local");
+  const run = go("R1#", "show running-config");
+  assert.match(run, /^aaa new-model\n!\naaa authentication login default group tacacs\+ local\n!\naaa session-id common$/m);
+  assert.match(run, /^tacacs server TAC1\n address ipv4 10\.0\.0\.5\n key Cisco123$/m);
+});
+
+test("DAI, DHCP snooping, storm control, RA guard and SPAN show what was configured, in IOS's layouts", () => {
+  const { go } = lab([["SW1(config)#", "ip arp inspection vlan 10"], ["SW1(config)#", "ip dhcp snooping"]]);
+  go("SW1(config)#", "ip arp inspection vlan 10"); go("SW1(config)#", "interface g0/1"); go("SW1(config-if)#", "ip arp inspection trust"); go("SW1(config-if)#", "ip dhcp snooping trust");
+  const v = go("SW1#", "show ip arp inspection vlan 10");
+  assert.match(v, / Vlan +ACL Logging +DHCP Logging +Probe Logging/); assert.doesNotMatch(v, /Forwarded/, "the counters belong to show ip arp inspection statistics");
+  assert.match(go("SW1#", "show ip arp inspection interfaces"), /^ Gi0\/1 +Trusted +None +N\/A$/m);
+  go("SW1(config)#", "ip dhcp snooping"); go("SW1(config)#", "ip dhcp snooping vlan 10");
+  assert.match(go("SW1#", "show ip dhcp snooping"), /DHCP snooping is operational on following VLANs:\n10[\s\S]*Verification of hwaddr field is enabled[\s\S]*GigabitEthernet0\/1 +yes +yes +unlimited/);
+  go("SW1(config)#", "interface fa0/5"); go("SW1(config-if)#", "storm-control broadcast level 5 3");
+  assert.match(go("SW1#", "show storm-control fa0/5"), /^Fa0\/5 +Forwarding +5\.00% +3\.00% +0\.00%$/m);
+  assert.match(go("SW1#", "show running-config interface fa0/5"), / storm-control broadcast level 5\.00 3\.00/);
+  go("SW1(config)#", "ipv6 nd raguard policy HOSTS"); go("SW1(config-nd-raguard)#", "device-role host"); go("SW1(config)#", "interface fa0/5"); go("SW1(config-if)#", "ipv6 nd raguard attach-policy HOSTS");
+  assert.match(go("SW1#", "show ipv6 nd raguard policy HOSTS"), /device-role host[\s\S]*^Fa0\/5 +PORT +HOSTS +RA guard/m);
+  go("SW1(config)#", "monitor session 1 source interface fa0/1"); go("SW1(config)#", "monitor session 1 destination interface fa0/24");
+  assert.match(go("SW1#", "show monitor session 1"), /Both +: Fa0\/1\nDestination Ports +: Fa0\/24/);
+});
