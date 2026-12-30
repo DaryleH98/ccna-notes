@@ -532,17 +532,19 @@ test("OSPF hello timers are compared with the neighbor's real settings; debug ip
 test("the far end counts: what R2 or SW2 does changes what R1 or SW1 sees, as on real devices", () => {
   const two = () => lab([["R1#", "show ip ospf neighbor"], ["R2#", "show ip ospf neighbor"]]);
   const full = go => /^2\.2\.2\.2 +1 +FULL/m.test(go("R1#", "show ip ospf neighbor"));
+  // a command's own output, without the log lines waiting on that console (they print before it)
+  const q = s => s.split("\n").filter(l => !/^\*\w{3} \d+ [\d:.]+: %/.test(l)).join("\n");
   let { go } = two(); assert.ok(full(go), "both ends as seeded: FULL");
-  ({ go } = two()); go("R2(config)#", "interface g0/0"); assert.match(go("R2(config-if)#", "ip ospf 1 area 1"), /FULL to DOWN/); assert.equal(go("R1#", "show ip ospf neighbor"), "", "area mismatch");
-  ({ go } = two()); go("R2(config)#", "no router ospf 1"); assert.equal(go("R1#", "show ip ospf neighbor"), "", "no OSPF on R2");
-  ({ go } = two()); go("R2(config)#", "router ospf 1"); go("R2(config-router)#", "passive-interface g0/0"); assert.equal(go("R1#", "show ip ospf neighbor"), "", "R2 passive");
+  ({ go } = two()); go("R2(config)#", "interface g0/0"); assert.match(go("R2(config-if)#", "ip ospf 1 area 1"), /FULL to DOWN/); assert.equal(q(go("R1#", "show ip ospf neighbor")), "", "area mismatch");
+  ({ go } = two()); go("R2(config)#", "no router ospf 1"); assert.equal(q(go("R1#", "show ip ospf neighbor")), "", "no OSPF on R2");
+  ({ go } = two()); go("R2(config)#", "router ospf 1"); go("R2(config-router)#", "passive-interface g0/0"); assert.equal(q(go("R1#", "show ip ospf neighbor")), "", "R2 passive");
   ({ go } = two()); go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "shutdown");
   assert.match(go("R1#", "show ip interface brief"), /^GigabitEthernet0\/0 +10\.0\.12\.1 +YES manual down +down$/m, "the far end shut: this end's link is down");
   assert.match(go("R1#", "ping 10.0.12.2"), /\.\.\.\.\.\nSuccess rate is 0 percent/); assert.doesNotMatch(go("R1#", "show cdp neighbors"), /^R2 /m);
   ({ go } = two()); go("R2(config)#", "router ospf 1"); go("R2(config-router)#", "router-id 1.1.1.1");
   assert.ok(full(go), "a new router ID waits for the restart: until then R2 is still 2.2.2.2");
   assert.match(go("R2#", "clear ip ospf process"), /%OSPF-4-DUP_RTRID_NBR: OSPF detected duplicate router-id 1\.1\.1\.1 from 10\.0\.12\.1 on interface GigabitEthernet0\/0/);
-  assert.equal(go("R1#", "show ip ospf neighbor"), "");
+  assert.equal(q(go("R1#", "show ip ospf neighbor")), "");
   ({ go } = two()); go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "ip mtu 1400");
   assert.ok(full(go), "an MTU changed under a FULL adjacency is not checked until it forms again");
   go("R2#", "clear ip ospf process");
@@ -576,4 +578,93 @@ test("every CLI lab lab, build and typing drill: its model answer, typed into th
   })()`));
   assert.ok(res.steps > 900, "the answers were replayed");
   assert.deepEqual(res.out, []);
+});
+
+test("the other consoles: a change on R2 is logged on R1, and the lines wait at R1's prompt", () => {
+  const { go } = lab([["R1#", "show ip ospf neighbor"], ["R2#", "show ip ospf neighbor"]]);
+  go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "shutdown");
+  const r1 = go("R1#", "show ip ospf neighbor").split("\n");
+  assert.match(r1[0], /%LINK-3-UPDOWN: Interface GigabitEthernet0\/0, changed state to down$/, "R1's own link went down when R2 shut its end");
+  assert.match(r1.join("\n"), /%OSPF-5-ADJCHG: Process 1, Nbr 2\.2\.2\.2 on GigabitEthernet0\/0 from FULL to DOWN, Neighbor Down: Interface down or detached/);
+  assert.equal(go("R1#", "show ip ospf neighbor"), "", "printed once: the next command has only its own output");
+  const up = go("R2(config-if)#", "no shutdown");
+  assert.match(up, /Nbr 1\.1\.1\.1 on GigabitEthernet0\/0 from LOADING to FULL/, "R2 logs its own neighbor coming back");
+  const times = up.split("\n").map(l => (l.match(/(\d\d:\d\d:\d\d\.\d+)/) || [])[1]).filter(Boolean); assert.deepEqual(times, [...times].sort());
+  assert.match(go("R1#", "show ip interface brief"), /from LOADING to FULL[\s\S]*^GigabitEthernet0\/0 +10\.0\.12\.1 +YES manual up +up$/m);
+  // R1 changes its timers: R2's console logs the neighbor lost
+  go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "ip ospf hello-interval 5");
+  assert.match(go("R2#", "show clock"), /Nbr 1\.1\.1\.1 on GigabitEthernet0\/0 from FULL to DOWN, Neighbor Down: Dead timer expired\n\*10:\d\d:\d\d\.123 UTC/, "and the clock reads after the log, not a fixed time");
+});
+
+test("with no R2 in the lab, R1's neighbor is still a router with known settings: the checks run both ways", () => {
+  let { go } = lab([["R1#", "show ip ospf neighbor"]]);
+  go("R1(config)#", "router ospf 1"); go("R1(config-router)#", "router-id 2.2.2.2");
+  assert.match(go("R1#", "clear ip ospf process"), /%OSPF-4-DUP_RTRID_NBR: OSPF detected duplicate router-id 2\.2\.2\.2 from 10\.0\.12\.2/, "R2's ID is 2.2.2.2");
+  ({ go } = lab([["R1#", "show ip ospf neighbor"]])); go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "ip mtu 1400"); go("R1#", "clear ip ospf process");
+  assert.match(go("R1#", "show ip ospf neighbor"), /EXSTART/, "R2's MTU is 1500");
+  ({ go } = lab([["R1#", "show ip ospf neighbor"]])); go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "ip ospf network point-to-point");
+  assert.match(go("R1#", "show ip ospf neighbor"), /FULL\/  -/, "the hellos still agree: FULL");
+  assert.doesNotMatch(go("R1#", "show ip route ospf"), /^O /m, "but R2 is broadcast: no route through the link");
+});
+
+test("ACLs filter what the PC sends through R1 and R2, and the replies coming back; a router's own ping and traceroute too", () => {
+  const acl = (lines, on, dir) => { const { go } = lab([["R1#", "show access-lists"], ["R2#", "show access-lists"], ["C:\\>", "ping 10.2.2.80"]]);
+    for (const l of lines) go(l[0], l[1]); go(on[0] + "(config)#", "interface " + on[1]); go(on[0] + "(config-if)#", "ip access-group " + on[2] + " " + dir); return go; };
+  let go = acl([["R1(config)#", "access-list 110 deny icmp any host 10.2.2.80"], ["R1(config)#", "access-list 110 permit ip any any"]], ["R1", "g0/1", "110"], "in");
+  assert.match(go("C:\\>", "ping 10.2.2.80"), /(Reply from 192\.168\.1\.1: Destination net unreachable\.\n){4}\nPing statistics[\s\S]*Received = 4, Lost = 0/, "Windows counts unreachables as received");
+  assert.match(go("C:\\>", "ping 10.0.12.2"), /Reply from 10\.0\.12\.2: bytes=32/, "only that host is denied");
+  assert.match(go("C:\\>", "tracert 10.2.2.80"), /^  1  192\.168\.1\.1  reports: Destination net unreachable\.$/m);
+  go = acl([["R1(config)#", "access-list 11 deny host 10.2.2.80"], ["R1(config)#", "access-list 11 permit any"]], ["R1", "g0/1", "11"], "out");
+  assert.match(go("C:\\>", "ping 10.2.2.80"), /(Request timed out\.\n){4}[\s\S]*Lost = 4 \(100% loss\)/, "the replies are dropped on the way back: timeouts, no unreachable");
+  go = acl([["R1(config)#", "ip access-list extended WEB"], ["R1(config-ext-nacl)#", "permit tcp 192.168.1.0 0.0.0.255 any eq 443"]], ["R1", "g0/1", "WEB"], "in");
+  assert.match(go("C:\\>", "nslookup www.example.com"), /DNS request timed out/, "DNS (UDP 53) is not permitted: the implicit deny");
+  assert.match(go("C:\\>", "ping www.example.com"), /could not find host/);
+  go = acl([["R2(config)#", "access-list 120 deny udp any any"], ["R2(config)#", "access-list 120 permit ip any any"]], ["R2", "g0/0", "120"], "in");
+  assert.match(go("R1#", "traceroute 10.2.2.80"), /^  1 10\.0\.12\.2 !A  \*  !A/m, "a router's traceroute (UDP) denied: !A");
+  assert.match(go("R1#", "ping 10.2.2.80"), /!!!!!/, "ICMP is still permitted");
+  go = acl([["R1(config)#", "access-list 130 deny icmp any any echo-reply"], ["R1(config)#", "access-list 130 permit ip any any"]], ["R1", "g0/0", "130"], "in");
+  assert.match(go("R1#", "ping 10.0.12.2"), /^\.\.\.\.\.$/m, "R1's own inbound ACL drops the echo replies");
+});
+
+test("a restart or a new network type resets the adjacency: the router logs it down and up, its neighbor logs 1-Way", () => {
+  let { go } = lab([["R1#", "show ip ospf neighbor"], ["R2#", "show ip ospf neighbor"]]);
+  const c = go("R2#", "clear ip ospf process");
+  assert.match(c, /Nbr 1\.1\.1\.1 on GigabitEthernet0\/0 from FULL to DOWN, Neighbor Down: Interface down or detached\n.*Nbr 1\.1\.1\.1 on GigabitEthernet0\/0 from LOADING to FULL/, "the restarted router: its own lines, in order");
+  const r1 = go("R1#", "show ip ospf neighbor");
+  assert.match(r1, /Nbr 2\.2\.2\.2 on GigabitEthernet0\/0 from FULL to INIT, 1-Way\n.*Nbr 2\.2\.2\.2 on GigabitEthernet0\/0 from LOADING to FULL/, "the neighbor: 1-Way, not a dead timer");
+  ({ go } = lab([["R1#", "show ip ospf neighbor"], ["R2#", "show ip ospf neighbor"]]));
+  go("R1(config)#", "interface g0/0");
+  assert.match(go("R1(config-if)#", "ip ospf network point-to-point"), /FULL to DOWN, Neighbor Down: Interface down or detached[\s\S]*LOADING to FULL/);
+  assert.equal(go("R1(config-if)#", "ip ospf network point-to-point"), "", "setting the type it already has resets nothing");
+  assert.match(go("R2#", "show ip route ospf"), /FULL to INIT, 1-Way/);
+  assert.doesNotMatch(go("R2#", "show ip route ospf"), /^O /m, "one end point to point, the other broadcast: no route through the link");
+  ({ go } = lab([["R1#", "show ip ospf neighbor"], ["R2#", "show ip ospf neighbor"]]));
+  go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "ip mtu 1400"); go("R2#", "clear ip ospf process");
+  assert.match(go("R1#", "show ip ospf interface g0/0"), /Neighbor Count is 1, Adjacent neighbor count is 0/, "seen but stuck: a neighbor, not adjacent");
+});
+
+test("the exam lab's grader runs its show commands quietly: the learner's waiting console lines stay for the learner", () => {
+  const { d, go } = lab([["R1#", "show ip ospf neighbor"], ["R2#", "show ip ospf neighbor"]]);
+  go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "shutdown");
+  const r = DEV.run(d, "exec", "show ip ospf neighbor", "R1#", { quiet: true });
+  assert.equal(r.length, 0, "the grader sees only the command's output");
+  assert.match(go("R1#", "show ip ospf neighbor"), /changed state to down[\s\S]*FULL to DOWN/, "and the learner still gets the lines");
+});
+
+test("ACLs: a PC's traffic to the router itself meets only the inbound ACL where it arrives", () => {
+  const { go } = lab([["R1#", "show access-lists"], ["C:\\>", "ping 10.0.12.1"]]);
+  go("R1(config)#", "access-list 12 deny any"); go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "ip access-group 12 out");
+  assert.match(go("C:\\>", "ping 10.0.12.1"), /Reply from 10\.0\.12\.1: bytes=32/, "R1's own G0/0 address: not routed out, so G0/0's outbound ACL does not apply");
+  assert.match(go("C:\\>", "ping 10.2.2.80"), /Destination net unreachable/, "traffic routed out G0/0 meets it");
+});
+
+test("OSPF priority 0 at both ends of a broadcast link: no DR, so the routers stay 2WAY and install no routes", () => {
+  const { go } = lab([["R1#", "show ip ospf neighbor"], ["R2#", "show ip ospf neighbor"]]);
+  for (const h of ["R1", "R2"]) { go(h + "(config)#", "interface g0/0"); go(h + "(config-if)#", "ip ospf priority 0"); go(h + "#", "clear ip ospf process"); }
+  assert.match(go("R1#", "show ip ospf neighbor"), /^2\.2\.2\.2 +0 +2WAY\/DROTHER/m);
+  assert.match(go("R2#", "show ip ospf neighbor"), /^1\.1\.1\.1 +0 +2WAY\/DROTHER/m);
+  assert.match(go("R1#", "show ip ospf interface g0/0"), /Neighbor Count is 1, Adjacent neighbor count is 0/);
+  assert.doesNotMatch(go("R1#", "show ip route ospf"), /^O /m);
+  go("R2(config)#", "interface g0/0"); go("R2(config-if)#", "ip ospf priority 1");
+  assert.match(go("R1#", "show ip ospf neighbor"), /^2\.2\.2\.2 +1 +FULL\/DR/m, "one router able to be DR: it is elected and both go FULL");
 });

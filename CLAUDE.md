@@ -88,6 +88,23 @@ After the hello timer fix, a sweep found the same fault across the simulator: R1
 (an area or passive change, OSPF removed, a shut port, an MTU or a duplicate router ID, CDP or LLDP off, an ACL).
 Guard: peerEnd() in cli-lab/devsim.js finds the device at the other end of a cable when the lab has it (it makes the
 device if the lab names it but has not used it yet), and link state, OSPF, CDP, LLDP and the ping path read it. The
-"far end counts" test in tests/unit/cli-output.test.js covers each case. When the far device is not in the lab, the
-example neighbor is assumed to be set up to match. Every CLI lab lab and drill answer is also replayed through the
+"far end counts" test in tests/unit/cli-output.test.js covers each case. When the far device is not in the lab, peerOspf()
+assumes a neighbor with known defaults (router ID 2.2.2.2, area 0, MTU 1500, broadcast, hello 10), so a change made
+only on R1 still meets its consequence. Every CLI lab lab and drill answer is also replayed through the
 simulator and must print no IOS error.
+
+### Reset state after noting what was there
+`clear ip ospf process` released the MTU hold before it noted which neighbors were up, so it logged no neighbor going
+down, and a fallback then logged the wrong reason ("Dead timer expired"). Guard: the restart handler notes the
+neighbors first, then resets; tests check the restarted router logs "Interface down or detached" and its neighbor
+logs "FULL to INIT, 1-Way". Read the whole output of any example that changes after a simulator edit.
+
+### Console lines belong to the learner
+Log lines from one device now wait at the other devices' prompts. Anything the app runs without the learner seeing it
+(the exam lab's grader and hidden setup, an example's hidden setup) would have swallowed them or given a fault away.
+Guard: those callers pass `{ quiet: true }` to DEV.run; a test checks a quiet command leaves the lines waiting.
+
+### Check the checker
+A fuzzer that reports zero problems may be matching nothing, and an ACL check reported a simulator bug that was its own
+regex reading "standard" as the ACL name. Guard: a checking script prints a tally of what it saw (states, cases), and
+a failure is reproduced directly against the simulator before it is called a bug.

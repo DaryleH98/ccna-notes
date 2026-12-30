@@ -43,7 +43,8 @@ const LAB = (() => {
       dev0 = DEV.create(q.dev, sol, prompts.length ? prompts : [q.dev]);
     }
     const sess = {}; devs.forEach(p => { sess[keyOf(p)] = { host: hostOf(p), mode: modeOfPrompt(p) }; });
-    for (const [p, l] of q.pre || []) { try { DEV.run(dev0, modeOfPrompt(p), l, p); } catch (e) { /* a fault line the model does not know is skipped */ } }
+    // the lab's hidden setup (a fault to find) runs quietly: its console lines would give the fault away
+    for (const [p, l] of q.pre || []) { try { DEV.run(dev0, modeOfPrompt(p), l, p, { quiet: true }); } catch (e) { /* a fault line the model does not know is skipped */ } }
     const st = { dev: dev0, active: keyOf(devs[0]), lines: [], devs: devs.map(keyOf), multi: devs.length > 1 };
     st.prompt = k => { const x = sess[k || st.active]; return promptOf(x.host, x.mode); };
     st.use = k => { if (sess[k]) st.active = k; };
@@ -72,7 +73,8 @@ const LAB = (() => {
       // a check runs on the device it names (a ticket can have several), at the privileged EXEC prompt
       let out = "";
       const k = ch.dev || st.devs[0];
-      try { out = Array.from(DEV.run(st.dev, "exec", ch.show, k + "#") || []).join("\n"); } catch (e) { out = ""; }
+      // the grader's own show commands leave the learner's console as it is (waiting log lines stay for the learner)
+      try { out = Array.from(DEV.run(st.dev, "exec", ch.show, k + "#", { quiet: true }) || []).join("\n"); } catch (e) { out = ""; }
       const hit = new RegExp(ch.re, "m").test(out);
       return ch.not ? !hit : hit;   // not: passes when the output does not show it (a wrong line that must be gone)
     });

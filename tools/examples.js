@@ -102,7 +102,7 @@ function build() {
     const tx = JSON.parse(cli.run(`(() => { const setup = ${JSON.stringify(setup)}, s = ${JSON.stringify(ex.steps)}, all = [...setup, ...s], fresh = ${!!ex.fresh};
       const d = DEV.create(all[0][0], all.map((x, k) => fresh || k < setup.length ? x[1] : ""), all.map(x => x[0]));
       const modeOf = ${modeOf.toString()};
-      for (const [p, l] of setup) DEV.run(d, modeOf(p), l, p);
+      for (const [p, l] of setup) DEV.run(d, modeOf(p), l, p, { quiet: true });   // hidden setup builds the scene; its console lines are not shown
       return JSON.stringify(s.map(([p, l]) => [p + l, ...DEV.run(d, modeOf(p), l, p).map(x => typeof x === "string" ? x : x.t || "")])); })()`));
     tx.forEach((lines, k) => { const bad = lines.slice(1).find(x => ERR.test(x)); if (bad && !(ex.expectError || []).includes(k)) problems.push(`${where}: "${lines[0]}" printed an IOS error: ${bad}`); });
     // a show that prints nothing verifies nothing, and usually means a filter or a command the simulator got wrong
