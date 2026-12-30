@@ -17,6 +17,8 @@ const cov = {};   // file -> Uint8Array of covered bytes (1 = ran), plus a set o
 for (const d of dirs) for (const f of fs.readdirSync(d)) {
   let j; try { j = JSON.parse(fs.readFileSync(path.join(d, f), "utf8")); } catch (e) { continue; }
   for (const s of (j.result || j)) {
+    // a temporary copy of the repo (a build test's) may have been edited: its offsets need not match, so it is not counted
+    if (/^file:\/\/\/tmp\//.test(s.url || "")) continue;
     let file = norm(s.url || ""); if (!want(file)) continue; file = canon(file);
     const src = fs.readFileSync(path.join(ROOT, file), "utf8");
     const c = cov[file] || (cov[file] = { src, ran: new Uint8Array(src.length), blocks: new Map() });
@@ -26,9 +28,16 @@ for (const d of dirs) for (const f of fs.readdirSync(d)) {
     const ranges = s.functions.flatMap(fn => fn.ranges).sort((a, b) => (b.endOffset - b.startOffset) - (a.endOffset - a.startOffset));
     for (const r of ranges) counts.fill(r.count, r.startOffset, Math.min(r.endOffset, src.length));
     for (let i = 0; i < src.length; i++) if (counts[i] > 0) c.ran[i] = 1;
-    // blocks: every function and branch V8 tracks; a block is covered if any run entered it
-    for (const fn of s.functions) for (const r of fn.ranges) { const k = r.startOffset + "-" + r.endOffset; c.blocks.set(k, (c.blocks.get(k) || 0) + r.count); }
+    // blocks: every function and branch V8 tracks. V8 reports a nested range only where its count differs from the
+    // range around it, so a block absent from a run ran as often as its parent there: each run is kept, and a block's
+    // count in a run is read from the innermost range that run reported (below, once every block is known)
+    for (const fn of s.functions) for (const r of fn.ranges) { const k = r.startOffset + "-" + r.endOffset; if (!c.blocks.has(k)) c.blocks.set(k, 0); }
+    (c.runs = c.runs || []).push(counts);
   }
+}
+for (const c of Object.values(cov)) {
+  for (const k of c.blocks.keys()) { const at = +k.split("-")[0]; if (c.runs.some(r => r[at] > 0)) c.blocks.set(k, 1); }
+  delete c.runs;
 }
 const rows = [];
 let T = 0, C = 0, BT = 0, BH = 0;

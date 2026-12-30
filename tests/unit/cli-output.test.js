@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 const { load, CLI, ROOT } = require("../lib/load");
 const plain = x => JSON.parse(JSON.stringify(x));
 const cli = load("cli-lab", CLI);
-for (const f of ["cmdinfo.js", "devsim.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, "cli-lab", f), "utf8"), cli, { filename: f });
+for (const f of ["cmdinfo.js", "devsim.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, "cli-lab", f), "utf8"), cli, { filename: "cli-lab/" + f });
 cli.run("var IOSDB = buildIosDb(ITEMS);");
 const { DEV, describe } = cli.run("({ DEV, describe })");
 const run = (d, mode, line) => plain(DEV.run(d, mode, line));

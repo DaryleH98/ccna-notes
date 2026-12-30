@@ -13,8 +13,8 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - core.js, style.css, glossary.js, objectives.js, modes.js and examples.js must stay identical in anki/ and cli-lab/.
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
-- `npm run coverage` reports coverage of the site's scripts (unit and Chromium e2e merged). The target is 90% of
-  blocks (78.6% when the tool was added, lines 97.8%); a change must not lower it. Lines alone flatter this code,
+- `npm run coverage` reports coverage of the site's scripts (unit and Chromium e2e merged). The target is close to 100%
+  of blocks (92.6% now, lines 98.2%); a change must not lower it. Lines alone flatter this code,
   whose handlers are long single lines. Service workers (sw.js) are not measured: page coverage cannot see them.
 
 ## Lessons
@@ -115,7 +115,16 @@ a failure is reproduced directly against the simulator before it is called a bug
 ### Search before you write
 A new seeding rule for networks a lab pings duplicated remoteRoutes(), which already did it; the real bug was that
 routes learned from a real R2 replaced the seeded ones. Guard: grep for the behavior (its output, its comment words)
-before adding a mechanism, and a test covers the lab with R2 present as well as without.
+before adding a mechanism, and a test covers the lab with R2 present as well as without. It happened twice: an FHRP
+address seeder duplicated alignGateways(), whose real gaps were a drill with no interface line and handing a router
+the group's own address. Fix the existing function; tests/unit/ios-behaviors.test.js covers its cases.
+
+### Measure the measurement
+Coverage first read 78.6% of blocks. Two faults in the tool, not the tests: V8 reports a nested block only where its
+count differs from its parent's, so a block absent from a run had in fact run; and cli-output.test.js named its scripts
+by bare file name, so the main simulator tests were not counted at all. Correctly read it was 91.6%. Guard: the report
+takes each block's count from the innermost range a run reported, scripts are loaded under their repo path, and a
+number that disagrees with what the tests plainly run is a bug in the measurement until shown otherwise.
 
 ### An example must answer its own card
 The HSRP card asked for G0/0 and 10.1.1.1; its example used G0/1 and 192.168.1.254 because 10.1.1.1 did not fit the

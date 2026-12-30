@@ -1,0 +1,166 @@
+// What IOS prints, case by case: each row types commands into the simulator and checks the output a real device gives.
+// Rows are grouped by feature; a row names the IOS behavior it pins down, so a failure says which fact went wrong.
+const test = require("node:test"), assert = require("node:assert/strict");
+const { load } = require("../lib/load");
+const sim = load("cli-lab", ["core.js", "match.js", "devsim.js"]);
+const DEV = sim.run("DEV");
+const modeOf = p => /^[A-Z]:\\>$/.test(p) ? "windows" : /\$\s*$/.test(p) ? "linux" : (p.match(/\(([a-z0-9-]+)\)#$/) || [, p.endsWith("#") ? "exec" : "user"])[1];
+// a lab: the steps are the lab text (as the CLI lab passes it), typed in order; returns the last step's output
+function lab(steps) {
+  const text = steps.filter(s => s[2] !== "typed"), d = DEV.create(steps[0][0], text.map(s => s[1]), text.map(s => s[0]));
+  let out = "";
+  for (const [p, l] of steps) out = Array.from(DEV.run(d, modeOf(p), l, p) || []).map(x => typeof x === "string" ? x : x.t || "").join("\n");
+  return out;
+}
+// a row: [behavior, steps, ...checks]; a check is a RegExp the last output must match, or ["not", RegExp]
+function rows(group, list) {
+  test(group, () => {
+    for (const [what, steps, ...checks] of list) {
+      const out = lab(steps);
+      for (const c of checks) {
+        if (Array.isArray(c)) assert.doesNotMatch(out, c[1], `${what}\n--- output ---\n${out}`);
+        else assert.match(out, c, `${what}\n--- output ---\n${out}`);
+      }
+    }
+  });
+}
+const R = "R1(config)#", RI = "R1(config-if)#", RL = "R1(config-line)#", S = "SW1(config)#", SI = "SW1(config-if)#";
+
+rows("show interfaces: each kind of interface as IOS describes it", [
+  ["a loopback has no MAC address, and its own MTU, bandwidth and delay",
+    [[R, "interface loopback 0"], [RI, "ip address 1.1.1.1 255.255.255.255"], ["R1#", "show interfaces loopback 0"]],
+    /^Loopback0 is up, line protocol is up\n  Hardware is Loopback\n  Internet address is 1\.1\.1\.1\/32\n  MTU 1514 bytes, BW 8000000 Kbit\/sec, DLY 5000 usec,/, ["not", /duplex|address is [0-9a-f]{4}\./]],
+  ["an SVI, typed with a space (show interfaces vlan 10)",
+    [[S, "interface vlan 10"], [SI, "ip address 192.168.10.2 255.255.255.0"], [SI, "no shutdown"], ["SW1#", "show interfaces vlan 10"]],
+    /^Vlan10 is up, line protocol is up\n  Hardware is EtherSVI, address is \S+ \(bia \S+\)\n  Internet address is 192\.168\.10\.2\/24/, ["not", /duplex/]],
+  ["speed and duplex set by hand",
+    [[S, "interface fa0/3"], [SI, "speed 10"], [SI, "duplex half"], ["SW1#", "show interfaces fa0/3"]], /^  Half-duplex, 10Mb\/s, media type is 10\/100BaseTX$/m],
+  ["a shut interface", [[R, "interface g0/1"], [RI, "shutdown"], ["R1#", "show interfaces g0/1"]], /^GigabitEthernet0\/1 is administratively down, line protocol is down$/m],
+  ["an interface the device does not have", [["R1#", "show interfaces g0/9"]], /% Invalid input detected at '\^' marker\./],
+  ["a tunnel with a description and no source yet",
+    [[R, "interface tunnel 1"], [RI, "description to HQ"], ["R1#", "show interfaces tunnel 1"]], /^Tunnel1 is up, line protocol is down\n  Hardware is Tunnel\n  Description: to HQ$/m],
+  ["a routed port in show interfaces status", [[S, "interface g0/2"], [SI, "no switchport"], ["SW1#", "show interfaces status"]], /^Gi0\/2 +notconnect +routed /m],
+]);
+
+rows("users and lines: each line block keeps its own settings", [
+  ["username secret: type 5 by default, as enable secret; privilege shown",
+    [[R, "username admin privilege 15 secret Cisco123"], ["R1#", "show running-config | include username"]], /^username admin privilege 15 secret 5 \$1\$\S{4}\$\S{22}$/m],
+  ["username password: type 0, in clear", [[R, "username bob password cisco"], ["R1#", "show running-config | include username"]], /^username bob password 0 cisco$/m],
+  ["username password with service password-encryption: type 7",
+    [[R, "username bob password cisco"], [R, "service password-encryption"], ["R1#", "show running-config | include username"]], /^username bob password 7 [0-9A-F]+$/m],
+  ["algorithm-type scrypt: type 9", [[R, "username eve algorithm-type scrypt secret Pa55"], ["R1#", "show running-config | include username"]], /^username eve secret 9 \$9\$\S{14}\$\S{43}$/m],
+  ["algorithm-type sha256: type 8", [[R, "username eve algorithm-type sha256 secret Pa55"], ["R1#", "show running-config | include username"]], /^username eve secret 8 \$8\$/m],
+  ["line vty 0 4 configures lines 0 to 4 only",
+    [[R, "line vty 0 4"], [RL, "login local"], [RL, "access-class 5 in"], ["R1#", "show running-config | section line vty"]],
+    /^line vty 0 4\n access-class 5 in\n login local\nline vty 5 15\n login$/m],
+  ["line vty 0 15 configures both blocks; a later line vty 5 15 changes only that one",
+    [[R, "line vty 0 15"], [RL, "transport input ssh"], [R, "line vty 5 15"], [RL, "login local"], ["R1#", "show running-config | section line vty"]],
+    /^line vty 0 4\n login\n transport input ssh\nline vty 5 15\n login local\n transport input ssh$/m],
+  ["a vty password, encrypted by service password-encryption",
+    [[R, "line vty 0 4"], [RL, "password cisco"], [RL, "login"], [R, "service password-encryption"], ["R1#", "show running-config | section line vty"]],
+    /^line vty 0 4\n password 7 [0-9A-F]+\n login\nline vty 5 15\n login$/m],
+  ["a TACACS+ key, encrypted by service password-encryption",
+    [[R, "tacacs server T1"], ["R1(config-server-tacacs)#", "address ipv4 10.0.0.9"], ["R1(config-server-tacacs)#", "key Secret1"], [R, "service password-encryption"], ["R1#", "show running-config | section tacacs"]],
+    /^tacacs server T1\n address ipv4 10\.0\.0\.9\n key 7 [0-9A-F]+$/m],
+]);
+
+rows("routing and services in the running config and the tables", [
+  ["HSRP priority and preempt", [[R, "interface g0/1"], [RI, "standby 1 ip 192.168.1.254"], [RI, "standby 1 priority 110"], [RI, "standby 1 preempt"], ["R1#", "show running-config interface g0/1"]],
+    /^ standby 1 ip 192\.168\.1\.254\n standby 1 priority 110\n standby 1 preempt$/m],
+  ["EIGRP router ID and a passive interface", [[R, "router eigrp 100"], ["R1(config-router)#", "eigrp router-id 9.9.9.9"], ["R1(config-router)#", "passive-interface g0/1"], ["R1#", "show running-config | section eigrp"]],
+    /^router eigrp 100\n(?: network .*\n)* passive-interface GigabitEthernet0\/1\n eigrp router-id 9\.9\.9\.9$/m],
+  ["a NAT pool by prefix length, and PAT to it", [[R, "ip nat pool P 203.0.113.10 203.0.113.20 prefix-length 24"], [R, "ip nat inside source list 1 pool P overload"], ["R1#", "show running-config | include ip nat"]],
+    /^ip nat pool P 203\.0\.113\.10 203\.0\.113\.20 prefix-length 24\nip nat inside source list 1 pool P overload$/m],
+  ["a static route with an exit interface, a next hop and a distance",
+    [[R, "ip route 10.9.9.0 255.255.255.0 g0/0 10.0.12.2 5"], ["R1#", "show ip route 10.9.9.1"]],
+    /^Routing entry for 10\.9\.9\.0\/24\n  Known via "static", distance 5, metric 0\n  Routing Descriptor Blocks:\n  \* 10\.0\.12\.2, via GigabitEthernet0\/0$/m],
+  ["the same route in the table and the running config",
+    [[R, "ip route 10.9.9.0 255.255.255.0 g0/0 10.0.12.2 5"], ["R1#", "show ip route static"]], /^S        10\.9\.9\.0\/24 \[5\/0\] via 10\.0\.12\.2, GigabitEthernet0\/0$/m],
+  ["a host on a connected LAN", [["R1#", "show ip route 192.168.1.5"]], /Known via "connected", distance 0, metric 0 \(connected, via interface\)\n  Routing Descriptor Blocks:\n  \* directly connected, via GigabitEthernet0\/1/],
+  ["SPAN of received traffic only", [[S, "monitor session 1 source interface fa0/5 rx"], [S, "monitor session 1 destination interface fa0/10"], ["SW1#", "show monitor session 1"]],
+    /Source Ports +:\n +RX +: Fa0\/5\nDestination Ports +: Fa0\/10/],
+  ["SPAN in the running config", [[S, "monitor session 1 source interface fa0/5 rx"], ["SW1#", "show running-config | include monitor"]], /^monitor session 1 source interface Fa0\/5 rx$/m],
+  ["a SPAN session that does not exist", [["SW1#", "show monitor session 2"]], /^No SPAN configuration is present in the system\.$/m],
+  ["NTP master: synchronized to its own clock, marked as the peer",
+    [[R, "ntp master 4"], ["R1#", "show ntp associations"]], /^\*~127\.127\.1\.1 +\.LOCL\. +3 /m],
+  ["NTP master: the status names the same reference", [[R, "ntp master 4"], ["R1#", "show ntp status"]], /^Clock is synchronized, stratum 4, reference is 127\.127\.1\.1$/m],
+  ["ntp master with no stratum is stratum 8", [[R, "ntp master"], ["R1#", "show running-config | include ntp"]], /^ntp master$/m],
+  ["a loopback not in any network statement: OSPF is not enabled on it",
+    [[R, "interface loopback 0"], [RI, "ip address 1.1.1.1 255.255.255.255"], ["R1#", "show ip ospf interface loopback 0"]], /^%OSPF: OSPF not enabled on Loopback0$/m],
+]);
+
+const R2 = "R2(config)#", R2I = "R2(config-if)#", S2 = "SW2(config)#";
+// R2 on R1's LAN, so the two routers can form a first hop redundancy group
+const lan2 = [[R2, "interface g0/1"], [R2I, "ip address 192.168.1.2 255.255.255.0"]];
+
+rows("VRRP and HSRP: the group elects across both routers, and each console logs its own change", [
+  ["VRRP preempts by default: a router that joins with the same priority and a higher address takes over",
+    [[R, "interface g0/1"], [RI, "vrrp 1 ip 192.168.1.254"], ...lan2, [R2I, "vrrp 1 ip 192.168.1.254"], ["R1#", "show vrrp brief"]],
+    /%VRRP-6-STATECHANGE: GigabitEthernet0\/1 Grp 1 state Master -> Backup\n/, /^Gi0\/1 +1 +100 3609 +Y  Backup  192\.168\.1\.2 +192\.168\.1\.254$/m],
+  ["VRRP: R2 lowers its priority, so R1 preempts back and logs it",
+    [[R, "interface g0/1"], [RI, "vrrp 1 ip 192.168.1.254"], ...lan2, [R2I, "vrrp 1 ip 192.168.1.254"], ["R1#", "show vrrp brief"], [R2I, "vrrp 1 priority 50"], ["R1#", "show vrrp brief"]],
+    /state Backup -> Master\n/, /^Gi0\/1 +1 +100 3609 +Y  Master  192\.168\.1\.1 +192\.168\.1\.254$/m],
+  ["VRRP: R2's own console logs giving up Master",
+    [[R, "interface g0/1"], [RI, "vrrp 1 ip 192.168.1.254"], ...lan2, [R2I, "vrrp 1 ip 192.168.1.254"], [R2I, "vrrp 1 priority 50"]], /state Master -> Backup$/m],
+  ["VRRP with no vrrp 1 preempt: the better router stays Backup",
+    [[R, "interface g0/1"], [RI, "vrrp 1 ip 192.168.1.254"], ...lan2, [R2I, "no vrrp 1 preempt"], [R2I, "vrrp 1 ip 192.168.1.254"], [R2I, "vrrp 1 priority 200"], ["R2#", "show vrrp brief"]],
+    /^Gi0\/1 +1 +200 \d+ +N  Backup  192\.168\.1\.1 /m],
+  ["VRRP: the address owner has priority 255 and goes straight to Master",
+    [[R, "interface g0/1"], [RI, "vrrp 1 ip 192.168.1.1"], ["R1#", "show vrrp brief"]], /^Gi0\/1 +1 +255 3004  Y    Y  Master  192\.168\.1\.1 +192\.168\.1\.1$/m],
+  ["VRRP: the owner's Init -> Master log", [[R, "interface g0/1"], [RI, "vrrp 1 ip 192.168.1.1"]], /state Init -> Master$/m, ["not", /Backup/]],
+  ["VRRP: a group address outside the interface's subnet stays in Init",
+    [[R, "interface g0/1"], [RI, "vrrp 1 ip 10.9.9.1", "typed"], ["R1#", "show vrrp brief"]], /^Gi0\/1 +1 +100 3609 +Y  Init    0\.0\.0\.0 +10\.9\.9\.1$/m],
+  ["a lab whose group address is on another LAN: the interface is on that LAN (R1 .1), not the owner",
+    [[R, "interface g0/1"], [RI, "vrrp 1 ip 10.9.9.254"], ["R1#", "show vrrp brief"]], /^Gi0\/1 +1 +100 3609 +Y  Master  10\.9\.9\.1 +10\.9\.9\.254$/m],
+  ["and when the group address is .1, R1 takes .3 so it does not own the group",
+    [[R, "interface g0/1"], [RI, "vrrp 1 ip 10.9.9.1"], ["R1#", "show vrrp brief"]], /^Gi0\/1 +1 +100 3609 +Y  Master  10\.9\.9\.3 +10\.9\.9\.1$/m],
+  ["a drill typed at R1(config-if)# with no interface line: G0/0 is on the group's LAN",
+    [[RI, "standby 1 ip 10.1.1.1"], ["R1#", "show standby brief"]], /^Gi0\/0 +1 +100 +Active +local +unknown +10\.1\.1\.1$/m],
+  ["HSRP: R2 with priority 150 and preempt takes Active; R1 logs Active -> Speak -> Standby",
+    [[R, "interface g0/1"], [RI, "standby 1 ip 192.168.1.254"], ...lan2, [R2I, "standby 1 ip 192.168.1.254"], [R2I, "standby 1 priority 150"], [R2I, "standby 1 preempt"], ["R1#", "show standby brief"]],
+    /state Active -> Speak\n.*state Speak -> Standby\n/, /^Gi0\/1 +1 +100 +Standby 192\.168\.1\.2 +local +192\.168\.1\.254$/m],
+]);
+
+rows("saving: reload asks only when the running config changed, and the startup config keeps what was saved", [
+  ["a change, then reload: asked to save", [[R, "hostname X"], ["R1#", "reload"]], /^System configuration has been modified\. Save\? \[yes\/no\]: no\nProceed with reload\? \[confirm\]$/m],
+  ["saved, then reload: not asked", [[R, "hostname X"], ["R1#", "copy running-config startup-config"], ["R1#", "reload"]], /^Proceed with reload\? \[confirm\]$/, ["not", /modified/]],
+  ["nothing changed: not asked", [["R1#", "reload"]], ["not", /modified/]],
+  ["the startup config still has the old hostname until saved", [[R, "hostname EDGE"], ["R1#", "show startup-config | include hostname"]], /^hostname R1$/m],
+  ["write memory saves it", [[R, "hostname EDGE"], ["R1#", "write memory"], ["R1#", "show startup-config | include hostname"]], /^hostname EDGE$/m],
+  ["erased: there is no startup config", [["R1#", "write erase"], ["R1#", "show startup-config"]], /^startup-config is not present$/m],
+]);
+
+rows("switch features from both switches and every port state", [
+  ["port security restrict: a violation is logged and counted, the port stays up",
+    [[S, "interface fa0/1"], [SI, "switchport mode access"], [SI, "switchport port-security"], [SI, "switchport port-security violation restrict"], [SI, "switchport port-security mac-address 0000.1111.2222"], ["SW1#", "show port-security interface fa0/1"]],
+    /Port Status +: Secure-up\nViolation Mode +: Restrict/, /Security Violation Count +: 1/],
+  ["port security shutdown: the port goes err-disabled",
+    [[S, "interface fa0/1"], [SI, "switchport mode access"], [SI, "switchport port-security"], [SI, "switchport port-security mac-address 0000.1111.2222"], ["SW1#", "show interfaces status err-disabled"]],
+    /^Fa0\/1 +err-disabled psecure-violation/m],
+  ["a trunk's native VLAN and allowed list",
+    [[S, "interface g0/1"], [SI, "switchport mode trunk"], [SI, "switchport trunk native vlan 99"], [SI, "switchport trunk allowed vlan 10,20"], ["SW1#", "show interfaces g0/1 switchport"]],
+    /Negotiation of Trunking: On\n/, /Trunking Native Mode VLAN: 99 \(VLAN0099\)/, /Trunking VLANs Enabled: 10,20/],
+  ["the native VLAN mismatch CDP log", [[S, "interface g0/1"], [SI, "switchport mode trunk"], [SI, "switchport trunk native vlan 99"]], /%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0\/1 \(99\), with SW2 GigabitEthernet0\/1 \(1\)\./],
+  ["storm control on a port, and a port without it",
+    [[S, "interface fa0/5"], [SI, "storm-control broadcast level 20.00"], ["SW1#", "show storm-control fa0/5"]], /^Fa0\/5 +Forwarding +20\.00% +20\.00% +0\.00%$/m],
+  ["storm control off: inactive at 100%", [["SW1#", "show storm-control fa0/6"]], /^Fa0\/6 +inactive +100\.00% +100\.00% +0\.00%$/m],
+  ["an EtherChannel member whose far end is shut is down (D)",
+    [[S, "interface range g0/1 - 2"], ["SW1(config-if-range)#", "channel-group 1 mode active"], [S2, "interface range g0/1 - 2"], ["SW2(config-if-range)#", "channel-group 1 mode active"], [S2, "interface g0/2"], ["SW2(config-if)#", "shutdown"], ["SW1#", "show etherchannel summary"]],
+    /Po1\(SU\) +LACP +Gi0\/1\(P\) +Gi0\/2\(D\)/],
+  ["portfast by default: an access port shows it enabled", [[S, "spanning-tree portfast default"], ["SW1#", "show spanning-tree interface fa0/1 portfast"]], /^VLAN0010 +enabled$/m],
+  ["no portfast: disabled", [["SW1#", "show spanning-tree interface fa0/1 portfast"]], /^VLAN0010 +disabled$/m],
+]);
+
+rows("router interfaces and services", [
+  ["IPv6 not enabled on an interface", [["R1#", "show ipv6 interface g0/1"]], /^GigabitEthernet0\/1 is up, line protocol is up\n  IPv6 is not enabled$/],
+  ["no IPv4 address: IP processing disabled", [[R, "interface g0/2"], [RI, "no shutdown"], ["R1#", "show ip interface g0/2"]], /^  Internet protocol processing disabled$/m],
+  ["NAT inside shown on the interface", [[R, "interface g0/1"], [RI, "ip nat inside"], ["R1#", "show ip interface g0/1"]], /^  IP NAT inside$/m],
+  ["CDP off: neighbors and the global settings both say so", [[R, "no cdp run"], ["R1#", "show cdp"]], /^% CDP is not enabled$/],
+  ["CDP global settings", [["R1#", "show cdp"]], /^Global CDP information:\n {8}Sending CDP packets every 60 seconds\n {8}Sending a holdtime value of 180 seconds\n {8}Sending CDPv2 advertisements is  enabled$/],
+  ["no ip domain-name removes the domain", [[R, "no ip domain-name lab.local"], ["R1#", "show hosts"]], /^Default domain is not set$/m],
+  ["no ip domain lookup is not a domain called lookup", [[R, "no ip domain lookup"], ["R1#", "show hosts"]], /^Default domain is lab\.local\nName\/address lookup uses static mappings$/m],
+  ["a QoS policy: priority and a bandwidth share of the link",
+    [[R, "class-map VOICE"], ["R1(config-cmap)#", "match dscp ef"], [R, "policy-map WAN"], ["R1(config-pmap)#", "class VOICE"], ["R1(config-pmap-c)#", "priority 512"], ["R1(config-pmap)#", "class class-default"], ["R1(config-pmap-c)#", "bandwidth percent 25"],
+      [R, "interface g0/0"], [RI, "service-policy output WAN"], ["R1#", "show policy-map interface g0/0"]],
+    /Service-policy output: WAN/, /Class-map: VOICE \(match-all\)\n      0 packets, 0 bytes\n      Match: dscp ef \(46\)\n      Priority: 512 kbps, burst bytes 12800/, /bandwidth 25% \(250000 kbps\)/],
+]);
