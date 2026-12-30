@@ -283,7 +283,7 @@ function render(focus) {
     return;
   }
   if (mode === "today") {
-    const tk = new Date().toDateString(), done = ITEMS.filter(i => S(i.id) && new Date(S(i.id).t).toDateString() === tk), weak = done.filter(i => S(i.id).r <= 2);
+    const tk = new Date().toDateString(), done = ITEMS.filter(i => S(i.id) && new Date(S(i.id).t).toDateString() === tk), weak = done.filter(i => S(i.id).r <= 2).sort((a, b) => S(a.id).r - S(b.id).r);   /* Again first, as in Anki */
     st.innerHTML = `<div class="panel"><h3>Today: ${done.length} drills · ${weak.length} to drill again</h3><div class="list">${weak.map(i => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(i.id).r === 1 ? "again" : "hard"})">${S(i.id).r === 1 ? "Again" : "Hard"} · D${i.day}</span>${esc(i.kind === "lab" ? i.f : i.kind === "output" ? i.q : i.kind === "recall" ? i.q : i.task)}</summary>${i.kind === "lab" || i.kind === "build" || i.kind === "fault" ? configBlock(i) : i.kind === "type" ? `<pre class="term"><span class="pr">${esc(i.p)}</span>${esc(alts(i.ans)[0])}</pre>` : i.kind === "output" ? `<pre class="out">${esc(i.x)}</pre><p class="ok">${esc(i.o[i.c])}</p>` : `<code>${esc(i.a)}</code>`}</details>`).join("") || `<p class="foot">Nothing missed today.</p>`}</div></div>`;
     return;
   }

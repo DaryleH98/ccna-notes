@@ -87,3 +87,37 @@ test("simlet questions: choose up to the number asked, tap again to take one bac
   await ctx.close();
   assert.deepEqual(env.problems.splice(0), []);
 });
+
+const endNow = async p => { await p.click('[data-start="diag"]'); await p.waitForSelector("#endx"); p.once("dialog", d => d.accept()); await p.click("#endx"); await p.waitForSelector("#tohome"); };
+test("after an exam, the practice home links to the last result, which opens it again", async () => {
+  const { ctx, p } = await open(() => localStorage.setItem("jitl_tracker_v1", JSON.stringify({ done: 40, daySet: true })));
+  await endNow(p);
+  await p.click("#tohome");
+  await p.click("#lastres");
+  assert.ok(await p.isVisible("#tohome"), "the result is on screen again");
+  assert.ok(await p.isVisible("#askexam"));
+  await ctx.close();
+});
+
+test("on a phone with a share sheet, the results are sent with Review with Claude", async () => {
+  const { ctx, p } = await open(() => { localStorage.setItem("jitl_tracker_v1", JSON.stringify({ done: 40, daySet: true })); window.__shared = []; navigator.share = o => { window.__shared.push(o.text); return Promise.resolve(); }; });
+  await endNow(p);
+  assert.equal((await p.textContent("#askexam")).trim(), "Review with Claude");
+  await p.click("#askexam");
+  assert.match(await p.textContent("#askmsg"), /pick Claude in the share sheet/);
+  assert.match(await p.evaluate(() => window.__shared[0]), /CCNA/);
+  await ctx.close();
+});
+
+test("the exam history comes back from the device's backup copy when the browser's storage is wiped (as iOS can)", async () => {
+  const { ctx, p } = await open(() => localStorage.setItem("jitl_tracker_v1", JSON.stringify({ done: 40, daySet: true })));
+  await endNow(p);
+  const n = await p.evaluate(() => EX.history.length);
+  assert.ok(n >= 1);
+  await p.waitForTimeout(300);   // the backup copy is written in the background
+  await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await p.reload(); await p.waitForSelector("[data-start]");
+  await p.waitForFunction(k => typeof EX !== "undefined" && EX.history.length === k, n, { timeout: 10000 });
+  assert.match(await p.textContent("#exam"), /Your results[\s\S]*Diagnostic/);
+  await ctx.close();
+});

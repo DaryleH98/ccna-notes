@@ -14,7 +14,7 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
 - `npm run coverage` reports coverage of the site's scripts (unit and Chromium e2e merged). The target is close to 100%
-  of blocks (94.9% now, lines 98.4%); a change must not lower it. Lines alone flatter this code,
+  of blocks (95.2% now, lines 98.4%); a change must not lower it. Lines alone flatter this code,
   whose handlers are long single lines. Service workers (sw.js) are not measured: page coverage cannot see them.
 
 ## Lessons

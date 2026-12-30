@@ -202,7 +202,7 @@ function iosHelp(db, mode, line) {
     // after "do", the first word comes from privileged EXEC
     const base = !done.length && r.skip ? db.modes.exec : node;
     const ks = Object.values(base.kids).filter(k => (k.kw && k.kw.startsWith(low)) || (k.iface && k.iface.startsWith(low)));
-    if (!done.length && "do".startsWith(low) && /^(config|dhcp)/.test(mode) && low.length) ks.push({ kw: "do" });
+    if (!done.length && "do".startsWith(low) && /^(config|dhcp)/.test(mode) && low.length && !ks.some(k => k.kw === "do")) ks.push({ kw: "do" });   // once, even if a drill taught it
     return ks.length ? { lines: [sortKids(ks).map(labelOf).join("  ")] } : { lines: ["% Unrecognized command"] };
   }
   const ks = sortKids(Object.values(node.kids));

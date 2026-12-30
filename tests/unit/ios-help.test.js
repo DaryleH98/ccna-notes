@@ -56,3 +56,22 @@ test("the simulator and the answer check agree with IOS on the shortest abbrevia
   assert.equal(cli.run('accepts("sh ip int br", "show ip interface brief")'), true);
   assert.equal(cli.run('accepts("wr", "write")'), true);
 });
+
+const hint = (mode, line) => JSON.parse(JSON.stringify(cli.run(`wrongModeHint(IOSDB, ${JSON.stringify(mode)}, ${JSON.stringify(line)})`) || {}));
+test("help in the other modes, do listed once, and why a line was rejected", () => {
+  assert.match(help("config-rtr", "router-id ?"), /A\.B\.C\.D\s+Router ID in IP address format/);
+  assert.match(help("config", "ip nat pool P 10.0.0.1 10.0.0.9 netmask ?"), /A\.B\.C\.D\s+Network mask$/);
+  assert.match(help("config-server-tacacs", "address ipv4 ?"), /A\.B\.C\.D\s+IPv4 address of the server$/);
+  assert.equal(help("config", "d?"), "default  do", "do is listed once");
+  assert.match(help("config", "do ?"), /^  configure +Enter configuration mode$/m, "do lists the EXEC commands");
+  assert.match(help("nomode", "show ?"), /^% Unrecognized command$/);
+  assert.equal(tab("config", "do"), "do ");
+  assert.equal(tab("config", "interface gi"), "interface GigabitEthernet");
+  assert.equal(tab("config", "interface g0/"), null, "a number is not completed");
+  assert.match(hint("exec", "hostname R1").hint, /global configuration command\. At the # prompt, type configure terminal \(conf t\) first\./);
+  assert.match(hint("user", "show running-config").hint, /needs privileged EXEC \(#\)\. Type enable first\./);
+  assert.match(hint("user", "hostname R1").hint, /Type enable, then configure terminal first\./);
+  assert.match(hint("config", "show ip route").hint, /put do in front: do show ip route/);
+  assert.match(hint("config", "network 10.0.0.0 0.255.255.255 area 0").hint, /belongs in router configuration \(config-router\)#/);
+  assert.equal(hint("exec", "show clock").st, "valid", "a real command, just not this step's");
+});
