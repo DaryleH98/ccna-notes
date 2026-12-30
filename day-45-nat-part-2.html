@@ -135,7 +135,42 @@ R1(config)# ip nat inside source list 1 pool POOL</pre>
 R1(config)# ip nat inside source list 1 pool POOL overload          ! PAT using a pool</pre>
 <p>The keyword <code>overload</code> turns NAT into PAT.</p>
 <div class="think"><p>An apartment building with one street address. Mail still reaches the right person because each letter carries an apartment number, the port.</p></div></section><section><h2>Comparing the three</h2><table><thead><tr><th>Type</th><th>Mapping</th><th>Typical use</th></tr></thead><tbody><tr><td>Static NAT</td><td>one to one, permanent</td><td>servers reachable from outside</td></tr><tr><td>Dynamic NAT</td><td>one to one from a pool</td><td>rare today</td></tr><tr><td>PAT</td><td>many to one, by port</td><td>almost every network</td></tr></tbody></table></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>overload = PAT. Without it, a pool gives dynamic one to one NAT.</li><li>The ACL in a NAT command selects traffic. It does not filter.</li><li>Dynamic NAT fails when the pool is exhausted. PAT can serve thousands of hosts on one address.</li><li>ip nat inside source list 1 interface g0/1 overload uses the outside interface's own address.</li><li>Know the syntax order: ip nat inside source list ACL pool NAME [overload].</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>overload = PAT. Without it, a pool gives dynamic one to one NAT.</li><li>The ACL in a NAT command selects traffic. It does not filter.</li><li>Dynamic NAT fails when the pool is exhausted. PAT can serve thousands of hosts on one address.</li><li>ip nat inside source list 1 interface g0/1 overload uses the outside interface's own address.</li><li>Know the syntax order: ip nat inside source list ACL pool NAME [overload].</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: PAT: the whole LAN shares the outside interface's address</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#access-list 1 permit 192.168.1.0 0.0.0.255
+R1(config)#interface g0/1
+R1(config-if)#ip nat inside
+R1(config-if)#interface g0/0
+R1(config-if)#ip nat outside
+R1(config-if)#exit
+R1(config)#ip nat inside source list 1 interface g0/0 overload
+R1(config)#end
+*Dec 21 10:33:00.460: %SYS-5-CONFIG_I: Configured from console by console
+C:\&gt;ping 8.8.8.8
+
+Pinging 8.8.8.8 with 32 bytes of data:
+Reply from 8.8.8.8: bytes=32 time=1ms TTL=126
+Reply from 8.8.8.8: bytes=32 time=1ms TTL=126
+Reply from 8.8.8.8: bytes=32 time=1ms TTL=126
+Reply from 8.8.8.8: bytes=32 time=1ms TTL=126
+
+Ping statistics for 8.8.8.8:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 1ms, Maximum = 1ms, Average = 1ms
+R1#show ip nat translations
+Pro Inside global      Inside local       Outside local      Outside global
+icmp 10.0.12.1:1        192.168.1.10:1     8.8.8.8:1          8.8.8.8:1
+R1#show ip nat statistics
+Total active translations: 1 (0 static, 1 dynamic; 1 extended)
+Outside interfaces:
+  GigabitEthernet0/0
+Inside interfaces:
+  GigabitEthernet0/1
+Hits: 7  Misses: 1
+Dynamic mappings:
+-- Inside Source
+[Id: 1] access-list 1 interface GigabitEthernet0/0 overload refcount 1</pre><p class="devex-n">overload turns dynamic NAT into PAT: every inside host shares G0/0's address, and the router tells the flows apart by port. ACL 1 only selects which traffic to translate; it filters nothing.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>access-list 1 permit 192.168.1.0 0.0.0.255</code></td><td>selects hosts for NAT</td></tr><tr><td><code>ip nat pool POOL 203.0.113.1 203.0.113.5 prefix-length 24</code></td><td>public pool</td></tr><tr><td><code>ip nat inside source list 1 pool POOL</code></td><td>dynamic NAT</td></tr><tr><td><code>ip nat inside source list 1 pool POOL overload</code></td><td>PAT with a pool</td></tr><tr><td><code>ip nat inside source list 1 interface g0/1 overload</code></td><td>PAT on the interface address</td></tr><tr><td><code>show ip nat translations</code></td><td>shows port numbers for PAT</td></tr><tr><td><code>clear ip nat translation *</code></td><td>frees dynamic entries</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Dynamic NAT, then PAT</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app (also Dump Sim Q1209)</span><span>About 30 minutes</span><span>CLI Lab app: lab d45, d45b</span></div>

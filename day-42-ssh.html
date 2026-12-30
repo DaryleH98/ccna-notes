@@ -144,7 +144,70 @@ SW1(config-line)# access-class 1 in
 SW1(config-line)# exec-timeout 5 0</pre>
 <ul><li>The RSA key needs a non-default hostname and a domain name.</li><li>SSHv2 needs a modulus of at least 768 bits.</li>
 <li>login local uses the local username database. transport input ssh blocks Telnet. access-class limits who can try. exec-timeout logs out idle sessions.</li></ul></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>SSH prerequisites: hostname, ip domain name, crypto key generate rsa (768+ bits for v2), a local user, login local and transport input ssh on the vty lines.</li><li>Telnet TCP 23 is clear text. SSH TCP 22 is encrypted.</li><li>access-class applies an ACL to vty lines. ip access-group applies to interfaces.</li><li>A Layer 2 switch needs an SVI with an IP and ip default-gateway to be managed remotely.</li><li>show ip ssh confirms SSH is enabled and which version.</li><li>The other half of topic 4.1, the device as an AAA client, is on Day 48: aaa new-model, a tacacs server or radius server, then aaa authentication login default group tacacs+ local, so the local user still works when the server is down.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>SSH prerequisites: hostname, ip domain name, crypto key generate rsa (768+ bits for v2), a local user, login local and transport input ssh on the vty lines.</li><li>Telnet TCP 23 is clear text. SSH TCP 22 is encrypted.</li><li>access-class applies an ACL to vty lines. ip access-group applies to interfaces.</li><li>A Layer 2 switch needs an SVI with an IP and ip default-gateway to be managed remotely.</li><li>show ip ssh confirms SSH is enabled and which version.</li><li>The other half of topic 4.1, the device as an AAA client, is on Day 48: aaa new-model, a tacacs server or radius server, then aaa authentication login default group tacacs+ local, so the local user still works when the server is down.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on Router <span class="devex-k">(router)</span>: SSH from scratch, and why each step is needed</summary><pre class="devex-t">Router#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+Router(config)#crypto key generate rsa modulus 2048
+% Please define a hostname other than Router.
+Router(config)#hostname R1
+R1(config)#crypto key generate rsa modulus 2048
+% Please define a domain-name first.
+R1(config)#ip domain name lab.local
+R1(config)#crypto key generate rsa modulus 2048
+The name for the keys will be: R1.lab.local
+
+% The key modulus size is 2048 bits
+% Generating 2048 bit RSA keys, keys will be non-exportable...
+[OK] (elapsed time was 1 seconds)
+
+*Dec 21 10:32:48.916: %SSH-5-ENABLED: SSH 1.99 has been enabled
+R1(config)#ip ssh version 2
+R1(config)#username admin secret Cisco123
+R1(config)#line vty 0 15
+R1(config-line)#login local
+R1(config-line)#transport input ssh
+R1(config-line)#end
+*Dec 21 10:32:50.990: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ip ssh
+SSH Enabled - version 2.0
+Authentication timeout: 120 secs; Authentication retries: 3
+Minimum expected Diffie Hellman key size : 2048 bits</pre><p class="devex-n">IOS refuses the key until the router has a hostname other than Router and a domain name: the key is named hostname.domain. login local uses the username; transport input ssh blocks Telnet (TCP 23, clear text) on all 16 VTY lines (0 to 15), leaving SSH (TCP 22).</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: A switch's management address and default gateway</summary><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#interface vlan 1
+SW1(config-if)#ip address 192.168.1.2 255.255.255.0
+SW1(config-if)#no shutdown
+SW1(config-if)#exit
+SW1(config)#ip default-gateway 192.168.1.1
+SW1(config)#end
+*Dec 21 10:32:54.238: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show ip interface brief
+Interface              IP-Address      OK? Method Status                Protocol
+FastEthernet0/1        unassigned      YES unset  up                    up
+FastEthernet0/2        unassigned      YES unset  up                    up
+FastEthernet0/3        unassigned      YES unset  up                    up
+FastEthernet0/4        unassigned      YES unset  up                    up
+FastEthernet0/5        unassigned      YES unset  up                    up
+FastEthernet0/6        unassigned      YES unset  up                    up
+FastEthernet0/7        unassigned      YES unset  down                  down
+FastEthernet0/8        unassigned      YES unset  down                  down
+FastEthernet0/9        unassigned      YES unset  down                  down
+FastEthernet0/10       unassigned      YES unset  down                  down
+FastEthernet0/11       unassigned      YES unset  down                  down
+FastEthernet0/12       unassigned      YES unset  down                  down
+FastEthernet0/13       unassigned      YES unset  down                  down
+FastEthernet0/14       unassigned      YES unset  down                  down
+FastEthernet0/15       unassigned      YES unset  down                  down
+FastEthernet0/16       unassigned      YES unset  down                  down
+FastEthernet0/17       unassigned      YES unset  down                  down
+FastEthernet0/18       unassigned      YES unset  down                  down
+FastEthernet0/19       unassigned      YES unset  down                  down
+FastEthernet0/20       unassigned      YES unset  down                  down
+FastEthernet0/21       unassigned      YES unset  down                  down
+FastEthernet0/22       unassigned      YES unset  down                  down
+FastEthernet0/23       unassigned      YES unset  down                  down
+FastEthernet0/24       unassigned      YES unset  down                  down
+GigabitEthernet0/1     unassigned      YES unset  up                    up
+GigabitEthernet0/2     unassigned      YES unset  down                  down
+Vlan1                  192.168.1.2     YES manual up                    up</pre><p class="devex-n">A Layer 2 switch is managed through an SVI (interface vlan 1). Without ip default-gateway it answers only its own subnet: replies to other subnets have nowhere to go.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip domain name lab.local</code></td><td>needed before the RSA key</td></tr><tr><td><code>crypto key generate rsa modulus 2048</code></td><td>creates keys and enables SSH</td></tr><tr><td><code>ip ssh version 2</code></td><td>SSHv2 only</td></tr><tr><td><code>username admin secret PASS</code></td><td>local account</td></tr><tr><td><code>line vty 0 15</code></td><td>remote access lines</td></tr><tr><td><code>login local</code></td><td>use local usernames</td></tr><tr><td><code>transport input ssh</code></td><td>SSH only</td></tr><tr><td><code>access-class 1 in</code></td><td>ACL on vty lines</td></tr><tr><td><code>exec-timeout 5 0</code></td><td>idle timeout 5 minutes</td></tr><tr><td><code>ip default-gateway 10.0.99.1</code></td><td>gateway for a Layer 2 switch</td></tr><tr><td><code>show ip ssh</code></td><td>SSH status and version</td></tr><tr><td><code>show ssh</code></td><td>active SSH sessions</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Secure remote management for a switch</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app (also Dump Sim Q999)</span><span>About 30 minutes</span><span>CLI Lab app: lab d42</span></div>

@@ -270,3 +270,44 @@ test("show ipv6 route: a floating static stays out of the table, entries in addr
   assert.equal(+t.match(/(\d+) entries/)[1], (all.match(/^\S+\s+\S+\/\d+ \[/gm) || []).length, "the count is the whole table's");
   assert.match(go("R1#", "show running-config"), /ipv6 route 2001:DB8:6::\/64 GigabitEthernet0\/1 FE80::3 200/i, "the AD is kept in the configuration");
 });
+
+test("show access-lists NAME lists only that ACL; a switch reports a switch software version", () => {
+  const { go } = lab([["R1(config)#", "access-list 10 deny host 10.1.1.5"], ["SW1#", "show version"]]);
+  go("R1(config)#", "access-list 10 deny host 10.1.1.5"); go("R1(config)#", "access-list 10 permit any");
+  const t = go("R1#", "show access-lists 10");
+  assert.equal(t, "Standard IP access list 10\n    10 deny   10.1.1.5\n    20 permit any");
+  assert.equal(go("R1#", "show ip access-lists 10"), t);
+  assert.equal(go("R1#", "show access-lists 99"), "", "an ACL that does not exist prints nothing");
+  assert.match(go("SW1#", "show version"), /C2960 Software \(C2960-LANBASEK9-M\), Version 15\.0\(2\)SE11/);
+  assert.doesNotMatch(go("SW1#", "show cdp neighbors detail"), /15\.2\(4\)M5/, "a 2960 neighbor does not report a router release");
+});
+
+test("the PC's nslookup asks its own DNS server, and a missing name is NXDOMAIN, matching ping", () => {
+  const { go } = lab([["C:\\>", "nslookup www.example.com"]]);
+  assert.match(go("C:\\>", "ipconfig /all"), /DNS Servers[ .]*: 8\.8\.8\.8/);
+  assert.match(go("C:\\>", "nslookup www.example.com"), /^Server:  dns\.google\nAddress:  8\.8\.8\.8\n\nNon-authoritative answer:\nName:    www\.example\.com\nAddress:  93\.184\.216\.34$/);
+  assert.match(go("C:\\>", "nslookup wwww.example.com"), /can't find wwww\.example\.com: Non-existent domain/);
+  assert.match(go("C:\\>", "ping wwww.example.com"), /could not find host/, "ping agrees with nslookup");
+  assert.match(go("C:\\>", "ping www.example.com"), /Pinging www\.example\.com \[93\.184\.216\.34\]/);
+  assert.match(go("C:\\>", "nslookup -type=mx example.com"), /mail exchanger = mail\.example\.com/);
+  assert.match(go("C:\\>", "nslookup 203.0.113.25"), /Name:    mail\.example\.com/, "a PTR answer");
+  assert.match(go("C:\\>", "nslookup 10.9.9.9"), /can't find 9\.9\.9\.10\.in-addr\.arpa/, "no PTR record");
+});
+
+test("ip domain lookup is not a domain name; SNMP and logging show in the running config; PAT counts its hits", () => {
+  const { go } = lab([["R1(config)#", "ip domain lookup"], ["R1(config)#", "snmp-server community Ops ro"], ["R1(config)#", "access-list 1 permit 192.168.1.0 0.0.0.255"], ["C:\\>", "ping 8.8.8.8"]]);
+  go("R1(config)#", "ip domain lookup");
+  assert.match(go("R1#", "show hosts"), /^Default domain is lab\.local/);
+  go("R1(config)#", "snmp-server community Ops ro"); go("R1(config)#", "snmp-server community Ops rw"); go("R1(config)#", "snmp-server host 10.0.0.9 version 2c Ops");
+  go("R1(config)#", "logging host 10.0.0.50"); go("R1(config)#", "logging trap 4");
+  let run = go("R1#", "show running-config");
+  assert.match(run, /^snmp-server community Ops RW$/m, "a second community line replaces the first");
+  assert.doesNotMatch(run, /community Ops RO/);
+  assert.match(run, /^logging trap warnings\nlogging host 10\.0\.0\.50\nsnmp-server community Ops RW\nsnmp-server host 10\.0\.0\.9 version 2c Ops$/m);
+  go("R1(config)#", "no snmp-server community Ops");
+  assert.doesNotMatch(go("R1#", "show running-config"), /community Ops/);
+  go("R1(config)#", "access-list 1 permit 192.168.1.0 0.0.0.255"); go("R1(config)#", "interface g0/1"); go("R1(config-if)#", "ip nat inside");
+  go("R1(config)#", "interface g0/0"); go("R1(config-if)#", "ip nat outside"); go("R1(config)#", "ip nat inside source list 1 interface g0/0 overload");
+  go("C:\\>", "ping 8.8.8.8");
+  assert.match(go("R1#", "show ip nat statistics"), /Total active translations: 1 \(0 static, 1 dynamic; 1 extended\)[\s\S]*Hits: 7  Misses: 1/);
+});

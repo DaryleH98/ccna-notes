@@ -548,6 +548,10 @@ const DEV = (() => {
     for (const r of d.routes.filter(r => r.code.startsWith("S"))) L.push(`ip route ${r.net} ${p2m(r.p)} ${r.via}${r.ad !== 1 ? " " + r.ad : ""}`);
     for (const r of (d.v6routes || []).filter(r => !r.seed)) L.push(`ipv6 route ${v6(r.net)}/${r.p}${r.out ? " " + r.out : ""}${r.via ? " " + v6(r.via) : ""}${r.ad && r.ad !== 1 ? " " + r.ad : ""}`);
     for (const [name, a] of Object.entries(d.acls || {})) { if (a.seed) continue; if (a.named) { L.push(`ip access-list ${a.type.toLowerCase()} ${name}`, ...a.lines.map(l => ` ${l.typed}`)); } else L.push(...a.lines.map(l => `access-list ${name} ${l.typed}`)); }
+    // logging to a server and SNMP, where IOS prints them: after the routes and ACLs, before the lines
+    if (d.log && d.log.trap && d.log.trap !== "informational") L.push(`logging trap ${d.log.trap}`);
+    for (const h of (d.log && d.log.hosts) || []) L.push(`logging host ${h}`);
+    for (const l of d.snmp || []) L.push(l);
     L.push("!", "line con 0");
     if (d.linePw.con) L.push(d.pwEnc ? ` password 7 ${type7(d.linePw.con)}` : ` password ${d.linePw.con}`);
     if (d.logsync) L.push(" logging synchronous");
@@ -562,7 +566,7 @@ const DEV = (() => {
   }
   function showVersion(d) {
     const s = d.kind === "switch", m = d.model === 3560;
-    return [`Cisco IOS Software, ${s ? (m ? "C3560 Software (C3560-IPSERVICESK9-M)" : "C2960 Software (C2960-LANBASEK9-M)") : "C2900 Software (C2900-UNIVERSALK9-M)"}, Version 15.2(4)M5, RELEASE SOFTWARE (fc2)`, "",
+    return [`Cisco IOS Software, ${s ? (m ? "C3560 Software (C3560-IPSERVICESK9-M)" : "C2960 Software (C2960-LANBASEK9-M)") : "C2900 Software (C2900-UNIVERSALK9-M)"}, Version ${s ? "15.0(2)SE11, RELEASE SOFTWARE (fc3)" : "15.2(4)M5, RELEASE SOFTWARE (fc2)"}`, "",
       `${d.host} uptime is 2 hours, 14 minutes`, `System image file is "flash:${s ? (m ? "c3560-ipservicesk9-mz.150-2.SE11.bin" : "c2960-lanbasek9-mz.152-2.SE4.bin") : "c2900-universalk9-mz.SPA.152-4.M5.bin"}"`, "",
       `${s ? (m ? "cisco WS-C3560-24PS" : "cisco WS-C2960-24TT-L") : "Cisco CISCO2911/K9"} (revision 1.0) with 524288K bytes of memory.`, `${Object.keys(d.ifs).filter(n => /Ethernet/.test(n)).length} Ethernet interfaces`, "Configuration register is 0x2102"];
   }
@@ -743,7 +747,7 @@ const DEV = (() => {
     const maps = d.nat.rules.flatMap((r, k) => { const p = r.pool && d.nat.pools[r.pool]; if (!p) return [`[Id: ${k + 1}] access-list ${r.acl} interface ${r.iface}${r.overload ? " overload" : ""} refcount 1`];
       const mask = p.mask || p2m(p.plen), total = ip2n(p.end) - ip2n(p.start) + 1;
       return [`[Id: ${k + 1}] access-list ${r.acl} pool ${r.pool}${r.overload ? " overload" : ""} refcount 1`, ` pool ${r.pool}: netmask ${mask}`, `\tstart ${p.start} end ${p.end}`, `\ttype generic, total addresses ${total}, allocated 1 (${Math.round(100 / total)}%), misses 0`]; });
-    return [`Total active translations: ${tr} (${st} static, ${tr - st} dynamic; ${ext} extended)`, "Outside interfaces:", ...outs, "Inside interfaces:", ...ins, "Hits: 0  Misses: 0", ...(maps.length ? ["Dynamic mappings:", "-- Inside Source", ...maps] : [])];
+    return [`Total active translations: ${tr} (${st} static, ${tr - st} dynamic; ${ext} extended)`, "Outside interfaces:", ...outs, "Inside interfaces:", ...ins, `Hits: ${7 * (tr - st)}  Misses: ${tr - st}`, ...(maps.length ? ["Dynamic mappings:", "-- Inside Source", ...maps] : [])];
   }
   function showPortSec(d) {
     const ps = Object.entries(d.ifs).filter(([, i]) => i.ps);
@@ -791,7 +795,7 @@ const DEV = (() => {
     return null;
   }
   function showDhcpBinding(d) {
-    const ls = d.dhcp.order.length ? leasesOf(d) : [["192.168.1.11", "0100.5079.6668.10", "GigabitEthernet0/1"], ["192.168.1.12", "0100.5079.6668.11", "GigabitEthernet0/1"]];
+    const ls = d.dhcp.order.length ? leasesOf(d) : [["192.168.1.10", "0100.5079.6668.10", "GigabitEthernet0/1"], ["192.168.1.11", "0100.5079.6668.11", "GigabitEthernet0/1"]];
     return ["Bindings from all pools not associated with VRF:", "IP address      Client-ID/              Lease expiration        Type       State      Interface", "                Hardware address/", "                User name", ...ls.map(([ip, cid, n]) => `${pad(ip, 16)}${pad(cid, 24)}${pad("Dec 22 2026 10:01 AM", 24)}${pad("Automatic", 11)}${pad("Active", 11)}${n}`)];
   }
   function showHosts(d) {
@@ -873,7 +877,7 @@ const DEV = (() => {
     if (d.ifs[n] && (d.ifs[n].nocdp || !lineUp(d, n))) return detail ? [] : ["Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge", "                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone", "", "Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID"];
     const peer = s ? `SW${d.n === 1 ? 2 : 1}` : `R${d.peer}`, peerIp = s ? `192.168.1.${d.n === 1 ? 3 : 2}` : d.peerIp || `10.0.12.${d.peer}`;
     if (detail) return ["-------------------------", `Device ID: ${peer}`, "Entry address(es):", `  IP address: ${peerIp}`, `Platform: ${s ? "cisco WS-C2960-24TT-L" : "Cisco CISCO2911/K9"},  Capabilities: ${s ? "Switch IGMP" : "Router Switch IGMP"}`,
-      `Interface: ${n},  Port ID (outgoing port): ${n}`, "Holdtime : 151 sec", "", "Version :", "Cisco IOS Software, Version 15.2(4)M5, RELEASE SOFTWARE (fc2)", "", "Native VLAN: 1", "Duplex: full"];
+      `Interface: ${n},  Port ID (outgoing port): ${n}`, "Holdtime : 151 sec", "", "Version :", s ? "Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE11, RELEASE SOFTWARE (fc3)" : "Cisco IOS Software, C2900 Software (C2900-UNIVERSALK9-M), Version 15.2(4)M5, RELEASE SOFTWARE (fc2)", "", "Native VLAN: 1", "Duplex: full"];
     return ["Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge", "                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone", "", "Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID",
       s ? `${pad(peer, 17)}${pad("Gig " + short(n).slice(2), 18)}163            S I      WS-C2960  ${"Gig " + short(n).slice(2)}` : `${pad(peer, 17)}Gig 0/0           151            R S I    CISCO2911 Gig 0/0`];
   }
@@ -934,6 +938,12 @@ const DEV = (() => {
     const full = SHOW.find(([pat]) => match(toks, pat));
     if (d.kind !== "switch" && full && SWITCH_ONLY.test(full[0])) return [" ".repeat(5) + "^", "% Invalid input detected at '^' marker.", "(that is a switch command; this device is a router)"];
     if (match(toks, "show ip interface")) return showIpInt(d);
+    // show access-lists 10 (or a name): just that list, as IOS prints it; an unknown name prints nothing
+    if (toks.length === 3 && /^acc/i.test(toks[1]) && kw(toks[0], "show") || toks.length === 4 && kw(toks[1], "ip") && /^acc/i.test(toks[2])) {
+      const nm = toks[toks.length - 1]; if (nm !== "|") { const all = showAcls(d), out = []; let on = false;
+        for (const l of all) { if (!/^\s/.test(l)) on = new RegExp(`access list ${nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i").test(l); if (on) out.push(l); }
+        return out; }
+    }
     const one = match(toks, "show ip interface <if>"); if (one && ifName(one[0]) && one[0] !== "brief") return showIpInt(d, ifName(one[0]).long);
     for (const [pat, fn] of SHOW) { const c = match(toks, pat); if (c) { const out = fn(d, c); if (out) return out; } }
     // "show running-config | include x": filter the output, as IOS does
@@ -987,11 +997,16 @@ const DEV = (() => {
     return Object.entries(d.ifs).some(([n, i]) => i.ip && inNet(ip, i.ip, i.mask) && lineUp(d, n)) || [...connected(d), ...installed(d)].some(r => inNet(ip, r.net, p2m(r.p)));
   }
   // a name: this device's ip host entries, then any DNS server in the drill that knows it
+  // the DNS the PC's resolver (8.8.8.8, as ipconfig /all says) answers from: names under example.com, the documentation
+  // domain; anything else does not exist (NXDOMAIN)
+  const ZONE = { "example.com": "93.184.216.34", "www.example.com": "93.184.216.34", "mail.example.com": "203.0.113.25", "app.example.com": "203.0.113.80", "dns.google": "8.8.8.8" };
+  const PTR = { "93.184.216.34": "example.com", "203.0.113.25": "mail.example.com", "203.0.113.80": "app.example.com", "8.8.8.8": "dns.google" };
+  const MX = { "example.com": "mail.example.com" };
   function resolve(d, name) {
     const look = x => x.hosts && Object.entries(x.hosts).find(([h]) => h.toLowerCase() === name.toLowerCase());
     const own = look(d); if (own) return own[1];
     for (const x of d.w.devs) { const f = look(x); if (f) return f[1]; }
-    return null;
+    return ZONE[String(name).toLowerCase().replace(/\.$/, "")] || null;
   }
   // copy: the prompts IOS asks, with file names kept exactly as typed (t is the raw words of the line)
   function copy(d, t) {
@@ -1042,9 +1057,13 @@ const DEV = (() => {
       return ["", `Pinging ${isIp(target) ? ip : `${target} [${ip}]`} with 32 bytes of data:`, ...Array(4).fill(`Reply from ${ip}: bytes=32 time=1ms TTL=${ttl}`), "", `Ping statistics for ${ip}:`, "    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),", "Approximate round trip times in milli-seconds:", "    Minimum = 1ms, Maximum = 1ms, Average = 1ms"];
     }
     if (/^tracert /.test(c)) { w.traffic++; return ["", `Tracing route to ${t[1]} over a maximum of 30 hops`, "", "  1    <1 ms    <1 ms    <1 ms  192.168.1.1", "  2     1 ms     1 ms     1 ms  10.0.12.2", `  3     2 ms     2 ms     2 ms  ${t[1]}`, "", "Trace complete."]; }
-    if (/^nslookup -type=mx /.test(c)) return ["Server:  dns1.lab.local", "Address:  192.168.1.53", "", "Non-authoritative answer:", `${t[2]}  MX preference = 10, mail exchanger = mail.${t[2]}`];
-    if (/^nslookup \d+\.\d+\.\d+\.\d+/.test(c)) return ["Server:  dns1.lab.local", "Address:  192.168.1.53", "", "Name:    dns1.lab.local", `Address:  ${t[1]}`];
-    if (/^nslookup /.test(c)) return ["Server:  dns1.lab.local", "Address:  192.168.1.53", "", "Non-authoritative answer:", `Name:    ${t[1]}`, `Address:  ${resolve(d, t[1]) || "93.184.216.34"}`];
+    // nslookup asks the PC's DNS server, 8.8.8.8 (dns.google): an A record, an MX record (-type=mx) or a PTR (an address)
+    const SRV = ["Server:  dns.google", "Address:  8.8.8.8", ""], nx = q => [...SRV, `*** dns.google can't find ${q}: Non-existent domain`];
+    if (/^nslookup -type=mx /i.test(c)) { const dom = t[2].toLowerCase();
+      return MX[dom] ? [...SRV, "Non-authoritative answer:", `${dom}\tMX preference = 10, mail exchanger = ${MX[dom]}`] : ZONE[dom] ? [...SRV, `*** No mail exchanger (MX) records available for ${dom}`] : nx(dom); }
+    if (/^nslookup \d+\.\d+\.\d+\.\d+/.test(c)) { const ip = t[1], rev = ip.split(".").reverse().join(".") + ".in-addr.arpa";
+      return PTR[ip] ? [...SRV, `Name:    ${PTR[ip]}`, `Address:  ${ip}`] : nx(rev); }
+    if (/^nslookup /.test(c)) { const ip = resolve(d, t[1]); return ip ? [...SRV, "Non-authoritative answer:", `Name:    ${t[1]}`, `Address:  ${ip}`] : nx(t[1]); }
     if (/^route print|^netstat -r/.test(c)) return ["IPv4 Route Table", "===========================================================================", "Active Routes:", "Network Destination        Netmask          Gateway       Interface  Metric", "          0.0.0.0          0.0.0.0      192.168.1.1     192.168.1.10     25", "      192.168.1.0    255.255.255.0         On-link      192.168.1.10    281", "===========================================================================" ];
     if (/^netstat/.test(c)) return ["", "Active Connections", "", "  Proto  Local Address          Foreign Address        State", "  TCP    192.168.1.10:51544     10.2.2.80:443          ESTABLISHED", "  TCP    192.168.1.10:51552     10.2.2.80:22           ESTABLISHED"];
     return [];
@@ -1244,11 +1263,12 @@ const DEV = (() => {
     if (starts(t, "aaa new-model")) { d.aaa = d.aaa || { lines: [] }; return []; }
     if (starts(t, "aaa ") && d.aaa) { d.aaa.lines.push(t.join(" ")); return []; }
     // names and DNS
+    // ip domain lookup turns name lookups on; it must not be read as ip domain-name lookup (domain abbreviates domain-name)
+    if (match(t, "ip domain lookup") || match(t, "ip domain-lookup")) { d.lookup = true; return []; }
     if (match(t, "ip domain name <x>") || match(t, "ip domain-name <x>")) { d.domain = t[t.length - 1]; d.domainSet = true; return []; }
     if (starts(t, "ip name-server")) { d.ns = t.slice(2); d.nsSet = true; return []; }
     if (starts(t, "ip host") && t[3]) { d.hosts[t[2]] = t[3]; d.hostsSet = true; return []; }
     if (match(t, "no ip domain-lookup") || match(t, "no ip domain lookup")) { d.lookup = false; return []; }
-    if (match(t, "ip domain lookup") || match(t, "ip domain-lookup")) { d.lookup = true; return []; }
     if (match(t, "ip dns server")) { d.dnsServer = true; return []; }
     // DHCP server and relay
     if (starts(t, "ip dhcp excluded-address")) { d.dhcp.excl.push([t[3], t[4] || null]); return []; }
@@ -1354,6 +1374,13 @@ const DEV = (() => {
     // logging
     if (starts(t, "logging buffered")) { const nums = t.slice(2); d.log.buffered = { size: /^\d{4,}$/.test(nums[0] || "") ? +nums[0] : 8192, level: levelName(nums.find(x => /^\d$/.test(x) || /^[a-z]/i.test(x)) || "debugging") }; return []; }
     if (starts(t, "logging trap")) { d.log.trap = levelName(t[2]); return []; }
+    // SNMP: kept as IOS writes it (a community's access in capitals), shown in the running config
+    if (kw(t[0], "snmp-server") && t[1]) { d.snmp = d.snmp || [];
+      const line = kw(t[1], "community") && t[2] ? `snmp-server community ${t[2]}${t[3] ? " " + t[3].toUpperCase() : ""}${t[4] ? " " + t[4] : ""}` : `snmp-server ${t.slice(1).join(" ")}`;
+      const head = line.split(" ").slice(0, kw(t[1], "community") || kw(t[1], "host") ? 3 : 2).join(" ");
+      d.snmp = d.snmp.filter(x => x.split(" ").slice(0, head.split(" ").length).join(" ") !== head); d.snmp.push(line); return []; }
+    if (kw(t[0], "no") && kw(t[1] || "", "snmp-server") && t[2]) { const head = ["snmp-server", ...t.slice(2, kw(t[2], "community") || kw(t[2], "host") ? 4 : 3)].join(" ");
+      d.snmp = (d.snmp || []).filter(x => !x.startsWith(head)); return []; }
     if (starts(t, "logging console") && t[2]) { d.log.console = levelName(t[2]); return []; }
     if ((starts(t, "logging host") && t[2]) || (kw(t[0], "logging") && isIp(t[1]))) { d.log.hosts.push(isIp(t[1]) ? t[1] : t[2]); return []; }
     // QoS

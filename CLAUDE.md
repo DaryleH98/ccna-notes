@@ -1,0 +1,46 @@
+# Working on this repo
+
+Read this before changing anything. Each lesson below came from a real mistake in this project, and each one
+names the check that now catches it. When a new mistake happens, add it here in the same form:
+what went wrong, why, and the guard that stops it happening again. A lesson with no guard is a hope, not a fix.
+
+## How we work
+
+- Nothing reaches main until all three pass: `npm run -s test:unit`, `npm run -s test:e2e`, `BROWSER=msedge npm run -s test:e2e`.
+- Run `npm run -s build` before the tests. Never edit files while a suite is running.
+- Run e2e files one at a time (`--test-concurrency=1`). Passing the same file twice ran them in parallel and stalled the run.
+- Files under anki/ and cli-lab/ are mostly CRLF. Edit them with a tool that keeps line endings.
+- core.js, style.css, glossary.js, objectives.js, modes.js and examples.js must stay identical in anki/ and cli-lab/.
+- Keep the credit to the original author. Write original study material only, never copy a third party question bank.
+- Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
+
+## Lessons
+
+### Shared names collide
+A shared module named its global MODES, which cli-lab/app.js already used, and the CLI lab stopped drawing.
+Guard: shared globals get distinct names (PROMPTS); the e2e suite loads every page and fails on page errors.
+
+### A service worker must not follow redirects for the page
+Rebuilding a page request from its URL followed redirects inside the worker and broke slashless addresses (…/anki).
+Guard: navigations use `redirect: "manual"` and return the opaqueredirect as is; e2e tests the slashless address.
+
+### Simulator output is study material, so wrong output teaches wrong facts
+Reading the device examples against real IOS found: OSPF DR election preempting on a priority change,
+`ip domain lookup` read as a domain called "lookup", a 2960 reporting a router IOS release, nslookup and ping
+disagreeing about the same name, a DHCP lease that did not match the PC's own address, floating IPv6 statics
+installed with AD 1, NAT statistics that never counted.
+Guards: each fix has a test in tests/unit/cli-output.test.js. The example build (tools/examples.js) fails on any
+IOS error or on the simulator's "does not model" placeholder, and every example is read line by line against its
+cards before it ships. When two outputs describe the same fact (an address, a name, a counter), check they agree.
+
+### The parser only knows what the drills taught it
+Valid IOS such as `show access-lists 10` or `| include` was rejected because no drill used it.
+Guard: tools/examples.js has a reviewed EXTRA list of real IOS forms; add to it deliberately, never to silence an error.
+
+### Tests that assume one shape of data go flaky
+An exam test assumed the first question was multiple choice; a reshuffle made it fail once in Chromium.
+Guard: tests set up the state they check (put a multiple choice question first) rather than hoping for it.
+
+### Measure before fixing
+The "black screen" looked like slow code, but Safari on a Mac painted in about 20 ms. The real cost was the iOS
+home screen app's cold start. Guard: the home page footer shows load timing, and a Safari timing test runs on GitHub.

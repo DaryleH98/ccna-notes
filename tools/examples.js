@@ -45,8 +45,17 @@ function next(mode, cmd) {
   if (a === "ipv6" && b === "nd" && /^raguard$/i.test(t[2] || "")) return "config-nd-raguard";
   return mode;
 }
+// IOS command forms the examples use that the CLI lab's drills (and so its parser) have not taught it yet: each is real
+// IOS in the mode it is listed under, reviewed once here rather than allowed example by example
+const EXTRA = {
+  exec: [/^show access-lists( \S+)?$/, /^show ip route (ospf|static|connected|eigrp)$/, /^show running-config \| (include|section|begin) \S+$/],
+  config: [/^ipv6 route \S+\/\d+ (g|gi|gigabitethernet)\d\/\d( fe80::\S+)?( \d{1,3})?$/i],
+  "config-ext-nacl": [/^(\d+ )?(permit|deny) (ip|tcp|udp|icmp) .+$/],
+  "config-std-nacl": [/^(\d+ )?(permit|deny) (host \S+|any|\S+ \S+)$/]
+};
 const CHANGES = m => /^config/.test(m) || m === "dhcp-config";
-const ERR = /^%\s*(Invalid input|Incomplete command|Ambiguous command|Unknown command|Unrecognized)/m;
+// an IOS error, or the simulator saying it has no output for a command (an example must never show that)
+const ERR = /^%\s*(Invalid input|Incomplete command|Ambiguous command|Unknown command|Unrecognized)|this lab does not model/m;
 const KIND = { R: "router", S: "switch", A: "switch", D: "switch", C: "switch", M: "switch", P: "pc", W: "wireless LAN controller" };
 
 function build() {
@@ -66,7 +75,9 @@ function build() {
       if (/^(do )?show /.test(cmd) || /^(C:\\>|.*\$\s*)$/.test(p) && /^(ipconfig|ping|tracert|nslookup|arp|ip |ifconfig)/.test(cmd)) shown = true;
       if (m !== "windows" && m !== "linux") {
         const r = JSON.parse(cli.run(`(() => { const db = globalThis.__iosdb || (globalThis.__iosdb = buildIosDb(ITEMS)); return JSON.stringify(parseLine(db, ${JSON.stringify(m)}, ${JSON.stringify(cmd)}) || { st: "invalid" }); })()`));
-        if (r.st !== "ok" && !(ex.allow || []).includes(cmd)) problems.push(`${where}: "${p}${cmd}" is not valid in ${m} (${r.st}${r.tok ? ' at "' + r.tok + '"' : ""})`);
+        // end and exit leave any configuration mode
+        const leaves = /^config|^dhcp-config$/.test(m) && /^(end|exit)$/.test(cmd);
+        if (r.st !== "ok" && !leaves && !(ex.allow || []).includes(cmd) && !(EXTRA[m] || []).some(re => re.test(cmd))) problems.push(`${where}: "${p}${cmd}" is not valid in ${m} (${r.st}${r.tok ? ' at "' + r.tok + '"' : ""})`);
       }
       const nxt = ex.steps[k + 1];
       if (nxt && hostOf(nxt[0]) === hostOf(p)) {

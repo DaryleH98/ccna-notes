@@ -141,7 +141,38 @@ service timestamps log datetime msec
 line con 0
  logging synchronous</pre>
 <p>logging synchronous stops messages breaking into what you are typing. service timestamps adds date and time.</p></section><section><h2>Syslog and SNMP</h2><p>Syslog records events (what happened and when). SNMP collects values over time (CPU, traffic) and can alert. Most networks use both.</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Know all eight levels by number and name: 0 emergency, 1 alert, 2 critical, 3 error, 4 warning, 5 notification, 6 informational, 7 debugging.</li><li>A configured level includes everything with a lower number.</li><li>Syslog uses UDP 514.</li><li>terminal monitor is needed in each SSH or Telnet session to see logs.</li><li>Message format: %FACILITY-SEVERITY-MNEMONIC: description.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Know all eight levels by number and name: 0 emergency, 1 alert, 2 critical, 3 error, 4 warning, 5 notification, 6 informational, 7 debugging.</li><li>A configured level includes everything with a lower number.</li><li>Syslog uses UDP 514.</li><li>terminal monitor is needed in each SSH or Telnet session to see logs.</li><li>Message format: %FACILITY-SEVERITY-MNEMONIC: description.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Send logs to a syslog server, levels 0 to 4 only</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#service timestamps log datetime msec
+R1(config)#logging host 10.0.0.50
+R1(config)#logging trap 4
+R1(config)#end
+*Dec 21 10:32:36.472: %SYS-5-CONFIG_I: Configured from console by console
+R1#show logging
+Syslog logging: enabled (0 messages dropped, 0 messages rate-limited, 0 flushes, 0 overruns, xml disabled, filtering disabled)
+
+    Console logging: level debugging, 34 messages logged, xml disabled,
+                     filtering disabled
+    Monitor logging: level debugging, 0 messages logged, xml disabled,
+    Buffer logging:  disabled, xml disabled,
+    Trap logging: level warnings, 25 message lines logged
+        Logging to 10.0.0.50  (udp port 514, audit disabled,
+              link up),
+              1 message lines logged,</pre><p class="devex-n">logging trap 4 (warnings) sends levels 0 to 4 to the server; lower numbers are more severe. Messages go over UDP 514, and Trap logging in show logging confirms the level and the host.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Read a log message: facility, severity, mnemonic</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/2
+R1(config-if)#ip address 10.0.13.1 255.255.255.252
+R1(config-if)#no shutdown
+*Dec 21 10:32:38.546: %LINK-3-UPDOWN: Interface GigabitEthernet0/2, changed state to up
+*Dec 21 10:32:42.694: %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/2, changed state to up
+R1(config-if)#end
+*Dec 21 10:32:44.768: %SYS-5-CONFIG_I: Configured from console by console
+R1#show ip interface brief
+Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/0     10.0.12.1       YES manual up                    up
+GigabitEthernet0/1     192.168.1.1     YES manual up                    up
+GigabitEthernet0/2     10.0.13.1       YES manual up                    up
+Serial0/0/0            unassigned      YES unset  administratively down down</pre><p class="devex-n">%LINK-3-UPDOWN: facility LINK, severity 3 (error), mnemonic UPDOWN. %LINEPROTO-5-UPDOWN: severity 5 (notification). The eight levels: 0 emergency, 1 alert, 2 critical, 3 error, 4 warning, 5 notification, 6 informational, 7 debugging.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>logging console 6</code></td><td>console shows levels 0 to 6</td></tr><tr><td><code>logging buffered 8192 7</code></td><td>store logs in RAM</td></tr><tr><td><code>logging host 10.0.0.5</code></td><td>send logs to a syslog server</td></tr><tr><td><code>logging trap 4</code></td><td>levels sent to the server</td></tr><tr><td><code>terminal monitor</code></td><td>show logs in this vty session</td></tr><tr><td><code>logging synchronous</code></td><td>keeps logs from breaking up typing (line config)</td></tr><tr><td><code>service timestamps log datetime msec</code></td><td>date and time on each message</td></tr><tr><td><code>show logging</code></td><td>settings and buffered messages</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Central logging</h2>
     <div class="labmeta"><span>Packet Tracer (server Syslog service) or the CLI Lab app</span><span>About 20 minutes</span><span>CLI Lab app: lab d41</span></div>

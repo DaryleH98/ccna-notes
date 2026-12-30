@@ -139,7 +139,48 @@ R2         Gig 0/2        170      R B S I     ISR4331   Gig 0/0</pre>
  no cdp enable
  no lldp transmit
  no lldp receive</pre></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>CDP: Cisco, on by default, 60 s timer, 180 s holdtime. LLDP: 802.1AB, off by default on Cisco, 30 s timer, 120 s holdtime, 2 s reinit delay.</li><li>Global on and off: cdp run / no cdp run, lldp run / no lldp run. Per interface: cdp enable, lldp transmit and lldp receive.</li><li>Local Intrfce = your port, Port ID = the neighbor's port. Exhibit questions use this to ask which interface connects where.</li><li>show cdp neighbors detail adds IP address and IOS version.</li><li>Both are Layer 2 and send to a multicast MAC. They work even with no IP configured.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>CDP: Cisco, on by default, 60 s timer, 180 s holdtime. LLDP: 802.1AB, off by default on Cisco, 30 s timer, 120 s holdtime, 2 s reinit delay.</li><li>Global on and off: cdp run / no cdp run, lldp run / no lldp run. Per interface: cdp enable, lldp transmit and lldp receive.</li><li>Local Intrfce = your port, Port ID = the neighbor's port. Exhibit questions use this to ask which interface connects where.</li><li>show cdp neighbors detail adds IP address and IOS version.</li><li>Both are Layer 2 and send to a multicast MAC. They work even with no IP configured.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: Read show cdp neighbors: your port and theirs</summary><pre class="devex-t">SW1#show cdp neighbors
+Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge
+                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone
+
+Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID
+SW2              Gig 0/1           163            S I      WS-C2960  Gig 0/1</pre><p class="devex-n">Local Intrfce is this switch's port; Port ID is the neighbor's port at the other end of the cable. Compare both with the documentation (v2.0 topic 2.3).</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: The neighbor's IP address and software: show cdp neighbors detail</summary><pre class="devex-t">SW1#show cdp neighbors detail
+-------------------------
+Device ID: SW2
+Entry address(es):
+  IP address: 192.168.1.3
+Platform: cisco WS-C2960-24TT-L,  Capabilities: Switch IGMP
+Interface: GigabitEthernet0/1,  Port ID (outgoing port): GigabitEthernet0/1
+Holdtime : 151 sec
+
+Version :
+Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE11, RELEASE SOFTWARE (fc3)
+
+Native VLAN: 1
+Duplex: full</pre><p class="devex-n">detail adds each neighbor's IP address, platform and IOS version, which the one line table leaves out.</p></details><details class="devex"><summary>See it on SW1 <span class="devex-k">(switch)</span>: Turn on LLDP, the open standard</summary><pre class="devex-t">SW1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+SW1(config)#lldp run
+SW1(config)#end
+*Dec 21 10:32:06.262: %SYS-5-CONFIG_I: Configured from console by console
+SW1#show lldp neighbors
+Capability codes:
+    (R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+    (W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+Device ID           Local Intf     Hold-time  Capability      Port ID
+SW2                 Gi0/1          120        B               Gi0/1
+
+Total entries displayed: 1</pre><p class="devex-n">CDP is Cisco's and on by default; LLDP (IEEE 802.1AB) is off until lldp run. Use it to see non Cisco devices.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Stop CDP on a port that faces an untrusted network</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/0
+R1(config-if)#no cdp enable
+R1(config-if)#end
+*Dec 21 10:32:08.336: %SYS-5-CONFIG_I: Configured from console by console
+R1#show cdp neighbors
+Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge
+                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone
+
+Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID</pre><p class="devex-n">no cdp enable works on one interface; no cdp run would stop CDP everywhere. CDP shows model, IOS version and addresses in clear text, so keep it off where you do not trust the other side.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show cdp neighbors</code></td><td>name, local port, holdtime, capability, platform, remote port</td></tr><tr><td><code>show cdp neighbors detail</code></td><td>adds IP address and version</td></tr><tr><td><code>show cdp</code></td><td>global CDP timers</td></tr><tr><td><code>no cdp run / cdp run</code></td><td>CDP off or on for the device</td></tr><tr><td><code>no cdp enable</code></td><td>CDP off on one interface</td></tr><tr><td><code>lldp run</code></td><td>LLDP on for the device</td></tr><tr><td><code>lldp transmit / lldp receive</code></td><td>LLDP per interface</td></tr><tr><td><code>show lldp neighbors</code></td><td>LLDP neighbor list</td></tr><tr><td><code>show lldp neighbors detail</code></td><td>LLDP neighbor details</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Map an unknown network</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d36</span></div>

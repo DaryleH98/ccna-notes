@@ -139,7 +139,79 @@ R1(config)# ip domain name lab.local
 R1(config)# ip dns server                ! act as a small DNS server
 R1(config)# ip host SRV1 10.0.0.100      ! static entry</pre>
 <p>By default a mistyped command is treated as a hostname and the router tries to resolve it, freezing the console for a while. <code>no ip domain lookup</code> stops that in labs (but also stops name resolution).</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>DNS port 53: UDP for queries, TCP for zone transfers and large replies.</li><li>A = IPv4, AAAA = IPv6, CNAME = alias, MX = mail, PTR = reverse, NS = name server.</li><li>The client sends a recursive query. The resolver performs iterative queries to root, TLD and authoritative servers.</li><li>ip name-server sets the DNS server a router uses. ip host adds a static mapping. ip dns server makes the router answer queries.</li><li>v2.0 topic 4.4 asks you to <b>diagnose DNS record problems</b>: from a symptom, name the record that is wrong or missing.</li><li>Ping by IP works but by name fails: DNS. Check which DNS server the client uses (ipconfig /all, resolvectl status), then the record itself with nslookup NAME.</li><li>A site works over IPv4 but not IPv6: its AAAA record is missing or wrong. Mail to a domain fails: check its MX record, which must name a host that has an A or AAAA record.</li><li>nslookup on an IP address finds a name only if a PTR record exists. A CNAME points to another name, never to an address. NS records name the servers that answer for the domain, so a wrong NS breaks every lookup in it.</li></ul></section>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>DNS port 53: UDP for queries, TCP for zone transfers and large replies.</li><li>A = IPv4, AAAA = IPv6, CNAME = alias, MX = mail, PTR = reverse, NS = name server.</li><li>The client sends a recursive query. The resolver performs iterative queries to root, TLD and authoritative servers.</li><li>ip name-server sets the DNS server a router uses. ip host adds a static mapping. ip dns server makes the router answer queries.</li><li>v2.0 topic 4.4 asks you to <b>diagnose DNS record problems</b>: from a symptom, name the record that is wrong or missing.</li><li>Ping by IP works but by name fails: DNS. Check which DNS server the client uses (ipconfig /all, resolvectl status), then the record itself with nslookup NAME.</li><li>A site works over IPv4 but not IPv6: its AAAA record is missing or wrong. Mail to a domain fails: check its MX record, which must name a host that has an A or AAAA record.</li><li>nslookup on an IP address finds a name only if a PTR record exists. A CNAME points to another name, never to an address. NS records name the servers that answer for the domain, so a wrong NS breaks every lookup in it.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on C <span class="devex-k">(switch)</span>: On the PC: names resolve through the DNS server</summary><pre class="devex-t">C:\&gt;ipconfig /all
+Windows IP Configuration
+
+   Host Name . . . . . . . . . . . . : PC1
+
+Ethernet adapter Ethernet0:
+
+   Physical Address. . . . . . . . . : 00-50-79-66-68-10
+   DHCP Enabled. . . . . . . . . . . : Yes
+   IPv4 Address. . . . . . . . . . . : 192.168.1.10(Preferred)
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : 192.168.1.1
+   DHCP Server . . . . . . . . . . . : 192.168.1.1
+   DNS Servers . . . . . . . . . . . : 8.8.8.8
+C:\&gt;nslookup www.example.com
+Server:  dns.google
+Address:  8.8.8.8
+
+Non-authoritative answer:
+Name:    www.example.com
+Address:  93.184.216.34
+C:\&gt;ping www.example.com
+
+Pinging www.example.com [93.184.216.34] with 32 bytes of data:
+Reply from 93.184.216.34: bytes=32 time=1ms TTL=126
+Reply from 93.184.216.34: bytes=32 time=1ms TTL=126
+Reply from 93.184.216.34: bytes=32 time=1ms TTL=126
+Reply from 93.184.216.34: bytes=32 time=1ms TTL=126
+
+Ping statistics for 93.184.216.34:
+    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 1ms, Maximum = 1ms, Average = 1ms</pre><p class="devex-n">ipconfig /all shows the PC's DNS server, 8.8.8.8; nslookup asks it for the A record (name to IPv4). If ping by IP works but ping by name fails, routing is fine and DNS is the problem: check the DNS server, then the record with nslookup.</p></details><details class="devex"><summary>See it on C <span class="devex-k">(switch)</span>: A name with no record: NXDOMAIN</summary><pre class="devex-t">C:\&gt;nslookup wwww.example.com
+Server:  dns.google
+Address:  8.8.8.8
+
+*** dns.google can't find wwww.example.com: Non-existent domain
+C:\&gt;ping wwww.example.com
+Ping request could not find host wwww.example.com. Please check the name and try again.</pre><p class="devex-n">Non-existent domain (NXDOMAIN) means the DNS server answered: that name has no record. Look for a typo (wwww), or a record that was never created.</p></details><details class="devex"><summary>See it on C <span class="devex-k">(switch)</span>: Mail and reverse lookups: the MX and PTR records</summary><pre class="devex-t">C:\&gt;nslookup -type=mx example.com
+Server:  dns.google
+Address:  8.8.8.8
+
+Non-authoritative answer:
+example.com	MX preference = 10, mail exchanger = mail.example.com
+C:\&gt;nslookup mail.example.com
+Server:  dns.google
+Address:  8.8.8.8
+
+Non-authoritative answer:
+Name:    mail.example.com
+Address:  203.0.113.25
+C:\&gt;nslookup 203.0.113.25
+Server:  dns.google
+Address:  8.8.8.8
+
+Name:    mail.example.com
+Address:  203.0.113.25</pre><p class="devex-n">The MX record names the domain's mail server (mail.example.com), which needs its own A record. A lookup of an address asks for its PTR record (reverse DNS), which is how logs and traceroute show names.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: Make the router resolve names, and see its settings</summary><pre class="devex-t">R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#ip name-server 8.8.8.8
+R1(config)#ip domain lookup
+R1(config)#end
+*Dec 21 10:32:12.484: %SYS-5-CONFIG_I: Configured from console by console
+R1#show hosts
+Default domain is lab.local
+Name/address lookup uses domain service
+Name servers are 8.8.8.8
+
+Codes: UN - unknown, EX - expired, OK - OK, ?? - revalidate
+       temp - temporary, perm - permanent
+       NA - Not Applicable None - Not defined
+
+Host                      Port  Flags      Age Type   Address(es)
+SRV1                      None  (perm, OK) 0   IP     10.2.2.80</pre><p class="devex-n">ip name-server sets the server; ip domain lookup (on by default) lets the router use it. In a lab, no ip domain-lookup stops a mistyped command being treated as a hostname to look up.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip name-server 8.8.8.8</code></td><td>DNS server for the router to use</td></tr><tr><td><code>ip domain lookup / no ip domain lookup</code></td><td>turn name resolution on or off</td></tr><tr><td><code>ip domain name lab.local</code></td><td>default domain appended to short names</td></tr><tr><td><code>ip dns server</code></td><td>router answers DNS queries</td></tr><tr><td><code>ip host SRV1 10.0.0.100</code></td><td>static name entry</td></tr><tr><td><code>show hosts</code></td><td>cached and static names on the router</td></tr><tr><td><code>nslookup name</code></td><td>PC: query DNS directly</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Names instead of numbers</h2>
     <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 25 minutes</span><span>CLI Lab app: lab d38</span></div>
