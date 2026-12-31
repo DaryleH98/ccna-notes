@@ -250,8 +250,8 @@ for it), described backup as "a segment the switch already connects to" without 
 from the switch's own port), and the first fix overclaimed ("just when something shares the wire, in practice a hub",
 which a cable looped between two ports breaks) and taught its rule one way only (no hub means alternate, but a hub does
 not mean backup). Accuracy checks and the absolute word guard cannot see this. Guard today: checklist rule 9 only. NOT BUILT
-YET (batch 1 of the deck pass): anki/traps.js, and a test that keeps hedge words in answers on a reviewed list, like the
-absolute words. Until then this lesson is a hope, not a fix.
+YET (batch 1 of the deck pass): a test that keeps hedge words in answers on a reviewed list, like the absolute words. A
+separate exam trap box (anki/traps.js) was considered and put off by the owner; do not build it unless asked. Until then this lesson is a hope, not a fix.
 Repeated, the same day: the HSRP virtual MAC card said "XX = group" without saying what a group is, and so did a reply
 explaining it; the learner had to ask. The guard will get wider: a term an answer relies on is defined on the card or has a
 glossary entry, and batch 1 of the deck pass scans every card for undefined terms (segment, group, OUI and the like).
