@@ -14,8 +14,31 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
 - `npm run coverage` reports coverage of the site's scripts (unit and Chromium e2e merged). The target is close to 100%
-  of blocks (95.2% now, lines 98.5%; the lab tracker added untested branches worth 0.1%); a change must not lower it. Lines alone flatter this code,
+  of blocks (95.3% now, lines 98.5%); a change must not lower it. Lines alone flatter this code,
   whose handlers are long single lines. Service workers (sw.js) are not measured: page coverage cannot see them.
+
+## Before calling anything done
+
+Each lesson below is one of these rules failing in a new place, so go through all of them, not only the one that looks
+relevant. Most mistakes in this project were a lesson already written down, repeated somewhere its guard did not reach.
+
+1. Check the checker. Run a new check on the old version (or plant the fault) and see it fail before trusting it
+   passing. Print a tally of what it examined: zero findings from zero matches proves nothing. Try its patterns on a
+   case that must not match (`SPAN` is not an `A` element; `...` is not a doubled full stop).
+2. Look at what the learner sees, in every state. Screenshots on a phone and a computer, light and dark, after each
+   action (a pick, an answer, an empty and a full record). Measure against the containing box, not the screen.
+3. Every case, both ends. A link from both devices; a schedule on the same day, the next day, after a later miss; a
+   feature when it fails and when it recovers.
+4. Real output can teach the wrong thing or give the answer away. Outputs that describe one fact must agree; a stand
+   in is not a model; an exhibit is read the way the learner reads it, asking what it already tells them.
+5. Search before you write. Fix the mechanism that exists instead of adding a second one.
+6. Keep the old version within reach when proving a fix. Copy the changed files aside; `git stash` takes untracked
+   files and the new tests with it, which once left nothing to run.
+7. Content is checked against the official v2.0 exam topics (learningcontent.cisco.com, 200-301 v2.0 PDF): tag it
+   with objOf, keep dropped material out of the exams, and mark it as background where it is shown.
+
+When a mistake repeats, say so: add "Repeated:" and the new case to its lesson, and make the guard more general,
+because a repeat means the guard was too narrow.
 
 ## Lessons
 
@@ -111,6 +134,9 @@ Guard: those callers pass `{ quiet: true }` to DEV.run; a test checks a quiet co
 A fuzzer that reports zero problems may be matching nothing, and an ACL check reported a simulator bug that was its own
 regex reading "standard" as the ACL name. Guard: a checking script prints a tally of what it saw (states, cases), and
 a failure is reproduced directly against the simulator before it is called a bug.
+Repeated: in one session three checkers were themselves wrong (a tap size rule that matched `SPAN` for "A", a doubled
+full stop pattern that flagged an exhibit's `...`, and a fact scan where six of forty patterns matched nothing). The
+rule now sits in the checklist above, with the case that must not match.
 
 ### Search before you write
 A new seeding rule for networks a lab pings duplicated remoteRoutes(), which already did it; the real bug was that
@@ -175,3 +201,12 @@ full stop, a 24 pixel hint button, and Sure, Guess and the verdict landing off t
 passed its own exhibit class, so the shared exhibit style never applied. Guard: tests/e2e/misses.test.js "found looking
 at the screens" picks an answer in dark mode and checks contrast, tap sizes, punctuation and what is on the screen
 (shown to fail on the unfixed page). Drive a page through every state before checking it.
+
+### A word in a wrong option is not the question's topic
+The objective tagger read the whole question, options and explanation included, so a v2.0 question was dropped from
+the exams when a wrong option said "multicast" or "VRF", or the explanation named FF02::2: writing an IPv6 address, the
+Router Solicitation, the hypervisor's virtual switch, DHCP starvation and FlexConnect (which decides access port or
+trunk for an AP). And 45 knowledge check questions on dropped topics sat on tested days with nothing to say so.
+Guards: precise rules ahead of the catch alls in anki/objectives.js; tests/unit/v2-scope.test.js pins the five, keeps
+truly dropped material off, and checks every knowledge check question carries the background mark exactly when the
+tagger says it is off (shown to fail on the old rules). Checked against the official v2.0 PDF: 29 topics, 25/25/20/20/10.

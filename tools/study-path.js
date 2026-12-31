@@ -5,6 +5,9 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, ".."), read = f => fs.readFileSync(path.join(ROOT, f), "utf8"), write = (f, s) => fs.writeFileSync(path.join(ROOT, f), s);
 const { SKIM, STAR, STAR_LABS } = require("../coach.js");
+const { objOf, OFF } = require("../anki/objectives.js");
+// a knowledge check question's text, as the exam bank's tagger reads it
+const kcText = h => String(h).replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 // verify sheets (tools/verify-src.js): every IOS command is run through the simulator first, so none can carry an IOS error
 const VERIFY = require("./verify-src.js");
 {
@@ -36,7 +39,7 @@ const file = d => DAYS[d][2] + ".html";
 const PATH_CSS = `@media (min-width:1100px){.wrap{max-width:1240px}main p,main li,.lede,.qt{max-width:84ch}.daylist{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}}@media (min-width:1600px){.wrap{max-width:1440px}.daylist{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}.badge.star{background:var(--warnbg);color:var(--warn)}.badge.skim{background:var(--line);color:var(--muted)}
 .chip.star{background:var(--warnbg);color:var(--warn);font-weight:600}.labmeta .wk{border-color:var(--warn);color:var(--warn);font-weight:600}
-.skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}`;
+.badge.bgq{background:var(--line);color:var(--muted);margin:0 6px 0 2px}.skimbox{border-left:5px solid var(--muted)}.skimbox ul{margin:6px 0}.small{font-size:13px}`;
 const HOME_CSS = `.backupbox .backup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.backupbox .btn{display:inline-block;white-space:nowrap;font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;cursor:pointer}.backupage{font-size:13px;color:var(--muted)}.backupage.stale{color:var(--warn)}
 .today .budget{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.bbtn{font:inherit;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}.bbtn[aria-pressed=true]{border-color:var(--accent);background:var(--accent2);color:var(--accent)}
 .plan{list-style:none;padding:0;display:grid;gap:8px;margin:10px 0 4px}.step{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--bg);margin:0}.step.weak{border-color:var(--warn);background:var(--warnbg)}.slinks{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:4px}
@@ -94,6 +97,12 @@ for (const d of Object.keys(DAYS).map(Number)) {
     s = s.replace("</header>", "</header>" + M(`<section class="skimbox" id="skim"><h2><span class="num">Skim</span> 10 minutes: not on the v2.0 exam</h2><p>Cisco dropped this day's topics. Keep only this:</p><ul>${k.keep.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${see}<p class="muted">The full notes, lab and knowledge check below are optional background.</p><p>${next}</p></section>`));
     s = s.replace(/(<div class="labmeta">)/, m => m + M("<span>Optional: not on v2.0</span>"));
   }
+  // a knowledge check question on a topic v2.0 dropped, on a day that is otherwise tested: say so on the question
+  // (the same tagger keeps these out of the practice exams; a skim day's whole page is already marked)
+  if (!SKIM[d]) s = s.replace(/(<div class="q"[\s\S]*?<p class="qt"><span class="qn">\d+\.<\/span>)([\s\S]*?<div class="why"[^>]*>[\s\S]*?<\/div><\/div>)/g, (m, head, rest) => {
+    const opts = [...rest.matchAll(/<span class="key">[A-Z]<\/span><span>([\s\S]*?)<\/span>/g)].map(x => x[1]).join(" ");
+    return objOf(d, kcText(rest.split("</p>")[0] + " " + opts + " " + (rest.match(/<div class="why"[^>]*>([\s\S]*?)<\/div><\/div>$/) || [])[1])) === OFF ? head + M('<span class="badge bgq">Background, not on v2.0</span>') + rest : m;
+  });
   // the lab's verify sheet after its tasks, and a link that opens this day's lab in the CLI lab
   if (VERIFY[d]) s = s.replace(/(<section class="lab" id="lab">[\s\S]*?<\/ol>)/, m => m + verifyHTML(d));
   s = s.replace(/(<span>CLI Lab app: lab d(\d+)<\/span>)/, (m, a, n) => a + M(`<a class="cllink" href="cli-lab/?lab=d${+n}">Open in the CLI lab →</a>`));

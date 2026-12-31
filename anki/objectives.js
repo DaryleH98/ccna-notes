@@ -12,6 +12,7 @@ const OBJ = {
 const OFF = "off";
 // keyword rules, checked first, in order: [day filter or null, regex on the text, objective]
 const RULES = [
+ [[56],/switch(es|ing)? traffic locally|local switching/i,"2.2"],   // FlexConnect decides access port or trunk for the AP (2.2.b); its question names the behavior, so it goes before the AP mode rule below
  [[56],/sniffer|only captures|monitor mode|scans? channels|rogue/i,OFF],   // AP sniffer and monitor modes are not v2.0 topics (checked first)
  [[62],/underlay|overlay|VXLAN|\bLISP\b|edge node|border node|control plane node|fabric/i,OFF],
  [[29],/load balances? across (several|its) routers/i,OFF],   // GLBP's load balancing: v2.0 3.4 names HSRP and VRRP only
@@ -48,13 +49,18 @@ const RULES = [
  [[11],/ip route|static route|default route|gateway of last resort|\bS\*/i,"3.2"],
  [[16,17,18],/access port|switchport mode access|switchport access vlan|show vlan brief/i,"2.2"],
  [[26,27,28],/inter.area|O IA|O E2|type 3|ABR|LSA type|multi.?area/i,OFF],
+ [[31,32,33],/appear only once|zero groups|double colon|compress/i,"1.4"],   // writing an address is configuration (1.4), even when a wrong option says multicast
+ [[33],/Router Solicitation|Router Advertisement|\bRS \(133\)|\bRA \(134\)/i,"1.4"],   // RS and RA are how SLAAC assigns an address (1.4), and what RA guard filters (4.7.d)
  [[31,32,33],/multicast|FF02|anycast|solicited/i,OFF],
  [[32,33],/\bNDP\b|\bNS\/NA\b|RS\/RA|neighbor solicitation/i,"1.4"],
  [[43],/flash|boot system|copy .*flash|IOS image|upgrade/i,"4.2"],
  [[46],/trust/i,"2.2"],
- [[48],/tacacs|radius|\bAAA\b|aaa |username/i,"4.1"],[[48],/.*/,OFF],
+ [[48],/tacacs|radius|\bAAA\b|aaa |username/i,"4.1"],
+ [[48],/DHCP starvation|exhaust the pool|rogue DHCP|ARP (spoofing|poisoning)|MAC flooding/i,"4.7"],   // the attacks DHCP snooping, DAI and port security stop (4.7.a, b, e)
+ [[48],/.*/,OFF],
  [[52],/spanning-tree|root (primary|secondary)|STP/i,"2.5"],[[52],/standby|HSRP/i,"3.4"],
  [[53],/ipsec|\bESP\b|\bIKE\b|\bVPN|tunnel mode|transport mode|site.to.site|remote access/i,"4.5"],[[53],/.*/,OFF],
+ [[54],/virtual switch|vSwitch|virtual NIC/i,"1.2"],   // how VMs reach the network is the hypervisor's job (1.2), even when a wrong option says VRF
  [[54],/VRF|SaaS|PaaS|IaaS|NIST|public|private|community|hybrid/i,OFF],
  [[56,58],/access port|trunk|switch port|channel-group|LAG|portfast|switchport/i,"2.2"],
  [[56],/flexconnect|switch(es|ing)? traffic locally|local switching/i,"2.2"],   // FlexConnect decides access port or trunk for the AP (2.2.b)

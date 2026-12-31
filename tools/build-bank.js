@@ -16,7 +16,8 @@ const h8 = s => crypto.createHash("sha1").update(s).digest("hex").slice(0, 8);
 function build() {
   const bank = [], dropped = { quiz: 0, cli: 0 };
   for (const f of fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f)).sort()) {
-    const day = +f.slice(4, 6), s = fs.readFileSync(path.join(ROOT, f), "utf8");
+    // the study path's additions (<!--path--> ... <!--/path-->, such as a question's background mark) are not the notes
+    const day = +f.slice(4, 6), s = fs.readFileSync(path.join(ROOT, f), "utf8").replace(/<!--path-->[\s\S]*?<!--\/path-->/g, "");
     s.split('<div class="q" ').slice(1).forEach((q, i) => {
       const a = q.match(/data-a="([\d,]+)"/)[1].split(",").map(Number);
       const text = q.match(/<p class="qt"><span class="qn">\d+\.<\/span> ([\s\S]*?)<\/p>/)[1].replace(/\s*<em>\(Choose \d\.\)<\/em>/, "").trim();
