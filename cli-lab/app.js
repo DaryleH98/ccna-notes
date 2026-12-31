@@ -531,5 +531,7 @@ function finishRound() {
   if (mode === "tools") render();
 }
 bindAcronyms(document); mountNav("cli"); renderTop(); renderCotd(); renderPicker(); build();
+// a link from a day's lab (cli-lab/?lab=d22) opens that day's lab here
+{ const m = (location.search.match(/[?&]lab=d(\d+)/) || []), it = m[1] && ITEMS.find(i => i.kind === "lab" && i.day === +m[1]); if (it) practice(it); }
 // bring back anything the phone lost when the app was closed (see recoverSaved in core.js)
 recoverAndRedraw([TRACK_KEY, KEY], () => { renderTop(); renderCotd(); renderPicker(); build(); });

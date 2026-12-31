@@ -145,3 +145,10 @@ Browser coverage is kept per page until its context closes. A page closed on its
 them first, tests/lib/browser.js), and a reload discards the counts from before it, so a test that clicks, then reloads
 to check what was saved, reports its clicks as never run. Guard: check saved state in a second page, not a reload;
 when covered code reads as missed, find out why before writing more tests.
+
+### A check that allows the placeholder lets typos through
+The verify sheet check first failed only on IOS errors, so `show ip ospf neighbour` passed: the simulator answers an
+unknown command with its "does not model" placeholder, not an error. Writing the sheets also found two more stand ins:
+show ipv6 ospf neighbor always printed 2.2.2.2 FULL, and the IPv6 table added a fixed OSPF route whenever IPv4 OSPF had
+a neighbor. Guards: tools/study-path.js fails the build on the placeholder too (shown to catch the planted typo);
+OSPFv3 is worked out from both routers, tested in tests/unit/ios-behaviors.test.js.

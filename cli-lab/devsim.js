@@ -852,24 +852,48 @@ const DEV = (() => {
   // show ipv6 route as IOS 15 prints it: every entry in address order (::/0 first, FF00::/8 last), each in two lines; for
   // one prefix only the routes with the lowest AD are installed, so a floating static stays out until it is needed. The
   // entry count is the whole table's, also when only the static routes are listed.
-  function showV6Route(d, staticOnly) {
+  // OSPFv3: a neighbor on a link where both ends run ipv6 ospf in the same area, with IPv6 on, the link up, neither
+  // end passive, and different router IDs. A lab without R2 assumes a matching neighbor (as peerOspf does for OSPFv2).
+  const ospf3Rid = x => (x.ospf3 && x.ospf3.rid) || (x.ospf && (x.ospf.rid || x.ospf.active)) || bestRid(x);
+  function ospf3Nbrs(d) {
+    if (d.kind !== "router" || !d.ospf3 || d.v6routing === false) return [];
+    const out = [];
+    for (const [n, i] of Object.entries(d.ifs)) {
+      if (i.ospf3Area == null || !nbrFacing(d, n) || !lineUp(d, n) || d.ospf3.passive.includes(n) || !v6on(d, n)) continue;
+      const pe = peerEnd(d, n);
+      if (!pe) { out.push({ n, rid: d.n === 1 ? "2.2.2.2" : "1.1.1.1", peer: null }); continue; }
+      const p = pe.dev;
+      if (p.kind !== "router" || !p.ospf3 || p.v6routing === false || pe.i.ospf3Area == null || String(pe.i.ospf3Area) !== String(i.ospf3Area) || p.ospf3.passive.includes(pe.n) || !v6on(p, pe.n)) continue;
+      if (ospf3Rid(p) === ospf3Rid(d)) continue;
+      out.push({ n, rid: ospf3Rid(p), peer: p, pn: pe.n });
+    }
+    return out;
+  }
+  function showV6Route(d, only) {
     const key = (net, p) => v6expand(v6net(net, p)).map(x => x.toString(16).padStart(4, "0")).join("") + String(p).padStart(3, "0");
     const all = [], best = {};
     for (const r of d.v6routes || []) { const k = v6net(r.net, r.p) + "/" + r.p, ad = r.ad || 1; if (!best[k] || ad < best[k]) best[k] = ad; }
     for (const r of d.v6routes || []) { const k = v6net(r.net, r.p) + "/" + r.p, ad = r.ad || 1; if (ad !== best[k]) continue;
-      all.push({ s: true, k: r.p === 0 ? "0" : key(r.net, r.p), rows: [`S   ${v6net(r.net, r.p)}/${r.p} [${ad}/0]`, `     via ${r.via ? v6(r.via) + (r.out ? ", " + r.out : "") : r.out + ", directly connected"}`] }); }
+      all.push({ code: "S", k: r.p === 0 ? "0" : key(r.net, r.p), rows: [`S   ${v6net(r.net, r.p)}/${r.p} [${ad}/0]`, `     via ${r.via ? v6(r.via) + (r.out ? ", " + r.out : "") : r.out + ", directly connected"}`] }); }
     for (const n of Object.keys(d.ifs)) if (lineUp(d, n)) for (const a of v6globals(d, n)) {
-      all.push({ k: key(a.a, a.p), rows: [`C   ${v6net(a.a, a.p)}/${a.p} [0/0]`, `     via ${n}, directly connected`] });
-      all.push({ k: key(a.a, 128), rows: [`L   ${a.a}/128 [0/0]`, `     via ${n}, receive`] });
+      all.push({ code: "C", k: key(a.a, a.p), rows: [`C   ${v6net(a.a, a.p)}/${a.p} [0/0]`, `     via ${n}, directly connected`] });
+      all.push({ code: "L", k: key(a.a, 128), rows: [`L   ${a.a}/128 [0/0]`, `     via ${n}, receive`] });
     }
-    if (d.ospf && d.ospf.on && ospfNbrs(d).length) all.push({ k: key("2001:db8:0:2::", 64), rows: ["O   2001:DB8:0:2::/64 [110/2]", "     via FE80::2, GigabitEthernet0/0"] });
+    // OSPFv3 routes: each neighbor's other OSPFv3 prefixes, via its link-local address (a prefix this router has connected is not learned)
+    const mine = new Set(Object.keys(d.ifs).filter(n => lineUp(d, n)).flatMap(n => v6globals(d, n).map(a => key(a.a, a.p))));
+    for (const nb of ospf3Nbrs(d)) {
+      const learned = nb.peer ? Object.entries(nb.peer.ifs).filter(([pn, pi]) => pi.ospf3Area != null && pn !== nb.pn && lineUp(nb.peer, pn)).flatMap(([pn]) => v6globals(nb.peer, pn))
+        : [{ a: "2001:db8:0:2::", p: 64 }];   // the assumed neighbor's LAN
+      const via = nb.peer ? llOf(nb.peer, nb.pn) : "FE80::2";
+      for (const a of learned) { const k = key(a.a, a.p); if (mine.has(k) || all.some(x => x.k === k)) continue; all.push({ code: "O", k, rows: [`O   ${v6net(a.a, a.p)}/${a.p} [110/2]`, `     via ${via}, ${nb.n}`] }); }
+    }
     all.push({ k: "z", rows: ["L   FF00::/8 [0/0]", "     via Null0, receive"] });
     all.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
     return [`IPv6 Routing Table - default - ${all.length} entries`,
       "Codes: C - Connected, L - Local, S - Static, U - Per-user Static route", "       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1",
       "       I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary, D - EIGRP", "       EX - EIGRP external, ND - ND Default, NDp - ND Prefix, DCE - Destination",
       "       NDr - Redirect, O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1", "       OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1, ON2 - OSPF NSSA ext 2", "       a - Application",
-      ...all.filter(x => !staticOnly || x.s).flatMap(x => x.rows)];
+      ...all.filter(x => !only || x.code === only).flatMap(x => x.rows)];
   }
   function showAcls(d) {
     const names = Object.keys(d.acls || {}).sort((a, b) => /^\d+$/.test(a) && /^\d+$/.test(b) ? a - b : /^\d+$/.test(a) ? -1 : /^\d+$/.test(b) ? 1 : 0);
@@ -1198,13 +1222,14 @@ const DEV = (() => {
     ["show ip ospf interface <if>", (d, c) => { const f = ifName(c[0]); return f ? showOspfIf(d, f.long) : null; }], ["show ip ospf interface", d => showOspfIf(d)],
     ["show ip ospf neighbor", d => !ospfNbrsAll(d).length ? [] : ["Neighbor ID     Pri   State           Dead Time   Address         Interface", ...ospfNbrsAll(d).map(x => `${pad(x.rid, 18)}${pad(x.pri, 4)}${pad(x.state, 16)}${pad("00:00:36", 12)}${pad(x.ip, 16)}${x.n}`)]],
     ["show ip ospf database", d => [`            OSPF Router with ID (${d.ospf ? d.ospf.active : "1.1.1.1"}) (Process ID ${d.ospf ? d.ospf.pid : 1})`, "", "                Router Link States (Area 0)", "", "Link ID         ADV Router      Age         Seq#       Checksum Link count", `${pad(d.ospf ? d.ospf.active : "1.1.1.1", 16)}${pad(d.ospf ? d.ospf.active : "1.1.1.1", 16)}312         0x80000004 0x00A1B2 2`, `${pad(nbrRid(d), 16)}${pad(nbrRid(d), 16)}298         0x80000003 0x00C3D4 2`, "", "                Net Link States (Area 0)", "", "Link ID         ADV Router      Age         Seq#       Checksum", `${pad(d.peerIp || "10.0.12." + d.peer, 16)}${pad(nbrRid(d), 16)}298         0x80000001 0x00E5F6`]],
-    ["show ipv6 route static", d => showV6Route(d, true)], ["show ipv6 route", d => showV6Route(d, false)],
+    ["show ipv6 route static", d => showV6Route(d, "S")], ["show ipv6 route ospf", d => showV6Route(d, "O")], ["show ipv6 route", d => showV6Route(d, null)],
     ["show ipv6 neighbors", d => { const n = "GigabitEthernet0/0", mac = macAt("router", d.peer || 2, 1), rows = [];
       if (d.ifs[n] && lineUp(d, n) && v6on(d, n)) { for (const a of v6globals(d, n)) { const g = v6expand(a.a).slice(0, 4); rows.push(v6text([...g, 0, 0, 0, a.eui ? 1 : (v6expand(a.a)[7] === 2 ? 1 : 2)])); } rows.push("FE80::" + (d.peer || 2)); }
       return ["IPv6 Address                              Age Link-layer Addr State Interface", ...rows.map(a => `${pad(a, 42)}${lpad(0, 3)} ${pad(mac, 16)}REACH ${short(n)}`)]; }],
     ["show storm-control <if>", (d, c) => showStorm(d, c[0], "broadcast")], ["show storm-control <if> <x>", (d, c) => showStorm(d, c[0], c[1])], ["show storm-control", d => showStorm(d, null, "broadcast")],
     ["show ipv6 nd raguard policy <x>", (d, c) => showRag(d, c[0])], ["show monitor session <n>", (d, c) => showSpan(d, c[0])], ["show monitor", d => Object.keys(d.span || {}).flatMap(k => showSpan(d, k))],
-    ["show ipv6 ospf neighbor", d => [`            OSPFv3 Router with ID (${d.ospf3 && d.ospf3.rid ? d.ospf3.rid : "1.1.1.1"}) (Process ID ${d.ospf3 ? d.ospf3.pid : 1})`, "", "Neighbor ID     Pri   State           Dead Time   Interface ID    Interface", "2.2.2.2           1   FULL/DR         00:00:35    4               GigabitEthernet0/0"]],
+    ["show ipv6 ospf neighbor", d => d.ospf3 ? [`            OSPFv3 Router with ID (${ospf3Rid(d)}) (Process ID ${d.ospf3.pid})`, "", "Neighbor ID     Pri   State           Dead Time   Interface ID    Interface",
+      ...ospf3Nbrs(d).map(x => `${pad(x.rid, 16)}  1   ${pad(ip2n(x.rid) > ip2n(ospf3Rid(d)) ? "FULL/DR" : "FULL/BDR", 16)}00:00:35    4               ${x.n}`)] : []],
     ["show ipv6 interface brief", d => showV6Brief(d)],
     ["show ipv6 interface <if>", (d, c) => { const f = ifName(c[0]); return f ? showV6If(d, f.long) : null; }],
     ["show cdp", d => d.cdp === false ? ["% CDP is not enabled"] : ["Global CDP information:", "        Sending CDP packets every 60 seconds", "        Sending a holdtime value of 180 seconds", "        Sending CDPv2 advertisements is  enabled"]],
@@ -1955,7 +1980,8 @@ const DEV = (() => {
     if (starts(t, "passive-interface") && mode === "config-rtr" && d.ospf3) { const f = ifName(t[1] || ""); if (f) d.ospf3.passive.push(f.long); return []; }
     if (starts(t, "router-id") && mode === "config-rtr" && d.ospf3) { d.ospf3.rid = t[1]; return []; }
     if (starts(t, "ipv6 ospf") && cur && kw(t[3] || "", "area")) { cur.ospf3Area = t[4]; const p3 = (d.ospf3 || {}).passive || [];
-      return nbrFacing(d, d.cur) && lineUp(d, d.cur) && !p3.includes(d.cur) ? [`${now()}: %OSPFv3-5-ADJCHG: Process ${t[2]}, Nbr ${nbrRid(d)} on ${d.cur} from LOADING to FULL, Loading Done`] : []; }
+      const nb = ospf3Nbrs(d).find(x => x.n === d.cur); void p3;
+      return nb ? [`${now()}: %OSPFv3-5-ADJCHG: Process ${t[2]}, Nbr ${nb.rid} on ${d.cur} from LOADING to FULL, Loading Done`] : []; }
     // tunnels
     if (starts(t, "tunnel source") && cur && cur.tun) { const f = ifName(t[2] || ""); cur.tun.src = f ? f.long : t[2]; return []; }
     if (starts(t, "tunnel destination") && cur && cur.tun) { const was = lineUp(d, d.cur); cur.tun.dst = t[2]; return !was && lineUp(d, d.cur) ? [`${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${d.cur}, changed state to up`] : []; }

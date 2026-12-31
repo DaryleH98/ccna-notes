@@ -326,3 +326,13 @@ rows("output filters, aliases and the remaining show forms", [
   ["ipconfig /all names the PC and its DHCP server", [[PC, "ipconfig /all"]], /Host Name . . . . . . . . . . . . : PC1/, /DHCP Server . . . . . . . . . . . : 192\.168\.1\.1/],
   ["ipconfig /displaydns and /flushdns", [[PC, "ipconfig /flushdns"]], /^Successfully flushed the DNS Resolver Cache\.$/m],
 ]);
+
+const v6r = (h, n) => [[h + "(config)#", "ipv6 unicast-routing"], [h + "(config)#", "ipv6 router ospf 1"], [h + "(config-rtr)#", "router-id " + n + "." + n + "." + n + "." + n], [h + "(config)#", "interface g0/0"], [h + "(config-if)#", "ipv6 address 2001:db8:12::" + n + "/64"], [h + "(config-if)#", "ipv6 ospf 1 area 0"]];
+const v6lan = [[R, "interface g0/1"], [RI, "ipv6 address 2001:db8:1::1/64"], [RI, "ipv6 ospf 1 area 0"]];
+rows("OSPFv3 worked out from both routers, not a fixed answer", [
+  ["both ends run OSPFv3 in area 0: each sees the other FULL", [...v6r("R1", 1), ...v6r("R2", 2), ["R1#", "show ipv6 ospf neighbor"]], /^2\.2\.2\.2 +1 +FULL\/DR +00:00:35 +4 +GigabitEthernet0\/0$/m],
+  ["only R1 runs OSPFv3 on the link (R2 is in the lab): no neighbor", [...v6r("R1", 1), [R2, "ipv6 unicast-routing"], ["R1#", "show ipv6 ospf neighbor"]], /OSPFv3 Router with ID \(1\.1\.1\.1\)/, ["not", /FULL/]],
+  ["different areas: no neighbor", [...v6r("R1", 1), ...v6r("R2", 2), [R2, "interface g0/0"], [R2I, "ipv6 ospf 1 area 1"], ["R1#", "show ipv6 ospf neighbor"]], ["not", /FULL/]],
+  ["R2 learns R1's LAN, next hop R1's link-local", [...v6r("R1", 1), ...v6lan, ...v6r("R2", 2), ["R2#", "show ipv6 route ospf"]], /^O   2001:DB8:1::\/64 \[110\/2\]\n     via FE80::\S+, GigabitEthernet0\/0$/m],
+  ["no OSPFv3: no O route, whatever IPv4 OSPF does", [[R, "ipv6 unicast-routing"], ["R1#", "show ipv6 route"]], ["not", /^O /m]],
+]);
