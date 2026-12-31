@@ -56,6 +56,7 @@ test("the end of a Cram pass offers Cram again and Study due; an empty Study ses
   await p.fill("#newper", "0"); await p.locator("#newper").blur();
   await p.click("#m-study");
   await p.waitForSelector("#totoday");
+  assert.match(await p.textContent("#stage"), /New ones a day is set to 0, so only reviews appear/);
   await p.click("#again");
   assert.equal(await pressed(p, "m-cram"), "true", "Cram from the empty session");
   await p.click("#m-study"); await p.click("#totoday");

@@ -290,6 +290,7 @@ const SW = (() => {
       `<span class="mk">Hex digits</span>one hex digit is 4 bits. It counts 0 to 9, then A = 10, B = 11, C = 12, D = 13, E = 14, F = 15 (the most 4 bits can hold). A MAC is 12 hex digits: 12 × 4 = 48 bits.`,
       `<span class="mk">Where bit 7 is</span>the first byte is 8 bits, so it is the first <b>two</b> hex digits, <b>${d[0]}</b> and <b>${d[1]}</b>. Bits 1 to 4 are the first digit, bits 5 to 8 the second, so bit 7 falls inside the <b>second</b> digit, where it is worth 2.${nibbleTable(b1, f1)}`,
       `<span class="mk">Flip bit 7</span>only the second digit changes: add 2 if its 2 bit is 0, take 2 away if it is 1. ${d[1]} → <b>${hex2(f1)[1]}</b>, so ${d.slice(0, 2)} becomes <b>${hex2(f1)}</b>. The pairs: 0↔2, 1↔3, 4↔6, 5↔7, 8↔A, 9↔B, C↔E, D↔F.`,
+      `<span class="mk">Why this bit</span>in a MAC, bit 7 says who assigned it: 0 = the maker (globally unique), 1 = set locally. IPv6 reads the bit the other way round (1 = globally unique), so EUI-64 flips it.`,
       `<span class="mk">Interface ID</span><b>${id}</b>`], result: { id } };
   }
 

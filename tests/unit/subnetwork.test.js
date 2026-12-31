@@ -387,6 +387,7 @@ test("EUI-64 math opens the first byte into its two hex digits and marks bit 7 i
   assert.deepEqual(a.before, ["0", "0", "0", "0", "0", "0", "*0", "0"]);
   assert.deepEqual(a.after, ["0", "0", "0", "0", "0", "0", "*1", "0"]);
   assert.deepEqual(a["hex digit after"], ["0", "*2"]);
+  assert.match(SW.eui64Work("0050.56AB.CDEF").steps.join(""), /in a MAC[^.]*0 = the maker[^.]*1 = set locally\. IPv6[^.]*1 = globally unique/, "IPv6 reads the bit inverted (RFC 4291)");
   // bit 7 already 1: the flip clears it, 0E becomes 0C
   const b = rows("0E1A.3F22.9B01");
   assert.deepEqual(b.before, ["0", "0", "0", "0", "1", "1", "*1", "0"]);

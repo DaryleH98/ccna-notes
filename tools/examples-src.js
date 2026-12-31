@@ -653,7 +653,7 @@ const EXAMPLES = [
       ["R1(config-if)#", "no shutdown"], ["R1(config-if)#", "end"], ["R1#", "show standby brief"], ["R2#", "show standby brief"]],
     note: "R1 starts active with priority 110 and preempt (P). When its interface goes down R1 logs Active -> Init, and R2, the standby router, becomes active for 192.168.1.254 (its console logs Standby -> Active). The virtual IP never took over by itself: a router must own it. When G0/1 comes back, R1 joins as standby, then preempts because of the P flag; R2 logs giving up the active role through Speak. Without preempt, R2 would stay active." },
   { key: "vrrp-show", day: 64, title: "Read the full show vrrp on the master and the backup",
-    cards: ["k64_1357jex", "k29_1pivcuj", "k29_11hla1h"],
+    cards: ["k64_1357jex", "k29_1pivcuj", "k29_11hla1h", "k29_k10mfy"],
     setup: [["R2(config)#", "interface g0/1"], ["R2(config-if)#", "ip address 192.168.1.2 255.255.255.0"], ["R2(config-if)#", "no shutdown"]],
     steps: [["R2#", "show ip interface brief | include GigabitEthernet0/1"], ["R1#", "configure terminal"], ["R1(config)#", "interface g0/1"], ["R1(config-if)#", "vrrp 1 ip 192.168.1.254"], ["R1(config-if)#", "vrrp 1 priority 120"], ["R1(config-if)#", "end"],
       ["R2#", "configure terminal"], ["R2(config)#", "interface g0/1"], ["R2(config-if)#", "vrrp 1 ip 192.168.1.254"], ["R2(config-if)#", "end"], ["R1#", "show vrrp"], ["R2#", "show vrrp"]],

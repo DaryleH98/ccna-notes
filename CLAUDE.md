@@ -249,9 +249,13 @@ The RSTP alternate vs backup card was true but loose: it used "segment" without 
 for it), described backup as "a segment the switch already connects to" without the deciding fact (the better BPDU comes
 from the switch's own port), and the first fix overclaimed ("just when something shares the wire, in practice a hub",
 which a cable looped between two ports breaks) and taught its rule one way only (no hub means alternate, but a hub does
-not mean backup). Accuracy checks and the absolute word guard cannot see this. Guard: checklist rule 9; the deck is reread
-day by day for tight wording, with an exam trap where a real confusion exists (anki/traps.js), and hedge words in answers
-must be on a reviewed list, like the absolute words.
+not mean backup). Accuracy checks and the absolute word guard cannot see this. Guard today: checklist rule 9 only. NOT BUILT
+YET (batch 1 of the deck pass): anki/traps.js, and a test that keeps hedge words in answers on a reviewed list, like the
+absolute words. Until then this lesson is a hope, not a fix.
 Repeated, the same day: the HSRP virtual MAC card said "XX = group" without saying what a group is, and so did a reply
-explaining it; the learner had to ask. The guard gets wider: a term an answer relies on is defined on the card or has a
+explaining it; the learner had to ask. The guard will get wider: a term an answer relies on is defined on the card or has a
 glossary entry, and batch 1 of the deck pass scans every card for undefined terms (segment, group, OUI and the like).
+
+### A snapshot guard protects only what is in the snapshot
+The card id guard compared the old ids with the live ones, so three cards added after the snapshot could have vanished
+unnoticed. Guard: tests/unit/anki-cards-guard.test.js also fails on a live card missing from card-ids.json (shown to fail).

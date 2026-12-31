@@ -18,6 +18,8 @@ test("no card's id disappears: a reworded question would drop its review history
   assert.ok(was.length >= 1000, `the snapshot holds ${was.length} ids`);
   const gone = was.filter(id => !now.has(id) && !REMOVED.has(id));
   assert.deepEqual(gone, [], "keep the question text (fix the answer instead), or add the old id to REMOVED_CARDS in anki/core.js on purpose");
+  const unlisted = Array.from(ALL.map(c => c.id).filter(id => !was.includes(id)));
+  assert.deepEqual(unlisted, [], "a new card: add its id to card-ids.json, or this guard cannot protect it");
 });
 
 test("every answer with an absolute word has been checked for its exceptions", () => {
