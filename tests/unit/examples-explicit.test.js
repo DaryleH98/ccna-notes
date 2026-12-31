@@ -41,3 +41,17 @@ test("a MAC that a card names shows up in its example's output, or the note says
   assert.ok(n >= 3, `the check read ${n} card MACs`);   /* the EUI-64, MAC table and HSRP cards */
   assert.deepEqual(bad, [], "use the card's MAC in the example (mac-address on a router interface), explain it in the note, or tie the card elsewhere");
 });
+
+// The STP example said "SW2 is root" but never showed SW2, so a learner could not tell which switch the root's MAC was.
+test("a device the note names is shown in the example, or is only a neighbor introduced by its address", () => {
+  const D = require("../../anki/examples.js").DEVICE_EXAMPLES;
+  // read by hand: the note gives the unseen device's address or router ID, and nothing else is claimed about it
+  const NEIGHBOR = ["ospf-neighbor-full", "ospf-dr-no-preempt", "ipv6-default-route", "dhcp-pool", "switch-management-ip", "static-next-hop", "static-longest-match", "static-default", "static-exit-interface", "ad-floating-static"];
+  let named = 0; const unseen = [];
+  for (const [k, e] of Object.entries(D)) for (const x of new Set((e.note || "").match(/\b(?:SW|R|PC|DSW|ASW|SRV)\d+\b/g) || [])) {
+    named++; if (!new RegExp("\\b" + x + "\\b").test(e.title + "\n" + e.lines.join("\n")) && !NEIGHBOR.includes(k)) unseen.push(`${k}: ${x}`);
+  }
+  assert.ok(named > 30, `the check read ${named} device names`);
+  assert.deepEqual(unseen, [], "add a step on that device, or its address if it is only a next hop");
+  assert.match(D["stp-roles"].lines.join("\n"), /SW2#[\s\S]*This bridge is the root[\s\S]*SW3#/);
+});

@@ -39,3 +39,14 @@ test("on a phone, small buttons and notes links are big enough to tap, and the s
   const k = await contrast(p, "#stale"); assert.ok(k >= 4.5, `stale backup note: ${k.toFixed(2)} to 1`);
   await ctx.close();
 });
+
+test("an example's note keeps its margin inside the box, upright and sideways", async () => {
+  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const ctx = await env.phone(), p = await ctx.newPage(); await p.setViewportSize(size);
+    await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+    await p.evaluate(() => { cur = CARDS.find(c => /^How does STP choose the root bridge/.test(c.q)); flipped = true; render(); document.querySelectorAll(".devex").forEach(d => { d.open = true; }); });
+    const gap = await p.$$eval("#card .devex-n", n => n.map(x => { const a = x.getBoundingClientRect(), b = x.closest(".devex").getBoundingClientRect(); return Math.min(a.left - b.left, b.bottom - a.bottom); }));
+    assert.ok(gap.length >= 1 && gap.every(g => g >= 8), `${size.width} wide: gaps ${gap}`);
+    await ctx.close();
+  }
+});

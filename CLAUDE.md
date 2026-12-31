@@ -116,6 +116,10 @@ The hello mismatch example said R2 sends hellos every 10 seconds, but showed onl
 Six other notes asserted another device's settings that were configured in hidden setup. Guard: when a note states
 something about another device, a step shows it on that device (or, as with debug ip ospf hello, in output that
 carries it); hidden setup builds the scene but proves nothing.
+Repeated: the STP triangle's note said "SW2 is root" while only SW3's and SW1's consoles were shown, so the learner compared
+the two switches they could see, found a tie, and could not tell who the root was. The lesson had no automatic check. Guard:
+tests/unit/examples-explicit.test.js fails when a note names a device the example never shows, unless it is on a hand read
+list of neighbors introduced by address (shown to fail on the old example).
 
 ### Both ends of a cable, everywhere
 After the hello timer fix, a sweep found the same fault across the simulator: R1 or SW1 ignored what R2 or SW2 did
