@@ -235,7 +235,46 @@ R2#show standby brief
                      P indicates configured to preempt.
                      |
 Interface   Grp  Pri P State   Active          Standby         Virtual IP
-Gi0/1       1    100   Standby 192.168.1.1     local           192.168.1.254</pre><p class="devex-n">R1 starts active with priority 110 and preempt (P). When its interface goes down R1 logs Active -&gt; Init, and R2, the standby router, becomes active for 192.168.1.254 (its console logs Standby -&gt; Active). The virtual IP never took over by itself: a router must own it. When G0/1 comes back, R1 joins as standby, then preempts because of the P flag; R2 logs giving up the active role through Speak. Without preempt, R2 would stay active.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: OSPFv3: enabled on the interface, with a router ID</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">R1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">R1(config)#ipv6 unicast-routing</div><div class="dl">R1(config)#ipv6 router ospf 1</div><div class="dl">R1(config-rtr)#router-id 1.1.1.1</div><div class="dl">R1(config-rtr)#exit</div><div class="dl">R1(config)#interface g0/0</div><div class="dl">R1(config-if)#ipv6 ospf 1 area 0</div><div class="dl">*Dec 21 10:39:26.342: %OSPFv3-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from LOADING to FULL, Loading Done</div><div class="dl">R1(config-if)#end</div><div class="dl">*Dec 21 10:39:30.490: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">R1#show ipv6 ospf neighbor</div><div class="dl">            OSPFv3 Router with ID (1.1.1.1) (Process ID 1)</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Neighbor ID</i> 2.2.2.2</span><span class="dc"><i>Pri</i> 1</span><span class="dc"><i>State</i> FULL/DR</span><span class="dc"><i>Dead Time</i> 00:00:35</span><span class="dc"><i>Interface ID</i> 4</span><span class="dc"><i>Interface</i> GigabitEthernet0/0</span></div></div></div><pre class="devex-t">R1#configure terminal
+Gi0/1       1    100   Standby 192.168.1.1     local           192.168.1.254</pre><p class="devex-n">R1 starts active with priority 110 and preempt (P). When its interface goes down R1 logs Active -&gt; Init, and R2, the standby router, becomes active for 192.168.1.254 (its console logs Standby -&gt; Active). The virtual IP never took over by itself: a router must own it. When G0/1 comes back, R1 joins as standby, then preempts because of the P flag; R2 logs giving up the active role through Speak. Without preempt, R2 would stay active.</p></details><details class="devex"><summary>See it on R2 <span class="devex-k">(router)</span>: Read the full show vrrp on the master and the backup</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">R2#show ip interface brief | include GigabitEthernet0/1</div><div class="dl">GigabitEthernet0/1     192.168.1.2     YES manual up                    up</div><div class="dl">R1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">R1(config)#interface g0/1</div><div class="dl">R1(config-if)#vrrp 1 ip 192.168.1.254</div><div class="dl">*Dec 21 10:39:32.564: %VRRP-6-STATECHANGE: GigabitEthernet0/1 Grp 1 state Init -&gt; Backup</div><div class="dl">*Dec 21 10:39:36.712: %VRRP-6-STATECHANGE: GigabitEthernet0/1 Grp 1 state Backup -&gt; Master</div><div class="dl">R1(config-if)#vrrp 1 priority 120</div><div class="dl">R1(config-if)#end</div><div class="dl">*Dec 21 10:39:38.786: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">R2#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">R2(config)#interface g0/1</div><div class="dl">R2(config-if)#vrrp 1 ip 192.168.1.254</div><div class="dl">*Dec 21 10:39:42.934: %VRRP-6-STATECHANGE: GigabitEthernet0/1 Grp 1 state Init -&gt; Backup</div><div class="dl">R2(config-if)#end</div><div class="dl">*Dec 21 10:39:44.108: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">R1#show vrrp</div><div class="dl">GigabitEthernet0/1 - Group 1</div><div class="dl">  State is Master</div><div class="dl">  Virtual IP address is 192.168.1.254</div><div class="dl">  Virtual MAC address is 0000.5e00.0101</div><div class="dl">  Advertisement interval is 1.000 sec</div><div class="dl">  Preemption enabled</div><div class="dl">  Priority is 120</div><div class="dl">  Master Router is 192.168.1.1 (local), priority is 120</div><div class="dl">  Master Advertisement interval is 1.000 sec</div><div class="dl">  Master Down interval is 3.531 sec</div><div class="dl">R2#show vrrp</div><div class="dl">GigabitEthernet0/1 - Group 1</div><div class="dl">  State is Backup</div><div class="dl">  Virtual IP address is 192.168.1.254</div><div class="dl">  Virtual MAC address is 0000.5e00.0101</div><div class="dl">  Advertisement interval is 1.000 sec</div><div class="dl">  Preemption enabled</div><div class="dl">  Priority is 100</div><div class="dl">  Master Router is 192.168.1.1, priority is 120</div><div class="dl">  Master Advertisement interval is 1.000 sec</div><div class="dl">  Master Down interval is 3.609 sec (expires in 3.101 sec)</div></div><pre class="devex-t">R2#show ip interface brief | include GigabitEthernet0/1
+GigabitEthernet0/1     192.168.1.2     YES manual up                    up
+R1#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R1(config)#interface g0/1
+R1(config-if)#vrrp 1 ip 192.168.1.254
+*Dec 21 10:39:32.564: %VRRP-6-STATECHANGE: GigabitEthernet0/1 Grp 1 state Init -&gt; Backup
+*Dec 21 10:39:36.712: %VRRP-6-STATECHANGE: GigabitEthernet0/1 Grp 1 state Backup -&gt; Master
+R1(config-if)#vrrp 1 priority 120
+R1(config-if)#end
+*Dec 21 10:39:38.786: %SYS-5-CONFIG_I: Configured from console by console
+R2#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R2(config)#interface g0/1
+R2(config-if)#vrrp 1 ip 192.168.1.254
+*Dec 21 10:39:42.934: %VRRP-6-STATECHANGE: GigabitEthernet0/1 Grp 1 state Init -&gt; Backup
+R2(config-if)#end
+*Dec 21 10:39:44.108: %SYS-5-CONFIG_I: Configured from console by console
+R1#show vrrp
+GigabitEthernet0/1 - Group 1
+  State is Master
+  Virtual IP address is 192.168.1.254
+  Virtual MAC address is 0000.5e00.0101
+  Advertisement interval is 1.000 sec
+  Preemption enabled
+  Priority is 120
+  Master Router is 192.168.1.1 (local), priority is 120
+  Master Advertisement interval is 1.000 sec
+  Master Down interval is 3.531 sec
+R2#show vrrp
+GigabitEthernet0/1 - Group 1
+  State is Backup
+  Virtual IP address is 192.168.1.254
+  Virtual MAC address is 0000.5e00.0101
+  Advertisement interval is 1.000 sec
+  Preemption enabled
+  Priority is 100
+  Master Router is 192.168.1.1, priority is 120
+  Master Advertisement interval is 1.000 sec
+  Master Down interval is 3.609 sec (expires in 3.101 sec)</pre><p class="devex-n">VRRP's roles are Master and Backup. Virtual MAC 0000.5e00.0101 is VRRP group 1 (0000.5e00.01XX, XX the group in hex). Preemption enabled shows on both routers without any command: VRRP preempts by default, HSRP does not. Priority 120 on R1, the default 100 on R2, so R1 is master; R2 names it with its priority. Master Down interval is 3 advertisements plus a skew of (256 minus priority) / 256 seconds, so R2's is 3.609: if R1's advertisements stop for that long, R2 becomes master.</p></details><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: OSPFv3: enabled on the interface, with a router ID</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">R1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">R1(config)#ipv6 unicast-routing</div><div class="dl">R1(config)#ipv6 router ospf 1</div><div class="dl">R1(config-rtr)#router-id 1.1.1.1</div><div class="dl">R1(config-rtr)#exit</div><div class="dl">R1(config)#interface g0/0</div><div class="dl">R1(config-if)#ipv6 ospf 1 area 0</div><div class="dl">*Dec 21 10:39:48.256: %OSPFv3-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from LOADING to FULL, Loading Done</div><div class="dl">R1(config-if)#end</div><div class="dl">*Dec 21 10:39:50.330: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">R1#show ipv6 ospf neighbor</div><div class="dl">            OSPFv3 Router with ID (1.1.1.1) (Process ID 1)</div><div class="dl">&nbsp;</div><div class="dt"><div class="dr"><span class="dc"><i>Neighbor ID</i> 2.2.2.2</span><span class="dc"><i>Pri</i> 1</span><span class="dc"><i>State</i> FULL/DR</span><span class="dc"><i>Dead Time</i> 00:00:35</span><span class="dc"><i>Interface ID</i> 4</span><span class="dc"><i>Interface</i> GigabitEthernet0/0</span></div></div></div><pre class="devex-t">R1#configure terminal
 Enter configuration commands, one per line.  End with CNTL/Z.
 R1(config)#ipv6 unicast-routing
 R1(config)#ipv6 router ospf 1
@@ -243,9 +282,9 @@ R1(config-rtr)#router-id 1.1.1.1
 R1(config-rtr)#exit
 R1(config)#interface g0/0
 R1(config-if)#ipv6 ospf 1 area 0
-*Dec 21 10:39:26.342: %OSPFv3-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from LOADING to FULL, Loading Done
+*Dec 21 10:39:48.256: %OSPFv3-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from LOADING to FULL, Loading Done
 R1(config-if)#end
-*Dec 21 10:39:30.490: %SYS-5-CONFIG_I: Configured from console by console
+*Dec 21 10:39:50.330: %SYS-5-CONFIG_I: Configured from console by console
 R1#show ipv6 ospf neighbor
             OSPFv3 Router with ID (1.1.1.1) (Process ID 1)
 

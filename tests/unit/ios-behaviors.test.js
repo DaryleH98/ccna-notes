@@ -372,3 +372,35 @@ rows("OSPFv3 worked out from both routers, not a fixed answer", [
   ["R2 learns R1's LAN, next hop R1's link-local", [...v6r("R1", 1), ...v6lan, ...v6r("R2", 2), ["R2#", "show ipv6 route ospf"]], /^O   2001:DB8:1::\/64 \[110\/2\]\n     via FE80::\S+, GigabitEthernet0\/0$/m],
   ["no OSPFv3: no O route, whatever IPv4 OSPF does", [[R, "ipv6 unicast-routing"], ["R1#", "show ipv6 route"]], ["not", /^O /m]],
 ]);
+
+/* show vrrp in full (v2.0 3.4), from the same election as show vrrp brief */
+const vrrpLan = [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "vrrp 1 ip 192.168.1.254"], [RI, "vrrp 1 priority 120"], ...lan2, [R2I, "no shutdown"], [R2I, "vrrp 1 ip 192.168.1.254"]];
+rows("VRRP: show vrrp in full on the master and the backup", [
+  ["the master: state, virtual IP and MAC (0000.5e00.01XX), advertisement interval, preemption on by default, itself as master, down interval 3 + (256 - 120) / 256",
+    [...vrrpLan, ["R1#", "show vrrp"]],
+    /^GigabitEthernet0\/1 - Group 1\n  State is Master\n  Virtual IP address is 192\.168\.1\.254\n  Virtual MAC address is 0000\.5e00\.0101\n  Advertisement interval is 1\.000 sec\n  Preemption enabled\n  Priority is 120\n  Master Router is 192\.168\.1\.1 \(local\), priority is 120\n  Master Advertisement interval is 1\.000 sec\n  Master Down interval is 3\.531 sec$/m],
+  ["the backup: the master's address and priority, and its own down interval with the timer running",
+    [...vrrpLan, ["R2#", "show vrrp"]], /^  State is Backup$/m, /^  Master Router is 192\.168\.1\.1, priority is 120$/m, /^  Master Down interval is 3\.609 sec \(expires in [\d.]+ sec\)$/m],
+  ["the brief form agrees: the backup's Time column is the same down interval, in milliseconds",
+    [...vrrpLan, ["R2#", "show vrrp brief"]], /^Gi0\/1 +1 +100 3609 +Y  Backup  192\.168\.1\.1 +192\.168\.1\.254$/m],
+  ["the master's interface goes down: Init, nothing known about a master",
+    [...vrrpLan, [RI, "shutdown"], ["R1#", "show vrrp interface g0/1"]], /^  State is Init\n/m, /^  Master Router is unknown, priority is unknown\n  Master Advertisement interval is unknown\n  Master Down interval is unknown$/m],
+  ["... and the backup becomes master, and its console logs it",
+    [...vrrpLan, [RI, "shutdown"], ["R2#", "show vrrp"]], /state Backup -> Master$/m, /^  Master Router is 192\.168\.1\.2 \(local\), priority is 100$/m],
+  ["the address owner: priority 255, always master, preemption enabled even with no vrrp 1 preempt",
+    [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "no vrrp 1 preempt"], [RI, "vrrp 1 ip 192.168.1.1"], ["R1#", "show vrrp"]],
+    /^  Preemption enabled\n  Priority is 255\n  Master Router is 192\.168\.1\.1 \(local\), priority is 255$/m, /Master Down interval is 3\.004 sec/],
+  ["show vrrp interface <interface> lists only that interface's groups (HSRP's form has no word interface), and an interface the router lacks is rejected",
+    [[R, "interface g0/0"], [RI, "vrrp 2 ip 10.0.12.254"], [RI, "standby 3 ip 10.0.12.253"], [R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "vrrp 1 ip 192.168.1.254"], [RI, "standby 4 ip 192.168.1.253"], ["R1#", "show vrrp interface g0/1"]],
+    /^GigabitEthernet0\/1 - Group 1$/m, ["not", /Group 2/]],
+  ["... show standby g0/0 the same way", [[R, "interface g0/0"], [RI, "standby 3 ip 10.0.12.253"], [R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "standby 4 ip 192.168.1.253"], ["R1#", "show standby g0/0"]],
+    /^GigabitEthernet0\/0 - Group 3$/m, ["not", /Group 4/]],
+  ["... and a missing interface, the caret under its number", [["R1#", "show vrrp interface g0/9"]], /^ {26}\^\n% Invalid input detected at '\^' marker\.$/m],
+  ["a word that is not an interface is rejected the same way", [["R1#", "show vrrp interface lan"]], /^ {23}\^\n% Invalid input detected/m],   /* under the l of lan */
+  ["a VRRP group with settings but no virtual IP yet is not listed", [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "no vrrp 5 preempt"], [RI, "vrrp 1 ip 192.168.1.254"], ["R1#", "show vrrp"]],
+    /^GigabitEthernet0\/1 - Group 1$/m, ["not", /Group 5/]],
+  ["... for show standby too", [["R1#", "show standby g0/9"]], /^ {19}\^\n% Invalid input detected at '\^' marker\.$/m],
+  ["no vrrp 1 preempt shows Preemption disabled; group 10's MAC ends in 0a",
+    [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "no vrrp 10 preempt"], [RI, "vrrp 10 ip 192.168.1.254"], ["R1#", "show vrrp"]],
+    /^GigabitEthernet0\/1 - Group 10$/m, /Virtual MAC address is 0000\.5e00\.010a/, /^  Preemption disabled$/m],
+]);

@@ -96,7 +96,7 @@ const IOS_HELP = {
   "show ipv6 neighbors": "IPv6 neighbor table", "show ipv6 ospf": "OSPFv3 information", "show ipv6 route": "IPv6 routing table", "show lldp neighbors": "LLDP neighbors",
   "show mac address-table": "Learned MAC addresses", "show ntp associations": "NTP servers and peers", "show ntp status": "Whether the clock is synchronized",
   "show port-security interface": "Port security on one port", "show power inline": "PoE per port", "show running-config |": "Filter the output",
-  "show spanning-tree summary": "STP mode and port counts", "show spanning-tree vlan": "STP for one VLAN", "show standby": "Every HSRP group in full: state, virtual MAC, timers, both routers", "show standby brief": "One line per HSRP group",
+  "show spanning-tree summary": "STP mode and port counts", "show spanning-tree vlan": "STP for one VLAN", "show standby": "Every HSRP group in full: state, virtual MAC, timers, both routers", "show vrrp": "Every VRRP group in full: state, virtual MAC, priority, the master", "show standby brief": "One line per HSRP group",
   "show vlan brief": "VLANs and their access ports", "show vrrp brief": "One line per VRRP group", "show vtp status": "VTP mode, domain and revision", "show hosts": "Host name table (ip host and DNS)", "show policy-map": "QoS policies and their counters",
   "snmp-server enable traps": "Send traps", "spanning-tree bpduguard enable": "Turn on BPDU guard here", "spanning-tree guard loop": "Loop guard", "spanning-tree guard root": "Root guard",
   "spanning-tree mode rapid-pvst": "Rapid PVST+ (802.1w)", "spanning-tree portfast bpduguard": "BPDU guard on all PortFast ports", "spanning-tree portfast default": "PortFast on all access ports",

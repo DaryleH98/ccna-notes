@@ -817,13 +817,32 @@ const DEV = (() => {
     let m = cands[0];
     for (const c of cands.slice(1)) if ((better(c, m) && c.pre) || c.pri === 255) m = c;
     const mine = cands.find(c => c.x === d && c.n === n);
-    return { init: false, master: m === mine, pri: mine.pri, owner: mine.pri === 255, masterIp: m.ip };
+    return { init: false, master: m === mine, pri: mine.pri, owner: mine.pri === 255, masterIp: m.ip, masterPri: m.pri };
   }
   function showVrrpBrief(d) {
     const head = "Interface          Grp Pri Time  Own Pre State   Master addr     Group addr";
     if (!Object.keys(d.vrrp).length) return [head, "Gi0/1              1   110 3570       Y  Master  192.168.1.1     192.168.1.254"];   // the drill's premise
     return [head, ...Object.entries(d.vrrp).flatMap(([n, gs]) => Object.entries(gs).filter(([, v]) => v.vip).map(([g, v]) => { const st = vrrpState(d, n, g);
       return `${pad(short(n), 19)}${pad(g, 4)}${pad(st.pri, 4)}${pad(Math.round((256 - st.pri) * 1000 / 256 + 3000), 6)}${pad(st.owner ? "Y" : "", 5)}${pad(v.pre === false ? "N" : "Y", 3)}${pad(st.init ? "Init" : st.master ? "Master" : "Backup", 8)}${pad(st.init ? "0.0.0.0" : st.masterIp, 16)}${v.vip}`; }))];
+  }
+  // show vrrp: each group in full, from the same election as the brief form, as IOS 15 prints it. The master down
+  // interval is 3 advertisements plus a skew of (256 - priority) / 256 seconds; a backup shows it with its timer running
+  // the last word typed is not an interface here: IOS marks the first character it cannot take, the number of an interface
+  // the device lacks (the line's last character) or the start of a word that is no interface at all
+  const noSuchIf = (d, isIf) => { const raw = String(d.rawLine).trimEnd(); return [" ".repeat(d.host.length + 1 + (isIf ? raw.length - 1 : raw.search(/\S+$/))) + "^", "% Invalid input detected at '^' marker."]; };
+  function showVrrp(d, only) {
+    const out = [];
+    for (const [n, gs] of Object.entries(d.vrrp)) { if (only && n !== only) continue;
+      for (const [g, v] of Object.entries(gs)) { if (!v.vip) continue;
+        const st = vrrpState(d, n, g), down = (3 + (256 - st.pri) / 256).toFixed(3);
+        out.push(`${n} - Group ${g}`, `  State is ${st.init ? "Init" : st.master ? "Master" : "Backup"}`, `  Virtual IP address is ${v.vip}`,
+          `  Virtual MAC address is 0000.5e00.01${(+g).toString(16).padStart(2, "0")}`, "  Advertisement interval is 1.000 sec",
+          `  Preemption ${v.pre === false && !st.owner ? "disabled" : "enabled"}`, `  Priority is ${st.pri}`,
+          st.init ? "  Master Router is unknown, priority is unknown" : `  Master Router is ${st.masterIp}${st.master ? " (local)" : ""}, priority is ${st.masterPri}`,
+          `  Master Advertisement interval is ${st.init ? "unknown" : "1.000 sec"}`,
+          `  Master Down interval is ${st.init ? "unknown" : down + " sec" + (st.master ? "" : ` (expires in ${(down - 0.508).toFixed(3)} sec)`)}`);
+      } }
+    return out;
   }
   // each FHRP group's state on a device, so a change on one router is logged on the others
   const fhrpStates = x => [...Object.entries(x.hsrp || {}).flatMap(([n, gs]) => Object.entries(gs).filter(([, h]) => h.vip).map(([g]) => { const s = hsrpState(x, n, g); return ["HSRP", n, g, s.init ? "Init" : s.active ? "Active" : "Standby"]; })),
@@ -1286,7 +1305,8 @@ const DEV = (() => {
     ["show interfaces <if>", (d, c) => { const f = ifName(c[0]); return f ? showInterface(d, f) : null; }], ["show interfaces vlan <n>", (d, c) => /^\d+$/.test(c[0]) ? showInterface(d, ifName("vlan" + c[0])) : null], ["show vlan brief", d => showVlanBrief(d)], ["show vlan", d => showVlanBrief(d)],
     ["show mac address-table", d => showMac(d)], ["show mac address-table dynamic", d => showMac(d)], ["show arp", d => showArp(d)], ["show ip arp", d => showArp(d)],
     ["show spanning-tree summary", d => showSpanSummary(d)], ["show spanning-tree", d => Object.keys(d.vlans).map(Number).filter(v => v < 1002 && stpPorts(d, v).ports.length).flatMap((v, k) => [...(k ? [""] : []), ...showStp(d, v)])], ["show spanning-tree vlan <n>", (d, c) => showStp(d, +c[0])],
-    ["show standby brief", d => showStandbyBrief(d)], ["show standby", d => showStandby(d)], ["show standby <if>", (d, c) => { const f = ifName(c[0]); return f ? showStandby(d, f.long) : null; }],
+    ["show standby brief", d => showStandbyBrief(d)], ["show standby", d => showStandby(d)], ["show standby <if>", (d, c) => { const f = ifName(c[0]); return f && d.ifs[f.long] ? showStandby(d, f.long) : noSuchIf(d, !!f); }], ["show vrrp", d => showVrrp(d)],
+    ["show vrrp interface <if>", (d, c) => { const f = ifName(c[0]); return f && d.ifs[f.long] ? showVrrp(d, f.long) : noSuchIf(d, !!f); }],   /* IOS: show standby Gi0/1, but show vrrp interface Gi0/1 */
     ["show clock", d => { const sec = CLOCK + 1, hh = (Math.floor(sec / 3600) + (d.tz ? d.tz.off : 0) + 24) % 24, mm = Math.floor(sec / 60) % 60, ss = sec % 60;
       return [`${d.ntp && (d.ntp.servers.length || d.ntp.master != null) ? "" : "*"}${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}.123 ${d.tz ? d.tz.name : "UTC"} Mon Dec 21 2026`]; }],
     ["show flash:", d => ["-#- --length-- -----date/time------ path", `1   ${d.kind === "switch" ? "15990784" : "33591768"} Dec 1 2026 09:12:30 +00:00 ${d.kind === "switch" ? "c2960-lanbasek9-mz.152-2.SE4.bin" : "c2900-universalk9-mz.SPA.152-4.M5.bin"}`, ...d.flash.map((f, k) => `${k + 2}   ${f.size} Dec 21 2026 10:${String(31 + k).padStart(2, "0")}:12 +00:00 ${f.name}`), "", `${221798400 - d.flash.reduce((a, f) => a + f.size, 0)} bytes available (${33591768 + d.flash.reduce((a, f) => a + f.size, 0)} bytes used)`]],

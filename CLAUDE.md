@@ -224,3 +224,10 @@ topic: persona in "personal" (WPA3 Personal became AI prompts), ipv6 route in "i
 routing), ping in "snooping" (DHCP snooping became ping), ip addr in "ip address" (SVIs and EtherChannel became client
 troubleshooting). The general guard: tests/unit/v2-scope.test.js fails when any rule matches part of a word that is not
 on its reviewed list of stems, so a new over match needs a person to look at it (shown to fail on the old rules).
+
+### Sibling commands do not share their syntax
+Adding the full show vrrp, the interface filter was modeled on HSRP's show standby GigabitEthernet0/1, so the simulator
+accepted show vrrp g0/1, which a real router rejects: VRRP's form is show vrrp interface GigabitEthernet0/1. The same
+change printed nothing for an interface the router lacks, and its first caret was placed by a search that never matched.
+Guard: tests/unit/ios-behaviors.test.js uses the IOS form and checks the caret's column. Check each command's own
+syntax, not the form of a similar one.
