@@ -40,6 +40,9 @@ relevant. Most mistakes in this project were a lesson already written down, repe
 8. Write for someone meeting the topic for the first time. Every value an example uses (an address, prefix, mask, MAC,
    group number) comes from its card or is explained in its note ("Where the values come from"), and the example uses
    the card's own values where the card gives them. A learner should never have to ask where a number came from.
+9. Write tight. Define every term at its first use. State the fact that decides the answer (whose BPDU won, not "a
+   segment it connects to"). Name the exception instead of hedging ("usually", "in practice"). Test each rule in reverse:
+   "no hub means alternate" does not make "a hub means backup". This applies to cards, notes, traps and replies alike.
 
 When a mistake repeats, say so: add "Repeated:" and the new case to its lesson, and make the guard more general,
 because a repeat means the guard was too narrow.
@@ -240,3 +243,12 @@ accepted show vrrp g0/1, which a real router rejects: VRRP's form is show vrrp i
 change printed nothing for an interface the router lacks, and its first caret was placed by a search that never matched.
 Guard: tests/unit/ios-behaviors.test.js uses the IOS form and checks the caret's column. Check each command's own
 syntax, not the form of a similar one.
+
+### Loose wording teaches a loose fact
+The RSTP alternate vs backup card was true but loose: it used "segment" without defining it (the learner had to search
+for it), described backup as "a segment the switch already connects to" without the deciding fact (the better BPDU comes
+from the switch's own port), and the first fix overclaimed ("just when something shares the wire, in practice a hub",
+which a cable looped between two ports breaks) and taught its rule one way only (no hub means alternate, but a hub does
+not mean backup). Accuracy checks and the absolute word guard cannot see this. Guard: checklist rule 9; the deck is reread
+day by day for tight wording, with an exam trap where a real confusion exists (anki/traps.js), and hedge words in answers
+must be on a reviewed list, like the absolute words.
