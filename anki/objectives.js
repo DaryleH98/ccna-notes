@@ -14,7 +14,8 @@ const OFF = "off";
 const RULES = [
  [[57],/WPA[23]?\b|\bSAE\b|\bPSK\b|802\.1X/i,"1.5"],   // WLAN security protocols are 1.5.c, even when RADIUS is named as the server
  [[42],/management IP|interface vlan \d/i,"2.1"],
- [[6],/Cisco router/i,"2.4"],   // a router's ping is device troubleshooting (2.4), even when an option names Windows   // a switch's management address is an SVI (2.1.d)
+ [[6],/Cisco router/i,"2.4"],
+ [[35],/extended ACLs? most often match|ports do extended ACLs/i,"4.6"],   // a port list for ACLs is 4.6, even when it names TACACS+ and RADIUS   // a router's ping is device troubleshooting (2.4), even when an option names Windows   // a switch's management address is an SVI (2.1.d)
  [[56],/switch(es|ing)? traffic locally|local switching/i,"2.2"],   // FlexConnect decides access port or trunk for the AP (2.2.b); its question names the behavior, so it goes before the AP mode rule below
  [[56],/sniffer|only captures|monitor mode|scans? channels|rogue/i,OFF],   // AP sniffer and monitor modes are not v2.0 topics (checked first)
  [[62],/underlay|overlay|VXLAN|\bLISP\b|edge node|border node|control plane node|fabric/i,OFF],
