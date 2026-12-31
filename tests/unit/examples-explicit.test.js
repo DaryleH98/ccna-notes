@@ -1,0 +1,43 @@
+// Device examples, read by someone new to the topic: every value has a source. An address, mask, prefix or MAC typed in an
+// example's commands appears in one of its cards or is explained in its note, and a MAC that a card names shows up in the
+// example's output (or the note says why not). The EUI-64 example once used 2001:db8:1::/64 with no word on where it came
+// from, and the router's own MAC instead of the card's.
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), vm = require("vm"), path = require("path");
+const { load } = require("../lib/load");
+const ROOT = path.resolve(__dirname, "../..");
+const { EXAMPLES } = require("../../tools/examples-src.js");
+const L = load("anki", ["core.js", "cards.js"]);
+L.run(`this.ALL = BUILT_IN.filter(x => DAYS[x.day]).map(x => ({ ...x, id: "k" + x.day + "_" + hash(x.kind + x.q) }))`);
+const byId = new Map(L.get("ALL").map(x => [x.id, x])), plain = L.get("plainText");
+const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, "anki/examples.js"), "utf8"), ctx);
+const BUILT = vm.runInContext("DEVICE_EXAMPLES", ctx);
+const known = ex => [ex.note || "", ex.title || "", ...(ex.cards || []).map(id => byId.get(id)).filter(Boolean).map(c => plain(c.q + " " + c.a))].join(" ").toLowerCase();
+
+test("every value typed in an example comes from its cards or its note", () => {
+  const VAL = /\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\d+)?\b|\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}(?:\/\d+)?|\b[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}\b/gi;
+  let n = 0; const bad = [];
+  for (const ex of EXAMPLES) {
+    const k = known(ex), typed = ex.steps.filter(([, c]) => !/^(show|ping|traceroute|tracert|nslookup|ipconfig|debug|clear|copy|end|exit|configure)/i.test(c)).map(([, c]) => c).join(" ");
+    for (const v of new Set((typed.match(VAL) || []).filter(v => /[.:]/.test(v) && !/^\d+\.\d+$/.test(v)))) {
+      n++; if (!k.includes(v.toLowerCase().replace(/\/\d+$/, "")) && !k.includes(v.toLowerCase())) bad.push(`${ex.key}: ${v}`);
+    }
+  }
+  assert.ok(n > 80, `the check read ${n} values`);
+  assert.deepEqual(bad, [], "say in the note where each value comes from (Where the values come from: ...)");
+});
+
+test("a MAC that a card names shows up in its example's output, or the note says why not", () => {
+  const eui = m => { const b = m.replace(/\./g, "").match(/../g).map(x => parseInt(x, 16)); b[0] ^= 2; return [(b[0] << 8) | b[1], (b[2] << 8) | 0xff, 0xfe00 | b[3], (b[4] << 8) | b[5]].map(x => x.toString(16)).join(":"); };
+  const WELL_KNOWN = /^(ffff\.ffff\.ffff|0100\.5e|3333\.)/i;
+  let n = 0; const bad = [];
+  for (const ex of EXAMPLES) {
+    const out = (BUILT[ex.key] || { lines: [] }).lines.join("\n").toLowerCase(), note = (ex.note || "").toLowerCase();
+    for (const id of ex.cards || []) { const c = byId.get(id); if (!c) continue;
+      for (const m of new Set((plain(c.q + " " + c.a).match(/\b[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}\b/gi) || []).map(x => x.toLowerCase()))) {
+        if (WELL_KNOWN.test(m)) continue; n++;
+        if (!out.includes(m) && !out.includes(eui(m)) && !note.includes(m)) bad.push(`${ex.key}: card ${id} names ${m}`);
+      } }
+  }
+  assert.ok(n >= 3, `the check read ${n} card MACs`);   /* the EUI-64, MAC table and HSRP cards */
+  assert.deepEqual(bad, [], "use the card's MAC in the example (mac-address on a router interface), explain it in the note, or tie the card elsewhere");
+});

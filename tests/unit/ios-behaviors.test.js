@@ -404,3 +404,15 @@ rows("VRRP: show vrrp in full on the master and the backup", [
     [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "no vrrp 10 preempt"], [RI, "vrrp 10 ip 192.168.1.254"], ["R1#", "show vrrp"]],
     /^GigabitEthernet0\/1 - Group 10$/m, /Virtual MAC address is 0000\.5e00\.010a/, /^  Preemption disabled$/m],
 ]);
+
+rows("mac-address on a router interface: the address it uses, with the burned in one kept as bia", [
+  ["EUI-64 and the link local address follow the configured MAC (0050.56ab.cdef gives 250:56FF:FEAB:CDEF)",
+    [[R, "interface g0/1"], [RI, "mac-address 0050.56ab.cdef"], [RI, "ipv6 address 2001:db8:1::/64 eui-64"], ["R1#", "show ipv6 interface g0/1"]],
+    /link-local address is FE80::250:56FF:FEAB:CDEF$/m, /^    2001:DB8:1:0:250:56FF:FEAB:CDEF, subnet is 2001:DB8:1::\/64 \[EUI\]$/m, /^    FF02::1:FFAB:CDEF$/m],
+  ["show interfaces: the configured address, and the burned in one as bia",
+    [[R, "interface g0/1"], [RI, "mac-address 0050.56ab.cdef"], ["R1#", "show interfaces g0/1"]], /address is 0050\.56ab\.cdef \(bia (?!0050\.56ab\.cdef)[0-9a-f.]+\)/],
+  ["it is saved in the running config, and no mac-address goes back to the burned in address",
+    [[R, "interface g0/1"], [RI, "mac-address 0050.56ab.cdef"], [RI, "no mac-address"], ["R1#", "show running-config interface g0/1"]], ["not", /mac-address/]],
+  ["mac-address with no address is incomplete", [[R, "interface g0/1"], [RI, "mac-address", "typed"]], /^% Incomplete command\.$/m],
+  ["in the running config while set", [[R, "interface g0/1"], [RI, "mac-address 50.56ab.cdef"], ["R1#", "show running-config interface g0/1"]], /^ mac-address 0050\.56ab\.cdef$/m],
+]);

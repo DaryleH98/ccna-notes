@@ -53,7 +53,7 @@ const EXTRA = {
     /^disable$/, /^show interfaces (fa|gi)\d\/\d+ status$/i],
   config: [/^monitor session \d+ (source|destination) interface (g|gi|fa)\d\/\d+( both| rx| tx)?$/i, /^enable password \S+$/, /^no vlan \d+$/, /^ip route \S+ \S+ (g|gi|gigabitethernet|fa|fastethernet|s|se|serial)\d+\/\d+(\/\d+)?( \d+\.\d+\.\d+\.\d+)?( \d{1,3})?$/i, /^ipv6 route \S+\/\d+ (g|gi|gigabitethernet)\d\/\d( fe80::\S+)?( \d{1,3})?$/i],
   "config-radius-server": [/^key \S+$/],
-  "config-if": [/^(no )?ip mtu( \d+)?$/, /^power inline (auto|never|static)$/, /^switchport port-security mac-address [0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/i, /^storm-control (broadcast|multicast|unicast) level \d+(\.\d+)?( \d+(\.\d+)?)?$/, /^switchport trunk allowed vlan (add |remove |except )?[\d,-]+$/, /^interface (vlan \d+|(g|gi|fa)\d\/\d+|port-channel \d+)$/i, /^switchport mode dynamic (auto|desirable)$/,
+  "config-if": [/^mac-address [0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/i, /^(no )?ip mtu( \d+)?$/, /^power inline (auto|never|static)$/, /^switchport port-security mac-address [0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/i, /^storm-control (broadcast|multicast|unicast) level \d+(\.\d+)?( \d+(\.\d+)?)?$/, /^switchport trunk allowed vlan (add |remove |except )?[\d,-]+$/, /^interface (vlan \d+|(g|gi|fa)\d\/\d+|port-channel \d+)$/i, /^switchport mode dynamic (auto|desirable)$/,
     /^no spanning-tree (bpduguard enable|guard (root|loop)|portfast)$/],
   "config-ext-nacl": [/^(\d+ )?(permit|deny) (ip|tcp|udp|icmp) .+$/],
   "config-std-nacl": [/^(\d+ )?(permit|deny) (host \S+|any|\S+ \S+)$/]

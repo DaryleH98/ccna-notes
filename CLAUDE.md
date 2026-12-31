@@ -37,6 +37,9 @@ relevant. Most mistakes in this project were a lesson already written down, repe
    files and the new tests with it, which once left nothing to run.
 7. Content is checked against the official v2.0 exam topics (learningcontent.cisco.com, 200-301 v2.0 PDF): tag it
    with objOf, keep dropped material out of the exams, and mark it as background where it is shown.
+8. Write for someone meeting the topic for the first time. Every value an example uses (an address, prefix, mask, MAC,
+   group number) comes from its card or is explained in its note ("Where the values come from"), and the example uses
+   the card's own values where the card gives them. A learner should never have to ask where a number came from.
 
 When a mistake repeats, say so: add "Repeated:" and the new case to its lesson, and make the guard more general,
 because a repeat means the guard was too narrow.
@@ -166,6 +169,12 @@ The HSRP card asked for G0/0 and 10.1.1.1; its example used G0/1 and 192.168.1.2
 lab network, and the simulator accepted a virtual IP outside the interface's subnet. Guard: the example sets up the
 card's addressing (and shows it); HSRP warns and stays in Init outside the subnet, tested; a drill whose premise puts
 an interface on a LAN gets that address (prep), and the lab replay reports every IOS message, not only errors.
+Repeated: the EUI-64 example used the router's own MAC, not the card's 0050.56AB.CDEF, so its answer differed from the
+card's, and it typed 2001:db8:1::/64 with no word on where a prefix comes from; a learner asked. A scan found 27 examples
+with a value from nowhere and three cards whose MAC the example never showed (one was the new HSRP example). Guard,
+general this time: tests/unit/examples-explicit.test.js fails on any typed value not in an example's cards or note, and
+on a card's MAC missing from its example's output unless the note explains it (shown to fail on the old examples). The
+simulator models mac-address on a router interface, so an example can use the card's MAC.
 
 ### A phone shows what the computer showed
 On a phone, Day 29's HSRP, VRRP and GLBP table was cut at the card's edge: VRRP clipped mid word, GLBP invisible, with

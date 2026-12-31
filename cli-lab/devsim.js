@@ -28,7 +28,9 @@ const DEV = (() => {
   // each interface has its own burned in MAC, as on a real device
   const hx = (x, w) => x.toString(16).padStart(w, "0");
   const macAt = (kind, n, idx) => (kind === "switch" ? "0019.aa" : "00d0.97") + hx(n, 2) + "." + hx(idx, 4);
-  const macOf = (d, n) => macAt(d.kind, d.n, Object.keys(d.ifs).indexOf(n) + 1);
+  // an interface's burned in MAC, and the one it uses: mac-address on the interface overrides it (EUI-64 follows the override)
+  const biaOf = (d, n) => macAt(d.kind, d.n, Object.keys(d.ifs).indexOf(n) + 1);
+  const macOf = (d, n) => (d.ifs[n] && d.ifs[n].mac) || biaOf(d, n);
 
   /* reading a typed line: each word may be shortened, as IOS allows */
   const words = line => norm(String(line || "")).split(" ").filter(Boolean);
@@ -544,7 +546,7 @@ const DEV = (() => {
     }
     const fast = /^Fast/.test(n), bw = bwOf(n);
     return [`${n} is ${st}, line protocol is ${yes(up)}${up && d.kind === "switch" && !/^Vlan/.test(n) ? " (connected)" : ""}`,   // a switch port, not an SVI
-      /^Loop/.test(n) ? "  Hardware is Loopback" : `  Hardware is ${fast ? "Fast Ethernet" : /^Vlan/.test(n) ? "EtherSVI" : /^Port/.test(n) ? "EtherChannel" : "Gigabit Ethernet"}, address is ${macOf(d, n)} (bia ${macOf(d, n)})`,
+      /^Loop/.test(n) ? "  Hardware is Loopback" : `  Hardware is ${fast ? "Fast Ethernet" : /^Vlan/.test(n) ? "EtherSVI" : /^Port/.test(n) ? "EtherChannel" : "Gigabit Ethernet"}, address is ${macOf(d, n)} (bia ${biaOf(d, n)})`,
       ...(i.desc ? [`  Description: ${i.desc}`] : []), ...(i.ip ? [`  Internet address is ${i.ip}/${m2p(i.mask)}`] : []),
       /^Loop/.test(n) ? "  MTU 1514 bytes, BW 8000000 Kbit/sec, DLY 5000 usec," : `  MTU ${i.mtu || 1500} bytes, BW ${bw} Kbit/sec, DLY ${/^Serial/.test(n) ? 20000 : fast ? 100 : 10} usec,`,
       ...(/^(Loop|Vlan|Port)/.test(n) ? [] : [`  ${i.duplex === "half" ? "Half" : "Full"}-duplex, ${i.speed ? i.speed + "Mb/s" : fast ? "100Mb/s" : "1000Mb/s"}, media type is ${fast ? "10/100BaseTX" : "10/100/1000BaseTX"}`]),
@@ -621,6 +623,7 @@ const DEV = (() => {
       if (i.poeAdmin && i.poeAdmin !== "auto") L.push(` power inline ${i.poeAdmin}`);
       if (i.portfast) L.push(" spanning-tree portfast"); if (i.bpduguard) L.push(" spanning-tree bpduguard enable"); if (i.rootGuard) L.push(" spanning-tree guard root"); if (i.loopGuard) L.push(" spanning-tree guard loop");
       // a DHCP client shows the command, not the leased address (that is in show ip interface brief, method DHCP)
+      if (i.mac) L.push(` mac-address ${i.mac}`);
       if (i.dhcp) L.push(" ip address dhcp"); else if (i.ip) L.push(` ip address ${i.ip} ${i.mask}`); else if (d.kind === "router" || isRouted(n) || i.routed) L.push(" no ip address");
       if (i.helper) L.push(` ip helper-address ${i.helper}`);
       if (i.acl && i.acl.in) L.push(` ip access-group ${i.acl.in} in`); if (i.acl && i.acl.out) L.push(` ip access-group ${i.acl.out} out`);
@@ -1754,6 +1757,9 @@ const DEV = (() => {
       if (r.via && /^fe80/i.test(r.via) && !r.out) return ["% Interface has to be specified for a link-local nexthop"];
       d.v6routes = d.v6routes.filter(x => !(x.seed && v6net(x.net, x.p) === v6net(r.net, r.p))); d.v6routes.push(r); return [];
     }
+    // mac-address H.H.H on a router interface: the address the interface uses from now on (no mac-address restores the burned in one)
+    if (kw(t[0], "mac-address") && cur && d.kind === "router") { if (!/^[0-9a-f]{1,4}\.[0-9a-f]{1,4}\.[0-9a-f]{1,4}$/i.test(t[1] || "")) return ["% Incomplete command."]; d.ifs[d.cur].mac = t[1].split(".").map(x => x.padStart(4, "0")).join(".").toLowerCase(); return []; }
+    if (kw(t[0], "no") && kw(t[1] || "", "mac-address") && cur && d.kind === "router") { delete d.ifs[d.cur].mac; return []; }
     if (starts(t, "description") && cur) { const raw = String(d.rawLine || "").trim().replace(/^\S+\s*/, "") || t.slice(1).join(" "); tg().forEach(([, i]) => { i.desc = raw; }); return []; }
     if (starts(t, "speed") && cur) { tg().forEach(([, i]) => { i.speed = kw(t[1], "auto") ? null : t[1]; }); return []; }
     if (starts(t, "duplex") && cur) { tg().forEach(([, i]) => { i.duplex = kw(t[1], "auto") ? null : (t[1] || "").toLowerCase().startsWith("h") ? "half" : "full"; }); return []; }
