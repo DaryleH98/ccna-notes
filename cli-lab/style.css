@@ -221,3 +221,12 @@ table.costs td.nw{white-space:nowrap}
    Printing takes everything else out of the layout (display none): hidden but still laid out, it added a blank page */
 .memosheet .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.memosheet h3{margin:14px 0 4px}.memosheet ul{margin:0;padding-left:20px}.memosheet li{margin:4px 0;line-height:1.45}
 @media print{@page{margin:10mm}body:has(.memosheet) *:not(:has(.memosheet)):not(.memosheet):not(.memosheet *){display:none !important}body:has(.memosheet) *:has(.memosheet){margin:0;padding:0;border:0;box-shadow:none;background:none}body:has(.memosheet) .memosheet{width:100%;font-size:8.5pt;columns:2;column-gap:16px;color:#000}body:has(.memosheet) .memosheet h2{font-size:13pt;margin:0 0 4px}.memosheet h3{font-size:9.5pt;margin:6px 0 2px}.memosheet .sheet-head,.memosheet h3{break-after:avoid}.memosheet li{break-inside:avoid;margin:1px 0;line-height:1.25}#sheet-print,.memosheet .foot{display:none}}
+/* a day's label in its domain's color: core.js's DOMAINS colors suit a light page; dark mode uses lighter ones */
+@media (prefers-color-scheme:dark){:root{--dom-B:#a9b2c0;--dom-1:#82b4f0;--dom-2:#62c690;--dom-3:#bba0f2;--dom-4:#f39286;--dom-5:#f2b866}}
+/* found checking the screens: white on the light dark mode accent read at about 2.5 to 1; small buttons were 23 px tall and
+   notes links 21 px, under the 24 px minimum for something you tap; the stale backup amber read 4.1 to 1 on white */
+@media (prefers-color-scheme:dark){table.bits td.on{color:#0e1726}}
+.btn.small{min-height:32px;display:inline-flex;align-items:center;justify-content:center}
+.notes{display:inline-block;padding:3px 0}
+.backupage.stale{color:var(--hard-text,var(--hard,#e3a008))}
+@media (prefers-color-scheme:light){:root{--hard-text:#8a520b}}

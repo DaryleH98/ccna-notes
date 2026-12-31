@@ -24,7 +24,8 @@ relevant. Most mistakes in this project were a lesson already written down, repe
 
 1. Check the checker. Run a new check on the old version (or plant the fault) and see it fail before trusting it
    passing. Print a tally of what it examined: zero findings from zero matches proves nothing. Try its patterns on a
-   case that must not match (`SPAN` is not an `A` element; `...` is not a doubled full stop).
+   case that must not match (`SPAN` is not an `A` element; `...` is not a doubled full stop). Before fixing what a
+   checker flags, look at it: a screenshot tells a real fault from a misread color or a box that scrolls.
 2. Look at what the learner sees, in every state. Screenshots on a phone and a computer, light and dark, after each
    action (a pick, an answer, an empty and a full record). Measure against the containing box, not the screen.
 3. Every case, both ends. A link from both devices; a schedule on the same day, the next day, after a later miss; a
@@ -136,7 +137,9 @@ regex reading "standard" as the ACL name. Guard: a checking script prints a tall
 a failure is reproduced directly against the simulator before it is called a bug.
 Repeated: in one session three checkers were themselves wrong (a tap size rule that matched `SPAN` for "A", a doubled
 full stop pattern that flagged an exhibit's `...`, and a fact scan where six of forty patterns matched nothing). The
-rule now sits in the checklist above, with the case that must not match.
+rule now sits in the checklist above, with the case that must not match. Repeated again the same day: a contrast check read
+`color(srgb 0.66 0.40 0.06 / 0.14)` as 0 to 255 values and called a readable amber warning invisible. Look at a flagged
+element before fixing it; the screenshot settled it.
 
 ### Search before you write
 A new seeding rule for networks a lab pings duplicated remoteRoutes(), which already did it; the real bug was that

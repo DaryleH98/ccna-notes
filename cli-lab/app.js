@@ -314,7 +314,7 @@ function render(focus) {
     return;
   }
   const it = cur, isNew = !S(it.id);
-  const meta = `<div class="meta"><span style="color:${DOMAINS[DAYS[it.day][1]][1]}">Day ${it.day} · ${esc(DAYS[it.day][0])}</span><span>${objTag(it)} <span class="tag">${KIND[it.kind]}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>`;
+  const meta = `<div class="meta"><span style="color:var(--dom-${DAYS[it.day][1]},${DOMAINS[DAYS[it.day][1]][1]})">Day ${it.day} · ${esc(DAYS[it.day][0])}</span><span>${objTag(it)} <span class="tag">${KIND[it.kind]}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>`;
   let body = "", foot = "";
   if (it.kind === "type" || it.kind === "build" || it.kind === "lab" || typedNow(it)) {
     const blanks = steps(it).some(x => hasBlank(x[1])) ? `<p class="foot">Capital words are yours to fill in: NAME, PASS, IP, MASK, N, TEXT. Use any valid value.</p>` : "";

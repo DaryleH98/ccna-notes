@@ -131,7 +131,7 @@ function render() {
   if (hintFor !== c.id) { hintFor = c.id; hintsUsed = 0; }   // a new card starts with no hints shown
   const ladder = hintLadder(c), sugg = flipped ? hintRating(hintsUsed, ladder.length) : 0;
   st.innerHTML = `<div class="card flip" id="card" tabindex="0" role="button" aria-label="Flashcard, press Space to flip">
-    <div class="meta"><span style="color:${DOMAINS[DAYS[c.day][1]][1]}">Day ${c.day} · ${esc(DAYS[c.day][0])}</span><span>${objTag(c)} <span class="tag">${KIND[c.kind]}${c.deck ? " · " + esc(c.deck) : ""}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>
+    <div class="meta"><span style="color:var(--dom-${DAYS[c.day][1]},${DOMAINS[DAYS[c.day][1]][1]})">Day ${c.day} · ${esc(DAYS[c.day][0])}</span><span>${objTag(c)} <span class="tag">${KIND[c.kind]}${c.deck ? " · " + esc(c.deck) : ""}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>
     ${chart ? `<p class="q" style="font-size:1rem">${abbrify(c.q)}</p>${chartHTML()}` : `<p class="q">${abbrify(c.q)}</p>`}
     ${outHTML(c)}
     ${flipped ? answerHTML(c) : `<div class="hints">${hintsUsed ? `<ol class="hintlist">${ladder.slice(0, hintsUsed).map(h => `<li>${esc(h)}</li>`).join("")}</ol>` : ""}${hintsUsed < ladder.length ? `<button class="btn small" id="hintbtn" type="button">${hintsUsed ? "Another hint" : "Hint"} (${hintsUsed + 1} of ${ladder.length})</button>` : ""}</div><div class="hint">Say the answer out loud, then tap or press Space to check. Stuck? Take a hint, one at a time.</div>`}
