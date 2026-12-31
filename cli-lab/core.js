@@ -340,10 +340,10 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
 
 /* v2.0 exam topic filter: every card and drill is tagged with the Cisco objective it covers, or "off" when the topic is not on v2.0 */
 const stripTags = s => String(s || "").replace(/<[^>]+>/g, " ");
-const topicOk = (x, t) => x.mine ? true : t === "all" ? true : t === "v2" ? x.obj !== OFF : x.obj === t || x.obj === t.split(".")[0] + "." + t.split(".")[1];
+const topicOk = (x, t) => x.mine ? true : t === "all" ? true : t === "memo" ? !!x.memo : t === "v2" ? x.obj !== OFF : x.obj === t || x.obj === t.split(".")[0] + "." + t.split(".")[1];
 function topicSelectHTML(cur, list) {
-  const n = k => list.filter(x => k === "all" ? 1 : k === "v2" ? x.obj !== OFF : x.obj === k).length;
-  return `<label class="foot row">Exam topics <select id="topic">${[["v2", "All v2.0 topics"], ["all", "Everything, including topics not on v2.0"]].map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${l} (${n(k)})</option>`).join("")}
+  const n = k => list.filter(x => k === "all" ? 1 : k === "memo" ? x.memo : k === "v2" ? x.obj !== OFF : x.obj === k).length;
+  return `<label class="foot row">Exam topics <select id="topic">${[["v2", "All v2.0 topics"], ...(typeof MEMO_IDS !== "undefined" ? [["memo", "Must memorize: facts to know by heart"]] : []), ["all", "Everything, including topics not on v2.0"]].map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${l} (${n(k)})</option>`).join("")}
   ${Object.entries(OBJ).map(([k, l]) => `<option value="${k}"${cur === k ? " selected" : ""}>${k} ${esc(l)} (${n(k)})</option>`).join("")}<option value="off"${cur === "off" ? " selected" : ""}>Not on v2.0 only (${n("off")})</option></select></label>`;
 }
 const objTag = x => x.obj === OFF ? `<span class="tag off" title="Cisco dropped this topic from CCNA v2.0">Not on v2.0</span>` : `<span class="tag v2" title="${esc(OBJ[x.obj])}">v2.0 ${x.obj}</span>`;

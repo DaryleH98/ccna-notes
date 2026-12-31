@@ -16,10 +16,10 @@ function loadCards() {
   // your own cards, written on a day's lab (What I got wrong): plain text, so it is escaped; always shown, whatever the topic
   let own = []; try { own = (JSON.parse(localStorage.getItem("ccnanotes.mycards")) || []).filter(c => c && c.id && c.q && c.a); } catch (e) { own = []; }
   const mine = own.map(c => ({ id: String(c.id), day: +c.day, kind: "mine", mine: true, q: esc(c.q), a: `<code>${esc(c.a)}</code>` }));
-  CARDS = [...BUILT_IN, ...jitl, ...mine].filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }))
+  CARDS = [...BUILT_IN, ...(typeof MEMO_NEW !== "undefined" ? MEMO_NEW : []), ...jitl, ...mine].filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }))
     .map(c => typeof HINTS !== "undefined" && HINTS[c.id] ? { ...c, hints: HINTS[c.id] } : c);   // reasoning hints (hints.js)
   const isSub = c => [13, 14, 15].includes(c.day) || ([7, 8].includes(c.day) && /\/\d\d?\b/.test(c.q));
-  CARDS.forEach(c => { c.sub = isSub(c); c.obj = objOf(c.day, stripTags(c.q) + " " + stripTags(c.a) + " " + (c.out || "")); });
+  CARDS.forEach(c => { c.sub = isSub(c); if (typeof MEMO_IDS !== "undefined" && MEMO_IDS.has(c.id)) c.memo = true; c.obj = objOf(c.day, stripTags(c.q) + " " + stripTags(c.a) + " " + (c.out || "")); });
   $("deckinfo").innerHTML = jitl.length ? `<b>${jitl.length}</b> cards from ${imported.decks.length} JITL decks on this device. <button class="btn small" id="deck-rm">Remove</button>` : "No JITL decks on this device yet.";
   const rm = $("deck-rm"); if (rm) rm.onclick = () => { if (confirm("Remove the imported JITL decks from this device? Your progress on them is kept.")) { forget(DECK_KEY); loadCards(); renderPicker(); build(); } };
 }
@@ -35,7 +35,7 @@ const pool = () => CARDS.filter(c => ST.sel[c.day] && ST.kinds[c.kind] && topicO
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
 const cramPool = () => cramSelect(CARDS, tracker().done, ST.kinds, ST.topic, ST.sel);
 let glq = "";
-const isPage = () => ["browse", "today", "gloss"].includes(mode);
+const isPage = () => ["browse", "today", "gloss", "sheet"].includes(mode);
 const newLeft = () => newLeftToday(ST.newPerDay || 30, ST.newLog, todayKey());
 const cramDays = () => cramLabel(tracker().done, ST.sel);
 const isDue = c => S(c.id) && S(c.id).due <= now();
@@ -99,6 +99,7 @@ const outHTML = c => c.out ? exhibitHTML(c.out, "out") : "";
 function render() {
   renderCounts(); renderLedger();
   const st = $("stage");
+  if (mode === "sheet") { st.innerHTML = memoSheetHTML(); $("sheet-print").onclick = () => window.print(); return; }
   if (mode === "gloss") {
     st.innerHTML = glossaryHTML(glq);
     $("glq").oninput = e => { glq = e.target.value; render(); const q = $("glq"); q.focus(); q.setSelectionRange(glq.length, glq.length); };
@@ -151,8 +152,15 @@ function render() {
   $("undo").onclick = undo;
   st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
 }
-function setMode(m) { mode = m; ["study", "cram", "browse", "today", "gloss"].forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (["browse", "today", "gloss"].includes(m)) { cur = null; render(); } else build(); }
-["study", "cram", "browse", "today", "gloss"].forEach(m => $("m-" + m).onclick = () => setMode(m));
+function setMode(m) { mode = m; ["study", "cram", "browse", "today", "gloss", "sheet"].forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (["browse", "today", "gloss", "sheet"].includes(m)) { cur = null; render(); } else build(); }
+["study", "cram", "browse", "today", "gloss", "sheet"].forEach(m => $("m-" + m).onclick = () => setMode(m));
+// the Must memorize sheet: every fact in memorize.js, by v2.0 domain, on one printable page; the cards in the Must memorize filter teach the same facts
+function memoSheetHTML() {
+  const n = MEMORIZE.reduce((s, g) => s + g.facts.length, 0);
+  return `<section class="memosheet"><div class="sheet-head"><h2>Must memorize</h2><button class="btn small" id="sheet-print">Print</button></div>
+  <p class="foot">${n} facts for the CCNA v2.0 exam. Study them as cards with the Exam topics filter set to Must memorize; read this sheet in the last week.</p>
+  ${MEMORIZE.map(g => `<h3>${esc(DOMAIN_LABELS[g.dom])}</h3><ul>${g.facts.map(f => `<li>${esc(f.t)}</li>`).join("")}</ul>`).join("")}</section>`;
+}
 $("reset").onclick = () => { $("confirm").hidden = false; };
 $("reset-yes").onclick = () => { ST.cards = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
 $("export").onclick = () => exportProgress(KEY, "ccna-anki-progress");
