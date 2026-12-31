@@ -15,13 +15,17 @@ const LETTERS = "abcd";
 const fmt = s => esc(s).replace(/`([^`]+)`/g, (m, c) => `<code>${c}</code>`);
 let view = "home", ses = [], at = 0, cur = null;   // cur: { tp, q, order, hint, picks, sure }
 
+// a short fingerprint of a question's values (FNV 1a, base 36): keeps the record small, and a clash only lets a repeat through
+const fp = k => { let h = 2166136261; for (const c of String(k)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+// records from the first version kept whole keys: turn them into fingerprints so they still count and take less room
+{ let changed = false; for (const id in MS.used) { const u = MS.used[id].map(k => /^[0-9a-z]{1,7}$/.test(k) ? k : fp(k)); if (u.join() !== MS.used[id].join()) { MS.used[id] = u; changed = true; } } if (changed) msave(); }
 // a fresh question for a topic: values not used before (the last 300 are remembered); if every try was used, the oldest goes
 function fresh(tp) {
   const used = MS.used[tp.id] = MS.used[tp.id] || [];
   let q = null;
-  for (let k = 0; k < 60; k++) { const x = tp.gen(Math.random); if (!x) continue; q = x; if (!used.includes(x.key)) break; }
+  for (let k = 0; k < 60; k++) { const x = tp.gen(Math.random); if (!x) continue; q = x; if (!used.includes(fp(x.key))) break; }
   if (!q) return null;
-  used.push(q.key); if (used.length > 300) used.splice(0, used.length - 300);
+  used.push(fp(q.key)); if (used.length > 300) used.splice(0, used.length - 300);
   return q;
 }
 function next() {

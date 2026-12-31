@@ -116,3 +116,15 @@ test("on a phone, no question of any topic reaches past its card (long IPv6 opti
   assert.deepEqual(over.slice(0, 3), []);
   await ctx.close();
 });
+
+test("records from the first version: whole keys become short fingerprints, and the answers are kept", async () => {
+  const { ctx, p } = await open(`(() => { if (localStorage.getItem("seeded")) return; localStorage.setItem("seeded", "1");
+    localStorage.setItem("ccna_misses_v1", JSON.stringify({ t: { rid: { hist: [{ at: 1, ok: false, hint: false, sure: true }], step: 0, due: 2 } }, used: { rid: [",172.20.1.1,10.1.1.1,10.2.2.2", "k3x9a"] } })); })()`);
+  await p.waitForSelector("#misses h2");
+  const st = await saved(p);
+  assert.equal(st.used.rid.length, 2); assert.ok(st.used.rid.every(k => /^[0-9a-z]{1,7}$/.test(k)), JSON.stringify(st.used.rid));
+  assert.equal(st.used.rid[1], "k3x9a", "a fingerprint stays as it is");
+  assert.equal(st.used.rid[0], await p.evaluate(() => fp(",172.20.1.1,10.1.1.1,10.2.2.2")));
+  assert.equal(st.t.rid.hist.length, 1, "the answer history is untouched");
+  await ctx.close();
+});

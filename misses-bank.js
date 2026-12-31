@@ -29,7 +29,7 @@ const MISS_TOPICS = (() => {
 
   /* ---------------- Priority 1 ---------------- */
   topic("rid", 1, 3, "OSPF router ID", r => {
-    const a = ri(r, 11, 99), phys = distinct(r, 3, () => `${pick(r, [172, 10, 192])}.${ri(r, 16, 250)}.${ri(r, 1, 250)}.${ri(r, 1, 254)}`).map(x => x.replace(/^192\.\d+/, "192.168"));
+    const a = ri(r, 11, 99), phys = distinct(r, 3, () => `${pick(r, [172, 10, 192])}.${ri(r, 16, 250)}.${ri(r, 1, 250)}.${ri(r, 1, 254)}`.replace(/^192\.\d+/, "192.168"));
     const loops = distinct(r, 2, () => `10.${ri(r, 1, 9)}.${ri(r, 0, 9)}.${ri(r, 1, 99)}`);
     const down = `${ri(r, 200, 223)}.${ri(r, 1, 250)}.${ri(r, 1, 250)}.254`;   // the highest address, on a shut interface
     const manual = r() < 0.3 ? `${a}.${a}.${a}.${a}` : null;
@@ -55,7 +55,7 @@ const MISS_TOPICS = (() => {
     const opts = [{ t: set(i => i.inn), ok: true, why: `${wc} lets the last ${Math.log2(blk) + 8} bits vary: third octet ${base} to ${base + blk - 1}, any fourth octet.` },
       { t: "None of them", ok: false, why: MINE + "reads 255 as must match. 255 means ignore: any fourth octet is fine." },
       { t: set(() => true), ok: false, why: OTHER + "treats the whole third octet as ignore. Only the low bits set in the wildcard may vary." },
-      { t: set(i => +i.ip.split(".")[2] === base), ok: false, why: MINE + "reads the nonzero wildcard octet as must match, so only third octet " + base + " fits." }];
+      { t: set(i => +i.ip.split(".")[2] === base), ok: false, why: OTHER + "reads the nonzero wildcard octet as must match, so only third octet " + base + " fits." }];
     if (new Set(opts.map(o => o.t)).size < 4) return null;
     return { key: [o1, o2, blk, base, ...ifs.map(i => i.ip)].join(), diagram: null,
       exhibit: `R1#show ip interface brief\n${brief(ifs.map(i => ["GigabitEthernet" + i.n.slice(1), i.ip, true]))}\nR1#show running-config | section router ospf\nrouter ospf 1\n network ${o1}.${o2}.${base}.0 ${wc} area 0`,
@@ -169,7 +169,7 @@ const MISS_TOPICS = (() => {
  SW2
   │
  PC2 (VLAN ${v})`,
-      exhibit: `SW1#show vlan brief | include ^${v} \n${pad(v, 5)}${pad("SALES" + v, 33)}active    Fa0/${ri(r, 1, 9)}, Fa0/${ri(r, 10, 20)}\nSW1#show interfaces trunk\nPort        Mode             Encapsulation  Status        Native vlan\n${pad(port, 12)}on               802.1q         trunking      1\n\nPort        Vlans allowed on trunk\n${pad(port, 12)}${list}`,
+      exhibit: `SW1#show vlan brief | include ^${v} \n${pad(v, 5)}${pad("SALES" + v, 33)}active    Fa0/${ri(r, 1, 9)}, Fa0/${ri(r, 10, 20)}\nSW1#show interfaces trunk\nPort        Mode             Encapsulation  Status        Native vlan\n${pad(port, 12)}on               802.1q         trunking      1\n\nPort        Vlans allowed on trunk\n${pad(port, 12)}${list}\n\nPort        Vlans allowed and active in management domain\n${pad(port, 12)}${list}\n\nPort        Vlans in spanning tree forwarding state and not pruned\n${pad(port, 12)}${list}`,
       q: `PC1 cannot reach PC2 in VLAN ${v}. Why?`, hint: "Read both outputs: does the VLAN exist, and which VLANs may cross the trunk?",
       opts: [{ t: `VLAN ${v} is missing from the trunk's allowed list.`, ok: true, why: `The trunk allows only ${list}. Add it with \`switchport trunk allowed vlan add ${v}\`.` },
         { t: `VLAN ${v} does not exist on SW1.`, ok: false, why: MINE + `show vlan brief lists VLAN ${v} as active. It exists; the trunk does not carry it.` },
@@ -206,7 +206,7 @@ const MISS_TOPICS = (() => {
 
   topic("stptimers", 2, 2, "STP timers", r => {
     const T2 = [["hello time", 2], ["forward delay", 15], ["max age", 20]], [n, v] = pick(r, T2), vlan = ri(r, 1, 999);
-    return { key: n + vlan, diagram: null, exhibit: `SW1#show spanning-tree vlan ${vlan} | include Hello\n             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec`,
+    return { key: n + vlan, diagram: null, exhibit: null,   /* show spanning-tree prints all three timers, so an exhibit would give the answer */
       q: `In classic STP (Spanning Tree Protocol), what is the default ${n}?`, hint: "Hello 2, forward delay 15, max age 20.",
       opts: [{ t: v + " seconds", ok: true, why: `The ${n} is ${v} seconds by default.` }, ...T2.filter(x => x[0] !== n).map(x => ({ t: x[1] + " seconds", ok: false, why: OTHER + `that is the ${x[0]}.` })),
         { t: (n === "max age" ? 30 : 50) + " seconds", ok: false, why: OTHER + (n === "max age" ? "30 is two forward delays, listening plus learning." : "50 is max age plus two forward delays, the worst case convergence.") }] };
@@ -217,7 +217,7 @@ const MISS_TOPICS = (() => {
     const sum = path.reduce((s, x) => s + x[1], 0), swapped = path.reduce((s, x) => s + (x[1] === 19 ? 4 : x[1] === 4 ? 19 : x[1]), 0);
     const opts = [{ t: String(sum), ok: true, why: path.map(x => `${x[0]} costs ${x[1]}`).join(", ") + `: ${sum}.` },
       { t: String(swapped), ok: false, why: OTHER + "swaps the 100 Mbps cost (19) with the 1 Gbps cost (4)." },
-      { t: String(path.length), ok: false, why: OTHER + "counts links, not costs." }, { t: String(path.reduce((s, x) => s + 1000 / parseFloat(x[0]) / (/G/.test(x[0]) ? 1000 : 1), 0)), ok: false, why: OTHER + "uses the old formula, 1000 divided by Mbps." }];
+      { t: String(path.length), ok: false, why: OTHER + "counts links, not costs." }, { t: String(Math.round(10 * path.reduce((s, x) => s + 1000 / parseFloat(x[0]) / (/G/.test(x[0]) ? 1000 : 1), 0)) / 10), ok: false, why: OTHER + "uses the old formula, 1000 divided by Mbps." }];
     if (new Set(opts.map(o => o.t)).size < 4 || swapped === sum) return null;
     return { key: path.map(x => x[0]).join(), diagram: " SW" + (path.length + 1) + path.map((x, k) => `
   │ ${x[0]}
@@ -226,8 +226,8 @@ const MISS_TOPICS = (() => {
 
   topic("bridgeprio", 2, 2, "Bridge priority and the VLAN ID", r => {
     const v = ri(r, 2, 999), base = 4096 * ri(r, 1, 7);
-    return { key: [v, base].join(), diagram: null, exhibit: `SW2#show spanning-tree vlan ${v} | include Bridge ID|Priority\nBridge ID  Priority    ${base + v}  (priority ${base} sys-id-ext ${v})`,
-      q: `Which command set this priority for VLAN ${v}?`, hint: "The shown priority is the configured value plus the VLAN ID. The configured value is a multiple of 4096.",
+    return { key: [v, base].join(), diagram: null, exhibit: `SW2#show spanning-tree vlan ${v}\n\nVLAN${String(v).padStart(4, "0")}\n  Spanning tree enabled protocol ieee\n  Root ID    Priority    ${base + v}\n             This bridge is the root`,   /* the Bridge ID line prints "(priority N sys-id-ext V)", the answer */
+      q: `SW2 is the root for VLAN ${v}. Which command set its priority?`, hint: "The shown priority is the configured value plus the VLAN ID. The configured value is a multiple of 4096.",
       opts: [{ t: `\`spanning-tree vlan ${v} priority ${base}\``, ok: true, why: `${base} plus VLAN ${v} gives ${base + v}.` },
         { t: `\`spanning-tree vlan ${v} priority ${base + v}\``, ok: false, why: OTHER + "IOS only accepts multiples of 4096; the VLAN ID is added by the switch." },
         { t: `\`spanning-tree vlan ${v} priority ${base + 4096}\``, ok: false, why: OTHER + "one step of 4096 too high." },
@@ -277,7 +277,8 @@ const MISS_TOPICS = (() => {
     const n = ip2n(ip), mask = ip2n(p2m(c[1])), isNet = (n & mask) >>> 0 === n, isBc = (n | (~mask >>> 0)) >>> 0 === n, right = isNet ? 0 : isBc ? 1 : 2;
     const T3 = ["The network address", "The broadcast address", "A usable host address", "Not valid in this network"];
     return { key: ip + c[0], diagram: null, exhibit: null, q: `In ${c[1] === 8 ? "10.0.0.0/8" : o1 + ".0.0/16"}, what is ${ip}?`, hint: "Only all host bits 0 is the network, and only all host bits 1 is the broadcast. One .0 or .255 octet is not enough.",
-      opts: T3.map((t, k) => ({ t, ok: k === right, why: k === right ? `The host part is ${c[1] === 8 ? "the last three octets" : "the last two octets"}: ${isNet ? "all 0" : isBc ? "all 1" : "neither all 0 nor all 1"}.` : k === 3 ? OTHER + "it is inside the network." : OTHER + (/\.0$/.test(ip) ? "a .0 at the end is not the network unless every host bit is 0." : "a .255 at the end is not the broadcast unless every host bit is 1.") })) };
+      opts: T3.map((t, k) => ({ t, ok: k === right, why: k === right ? `The host part is ${c[1] === 8 ? "the last three octets" : "the last two octets"}: ${isNet ? "all 0" : isBc ? "all 1" : "neither all 0 nor all 1"}.` :
+        OTHER + [`the network address needs every host bit 0${/\.0$/.test(ip) ? "; a .0 at the end is not enough" : ""}.`, `the broadcast address needs every host bit 1${/\.255$/.test(ip) ? "; a .255 at the end is not enough" : ""}.`, `every host bit is ${isNet ? "0" : "1"}, so it is reserved, not a host.`, "it is inside the network."][k] })) };
   });
 
   topic("subnetting", 2, 1, "Subnetting: block, broadcast, last usable, prefix", r => {
@@ -305,7 +306,7 @@ const MISS_TOPICS = (() => {
     const a = ri(r, 1, 250), b = ri(r, 0, 255), code = pick(r, ["C", "L", "S", "S*"]);
     const lines = { "S*": `S*    0.0.0.0/0 [1/0] via 192.168.${b}.2`, C: `C        10.${a}.1.0/24 is directly connected, GigabitEthernet0/1`, L: `L        10.${a}.1.1/32 is directly connected, GigabitEthernet0/1`, S: `S        172.${ri(r, 16, 31)}.0.0/16 [1/0] via 192.168.${b}.2` };
     const mean = { C: "a network on one of the router's own interfaces", L: "the router's own interface address, as a /32", S: "a static route to a remote network", "S*": "a static default route, the gateway of last resort" };
-    return { key: [a, b, code].join(), diagram: null, exhibit: `R1#show ip route\n...\nGateway of last resort is 192.168.${b}.2 to network 0.0.0.0\n\n${lines["S*"]}\n      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks\n${lines.C}\n${lines.L}\n${lines.S}`,
+    return { key: [a, b, code].join(), diagram: null, exhibit: `R1#show ip route\n...\nGateway of last resort is 192.168.${b}.2 to network 0.0.0.0\n\n${lines["S*"]}\n      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks\n${lines.C}\n${lines.L}\n${lines.S}\n      192.168.${b}.0/24 is variably subnetted, 2 subnets, 2 masks\nC        192.168.${b}.0/24 is directly connected, GigabitEthernet0/0\nL        192.168.${b}.1/32 is directly connected, GigabitEthernet0/0`,
       q: `What does the ${code} line mean?`, hint: "C connected, L local (the router's own address), S static, an asterisk marks the default candidate.",
       opts: Object.entries(mean).map(([k, t]) => ({ t, ok: k === code, why: k === code ? `${code} is ${t}.` : OTHER + `that is what ${k} means.` })) };
   });

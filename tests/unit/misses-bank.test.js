@@ -119,3 +119,23 @@ test("diagrams fit a phone: no line wider than 38 characters (wider ones were cu
     for (const l of q.diagram.split("\n")) assert.ok(l.length <= 38, `${tp.id}: ${l}`);
   }
 });
+
+test("found in review: no exhibit gives its answer away, every explanation fits its option, no float noise", () => {
+  for (let s = 1; s <= N; s++) {
+    const t = make(byId.stptimers, s); assert.equal(t.exhibit, null, "show spanning-tree prints all three timers");
+    const b = make(byId.bridgeprio, s), base = b.opts.find(o => o.ok).t.match(/priority (\d+)/)[1];
+    assert.doesNotMatch(b.exhibit, new RegExp(`priority ${base}\\b|sys-id-ext`), `bridgeprio seed ${s}: the breakdown is the answer`);
+    const a = make(byId.addrtype, s), right = a.opts.find(o => o.ok).t;
+    for (const o of a.opts.filter(o => !o.ok)) {
+      if (o.t === "The network address") assert.match(o.why, /network address needs every host bit 0/);
+      if (o.t === "The broadcast address") assert.match(o.why, /broadcast address needs every host bit 1/);
+      if (o.t === "A usable host address") assert.match(o.why, new RegExp(`every host bit is ${right === "The network address" ? 0 : 1}`));
+    }
+    const c = make(byId.stpcost, s); assert.ok(c.opts.every(o => /^\d+(\.\d)?$/.test(o.t)), `stpcost seed ${s}: ${c.opts.map(o => o.t)}`);
+    const w = make(byId.wildcard, s); assert.ok(w.opts.filter(o => /^Your logged mistake/.test(o.why)).every(o => /255 as must match/.test(o.why)), "only the logged mistake carries its label");
+    const rc = make(byId.routecodes, s), nh = rc.exhibit.match(/via (\S+)/)[1].replace(/\.\d+$/, ".0/24");
+    assert.match(rc.exhibit, new RegExp(`^C\\s+${nh.replace(/\./g, "\\.")} is directly connected`, "m"), "the next hop is reachable");
+    const rid = make(byId.rid, s), ips = [...rid.exhibit.matchAll(/YES manual/g)].length, uniq = new Set([...rid.exhibit.matchAll(/^\S+\s+(\d+\.\d+\.\d+\.\d+)/gm)].map(m => m[1])).size;
+    assert.equal(uniq, ips, `rid seed ${s}: every interface has its own address`);
+  }
+});

@@ -159,3 +159,11 @@ stuck out of their card (a grid item does not shrink below its content), and the
 pale text on a light page. Only the screenshots showed it. Guard: tests/e2e/misses.test.js checks no element of any
 topic's question reaches past its card (shown to fail without the fix), and tests/unit/misses-bank.test.js keeps every
 diagram line within 38 characters. Look at the screenshots of a new page, not only the checks.
+
+### Realistic output can give the answer away
+Two misses drill exhibits printed their own answers, because real IOS does: show spanning-tree lists all three timers
+under a question asking for one, and its Bridge ID line spells out "(priority N sys-id-ext V)" for a question asking for
+N. The checks only proved each question had one right answer, not that the exhibit kept it hidden. The same review found
+explanations written for one case shown for another, and a distractor labelled as the learner's own mistake when it was
+not. Guard: tests/unit/misses-bank.test.js "found in review" checks each case (shown to fail on the old bank). When an
+exhibit is real output, read it as the learner would and ask what it already tells them.
