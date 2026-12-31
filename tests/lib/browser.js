@@ -35,7 +35,8 @@ async function setup() {
     if (COV) {
       require("fs").mkdirSync(COV, { recursive: true });
       const np = ctx.newPage.bind(ctx), cl = ctx.close.bind(ctx);
-      ctx.newPage = async () => { const p = await np(); await p.coverage.startJSCoverage({ resetOnNavigation: false }); covPages.add(p); return p; };
+      // a page closed on its own (not with its context) writes its coverage first, or it would be lost
+      ctx.newPage = async () => { const p = await np(); await p.coverage.startJSCoverage({ resetOnNavigation: false }); covPages.add(p); const pc = p.close.bind(p); p.close = async (...a) => { await dump(p); return pc(...a); }; return p; };
       ctx.close = async (...a) => { for (const p of ctx.pages()) await dump(p); return cl(...a); };
     }
     return ctx;

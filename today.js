@@ -5,7 +5,9 @@ const BUDGETS = [[15, "15 min"], [45, "45 min"], [120, "2 hours"]];
 function todayCtx() {
   const now = Date.now(), labs = {};
   STAR_LABS.forEach(d => { try { labs[d] = JSON.parse(localStorage.getItem("ccnanotes.lab." + d)) || {}; } catch (e) { labs[d] = {}; } });
-  return { done: tracker().done, ankiDue: dueCount(store("ccna_anki_v1", {}).cards, now), cliDue: dueCount(store("ccna_cli_v1", {}).items, now), labs, history: store("ccna_exam_v1", {}).history || [], now };
+  // each day's lab record from the lab tracker on its page (tier, runs), for the redos due
+  const labRuns = {}; for (let d = 1; d <= TOTAL_DAYS; d++) { try { const r = JSON.parse(localStorage.getItem("ccnanotes.labrun." + d)); if (r) labRuns[d] = r; } catch (e) { /* skip a bad record */ } }
+  return { done: tracker().done, ankiDue: dueCount(store("ccna_anki_v1", {}).cards, now), cliDue: dueCount(store("ccna_cli_v1", {}).items, now), labs, labRuns, history: store("ccna_exam_v1", {}).history || [], now };
 }
 function renderToday() {
   const el = $("today"); if (!el) return;

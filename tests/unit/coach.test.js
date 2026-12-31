@@ -146,9 +146,10 @@ test("Today: 45 minutes adds the next course day, and a skim day brings the day 
   assert.deepEqual(plain(C.nextDays(59)), [60, 61, 62]);
 });
 
-test("Today: 2 hours adds up to two ★ labs you have reached and not finished, and a diagnostic if none this week", () => {
-  const labs = plan(120, { done: 23, labs: { 9: { 0: true, 1: true }, 11: { 0: true, 1: false } } }).filter(s => s.kind === "lab").map(s => s.day);
-  assert.deepEqual(labs, [11, 17]);
+test("Today: 2 hours adds up to two labs you have reached and not done (must do first, then ★), and a diagnostic if none this week", () => {
+  const labs = plan(120, { done: 18, labs: { 9: { 0: true, 1: true }, 11: { 0: true, 1: false } } }).filter(s => s.kind === "lab").map(s => s.day);
+  assert.deepEqual(labs, [11, 17], "before Day 21 no must do lab is reached: the ★ labs not finished");
+  assert.deepEqual(plan(120, { done: 23 }).filter(s => s.kind === "lab").map(s => s.day), [21, 22], "the must do labs reached come first");
   assert.ok(plan(120).some(s => s.kind === "exam"));
   assert.ok(!plan(120, { history: [{ at: Date.now() - 864e5, dom: {} }] }).some(s => s.kind === "exam"), "no nagging when you took one this week");
   assert.match(plan(120, { done: 5 }).find(s => s.kind === "lab").title, /latest course day/);
@@ -210,4 +211,24 @@ test("the pages are exactly what the tools produce (nothing edited by hand, noth
 
 test("cards deleted from the deck are never counted as due", () => {
   assert.equal(C.dueCount({ k63_1vs3rd4: { due: 1 }, k63_1x1f5hr: { due: 1 }, k1_abc: { due: 1 } }, 10), 1);
+});
+
+test("the lab tracker: tiers from the plan, the redo from blank 3 days and then 7 days after, and Today puts a due redo first", () => {
+  const C = require("../../coach.js"), D = 864e5, t0 = Date.UTC(2027, 0, 4, 12);
+  assert.equal(C.labTier(21), "must"); assert.equal(C.labTier(29), "once"); assert.equal(C.labTier(19), "skip"); assert.equal(C.labTier(5), "");
+  assert.equal(C.labTier(19, { tier: "must" }), "must", "the learner can change the tier");
+  assert.equal(C.nextRedo(21, {}), null, "not done yet: nothing to redo");
+  assert.equal(C.nextRedo(21, { runs: [t0] }), t0 + 3 * D, "first redo 3 days later");
+  assert.equal(C.nextRedo(21, { runs: [t0, t0 + 3 * D] }), t0 + 10 * D, "second 7 days after the first redo");
+  assert.equal(C.nextRedo(21, { runs: [t0, t0 + 3 * D, t0 + 10 * D] }), null, "both redos done");
+  assert.equal(C.nextRedo(29, { runs: [t0] }), null, "a do once lab is not redone");
+  assert.deepEqual(C.redosDue({ 21: { runs: [t0] }, 22: { runs: [t0 - D] }, 29: { runs: [t0 - 9 * D] } }, t0 + 3 * D), [22, 21], "oldest due first; a do once lab never due");
+  const steps = plan(120, { done: 30, labRuns: { 22: { runs: [t0 - 4 * D] } }, now: t0 });
+  const kinds = steps.map(s => s.kind);
+  assert.ok(kinds.indexOf("redo") >= 0 && kinds.indexOf("redo") < kinds.indexOf("day"), "the redo comes before new material");
+  assert.match(steps.find(s => s.kind === "redo").title, /^Redo from blank: Day 22 lab/);
+  assert.equal(steps.filter(s => s.kind === "lab").length, 1, "one redo and one new lab make the two labs of a 2 hour day");
+  assert.ok(!plan(120, { done: 30, labRuns: { 21: { tier: "skip" } }, now: t0 }).some(s => s.day === 21 && s.kind === "lab"), "a lab marked Skip is not suggested");
+  const short = plan(15, { done: 30, labRuns: { 22: { runs: [t0 - 4 * D] } }, now: t0 }).find(s => s.kind === "redo");
+  assert.equal(short.minutes, 0, "on a 15 minute day the redo is only mentioned, for when there is time");
 });

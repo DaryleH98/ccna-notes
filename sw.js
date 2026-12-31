@@ -1,5 +1,5 @@
 // Offline cache for the CCNA notes app. Bump VERSION after any content change.
-const VERSION = 'ccna-v2.0-56f89fa801';
+const VERSION = 'ccna-v2.0-0a2fddb1f3';
 const ASSETS = [
  "./",
  "day-01-network-devices.html",
@@ -72,21 +72,21 @@ const ASSETS = [
  "day-68-agentic-ai-and-prompts.html",
  "index.html",
  "exam.html",
- "anki/core.js?v=832c2e6d",
+ "anki/core.js?v=2cf4e00a",
  "anki/glossary.js?v=19e5adea",
  "anki/iostables.js?v=fdd52213",
  "anki/modes.js?v=2d21e2b2",
  "anki/objectives.js?v=64942db7",
  "cli-lab/devsim.js?v=b228709c",
  "cli-lab/match.js?v=ca787376",
- "coach.js?v=c2a286a3",
+ "coach.js?v=2eedd7de",
  "exam-bank.js?v=7157eba0",
  "exam-lab.js?v=eb33e55b",
  "exam.js?v=625f1a93",
  "format-bank.js?v=cbb8c06f",
- "notes-ac.js?v=acd05a12",
+ "notes-ac.js?v=dd1908b7",
  "scenario-bank.js?v=ecd3ff8c",
- "today.js?v=e78ed567",
+ "today.js?v=39a23a37",
  "topo.js?v=bf1a577c",
  "manifest.json",
  "apple-touch-icon.png",

@@ -44,6 +44,28 @@ const STAR = {
 /* About a dozen labs worth a weekend block, instead of a lab every day */
 const STAR_LABS = [9, 11, 17, 18, 22, 23, 27, 35, 39, 44, 50, 64, 67];
 
+/* ---------- the lab tracker: every day's lab in Packet Tracer (or the CLI lab), each with a tier ----------
+   The tiers start from the learner's plan for v2.0 (they can change any of them on the day page):
+   must: do it from a blank config, then redo it from blank 3 days later and again 7 days after that;
+   once: do it once; skip: leave it out of the suggestions. A lab with no tier is done when the learner chooses. */
+const LAB_TIERS = Object.assign({},
+  ...[21, 22, 23, 24, 26, 27, 28, 31, 32, 33, 34, 35, 39, 44, 45, 49, 50, 51].map(d => ({ [d]: "must" })),
+  ...[29, 36, 38, 41, 42, 46, 58].map(d => ({ [d]: "once" })),
+  ...[19, 25, 37, 47].map(d => ({ [d]: "skip" })));
+const TIER_NAMES = { must: "Must do, from blank", once: "Do once", skip: "Skip" };
+const REDO_DAYS = [3, 7];   // the gaps before each redo from blank
+const LAB_DAY_MS = 864e5;   /* not DAY_MS: anki/core.js has one, and two top level consts would collide */
+// a day's lab record, as the day page saves it (ccnanotes.labrun.D): { tier, runs: [times], ... }
+const labTier = (d, run) => (run && run.tier) || LAB_TIERS[d] || "";
+// when the next redo from blank is due: only for a must do lab, after each run until the redos are done
+function nextRedo(d, run) {
+  const runs = (run && run.runs) || [];
+  if (labTier(d, run) !== "must" || !runs.length || runs.length > REDO_DAYS.length) return null;
+  return runs[runs.length - 1] + REDO_DAYS[runs.length - 1] * LAB_DAY_MS;
+}
+// the redos due by now, oldest first
+const redosDue = (runs, now) => Object.entries(runs || {}).map(([d, r]) => [+d, nextRedo(+d, r)]).filter(([, t]) => t != null && t <= now).sort((a, b) => a[1] - b[1]).map(([d]) => d);
+
 /* ---------- small helpers ---------- */
 function seededRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function shuffled(a, rng) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
@@ -171,6 +193,11 @@ function planToday(budget, ctx) {
   const due = (ctx.ankiDue || 0) + (ctx.cliDue || 0);
   steps.push({ kind: "review", minutes: 15, title: due ? `Reviews: ${ctx.ankiDue || 0} Anki cards and ${ctx.cliDue || 0} CLI drills due` : "Reviews: nothing due. Do a short Cram in Anki",
     note: "Keeps what you have learned from fading. On a busy day this alone counts.", links: [["anki/", "Open Anki"], ["cli-lab/", "Open CLI lab"]] });
+  // a redo from blank that is due comes before new material: it is what makes a lab stick
+  const redos = redosDue(ctx.labRuns, ctx.now);
+  if (budget >= 45) redos.slice(0, budget >= 120 ? 2 : 1).forEach(d => steps.push({ kind: "redo", day: d, minutes: 20, title: `Redo from blank: Day ${d} lab, ${DAYS[d][0]}`,
+    note: "Start from a blank config and do it without looking. Note anything you got wrong as a card.", links: [[DAYS[d][2] + ".html#lab", "Open the lab"]] }));
+  else if (redos.length) steps.push({ kind: "redo", day: redos[0], minutes: 0, title: `A lab redo is due: Day ${redos[0]}`, note: "Do it when you have 45 minutes.", links: [[DAYS[redos[0]][2] + ".html#lab", "Open the lab"]] });
   if (budget >= 45) {
     const nd = nextDays(ctx.done);
     if (!nd.length) steps.push({ kind: "exam", minutes: 30, title: "All 68 days done: take a practice exam", links: [["exam.html", "Practice exams"]] });
@@ -178,9 +205,14 @@ function planToday(budget, ctx) {
       title: `${isSkim(d) ? "Skim" : "Read"} Day ${d}: ${DAYS[d][0]}${STAR[d] ? " ★" : ""}`, note: isSkim(d) ? "Not on v2.0: 10 minutes, then move on." : "Notes, then the knowledge check. The lab can wait for the weekend.", links: [[DAYS[d][2] + ".html", "Open Day " + d]] });
   }
   if (budget >= 120) {
-    const labs = STAR_LABS.filter(d => d <= ctx.done && !labDone((ctx.labs || {})[d])).slice(0, 2);
+    // must do labs not yet done come first, then the weekend (★) labs; a lab marked Skip is never suggested
+    const runs = ctx.labRuns || {}, notRun = d => !((runs[d] || {}).runs || []).length;
+    const must = Object.keys(LAB_TIERS).map(Number).concat(Object.keys(runs).map(Number)).filter((d, i, a) => a.indexOf(d) === i && labTier(d, runs[d]) === "must" && d <= ctx.done && notRun(d)).sort((a, b) => a - b);
+    const star = STAR_LABS.filter(d => d <= ctx.done && !labDone((ctx.labs || {})[d]) && labTier(d, runs[d]) !== "skip" && notRun(d) && !must.includes(d));
+    const labs = [...must, ...star].slice(0, Math.max(0, 2 - redos.slice(0, 2).length));
     if (ctx.done < 1) { /* no course day yet, so no lab to do */ }
-    else if (labs.length) labs.forEach(d => steps.push({ kind: "lab", day: d, minutes: 45, title: `★ Lab: Day ${d}, ${DAYS[d][0]}`, links: [[DAYS[d][2] + ".html#lab", "Open the lab"]] }));
+    else if (labs.length) labs.forEach(d => steps.push({ kind: "lab", day: d, minutes: 45, title: `${labTier(d, runs[d]) === "must" ? "Must do lab" : "★ Lab"}: Day ${d}, ${DAYS[d][0]}`, links: [[DAYS[d][2] + ".html#lab", "Open the lab"]] }));
+    else if (redos.length) { /* the redos are today's labs */ }
     else steps.push({ kind: "lab", minutes: 45, title: ctx.done < STAR_LABS[0] ? "Lab: the one on your latest course day" : "All ★ labs so far are done: redo the one you found hardest", links: [] });
     const recent = (ctx.history || []).some(h => ctx.now - h.at < 7 * 864e5);
     if (!recent && !steps.some(s => s.kind === "exam")) steps.push({ kind: "exam", minutes: 35, title: "Diagnostic exam: see which domain needs you most", links: [["exam.html", "Practice exams"]] });
@@ -190,4 +222,4 @@ function planToday(budget, ctx) {
   return steps;
 }
 
-if (typeof module !== "undefined") module.exports = { WEIGHTS, DOMAIN_NAMES, PASS, EXAMS, SKIM, STAR, STAR_LABS, quotas, buildExam, itemFor, marksOf, marksFor, scoreExam, meetsBar, gate, weakest, planToday, nextDays, dueCount, labDone, clockStart, clockStop, clockUsed, clockLeft, clockBeat, clockRecover, fmtClock, seededRng, shuffled };
+if (typeof module !== "undefined") module.exports = { LAB_TIERS, TIER_NAMES, REDO_DAYS, labTier, nextRedo, redosDue, WEIGHTS, DOMAIN_NAMES, PASS, EXAMS, SKIM, STAR, STAR_LABS, quotas, buildExam, itemFor, marksOf, marksFor, scoreExam, meetsBar, gate, weakest, planToday, nextDays, dueCount, labDone, clockStart, clockStop, clockUsed, clockLeft, clockBeat, clockRecover, fmtClock, seededRng, shuffled };

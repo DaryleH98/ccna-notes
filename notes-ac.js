@@ -122,3 +122,45 @@
   const go = () => { fit(); let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; fit(); } }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
+
+// the lab tracker, on each day's lab: the tier (from the learner's plan, coach.js), I did this lab with the redos from
+// blank it schedules, and What I got wrong, which saves a card for the Anki deck (ccnanotes.mycards). Saved under
+// ccnanotes.*, so Back up everything includes it.
+(function () {
+  if (typeof document === "undefined") return;
+  const day = +(document.body && document.body.getAttribute("data-day")), sec = document.getElementById("lab");
+  if (!day || !sec || typeof LAB_TIERS === "undefined") return;
+  const KEY = "ccnanotes.labrun." + day, CARDS = "ccnanotes.mycards";
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or off */ } };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const fmt = t => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const box = document.createElement("div"); box.className = "labtrack"; box.id = "labtrack";
+  const anchor = sec.querySelector(".labmeta") || sec.querySelector("h2"); anchor.insertAdjacentElement("afterend", box);
+  function draw() {
+    const run = get(KEY, {}), runs = run.runs || [], tier = labTier(day, run), due = nextRedo(day, run), now = Date.now();
+    const status = !runs.length ? (tier === "skip" ? "Skipped in your plan." : "Not done yet.")
+      : `Done ${runs.length} time${runs.length > 1 ? "s" : ""}, last ${fmt(runs[runs.length - 1])}.` + (due ? ` Redo from blank ${due <= now ? "is due now" : "due " + fmt(due) + " (in " + Math.ceil((due - now) / 864e5) + " day" + (Math.ceil((due - now) / 864e5) > 1 ? "s" : "") + ")"}.` : tier === "must" ? " Both redos from blank done." : "");
+    const mine = get(CARDS, []).filter(c => c.day === day);
+    box.innerHTML = `<div class="lt-tiers" role="group" aria-label="Your plan for this lab"><span class="eyebrow">Your plan</span>${Object.entries(TIER_NAMES).map(([k, n]) => `<button type="button" class="chip" data-tier="${k}" aria-pressed="${tier === k}">${n}</button>`).join("")}</div>
+      <p class="foot" id="lt-status">${esc(status)}</p>
+      <div class="row"><button type="button" class="check" id="lt-done">${runs.length && tier === "must" ? "I redid it from blank" : "I did this lab"}</button>${runs.length ? '<button type="button" class="linkbtn" id="lt-undo">Undo</button>' : ""}</div>
+      <details class="lt-wrong"${mine.length ? "" : ""}><summary>What I got wrong: make a card${mine.length ? ` (${mine.length})` : ""}</summary>
+        <label class="lt-f">What you were trying to do<input id="lt-q" type="text" autocomplete="off" placeholder="Make SW1 the root for VLAN 10"></label>
+        <label class="lt-f">The command<input id="lt-a" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="spanning-tree vlan 10 root primary"></label>
+        <button type="button" class="check" id="lt-add">Add the card</button><span class="foot" id="lt-msg" aria-live="polite"></span>
+        ${mine.length ? `<ul class="lt-cards">${mine.map(c => `<li><span>${esc(c.q)}</span> <code>${esc(c.a)}</code> <button type="button" class="linkbtn" data-rm="${esc(c.id)}">Remove</button></li>`).join("")}</ul>` : ""}
+        <p class="foot">Your cards go into the Anki deck under Day ${day}, as Your cards.</p></details>`;
+    box.querySelectorAll("[data-tier]").forEach(b => b.onclick = () => { const r = get(KEY, {}); r.tier = b.dataset.tier; set(KEY, r); draw(); });
+    box.querySelector("#lt-done").onclick = () => { const r = get(KEY, {}); r.runs = (r.runs || []).concat(Date.now()); set(KEY, r); draw(); };
+    const un = box.querySelector("#lt-undo"); if (un) un.onclick = () => { const r = get(KEY, {}); (r.runs || []).pop(); set(KEY, r); draw(); };
+    box.querySelector("#lt-add").onclick = () => {
+      const q = box.querySelector("#lt-q").value.trim(), a = box.querySelector("#lt-a").value.trim(), msg = box.querySelector("#lt-msg");
+      if (!q || !a) { msg.textContent = " Fill in both: what you were trying to do, and the command."; return; }
+      const list = get(CARDS, []); list.push({ id: "mine_" + Date.now().toString(36), day, q, a, at: Date.now() }); set(CARDS, list);
+      draw(); box.querySelector(".lt-wrong").open = true; box.querySelector("#lt-msg").textContent = " Added to the Anki deck.";
+    };
+    box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { set(CARDS, get(CARDS, []).filter(c => c.id !== b.dataset.rm)); draw(); box.querySelector(".lt-wrong").open = true; });
+  }
+  draw();
+})();

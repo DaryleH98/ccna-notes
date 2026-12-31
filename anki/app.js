@@ -2,10 +2,10 @@
 const KEY = "ccna_anki_v1", DECK_KEY = "jitl_decks_v1";
 const ST = store(KEY, {});
 ST.cards = ST.cards || {}; ST.sel = ST.sel || Object.fromEntries(DAY_IDS.map(d => [d, d <= tracker().done && DAYS[d][1] !== "B" ? 1 : 0]));
-ST.kinds = { scenario: 1, concept: 1, jitl: 1, guide: 1, ...(ST.kinds || {}) };
+ST.kinds = { scenario: 1, concept: 1, jitl: 1, guide: 1, mine: 1, ...(ST.kinds || {}) };
 ST.topic = ST.topic || "v2";
 const save = () => put(KEY, ST);
-const KIND = { scenario: "Scenario", guide: "Study guide", concept: "Concept", jitl: "JITL deck" };
+const KIND = { scenario: "Scenario", guide: "Study guide", concept: "Concept", jitl: "JITL deck", mine: "Your cards" };
 
 /* the deck: built in cards plus Jeremy's decks imported on this device */
 let CARDS = [];
@@ -13,7 +13,10 @@ function loadCards() {
   const imported = store(DECK_KEY, null);
   const jitl = imported && imported.decks ? imported.decks.flatMap(dk => dk.cards.map(c => ({ day: dk.day, kind: "jitl", q: c.q, a: c.a, deck: dk.name }))) : [];
   if (ST.cards) { let gone = 0; REMOVED_CARDS.forEach(id => { if (ST.cards[id]) { delete ST.cards[id]; gone++; } }); if (gone) save(); }   // progress for deleted cards
-  CARDS = [...BUILT_IN, ...jitl].filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }))
+  // your own cards, written on a day's lab (What I got wrong): plain text, so it is escaped; always shown, whatever the topic
+  let own = []; try { own = (JSON.parse(localStorage.getItem("ccnanotes.mycards")) || []).filter(c => c && c.id && c.q && c.a); } catch (e) { own = []; }
+  const mine = own.map(c => ({ id: String(c.id), day: +c.day, kind: "mine", mine: true, q: escHTML(c.q), a: `<code>${escHTML(c.a)}</code>` }));
+  CARDS = [...BUILT_IN, ...jitl, ...mine].filter(c => DAYS[c.day]).map(c => ({ ...c, id: c.id || "k" + c.day + "_" + hash(c.kind + c.q + (c.kind === "jitl" ? c.a : "")) }))
     .map(c => typeof HINTS !== "undefined" && HINTS[c.id] ? { ...c, hints: HINTS[c.id] } : c);   // reasoning hints (hints.js)
   const isSub = c => [13, 14, 15].includes(c.day) || ([7, 8].includes(c.day) && /\/\d\d?\b/.test(c.q));
   CARDS.forEach(c => { c.sub = isSub(c); c.obj = objOf(c.day, stripTags(c.q) + " " + stripTags(c.a) + " " + (c.out || "")); });

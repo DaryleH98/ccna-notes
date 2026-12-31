@@ -14,7 +14,7 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
 - `npm run coverage` reports coverage of the site's scripts (unit and Chromium e2e merged). The target is close to 100%
-  of blocks (95.3% now, lines 98.4%); a change must not lower it. Lines alone flatter this code,
+  of blocks (95.2% now, lines 98.5%; the lab tracker added untested branches worth 0.1%); a change must not lower it. Lines alone flatter this code,
   whose handlers are long single lines. Service workers (sw.js) are not measured: page coverage cannot see them.
 
 ## Lessons
@@ -139,3 +139,9 @@ values like the others, because its heading has a digit and single spaces, which
 Guards: notes-ac.js turns a table wider than the phone into a card per row (tests/e2e/notes-phone.test.js checks every
 notes page has no cell past the screen's edge); the table check also finds a heading by alignment (the next line's
 values start under its words), and it was shown to fail the build on the unlisted IPv6 table before that was added.
+
+### Coverage the harness drops
+Browser coverage is kept per page until its context closes. A page closed on its own lost its counts (now it writes
+them first, tests/lib/browser.js), and a reload discards the counts from before it, so a test that clicks, then reloads
+to check what was saved, reports its clicks as never run. Guard: check saved state in a second page, not a reload;
+when covered code reads as missed, find out why before writing more tests.
