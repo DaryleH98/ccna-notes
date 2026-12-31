@@ -230,3 +230,5 @@ table.costs td.nw{white-space:nowrap}
 .notes{display:inline-block;padding:3px 0}
 .backupage.stale{color:var(--hard-text,var(--hard,#e3a008))}
 @media (prefers-color-scheme:light){:root{--hard-text:#8a520b}}
+/* EUI-64: the first byte opened into its two hex digits, a thick line between them */
+table.bits.nib td.sep{border-left:3px solid var(--ink)}table.bits.nib td[colspan]{font-weight:700;font-family:var(--mono)}

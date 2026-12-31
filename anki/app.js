@@ -36,7 +36,9 @@ const pool = () => CARDS.filter(c => ST.sel[c.day] && ST.kinds[c.kind] && topicO
 const cramPool = () => cramSelect(CARDS, tracker().done, ST.kinds, ST.topic, ST.sel);
 let glq = "";
 const isPage = () => ["browse", "today", "gloss", "sheet"].includes(mode);
-const newLeft = () => newLeftToday(ST.newPerDay || 30, ST.newLog, todayKey());
+// new cards a day: 0 is a real choice (a reviews only day), so ?? keeps it; an empty or bad entry means 30
+const newPerDay = () => ST.newPerDay ?? 30;
+const newLeft = () => newLeftToday(newPerDay(), ST.newLog, todayKey());
 const cramDays = () => cramLabel(tracker().done, ST.sel);
 const isDue = c => S(c.id) && S(c.id).due <= now();
 function build() {
@@ -121,7 +123,7 @@ function render() {
       return;
     }
     const p = pool(), upcoming = p.filter(c => S(c.id)).map(c => S(c.id).due).sort((a, b) => a - b)[0];
-    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (upcoming ? `Next card is due ${new Date(upcoming).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. ` : "") + (newLeft() === 0 ? `You have studied today's ${ST.newPerDay || 30} new ones (change it at the bottom). ` : "") + "Cram for another pass anyway, or check today's results." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>${keepStudyingHTML(moreNew(p, id => S(id), 10).length, reviewAhead(p, id => S(id), now(), 10).length)}` : ""}</div>`;
+    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (upcoming ? `Next card is due ${new Date(upcoming).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. ` : "") + (newLeft() === 0 ? (newPerDay() === 0 ? `New ones are set to 0 today, so this was reviews only (change it at the bottom). ` : `You have studied today's ${newPerDay()} new ones (change it at the bottom). `) : "") + "Cram for another pass anyway, or check today's results." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>${keepStudyingHTML(moreNew(p, id => S(id), 10).length, reviewAhead(p, id => S(id), now(), 10).length)}` : ""}</div>`;
     const b = $("again"); if (b) { b.onclick = () => setMode("cram"); $("totoday").onclick = () => setMode("today"); }
     const mn = $("morenew"); if (mn) mn.onclick = () => { queue = moreNew(p, id => S(id), 10); next(); };
     const ah = $("ahead"); if (ah) ah.onclick = () => { queue = reviewAhead(p, id => S(id), now(), 10); next(); };
@@ -166,7 +168,7 @@ $("reset-yes").onclick = () => { ST.cards = {}; delete ST.undo; save(); $("confi
 $("export").onclick = () => exportProgress(KEY, "ccna-anki-progress");
 $("import").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(KEY, f, () => location.reload()); };
 mountBackup($("export").parentElement);   // the full backup: every app and the notes, in one file
-$("newper").value = ST.newPerDay || 30; $("newper").onchange = e => { ST.newPerDay = Math.max(1, +e.target.value || 30); save(); build(); };
+$("newper").value = newPerDay(); $("newper").onchange = e => { const v = String(e.target.value).trim(), n = Math.round(+v); ST.newPerDay = v === "" || !isFinite(n) ? 30 : Math.min(500, Math.max(0, n)); e.target.value = ST.newPerDay; save(); build(); };
 document.addEventListener("keydown", e => {
   if (isPage() || !cur || e.target.closest("input,textarea,select")) return;
   if (e.code === "Space" || e.key === "Enter") { if (!flipped) { e.preventDefault(); flipped = true; chart = false; render(); } }

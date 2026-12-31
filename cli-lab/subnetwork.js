@@ -274,12 +274,22 @@ const SW = (() => {
     return { title: `IPv6 /${p}`, steps: [formulas(["v6"]), `<span class="mk">Host bits</span>128 − ${p} = <b>${h}</b> → ${sup(h)} = <b>${h <= 40 ? fmt(2 ** h) : "about " + (2 ** h).toExponential(2)}</b> addresses.`,
       `<span class="mk">No minus 2</span>IPv6 has no broadcast address, so ${h <= 3 ? "all of them are usable" : "you do not subtract 2"}.`], result: { size: h <= 40 ? 2 ** h : null } };
   }
+  // the first byte as its two hex digits, each opened into its 4 bits, with bit 7 (worth 2, in the second digit) marked
+  function nibbleTable(b, f) {
+    const bits = n => [7, 6, 5, 4, 3, 2, 1, 0].map(i => (n >> i) & 1), H = hex2(b), F = hex2(f), cell = (v, k) => `<td class="${k === 6 ? "on" : ""}${k === 4 ? " sep" : ""}">${v}</td>`;
+    const row = (label, vals) => `<tr><th>${label}</th>${vals.map(cell).join("")}</tr>`;
+    return `<table class="bits nib"><tr><th>hex digit</th><td colspan="4">${H[0]}</td><td colspan="4" class="sep">${H[1]}</td></tr>` +
+      row("bit", [1, 2, 3, 4, 5, 6, 7, 8]) + row("worth", [8, 4, 2, 1, 8, 4, 2, 1]) + row("before", bits(b)) + row("after", bits(f)) +
+      `<tr><th>hex digit</th><td colspan="4">${F[0]}</td><td colspan="4" class="sep on">${F[1]}</td></tr></table>`;
+  }
   function eui64Work(mac) {
     const d = mac.replace(/[.:-]/g, "").toUpperCase(), b1 = parseInt(d.slice(0, 2), 16), f1 = b1 ^ 2;
     const id = (hex2(f1) + d.slice(2, 6) + "FFFE" + d.slice(6)).match(/.{4}/g).join(":");
     return { title: `EUI-64 from ${mac}`, steps: [formulas(["eui"]),
       `<span class="mk">Split</span>${d.slice(0, 6)} | ${d.slice(6)} (24 bits each), insert FFFE in the middle → ${d.slice(0, 6)}FFFE${d.slice(6)}`,
-      `<span class="mk">Flip bit 7</span>first byte ${d.slice(0, 2)} = ${bin8(b1)}. The 7th bit from the left is worth 2: flip it → ${bin8(f1)} = <b>${hex2(f1)}</b>.${placeTable(f1, "after")}`,
+      `<span class="mk">Hex digits</span>one hex digit is 4 bits. It counts 0 to 9, then A = 10, B = 11, C = 12, D = 13, E = 14, F = 15 (the most 4 bits can hold). A MAC is 12 hex digits: 12 × 4 = 48 bits.`,
+      `<span class="mk">Where bit 7 is</span>the first byte is 8 bits, so it is the first <b>two</b> hex digits, <b>${d[0]}</b> and <b>${d[1]}</b>. Bits 1 to 4 are the first digit, bits 5 to 8 the second, so bit 7 falls inside the <b>second</b> digit, where it is worth 2.${nibbleTable(b1, f1)}`,
+      `<span class="mk">Flip bit 7</span>only the second digit changes: add 2 if its 2 bit is 0, take 2 away if it is 1. ${d[1]} → <b>${hex2(f1)[1]}</b>, so ${d.slice(0, 2)} becomes <b>${hex2(f1)}</b>. The pairs: 0↔2, 1↔3, 4↔6, 5↔7, 8↔A, 9↔B, C↔E, D↔F.`,
       `<span class="mk">Interface ID</span><b>${id}</b>`], result: { id } };
   }
 

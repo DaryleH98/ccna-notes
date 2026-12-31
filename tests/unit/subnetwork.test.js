@@ -376,3 +376,21 @@ test("STP: tie breaker questions get the election rounds and the speed and cost 
   assert.equal(SW.tasks("Which RSTP role backs up the root port?", { day: 22, sub: false }).filter(t => t.kind === "stptie").length, 0);
   assert.equal(SW.tasks("R1 should be HSRP active. Which router wins the tie?", { day: 29, sub: false }).filter(t => t.kind === "stptie").length, 0);
 });
+
+test("EUI-64 math opens the first byte into its two hex digits and marks bit 7 in the second", () => {
+  const rows = mac => { const t = SW.eui64Work(mac).steps.join("").match(/<table class="bits nib">[\s\S]*?<\/table>/)[0];
+    return Object.fromEntries([...t.matchAll(/<tr><th>([^<]+)<\/th>([\s\S]*?)<\/tr>/g)].map(m => [m[1] + (m[1] === "hex digit" && /before/.test(t.slice(0, m.index)) ? " after" : ""), [...m[2].matchAll(/<td([^>]*)>([^<]*)<\/td>/g)].map(c => (/on/.test(c[1]) ? "*" : "") + c[2])])); };
+  const a = rows("0050.56AB.CDEF");
+  assert.deepEqual(a["hex digit"], ["0", "0"]);
+  assert.deepEqual(a.bit, ["1", "2", "3", "4", "5", "6", "*7", "8"]);
+  assert.deepEqual(a.worth, ["8", "4", "2", "1", "8", "4", "*2", "1"]);
+  assert.deepEqual(a.before, ["0", "0", "0", "0", "0", "0", "*0", "0"]);
+  assert.deepEqual(a.after, ["0", "0", "0", "0", "0", "0", "*1", "0"]);
+  assert.deepEqual(a["hex digit after"], ["0", "*2"]);
+  // bit 7 already 1: the flip clears it, 0E becomes 0C
+  const b = rows("0E1A.3F22.9B01");
+  assert.deepEqual(b.before, ["0", "0", "0", "0", "1", "1", "*1", "0"]);
+  assert.deepEqual(b.after, ["0", "0", "0", "0", "1", "1", "*0", "0"]);
+  assert.deepEqual(b["hex digit after"], ["0", "*C"]);
+  assert.match(SW.eui64Work("0E1A.3F22.9B01").steps.join(""), /E → <b>C<\/b>, so 0E becomes <b>0C<\/b>/);
+});

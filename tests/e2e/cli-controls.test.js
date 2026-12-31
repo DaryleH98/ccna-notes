@@ -25,8 +25,10 @@ test("the drill picker: exam topics, kinds and the settings change the pool and 
   await setInput(p, "#rounds", false); assert.equal((await saved(p)).rounds, 0);
   await setInput(p, "#typeonly", true); assert.equal((await saved(p)).typeOnly, 1);
   await setInput(p, "#newper", "40"); assert.equal((await saved(p)).newPerDay, 40);
-  await setInput(p, "#newper", "0"); assert.equal((await saved(p)).newPerDay, 25, "0 is not a number of drills: back to the default");
-  await setInput(p, "#newper", "-3"); assert.equal((await saved(p)).newPerDay, 1, "at least one a day");
+  await setInput(p, "#newper", "0"); assert.equal((await saved(p)).newPerDay, 0, "0 is a reviews only day, kept as typed");
+  await setInput(p, "#newper", "-3"); assert.equal((await saved(p)).newPerDay, 0, "below 0 means 0");
+  await setInput(p, "#newper", "900"); assert.equal((await saved(p)).newPerDay, 500, "the box's own maximum");
+  await setInput(p, "#newper", ""); assert.equal((await saved(p)).newPerDay, 25, "an empty box goes back to the default");
   await ctx.close();
   assert.deepEqual(env.problems.splice(0), []);
 });

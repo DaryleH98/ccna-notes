@@ -21,7 +21,7 @@ test("Must memorize is v2.0 material, spread over every domain, a sheet's worth"
   assert.deepEqual(JSON.parse(JSON.stringify(MEMORIZE.map(g => g.dom))), [1, 2, 3, 4, 5]);
   const n = MEMORIZE.reduce((s, g) => s + g.facts.length, 0);
   assert.ok(n >= 40 && n <= 60, `${n} facts: one printed page holds about 60`);
-  assert.equal(MEMO_NEW.length, 5, "new cards only for the five gaps");
+  assert.equal(MEMO_NEW.length, 6, "new cards only for the six gaps (the sixth: what one hex digit holds)");
   for (const g of MEMORIZE) for (const f of g.facts) assert.ok(f.t.length <= 170, `a sheet line stays short: ${f.t}`);
 });
 

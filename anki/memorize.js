@@ -10,6 +10,8 @@ const MEMORIZE = [
     { t: "Address classes by first octet: A 1 to 126 (/8), B 128 to 191 (/16), C 192 to 223 (/24), D 224 to 239 multicast, E 240 and up.", cards: ["k7_1mfy2k"] },
     { t: "Private (RFC 1918): 10.0.0.0/8, 172.16.0.0/12 (172.16 to 172.31), 192.168.0.0/16. APIPA 169.254.0.0/16 means no DHCP answer.", cards: ["k44_xp206k", "k39_yumpql"] },
     { t: "IPv6: 2000::/3 global unicast, FE80::/10 link local, FC00::/7 unique local, FF00::/8 multicast.", cards: ["k32_p1c15l"] },
+    { t: "One hex digit = 4 bits, place values 8 4 2 1. A 10, B 11, C 12, D 13, E 14, F 15 (C = 1100, F = 1111). Two digits = one byte.", cards: ["k31_10q90t8", "k5_1mx93dd"],
+      card: { day: 31, q: "How many bits is one hex digit, and what are A to F worth?", a: "4 bits: 4 bits make 16 patterns, and hex has 16 symbols, 0 to F. The place values inside a digit are 8 4 2 1. A = 10, B = 11, C = 12, D = 13, E = 14, F = 15, so C = 8 + 4 = 1100 and F = 1111. Two hex digits make one byte: a MAC's 12 digits are 48 bits, an IPv6 group's 4 digits are 16." } },
     { t: "Modified EUI 64: split the MAC in half, insert FFFE, flip the 7th bit of the first byte (value 2), write it in hex.", cards: ["k32_15j2wr8", "k32_hiok7c"] },
     { t: "DHCP: Discover, Offer, Request, Ack (Discover and Request are broadcasts). Server UDP 67, client UDP 68.", cards: ["k39_1yd3ri3"],
       card: { day: 39, q: "Which UDP ports do a DHCP server and a DHCP client use?", a: "Server UDP 67, client UDP 68. A relay (ip helper-address) forwards the client's broadcast to the server's port 67." } },

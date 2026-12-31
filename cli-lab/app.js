@@ -33,7 +33,9 @@ const cramPool = () => cramSelect(ITEMS, tracker().done, ST.kinds, ST.topic, ST.
 let glq = "";
 const PAGES = ["browse", "today", "gloss", "tools"], MODES = ["study", "cram", ...PAGES];
 const isPage = () => PAGES.includes(mode);
-const newLeft = () => newLeftToday(ST.newPerDay || 25, ST.newLog, todayKey());
+// new cards a day: 0 is a real choice (a reviews only day), so ?? keeps it; an empty or bad entry means 25
+const newPerDay = () => ST.newPerDay ?? 25;
+const newLeft = () => newLeftToday(newPerDay(), ST.newLog, todayKey());
 const cramDays = () => cramLabel(tracker().done, ST.sel);
 const isDue = it => S(it.id) && S(it.id).due <= now();
 function build() {
@@ -307,7 +309,7 @@ function render(focus) {
       return;
     }
     const p = pool();
-    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (newLeft() === 0 ? `You have studied today's ${ST.newPerDay || 25} new ones (change it at the bottom). ` : "") + "Cram for another pass, or rerun a lab from memory." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>${keepStudyingHTML(moreNew(p, id => S(id), 10).length, reviewAhead(p, id => S(id), now(), 10).length)}` : ""}</div>`;
+    st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (newLeft() === 0 ? (newPerDay() === 0 ? `New ones are set to 0 today, so this was reviews only (change it at the bottom). ` : `You have studied today's ${newPerDay()} new ones (change it at the bottom). `) : "") + "Cram for another pass, or rerun a lab from memory." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>${keepStudyingHTML(moreNew(p, id => S(id), 10).length, reviewAhead(p, id => S(id), now(), 10).length)}` : ""}</div>`;
     const b = $("again"); if (b) { b.onclick = () => setMode("cram"); $("totoday").onclick = () => setMode("today"); }
     const mn = $("morenew"); if (mn) mn.onclick = () => { queue = moreNew(p, id => S(id), 10); next(); };
     const ah = $("ahead"); if (ah) ah.onclick = () => { queue = reviewAhead(p, id => S(id), now(), 10); next(); };
@@ -379,7 +381,7 @@ $("reset-yes").onclick = () => { ST.items = {}; delete ST.undo; save(); $("confi
 $("export").onclick = () => exportProgress(KEY, "ccna-cli-progress");
 $("import").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(KEY, f, () => location.reload()); };
 mountBackup($("export").parentElement);   // the full backup: every app and the notes, in one file
-$("newper").value = ST.newPerDay || 25; $("newper").onchange = e => { ST.newPerDay = Math.max(1, +e.target.value || 25); save(); build(); };
+$("newper").value = newPerDay(); $("newper").onchange = e => { const v = String(e.target.value).trim(), n = Math.round(+v); ST.newPerDay = v === "" || !isFinite(n) ? 25 : Math.min(500, Math.max(0, n)); e.target.value = ST.newPerDay; save(); build(); };
 document.addEventListener("keydown", e => {
   if (!cur || isPage()) return;
   const inField = e.target.closest("input,textarea,select");

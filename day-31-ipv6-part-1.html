@@ -132,10 +132,21 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 2001:db8:0:0:0:a1:0:1        (rule 1)
 2001:db8::a1:0:1             (rule 2)</pre>
 <p>To expand, count the groups present and fill :: with enough 0000 groups to make 8. Then put leading zeros back. Use lowercase hex (both work, lowercase is standard).</p>
-<div class="think"><p>Writing 007 as 7: the front zeros do not change the value. The :: is shorthand for "a stretch of zeros goes here".</p></div></section><section><h2>Prefixes</h2><pre>| 2001:db8:5 (/48 from ISP) | subnet (16 bits) | interface ID (64 bits) |</pre>
+<div class="think"><p>Writing 007 as 7: the front zeros do not change the value. The :: is shorthand for "a stretch of zeros goes here".</p></div></section><section><h2>Prefixes</h2><pre>2001:db8:5  /48 from the ISP
+:a1         subnet, 16 bits
+:...        interface ID, 64 bits</pre>
 <p>Each hex digit is 4 bits, each group 16 bits, so /64 ends exactly after the fourth group. To find the network, keep the prefix bits and zero the rest:</p>
 <p><code>2001:db8:5:a1:20c:29ff:fe3d:1/64</code> is in <code>2001:db8:5:a1::/64</code>.</p>
-<p>A /48 site gives 2<sup>16</sup> = 65,536 /64 subnets.</p></section><section><h2>Turning it on</h2><pre>R1(config)# ipv6 unicast-routing
+<p>A /48 site gives 2<sup>16</sup> = 65,536 /64 subnets.</p>
+<h3>Reading /64 on a shortened address</h3>
+<p>/64 does not tell you how many groups you will see on screen. It says where to split the full 128 bits: the first 64 bits (four groups) are the prefix, the last 64 the interface ID. So expand first, then count four groups:</p>
+<pre>2001:db8:1::1/64, expanded:
+prefix (64 bits)
+  2001:0db8:0001:0000
+interface ID (64 bits)
+  0000:0000:0000:0001</pre>
+<p>The fourth group, 0000, is hidden inside the <code>::</code>, so the prefix is <code>2001:db8:1:0::/64</code>, written <code>2001:db8:1::/64</code>. When the zero group stands alone it is printed as <code>0</code>, because <code>::</code> replaces two or more zero groups: <code>2001:DB8:1:0:250:56FF:FEAB:CDEF</code> shows its fourth group.</p>
+<div class="think"><p>Count groups only after expanding. Four groups seen on screen are not always the prefix.</p></div></section><section><h2>Turning it on</h2><pre>R1(config)# ipv6 unicast-routing
 R1(config)# interface g0/0
 R1(config-if)# ipv6 address 2001:db8:0:1::1/64
 R1(config-if)# no shutdown</pre>

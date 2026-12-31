@@ -1,6 +1,7 @@
 /* Reasoning hints for the Anki cards, by card id: two each, pointing at the concept, never at the wording of the
    answer. Tests check every card has them, none is a fill in the blank, and none gives the answer away. */
-const HINTS = {"k1_10m4w2u":["Switches connect hosts inside one network. Which device connects networks?","It forwards by IP address."],
+const HINTS = {"k31_1x7mqfw":["Expand it first: put the leading zeros back, and fill the double colon with zero groups until there are eight.", "A /64 is the first four groups. Count them only after expanding, because one of them may be hidden inside the double colon."],
+"k1_10m4w2u":["Switches connect hosts inside one network. Which device connects networks?","It forwards by IP address."],
 "k1_14zva4s":["Different subnets means different networks. Which layer moves traffic between networks?","A plain switch only forwards inside one network. Which devices work one layer up?"],
 "k1_1ejqdjf":["Think of devices connected by links so they can share something.","What are the connected devices called?"],
 "k1_1g45yth":["A traditional firewall filters by addresses and ports. What does the newer kind add on top?","Think application awareness and intrusion prevention."],
