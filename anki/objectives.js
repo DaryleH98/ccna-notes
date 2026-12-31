@@ -12,6 +12,8 @@ const OBJ = {
 const OFF = "off";
 // keyword rules, checked first, in order: [day filter or null, regex on the text, objective]
 const RULES = [
+ [[57],/WPA[23]?\b|\bSAE\b|\bPSK\b|802\.1X/i,"1.5"],   // WLAN security protocols are 1.5.c, even when RADIUS is named as the server
+ [[42],/management IP|interface vlan \d/i,"2.1"],   // a switch's management address is an SVI (2.1.d)
  [[56],/switch(es|ing)? traffic locally|local switching/i,"2.2"],   // FlexConnect decides access port or trunk for the AP (2.2.b); its question names the behavior, so it goes before the AP mode rule below
  [[56],/sniffer|only captures|monitor mode|scans? channels|rogue/i,OFF],   // AP sniffer and monitor modes are not v2.0 topics (checked first)
  [[62],/underlay|overlay|VXLAN|\bLISP\b|edge node|border node|control plane node|fabric/i,OFF],
@@ -28,7 +30,7 @@ const RULES = [
  [[26],/single area/i,"3.3"],
  [[39],/dhcp|DORA|helper|lease|APIPA|169\.254|pool|excluded|discover/i,"1.7"],
  [null,/hypervisor|container|virtual machine|\bVMs?\b|docker|kubernetes/i,"1.2"],
- [null,/agentic|AI agent|machine learning|predictive AI|generative AI|AI assistant|agent proposal/i,"5.1"],[null,/prompt (component|engineering|options|is best|should you send)|Which prompt|GenAI tool|persona/i,"5.2"],
+ [null,/agentic|AI agent|machine learning|predictive AI|generative AI|AI assistant|agent proposal/i,"5.1"],[null,/prompt (component|engineering|options|is best|should you send)|Which prompt|GenAI tool|\bpersona\b/i,"5.2"],
  [null,/ansible|playbook/i,"5.5"],[null,/terraform|infrastructure as code|\bIaC\b|meraki|cloud based management|management approach/i,"5.3"],
  [null,/tacacs|radius|aaa (new-model|authentication)|\bAAA\b/i,"4.1"],
  [null,/ipsec|\bESP\b|\bIKE\b/i,"4.5"],
@@ -36,15 +38,15 @@ const RULES = [
  [null,/\b(scp|sftp)\b/i,"4.2"],
  [null,/voice vlan|IP phone|power inline|\bPoE\b|802\.3(af|at|bt)/i,"2.2"],
  [null,/loop guard|guard loop|root guard|guard root|bpdu ?guard|portfast/i,"2.5"],
- [null,/ipv6 route|floating|host route|\/32 static/i,"3.2"],
+ [null,/ipv6 route\b|floating|host route|\/32 static/i,"3.2"],
  [null,/eui-64|EUI-64|link.local|SLAAC|\bDAD\b/i,"1.4"],
- [null,/extended ping|ping .*source|repeat \d+|packet capture|wireshark|traceroute|tracert/i,"2.4"],
+ [null,/extended ping|\bping\b[^.]*\bsource\b|repeat \d+|packet capture|wireshark|traceroute|tracert/i,"2.4"],
  [null,/nslookup|\bPTR\b|\bNS record|\bMX\b|\bCNAME\b|\bAAAA\b/i,"4.4"],
- [null,/ipconfig|ifconfig|ip addr|macOS|Linux|Windows/i,"1.6"],
+ [null,/ipconfig|ifconfig|\bip addr\b|macOS|Linux|Windows/i,"1.6"],
  [null,/syslog|logging (trap|buffered|host|facility)|facility|severity level/i,"5.6"],
  [null,/\bSNMP\b|snmp-server|\bMIB\b|community/i,"5.4"],
  [null,/show (power|interfaces transceiver)|\bdBm\b.*(fiber|optic|Rx)|transceiver/i,"1.1"],
- [[1],/access point|\bAP\b/i,"2.2"],[[1,3],/show |ping|arp -a|hostname/i,"2.4"],
+ [[1],/access point|\bAP\b/i,"2.2"],[[1,3],/show |\bping|arp -a|hostname/i,"2.4"],
  [[4],/enable secret|password|username|login local|\bline (con|vty)/i,"4.1"],
  [[11],/ip route|static route|default route|gateway of last resort|\bS\*/i,"3.2"],
  [[16,17,18],/access port|switchport mode access|switchport access vlan|show vlan brief/i,"2.2"],

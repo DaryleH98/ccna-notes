@@ -37,3 +37,28 @@ test("on a day v2.0 still tests, each knowledge check question on a dropped topi
   }
   assert.ok(marked >= 40 && marked <= 50, `marked ${marked}: a big change means the tagger changed, look before accepting it`);
 });
+
+test("no tagger rule matches inside a longer word unless that word is on the reviewed list (persona in personal, ipv6 route in ipv6 router, ip addr in ip address)", () => {
+  // words a rule may match as a stem: each reviewed, the same meaning as the rule. A new word fails until someone looks at it.
+  const STEMS = new Set(["abrs", "access points", "access ports", "ansible_connection", "ansible_network_os", "containers", "declaratively", "idempotency", "idempotent",
+    "ios images", "ip phones", "leaking", "leaks", "leased", "leases", "management approaches", "management planes", "control plane nodes", "passwords", "pings", "playbooks",
+    "prompt components", "pulling", "pulls", "pushes", "risks", "rogues", "router advertisements", "severity levels", "static routes", "trusted", "untrusted", "usernames",
+    "virtual machines", "virtual nics", "vpns", "vrfs"]);
+  const L = require("../lib/load").load("anki", ["core.js", "objectives.js", "cards.js"]), plain = L.get("plainText"), RULES = L.get("RULES");
+  const bank = JSON.parse(read("exam-bank.js").replace(/^[^\[]*/, "").replace(/;\s*(if \(typeof[\s\S]*)?$/, ""));
+  const texts = [...L.get("BUILT_IN").map(c => [c.day, plain(c.q + " " + c.a)]), ...bank.map(q => [q.day, plain(q.q + " " + q.o.join(" ") + " " + (q.why || ""))])];
+  const bad = new Set(); let matches = 0;
+  RULES.forEach(([days, re]) => {
+    if (re.source === ".*") return;
+    const g = new RegExp(re.source, re.flags + "g");
+    for (const [d, t] of texts) { if (days && !days.includes(d)) continue; for (const m of t.matchAll(g)) {
+      matches++;
+      const s = m.index, e = s + m[0].length, pre = /\w/.test(m[0][0]) && /\w/.test(t[s - 1] || " "), post = /\w/.test(m[0].slice(-1)) && /\w/.test(t[e] || " ");
+      if (!pre && !post) continue;
+      const start = pre ? t.slice(0, s).search(/\w+$/) : s, end = e + t.slice(e).match(/^[\w-]*/)[0].length, word = t.slice(start, end).toLowerCase();
+      if (!STEMS.has(word)) bad.add(`${re} matched "${word}" in "${t.slice(Math.max(0, s - 15), e + 15)}"`);
+    } }
+  });
+  assert.ok(matches > 500, `the scan examined ${matches} matches`);
+  assert.deepEqual([...bad].slice(0, 6), []);
+});

@@ -210,3 +210,8 @@ trunk for an AP). And 45 knowledge check questions on dropped topics sat on test
 Guards: precise rules ahead of the catch alls in anki/objectives.js; tests/unit/v2-scope.test.js pins the five, keeps
 truly dropped material off, and checks every knowledge check question carries the background mark exactly when the
 tagger says it is off (shown to fail on the old rules). Checked against the official v2.0 PDF: 29 topics, 25/25/20/20/10.
+Repeated, the same day: four rules matched inside a longer word and moved 23 cards and 15 exam questions to the wrong
+topic: persona in "personal" (WPA3 Personal became AI prompts), ipv6 route in "ipv6 router ospf" (OSPFv3 became static
+routing), ping in "snooping" (DHCP snooping became ping), ip addr in "ip address" (SVIs and EtherChannel became client
+troubleshooting). The general guard: tests/unit/v2-scope.test.js fails when any rule matches part of a word that is not
+on its reviewed list of stems, so a new over match needs a person to look at it (shown to fail on the old rules).
