@@ -283,7 +283,7 @@ const chartHTML = () => `<table class="subchart" aria-label="Subnet chart">${CHA
 // Every key the apps save: Anki, CLI lab, practice exams, custom decks, the course day, and every notes page key
 // (knowledge checks, lab checklists, the Today time budget). A full backup file holds them all; restore accepts it
 // or an older one app file, and asks before replacing progress that is newer than the file.
-const BACKUP_FMT = "ccna_all_v1", BACKUP_AT = "ccnanotes.backup_at", APP_KEYS = ["ccna_anki_v1", "ccna_cli_v1", "ccna_exam_v1", "jitl_decks_v1", TRACK_KEY];
+const BACKUP_FMT = "ccna_all_v1", BACKUP_AT = "ccnanotes.backup_at", APP_KEYS = ["ccna_anki_v1", "ccna_cli_v1", "ccna_exam_v1", "ccna_misses_v1", "jitl_decks_v1", TRACK_KEY];
 const backupKey = k => (APP_KEYS.includes(k) || /^ccnanotes\./.test(k)) && k !== BACKUP_AT;
 function backupAll() {
   const data = {};
@@ -340,7 +340,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
 
 /* v2.0 exam topic filter: every card and drill is tagged with the Cisco objective it covers, or "off" when the topic is not on v2.0 */
 const stripTags = s => String(s || "").replace(/<[^>]+>/g, " ");
-const escHTML = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const topicOk = (x, t) => x.mine ? true : t === "all" ? true : t === "v2" ? x.obj !== OFF : x.obj === t || x.obj === t.split(".")[0] + "." + t.split(".")[1];
 function topicSelectHTML(cur, list) {
   const n = k => list.filter(x => k === "all" ? 1 : k === "v2" ? x.obj !== OFF : x.obj === k).length;

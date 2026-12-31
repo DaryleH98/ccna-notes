@@ -135,7 +135,18 @@ const plan = (budget, over = {}) => plain(C.planToday(budget, { done: 20, ankiDu
 test("Today: 15 minutes is reviews only, and says that counts", () => {
   const p = plan(15);
   assert.equal(p.length, 1); assert.equal(p[0].kind, "review"); assert.match(p[0].title, /12 Anki cards and 3 CLI drills due/); assert.match(p[0].note, /alone counts/);
-  assert.match(plan(15, { ankiDue: 0, cliDue: 0 })[0].title, /nothing due/);
+  assert.match(plan(15, { ankiDue: 0, cliDue: 0, missDue: 0 })[0].title, /nothing due/);   /* missDue 0: the drill has nothing due either */
+});
+
+test("Today: the misses drill joins 45 minutes and 2 hours, and on 15 minutes only takes the place of an empty review", () => {
+  const m = (b, x) => plan(b, x).filter(s => s.kind === "miss");
+  assert.match(m(45, { missDue: 7 })[0].title, /7 topics due/); assert.equal(m(45, { missDue: 7 })[0].links[0][0], "misses.html");
+  assert.match(m(120, { missDue: null })[0].title, /built from your own mistakes/, "never opened: offered");
+  assert.equal(m(45, { missDue: 0 }).length, 0, "nothing due: left out");
+  assert.equal(m(15, { missDue: 7 }).length, 0, "15 minutes with reviews due: reviews only");
+  const q = plan(15, { ankiDue: 0, cliDue: 0, missDue: 1 });
+  assert.equal(q.length, 1); assert.equal(q[0].kind, "miss"); assert.match(q[0].title, /1 topic due/); assert.equal(q[0].minutes, 15);
+  assert.equal(plan(15, { ankiDue: 0, cliDue: 0, missDue: 0 })[0].kind, "review", "nothing anywhere: the Cram suggestion");
 });
 
 test("Today: 45 minutes adds the next course day, and a skim day brings the day after it", () => {

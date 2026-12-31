@@ -7,7 +7,10 @@ function todayCtx() {
   STAR_LABS.forEach(d => { try { labs[d] = JSON.parse(localStorage.getItem("ccnanotes.lab." + d)) || {}; } catch (e) { labs[d] = {}; } });
   // each day's lab record from the lab tracker on its page (tier, runs), for the redos due
   const labRuns = {}; for (let d = 1; d <= TOTAL_DAYS; d++) { try { const r = JSON.parse(localStorage.getItem("ccnanotes.labrun." + d)); if (r) labRuns[d] = r; } catch (e) { /* skip a bad record */ } }
-  return { done: tracker().done, ankiDue: dueCount(store("ccna_anki_v1", {}).cards, now), cliDue: dueCount(store("ccna_cli_v1", {}).items, now), labs, labRuns, history: store("ccna_exam_v1", {}).history || [], now };
+  // the misses drill keeps its topic ids once opened, so the home page counts what is due without loading the questions
+  const mr = store("ccna_misses_v1", {}), mt = mr.t || {};
+  const missDue = Array.isArray(mr.ids) ? mr.ids.filter(id => !mt[id] || mt[id].due == null || mt[id].due <= now).length : null;
+  return { missDue, done: tracker().done, ankiDue: dueCount(store("ccna_anki_v1", {}).cards, now), cliDue: dueCount(store("ccna_cli_v1", {}).items, now), labs, labRuns, history: store("ccna_exam_v1", {}).history || [], now };
 }
 function renderToday() {
   const el = $("today"); if (!el) return;

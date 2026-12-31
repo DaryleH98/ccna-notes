@@ -187,12 +187,21 @@ function nextDays(done) {
   while (d <= TOTAL_DAYS && out.length < 3) { out.push(d); if (!isSkim(d)) break; d++; }
   return out;
 }
-// steps for 15, 45 or 120 minutes. ctx: { done, ankiDue, cliDue, labs: {day: tasks}, history, now }
+// steps for 15, 45 or 120 minutes. ctx: { done, ankiDue, cliDue, missDue, labs: {day: tasks}, history, now }
+// missDue: topics due in the misses drill, or null if the drill has never been opened on this device
 function planToday(budget, ctx) {
   const steps = [];
   const due = (ctx.ankiDue || 0) + (ctx.cliDue || 0);
   steps.push({ kind: "review", minutes: 15, title: due ? `Reviews: ${ctx.ankiDue || 0} Anki cards and ${ctx.cliDue || 0} CLI drills due` : "Reviews: nothing due. Do a short Cram in Anki",
     note: "Keeps what you have learned from fading. On a busy day this alone counts.", links: [["anki/", "Open Anki"], ["cli-lab/", "Open CLI lab"]] });
+  // the misses drill: questions from your own mistakes; a miss comes back the next day, so it belongs in every plan
+  // on 15 minutes the plan stays one thing: the drill takes the review slot only when no reviews are due
+  const md = ctx.missDue;
+  if ((md == null || md > 0) && (budget >= 45 || !due)) {
+    const mstep = { kind: "miss", minutes: budget >= 45 ? 10 : 15, title: md == null ? "Misses drill: questions built from your own mistakes" : `Misses drill: ${md} topic${md === 1 ? "" : "s"} due`,
+      note: "Fresh numbers every time, Priority 1 first. Up to 15 questions.", links: [["misses.html", "Open the drill"]] };
+    if (budget >= 45) steps.push(mstep); else steps[0] = mstep;
+  }
   // a redo from blank that is due comes before new material: it is what makes a lab stick
   const redos = redosDue(ctx.labRuns, ctx.now);
   if (budget >= 45) redos.slice(0, budget >= 120 ? 2 : 1).forEach(d => steps.push({ kind: "redo", day: d, minutes: 20, title: `Redo from blank: Day ${d} lab, ${DAYS[d][0]}`,

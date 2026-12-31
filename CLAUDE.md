@@ -152,3 +152,10 @@ unknown command with its "does not model" placeholder, not an error. Writing the
 show ipv6 ospf neighbor always printed 2.2.2.2 FULL, and the IPv6 table added a fixed OSPF route whenever IPv4 OSPF had
 a neighbor. Guards: tools/study-path.js fails the build on the placeholder too (shown to catch the planted typo);
 OSPFv3 is worked out from both routers, tested in tests/unit/ios-behaviors.test.js.
+
+### Measure against the box, not the screen
+The misses drill's first phone check compared each element with the screen's edge, so it passed while long IPv6 options
+stuck out of their card (a grid item does not shrink below its content), and the diagrams were drawn in the terminal's
+pale text on a light page. Only the screenshots showed it. Guard: tests/e2e/misses.test.js checks no element of any
+topic's question reaches past its card (shown to fail without the fix), and tests/unit/misses-bank.test.js keeps every
+diagram line within 38 characters. Look at the screenshots of a new page, not only the checks.

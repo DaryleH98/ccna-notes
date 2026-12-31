@@ -25,7 +25,7 @@ for (const app of ["anki", "cli-lab"]) {
 {
   const stampOf = f => sha1(fs.readFileSync(path.join(ROOT, f))).slice(0, 8);
   const fix = s => s.replace(/((?:anki\/|cli-lab\/)?[\w.-]+\.(?:js|css))\?v=[0-9a-f]+/g, (m, f) => `${f}?v=${stampOf(f)}`);
-  const pages = ["index.html", "exam.html"], refs = new Set();
+  const pages = ["index.html", "exam.html", "misses.html"], refs = new Set();
   const dayPages = fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f));
   for (const pg of [...pages, ...dayPages]) {
     const s = fix(fs.readFileSync(path.join(ROOT, pg), "utf8"));

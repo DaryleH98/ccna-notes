@@ -106,7 +106,7 @@ for (const d of Object.keys(DAYS).map(Number)) {
 /* ---------- home page ---------- */
 let h = strip(read("index.html"));
 h = addIcon(addCss(addCss(h, PATH_CSS), HOME_CSS));
-h = h.replace('<a href="cli-lab/">', () => M('<a href="exam.html"><b>Practice exams →</b><span>Diagnostic and full mock, weighted like v2.0, with labs, drag and drop and the other exam formats</span></a>') + '<a href="cli-lab/">');
+h = h.replace('<a href="cli-lab/">', () => M('<a href="exam.html"><b>Practice exams →</b><span>Diagnostic and full mock, weighted like v2.0, with labs, drag and drop and the other exam formats</span></a><a href="misses.html"><b>Misses drill →</b><span>Questions built from the mistakes you keep making, fresh numbers every time, with a dashboard</span></a>') + '<a href="cli-lab/">');
 h = h.replace("</header>", () => "</header>" + M('<section class="today" id="today"><h2>Today</h2><p class="muted">Loading your plan…</p></section>'));
 const nStar = Object.keys(STAR).length, nSkim = Object.keys(SKIM).length;
 h = h.replace('<ol class="daylist">', () => M(`<section class="path" id="path"><h2>Your v2.0 study path</h2><p>Keep Jeremy's order: each day builds on the one before. What changes is how much time each day gets.</p><ul>
