@@ -9,6 +9,7 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - Nothing reaches main until all three pass: `npm run -s test:unit`, `npm run -s test:e2e`, `BROWSER=msedge npm run -s test:e2e`.
 - Run `npm run -s build` before the tests. Never edit files while a suite is running.
 - Run e2e files one at a time (`--test-concurrency=1`). Passing the same file twice ran them in parallel and stalled the run.
+  The Chromium and Edge runs can go side by side: each picks its own port.
 - Files under anki/ and cli-lab/ are mostly CRLF. Edit them with a tool that keeps line endings.
 - core.js, style.css, glossary.js, objectives.js, modes.js and examples.js must stay identical in anki/ and cli-lab/.
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
@@ -249,9 +250,10 @@ The RSTP alternate vs backup card was true but loose: it used "segment" without 
 for it), described backup as "a segment the switch already connects to" without the deciding fact (the better BPDU comes
 from the switch's own port), and the first fix overclaimed ("just when something shares the wire, in practice a hub",
 which a cable looped between two ports breaks) and taught its rule one way only (no hub means alternate, but a hub does
-not mean backup). Accuracy checks and the absolute word guard cannot see this. Guard today: checklist rule 9 only. NOT BUILT
-YET (batch 1 of the deck pass): a test that keeps hedge words in answers on a reviewed list, like the absolute words. A
-separate exam trap box (anki/traps.js) was considered and put off by the owner; do not build it unless asked. Until then this lesson is a hope, not a fix.
+not mean backup). Accuracy checks and the absolute word guard cannot see this. Guard: checklist rule 9, and
+tests/unit/anki-tight.test.js, which fails on an answer with a hedge word not recorded in reviewed-hedges.json (shown to
+fail) and keeps answer diagrams (span.dia) within 34 characters a line. NOT BUILT YET: a scan for undefined terms. The
+deck pass has covered Days 20 to 22. A separate exam trap box was put off by the owner; do not build it unless asked.
 Repeated, the same day: the HSRP virtual MAC card said "XX = group" without saying what a group is, and so did a reply
 explaining it; the learner had to ask. The guard will get wider: a term an answer relies on is defined on the card or has a
 glossary entry, and batch 1 of the deck pass scans every card for undefined terms (segment, group, OUI and the like).

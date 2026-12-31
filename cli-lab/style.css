@@ -232,3 +232,5 @@ table.costs td.nw{white-space:nowrap}
 @media (prefers-color-scheme:light){:root{--hard-text:#8a520b}}
 /* EUI-64: the first byte opened into its two hex digits, a thick line between them */
 table.bits.nib td.sep{border-left:3px solid var(--ink)}table.bits.nib td[colspan]{font-weight:700;font-family:var(--mono)}
+/* a small text diagram inside a card's answer (a span, because the answer is a paragraph) */
+.dia{display:block;white-space:pre;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.35;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:8px}
