@@ -252,3 +252,6 @@ which a cable looped between two ports breaks) and taught its rule one way only 
 not mean backup). Accuracy checks and the absolute word guard cannot see this. Guard: checklist rule 9; the deck is reread
 day by day for tight wording, with an exam trap where a real confusion exists (anki/traps.js), and hedge words in answers
 must be on a reviewed list, like the absolute words.
+Repeated, the same day: the HSRP virtual MAC card said "XX = group" without saying what a group is, and so did a reply
+explaining it; the learner had to ask. The guard gets wider: a term an answer relies on is defined on the card or has a
+glossary entry, and batch 1 of the deck pass scans every card for undefined terms (segment, group, OUI and the like).
