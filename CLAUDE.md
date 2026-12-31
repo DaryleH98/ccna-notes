@@ -167,3 +167,11 @@ N. The checks only proved each question had one right answer, not that the exhib
 explanations written for one case shown for another, and a distractor labelled as the learner's own mistake when it was
 not. Guard: tests/unit/misses-bank.test.js "found in review" checks each case (shown to fail on the old bank). When an
 exhibit is real output, read it as the learner would and ask what it already tells them.
+
+### A check sees only the state it puts the page in
+The misses drill's contrast check passed while the Guess button was white on grey in dark mode (about 2.3 to 1): the
+button appears only after an answer is picked, and the check never picked one. The screenshots also showed a doubled
+full stop, a 24 pixel hint button, and Sure, Guess and the verdict landing off the screen on a phone; and the drill had
+passed its own exhibit class, so the shared exhibit style never applied. Guard: tests/e2e/misses.test.js "found looking
+at the screens" picks an answer in dark mode and checks contrast, tap sizes, punctuation and what is on the screen
+(shown to fail on the unfixed page). Drive a page through every state before checking it.

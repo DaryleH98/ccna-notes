@@ -71,7 +71,7 @@ function homeHTML() {
 function questionHTML() {
   const { q, order, hint, picks, sure } = cur, need = q.two ? 2 : 1, chosen = picks.length === need;
   return `<section class="mq"><p class="kicker">${at + 1} of ${ses.length} · ${esc(cur.tp.name)} · Priority ${cur.tp.pri}</p>
-    ${q.diagram ? `<pre class="mdiag">${esc(q.diagram)}</pre>` : ""}${q.exhibit ? exhibitHTML(q.exhibit, "mexh") : ""}
+    ${q.diagram ? `<pre class="mdiag">${esc(q.diagram)}</pre>` : ""}${q.exhibit ? exhibitHTML(q.exhibit, "exhibit") : ""}
     <p class="qt">${fmt(q.q)}</p>
     <div class="mopts">${order.map((oi, k) => `<button class="mopt" data-k="${k}" aria-pressed="${picks.includes(oi)}"${sure !== null ? " disabled" : ""}><b>${LETTERS[k]})</b> ${fmt(q.opts[oi].t)}</button>`).join("")}</div>
     ${hint ? `<p class="mhint">Hint: ${fmt(q.hint)}</p>` : '<button class="linkbtn" id="hint">Show a hint</button>'}
@@ -82,10 +82,10 @@ function resultHTML() {
   const letter = i => LETTERS[order.indexOf(i)];
   return `<section class="mq"><p class="kicker">${at + 1} of ${ses.length} · ${esc(cur.tp.name)}</p>
     <p class="mverdict ${ok ? "ok" : "bad"}">${ok ? "Right" : "Not this time"}${cur.hint ? " · hint used" : ""}${cur.sure ? "" : " · a guess"}</p>
-    ${q.diagram ? `<pre class="mdiag">${esc(q.diagram)}</pre>` : ""}${q.exhibit ? exhibitHTML(q.exhibit, "mexh") : ""}
+    ${q.diagram ? `<pre class="mdiag">${esc(q.diagram)}</pre>` : ""}${q.exhibit ? exhibitHTML(q.exhibit, "exhibit") : ""}
     <p class="qt">${fmt(q.q)}</p>
     <p><b>Your answer:</b> ${picks.map(i => `${letter(i)}) ${fmt(q.opts[i].t)}`).join("; ")}</p>
-    <p><b>Right answer:</b> ${right.map(i => `${letter(i)}) ${fmt(q.opts[i].t)}`).join("; ")}. ${right.map(i => fmt(q.opts[i].why)).join(" ")}</p>
+    <p><b>Right answer:</b> ${(t => /[.?!]$/.test(t) ? t : t + ".")(right.map(i => `${letter(i)}) ${fmt(q.opts[i].t)}`).join("; "))} ${right.map(i => fmt(q.opts[i].why)).join(" ")}</p>
     <ul class="mwhy">${order.filter(i => !q.opts[i].ok).map(i => `<li><b>${letter(i)})</b> ${fmt(q.opts[i].t)}<br><span class="muted">${fmt(q.opts[i].why)}</span></li>`).join("")}</ul>
     <button class="check" id="next">${at + 1 < ses.length ? "Next question" : "Finish"}</button></section>`;
 }
@@ -104,6 +104,7 @@ function render() {
     const oi = cur.order[+b.dataset.k], need = cur.q.two ? 2 : 1;
     cur.picks = need === 1 ? [oi] : cur.picks.includes(oi) ? cur.picks.filter(x => x !== oi) : cur.picks.length < need ? [...cur.picks, oi] : cur.picks;
     render();
+    const s = document.querySelector(".msure"); if (s && s.scrollIntoView) s.scrollIntoView({ block: "nearest" });   /* on a phone, Sure and Guess can be below the screen */
   });
   const answer = sure => {
     cur.sure = sure;
@@ -111,6 +112,7 @@ function render() {
     MISS_SCHED.record(MS.t, cur.tp.id, ok, cur.hint, sure, Date.now()); msave();
     ses.results.push({ id: cur.tp.id, ok, hint: cur.hint, sure });
     view = "result"; render();
+    const c = document.querySelector(".mq"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" });   /* the verdict is at the top of the card */
   };
   on("sure", () => answer(true)); on("guess", () => answer(false));
   on("next", () => { at++; next(); scrollTo(0, 0); });

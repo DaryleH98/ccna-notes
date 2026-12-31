@@ -128,3 +128,31 @@ test("records from the first version: whole keys become short fingerprints, and 
   assert.equal(st.t.rid.hist.length, 1, "the answer history is untouched");
   await ctx.close();
 });
+
+test("found looking at the screens: Guess readable in dark mode, no doubled full stop, big tap targets, buttons and verdict in view", async () => {
+  const ctx = await env.phone({ colorScheme: "dark" }), p = await ctx.newPage();
+  await p.goto(env.url + "misses.html"); await p.waitForSelector("#go");
+  // every topic's result: the right answer line never ends in ".."
+  const dots = await p.evaluate(() => {
+    const out = [];
+    for (const tp of MISS_TOPICS) for (let k = 0; k < 3; k++) { ses = [tp]; ses.results = []; at = 0; next(); cur.picks = cur.q.opts.map((o, i) => i).filter(i => cur.q.opts[i].ok); cur.sure = true; view = "result"; render(); const t = [...document.querySelectorAll(".mq p")].find(x => /^Right answer:/.test(x.textContent)).textContent; if (/(^|[^.])\.\.([^.]|$)/.test(t)) out.push(tp.id + ": " + t.slice(0, 80)); }
+    return out;
+  });
+  assert.deepEqual(dots, []);
+  // a long question, its first option picked: Sure and Guess come into view, big enough to tap, Guess readable
+  await p.evaluate(() => { ses = [MISS_TOPICS.find(t => t.id === "trunk"), MISS_TOPICS.find(t => t.id === "rid")]; ses.results = []; at = 0; next(); scrollTo(0, 0); });
+  assert.ok((await p.locator("#hint").boundingBox()).height >= 44, "Show a hint is big enough to tap");
+  await p.locator('.mopt[data-k="3"]').click();
+  const inView = sel => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, sel);
+  assert.ok(await inView("#guess"), "Sure and Guess are on the screen after a pick");
+  for (const id of ["#sure", "#guess"]) assert.ok((await p.locator(id).boundingBox()).height >= 44);
+  const ratio = await p.evaluate(() => {
+    const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+    const g = getComputedStyle(document.getElementById("guess")), a = lum(g.color), b = lum(g.backgroundColor);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  assert.ok(ratio >= 4.5, `Guess contrast ${ratio.toFixed(2)} (white on grey was about 2.3)`);
+  await p.click("#guess");
+  assert.ok(await inView(".mverdict"), "the verdict is on the screen after answering");
+  await ctx.close();
+});
