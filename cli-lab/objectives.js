@@ -13,7 +13,8 @@ const OFF = "off";
 // keyword rules, checked first, in order: [day filter or null, regex on the text, objective]
 const RULES = [
  [[57],/WPA[23]?\b|\bSAE\b|\bPSK\b|802\.1X/i,"1.5"],   // WLAN security protocols are 1.5.c, even when RADIUS is named as the server
- [[42],/management IP|interface vlan \d/i,"2.1"],   // a switch's management address is an SVI (2.1.d)
+ [[42],/management IP|interface vlan \d/i,"2.1"],
+ [[6],/Cisco router/i,"2.4"],   // a router's ping is device troubleshooting (2.4), even when an option names Windows   // a switch's management address is an SVI (2.1.d)
  [[56],/switch(es|ing)? traffic locally|local switching/i,"2.2"],   // FlexConnect decides access port or trunk for the AP (2.2.b); its question names the behavior, so it goes before the AP mode rule below
  [[56],/sniffer|only captures|monitor mode|scans? channels|rogue/i,OFF],   // AP sniffer and monitor modes are not v2.0 topics (checked first)
  [[62],/underlay|overlay|VXLAN|\bLISP\b|edge node|border node|control plane node|fabric/i,OFF],
@@ -76,7 +77,7 @@ const RULES = [
  [[63],/puppet|chef|\bagent\b|manifest|cookbook|recipe/i,OFF],   // Puppet and Chef are not v2.0 topics; the rest of the day is Ansible (5.5)
  [[64],/standby|HSRP|VRRP|vrrp/i,"3.4"],
  [[64],/OSPFv3|ipv6 ospf|ipv6 router ospf/i,"3.3"],   // OSPFv3 is v2.0 topic 3.3 (single area OSPFv2 for IPv4 and OSPFv3 for IPv6)
- [[67],/show |ping|traceroute|mac address-table|arp/i,"2.4"],
+ [[67],/show |\bping|traceroute|mac address-table|\barp\b/i,"2.4"],
  [[68],/risk|leak|human/i,"5.1"]
 ];
 const DAYOBJ = { 1:OFF,2:"1.1",3:OFF,4:"2.4",5:"2.4",6:"2.4",7:"1.3",8:"1.3",9:"1.1",10:OFF,11:"3.1",12:"2.4",13:"1.3",14:"1.3",15:"1.3",16:"2.1",17:"2.1",18:"2.1",19:OFF,
