@@ -637,6 +637,20 @@ const EXAMPLES = [
     note: "DAI checks each ARP on an untrusted port against the DHCP snooping bindings, stopping ARP spoofing. validate adds checks of the MACs and IPs inside the ARP. Untrusted ports are limited to 15 ARPs per second (more err disables them); the trusted uplink has no limit." },
 
   /* ---------- Day 64: OSPFv3 ---------- */
+  /* ---------- Day 64: FHRP status, the full show standby (v2.0 3.4) ---------- */
+  { key: "hsrp-show-standby", day: 64, title: "Read the full show standby on both routers",
+    cards: ["k29_11hla1h", "k29_lkww02", "k64_1jftmww"],
+    // R2 joins R1's LAN (192.168.1.0/24 on G0/1) for the group; the first steps show its address
+    setup: [["R2(config)#", "interface g0/1"], ["R2(config-if)#", "ip address 192.168.1.2 255.255.255.0"], ["R2(config-if)#", "no shutdown"]],
+    steps: [["R2#", "show ip interface brief | include GigabitEthernet0/1"], ["R1#", "configure terminal"], ["R1(config)#", "interface g0/1"], ["R1(config-if)#", "standby 1 ip 192.168.1.254"], ["R1(config-if)#", "standby 1 priority 110"], ["R1(config-if)#", "standby 1 preempt"], ["R1(config-if)#", "end"],
+      ["R2#", "configure terminal"], ["R2(config)#", "interface g0/1"], ["R2(config-if)#", "standby 1 ip 192.168.1.254"], ["R2(config-if)#", "end"], ["R1#", "show standby"], ["R2#", "show standby"]],
+    note: "Read it top down. State: Active on R1, Standby on R2, and the state change count. Virtual IP address: the gateway the hosts use. Active virtual MAC: 0000.0c07.ac01 is HSRP version 1 (0000.0c07.acXX, XX the group in hex; version 2 is 0000.0c9f.fXXX); In Use only on the active router, which answers ARP for the virtual IP. Hello 3 and hold 10 seconds are the defaults. Preemption enabled on R1 only. Active router and Standby router name the other router with its priority, or say local. Priority 110 (configured 110) on R1, 100 (default 100) on R2: the higher priority is active." },
+  { key: "hsrp-failover", day: 64, title: "R1's interface fails: R2, the standby, becomes active; R1 comes back and preempts",
+    cards: ["k29_14n8csk", "k29_d1soym", "k29_k37otn"],
+    setup: [...[["R2(config)#", "interface g0/1"], ["R2(config-if)#", "ip address 192.168.1.2 255.255.255.0"], ["R2(config-if)#", "no shutdown"]], ...[["R1(config)#", "interface g0/1"], ["R1(config-if)#", "standby 1 ip 192.168.1.254"], ["R1(config-if)#", "standby 1 priority 110"], ["R1(config-if)#", "standby 1 preempt"], ["R2(config)#", "interface g0/1"], ["R2(config-if)#", "standby 1 ip 192.168.1.254"]]],
+    steps: [["R1#", "show standby brief"], ["R1#", "configure terminal"], ["R1(config)#", "interface g0/1"], ["R1(config-if)#", "shutdown"], ["R2#", "show standby brief"],
+      ["R1(config-if)#", "no shutdown"], ["R1(config-if)#", "end"], ["R1#", "show standby brief"], ["R2#", "show standby brief"]],
+    note: "R1 starts active with priority 110 and preempt (P). When its interface goes down R1 logs Active -> Init, and R2, the standby router, becomes active for 192.168.1.254 (its console logs Standby -> Active). The virtual IP never took over by itself: a router must own it. When G0/1 comes back, R1 joins as standby, then preempts because of the P flag; R2 logs giving up the active role through Speak. Without preempt, R2 would stay active." },
   { key: "ospfv3", day: 64, title: "OSPFv3: enabled on the interface, with a router ID",
     cards: ["k64_5eoixl", "k64_z25411", "k64_lekvv8", "k64_1ut1vxp", "k64_1ipqgoz", "k64_bervh4"],
     fresh: true,

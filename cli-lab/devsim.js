@@ -791,8 +791,10 @@ const DEV = (() => {
   const vipOk = (d, n, vip) => { const i = d.ifs[n] || {}; return !!(i.ip && i.mask && vip && inNet(vip, i.ip, i.mask)); };
   function hsrpState(d, n, g) {
     const me = d.hsrp[n][g], myIp = (d.ifs[n] || {}).ip || "0.0.0.0", pri = me.pri || 100;
-    if (!vipOk(d, n, me.vip)) return { active: false, init: true, peer: { ip: null } };
-    const peers = d.w.devs.filter(x => x !== d && x.hsrp).flatMap(x => Object.entries(x.hsrp).filter(([, gs]) => gs[g] && gs[g].vip === me.vip).map(([pn, gs]) => { const o = gs[g], oip = (x.ifs[pn] || {}).ip, opri = o.pri || 100; return { ip: oip, pri: opri, t: o.t, pre: !!o.pre, better: opri > pri || (opri === pri && ip2n(oip || "0.0.0.0") > ip2n(myIp)) }; }));
+    if (!vipOk(d, n, me.vip)) return { active: false, init: true, why: "virtual IP in wrong subnet", peer: { ip: null } };
+    // a group on an interface that is down is Init and drops out: the other router takes over (and logs it)
+    if (!lineUp(d, n)) return { active: false, init: true, why: "interface down", peer: { ip: null } };
+    const peers = d.w.devs.filter(x => x !== d && x.hsrp).flatMap(x => Object.entries(x.hsrp).filter(([pn, gs]) => gs[g] && gs[g].vip === me.vip && vipOk(x, pn, gs[g].vip) && lineUp(x, pn)).map(([pn, gs]) => { const o = gs[g], oip = (x.ifs[pn] || {}).ip, opri = o.pri || 100; return { ip: oip, pri: opri, t: o.t, pre: !!o.pre, better: opri > pri || (opri === pri && ip2n(oip || "0.0.0.0") > ip2n(myIp)) }; }));
     const peer = peers[0];
     if (!peer) return { active: true, peer: { ip: null } };
     const better = pri > peer.pri || (pri === peer.pri && ip2n(myIp) > ip2n(peer.ip || "0.0.0.0"));
@@ -827,7 +829,10 @@ const DEV = (() => {
   const fhrpStates = x => [...Object.entries(x.hsrp || {}).flatMap(([n, gs]) => Object.entries(gs).filter(([, h]) => h.vip).map(([g]) => { const s = hsrpState(x, n, g); return ["HSRP", n, g, s.init ? "Init" : s.active ? "Active" : "Standby"]; })),
     ...Object.entries(x.vrrp || {}).flatMap(([n, gs]) => Object.entries(gs).filter(([, v]) => v.vip).map(([g]) => { const s = vrrpState(x, n, g); return ["VRRP", n, g, s.init ? "Init" : s.master ? "Master" : "Backup"]; }))];
   // the log lines a state change prints: HSRP gives up Active through Speak, VRRP goes straight from Master to Backup
-  const fhrpLogs = (kind, n, g, from, to) => kind === "HSRP"
+  const fhrpLogs = (kind, n, g, from, to) => from === "Init" && to !== "Init"
+    ? (kind === "HSRP" ? [`${now()}: %HSRP-5-STATECHANGE: ${n} Grp ${g} state Speak -> Standby`, ...(to === "Active" ? [`${now()}: %HSRP-5-STATECHANGE: ${n} Grp ${g} state Standby -> Active`] : [])]
+      : [`${now()}: %VRRP-6-STATECHANGE: ${n} Grp ${g} state Init -> Backup`, ...(to === "Master" ? [`${now()}: %VRRP-6-STATECHANGE: ${n} Grp ${g} state Backup -> Master`] : [])])
+    : kind === "HSRP"
     ? (from === "Active" && to === "Standby" ? [`${now()}: %HSRP-5-STATECHANGE: ${n} Grp ${g} state Active -> Speak`, `${now()}: %HSRP-5-STATECHANGE: ${n} Grp ${g} state Speak -> Standby`] : [`${now()}: %HSRP-5-STATECHANGE: ${n} Grp ${g} state ${from} -> ${to}`])
     : [`${now()}: %VRRP-6-STATECHANGE: ${n} Grp ${g} state ${from} -> ${to}`];
   function showStandbyBrief(d) {
@@ -835,6 +840,29 @@ const DEV = (() => {
     const rows = Object.entries(d.hsrp).flatMap(([n, gs]) => Object.entries(gs).filter(([, h]) => h.vip).map(([g, h]) => { const s = hsrpState(d, n, g);
       return `${pad(short(n), 12)}${pad(g, 5)}${pad(h.pri || 100, 4)}${h.pre ? "P" : " "} ${pad(s.init ? "Init" : s.active ? "Active" : "Standby", 8)}${pad(s.init ? "unknown" : s.active ? "local" : s.peer.ip, 16)}${pad(s.init ? "unknown" : s.active ? s.peer.ip || "unknown" : "local", 16)}${h.vip}`; }));
     return [...head, ...(rows.length ? rows : Object.keys(d.hsrp).length ? [] : ["Gi0/1       1    100   Active  local           192.168.1.3     192.168.1.254"])];
+  }
+  // show standby: each group in full, worked out from both routers by hsrpState, as IOS 15 prints it
+  function showStandby(d, only) {
+    const el = t => { const x = Math.max(0, CLOCK - t), f = v => String(v).padStart(2, "0"); return `${f(Math.floor(x / 3600))}:${f(Math.floor(x / 60) % 60)}:${f(x % 60)}`; };
+    const out = [];
+    for (const [n, gs] of Object.entries(d.hsrp)) { if (only && n !== only) continue;
+      for (const [g, h] of Object.entries(gs)) { if (!h.vip) continue;
+        const s = hsrpState(d, n, g), v2 = d.hsrpVer[n] === 2, st = s.init ? "Init" : s.active ? "Active" : "Standby";
+        const mac = v2 ? `0000.0c9f.f${(+g).toString(16).padStart(3, "0")}` : `0000.0c07.ac${(+g).toString(16).padStart(2, "0")}`;
+        const chg = h.chg != null ? h.chg : s.init ? 0 : s.active ? 2 : 1, pri = h.pri || 100, peer = s.peer || {};
+        out.push(`${n} - Group ${g}${v2 ? " (version 2)" : ""}`, `  State is ${st}${s.init ? ` (${s.why})` : ""}`,
+          `    ${chg} state change${chg === 1 ? "" : "s"}, last state change ${chg && h.at != null ? el(h.at) : chg ? "00:00:31" : "never"}`,
+          `  Virtual IP address is ${h.vip}`,
+          `  Active virtual MAC address is ${s.init && !peer.ip ? "unknown" : mac} (MAC ${s.active ? "In Use" : "Not In Use"})`,
+          `    Local virtual MAC address is ${mac} (v${v2 ? 2 : 1} default)`,
+          `  Hello time 3 sec, hold time 10 sec`, ...(s.init ? [] : [`    Next hello sent in ${(1 + (+g % 2) + 0.536).toFixed(3)} secs`]),
+          `  Preemption ${h.pre ? "enabled" : "disabled"}`,
+          `  Active router is ${s.init ? "unknown" : s.active ? "local" : `${peer.ip}, priority ${peer.pri} (expires in 8.928 sec)`}`,
+          `  Standby router is ${s.init ? "unknown" : s.active ? (peer.ip ? `${peer.ip}, priority ${peer.pri} (expires in 9.472 sec)` : "unknown") : "local"}`,
+          `  Priority ${pri} (${h.pri ? "configured" : "default"} ${pri})`,
+          `  Group name is "hsrp-${short(n)}-${g}" (default)`);
+      } }
+    return out;
   }
   function showV6Brief(d) {
     return Object.keys(d.ifs).flatMap(n => [`${pad(n, 23)}[${!d.ifs[n].up ? "administratively down/down" : lineUp(d, n) ? "up/up" : "down/down"}]`,
@@ -1258,7 +1286,7 @@ const DEV = (() => {
     ["show interfaces <if>", (d, c) => { const f = ifName(c[0]); return f ? showInterface(d, f) : null; }], ["show interfaces vlan <n>", (d, c) => /^\d+$/.test(c[0]) ? showInterface(d, ifName("vlan" + c[0])) : null], ["show vlan brief", d => showVlanBrief(d)], ["show vlan", d => showVlanBrief(d)],
     ["show mac address-table", d => showMac(d)], ["show mac address-table dynamic", d => showMac(d)], ["show arp", d => showArp(d)], ["show ip arp", d => showArp(d)],
     ["show spanning-tree summary", d => showSpanSummary(d)], ["show spanning-tree", d => Object.keys(d.vlans).map(Number).filter(v => v < 1002 && stpPorts(d, v).ports.length).flatMap((v, k) => [...(k ? [""] : []), ...showStp(d, v)])], ["show spanning-tree vlan <n>", (d, c) => showStp(d, +c[0])],
-    ["show standby brief", d => showStandbyBrief(d)],
+    ["show standby brief", d => showStandbyBrief(d)], ["show standby", d => showStandby(d)], ["show standby <if>", (d, c) => { const f = ifName(c[0]); return f ? showStandby(d, f.long) : null; }],
     ["show clock", d => { const sec = CLOCK + 1, hh = (Math.floor(sec / 3600) + (d.tz ? d.tz.off : 0) + 24) % 24, mm = Math.floor(sec / 60) % 60, ss = sec % 60;
       return [`${d.ntp && (d.ntp.servers.length || d.ntp.master != null) ? "" : "*"}${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}.123 ${d.tz ? d.tz.name : "UTC"} Mon Dec 21 2026`]; }],
     ["show flash:", d => ["-#- --length-- -----date/time------ path", `1   ${d.kind === "switch" ? "15990784" : "33591768"} Dec 1 2026 09:12:30 +00:00 ${d.kind === "switch" ? "c2960-lanbasek9-mz.152-2.SE4.bin" : "c2900-universalk9-mz.SPA.152-4.M5.bin"}`, ...d.flash.map((f, k) => `${k + 2}   ${f.size} Dec 21 2026 10:${String(31 + k).padStart(2, "0")}:12 +00:00 ${f.name}`), "", `${221798400 - d.flash.reduce((a, f) => a + f.size, 0)} bytes available (${33591768 + d.flash.reduce((a, f) => a + f.size, 0)} bytes used)`]],
@@ -1313,9 +1341,21 @@ const DEV = (() => {
       return { x, links: ifs.map(n => [n, lineUp(x, n)]), nbrs: x.kind === "router" && x.ospf && x.ospf.on ? ospfNbrs(x).map(y => [y.n, y.rid]) : [], fhrp: x.kind === "router" ? fhrpStates(x) : [] };
     });
   }
+  // HSRP and VRRP groups whose interface was down, before a command: if it comes up, the router rejoins as the newest
+  // member, so it takes the active role back only with preemption (HSRP) or by default (VRRP)
+  function fhrpUps(d) {
+    /* every device belongs to a world (device() sets w), and every router has hsrp and vrrp objects */
+    return d.w.devs.filter(x => x.kind === "router").flatMap(x => [...Object.keys(x.hsrp), ...Object.keys(x.vrrp)].filter((n, i, a) => a.indexOf(n) === i).map(n => [x, n, lineUp(x, n)]));
+  }
+  function rejoin(ups) { for (const [x, n, was] of ups) if (!was && lineUp(x, n)) for (const grp of [...Object.values(x.hsrp[n] || {}), ...Object.values(x.vrrp[n] || {})]) grp.t = ++HSRP_T; }
+  // count each group's state changes from the lines logged for it, with the time of the last one, for show standby
+  function noteFhrp(x, lines) {
+    for (const l of lines) { const m = typeof l === "string" && l.match(/%HSRP-5-STATECHANGE: (\S+) Grp (\d+) state/); if (!m) continue;
+      const h = (x.hsrp[m[1]] || {})[m[2]]; if (h) { h.chg = (h.chg || 0) + 1; h.at = CLOCK; } }
+  }
   function run(d0, mode, line, prompt, opts) {
     if (!d0) return [];
-    if (opts && opts.quiet) { DEPTH++; try { return runOne(d0, mode, line, prompt); } finally { DEPTH--; } }
+    if (opts && opts.quiet) { const ups = fhrpUps(d0); let o; DEPTH++; try { o = runOne(d0, mode, line, prompt); } finally { DEPTH--; } rejoin(ups); if (Array.isArray(o) && d0.kind === "router") noteFhrp(d0, o); return o; }
     let d = d0;
     if (prompt && d0.w) { const h = hostOf(prompt); d = find(d0.w, h) || device(d0.w, h); }
     if (DEPTH > 0) return runOne(d0, mode, line, prompt);
@@ -1331,12 +1371,15 @@ const DEV = (() => {
     // the startup config keeps what was saved, so it is noted before the first change
     if ((d.kind === "router" || d.kind === "switch") && /^config/.test(mode || "") && !/^\s*(end|exit|do\s|show\s)|\?\s*$/i.test(String(line))) {
       if (d.saved && !d.startupSnap) d.startupSnap = showRun(d); d.modified = true; }
+    const ups = fhrpUps(d);
     let out; DEPTH++; try { out = runOne(d0, mode, line, prompt); } finally { DEPTH--; }
+    rejoin(ups);
     if (d.kind === "router" && Array.isArray(out)) {
       const said = out.join("\n"), add = [];
       for (const [k, n, g, was] of fhrpBefore) { const is = (fhrpStates(d).find(f => f[0] === k && f[1] === n && f[2] === g) || [])[3];
-        if (is && was !== is && was !== "Init" && is !== "Init" && !said.includes(`Grp ${g} state`)) add.push(...fhrpLogs(k, n, g, was, is)); }
+        if (is && was !== is && !said.includes(`Grp ${g} state`)) add.push(...fhrpLogs(k, n, g, was, is)); }
       if (add.length) { const sim = out.sim; out = Object.assign([...out, ...add], sim === false ? { sim } : {}); }
+      noteFhrp(d, out);
     }
     const key = a => a[0] + "@" + a[1];
     if (d.kind === "router" && d.ospf && Array.isArray(out)) {
@@ -1347,7 +1390,7 @@ const DEV = (() => {
     }
     for (const b of before) {
       const x = b.x, q = x.pending = x.pending || [];
-      for (const [k, n, g, was] of b.fhrp) { const now2 = (fhrpStates(x).find(f => f[0] === k && f[1] === n && f[2] === g) || [])[3]; if (now2 && was !== now2 && was !== "Init" && now2 !== "Init") q.push(...fhrpLogs(k, n, g, was, now2)); }
+      for (const [k, n, g, was] of b.fhrp) { const now2 = (fhrpStates(x).find(f => f[0] === k && f[1] === n && f[2] === g) || [])[3]; if (now2 && was !== now2) { const ls = fhrpLogs(k, n, g, was, now2); q.push(...ls); noteFhrp(x, ls); } }
       for (const [n, was] of b.links) { const is = lineUp(x, n);
         if (was !== is) q.push(`${now()}: %LINK-3-UPDOWN: Interface ${n}, changed state to ${is ? "up" : "down"}`, `${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${n}, changed state to ${is ? "up" : "down"}`); }
       const after = x.kind === "router" && x.ospf && x.ospf.on ? ospfNbrs(x).map(y => [y.n, y.rid]) : [];
@@ -1798,7 +1841,7 @@ const DEV = (() => {
     if (starts(t, "standby version") && cur) { d.hsrpVer[d.cur] = +t[2]; return []; }
     if (starts(t, "standby") && cur && /^\d+$/.test(t[1] || "")) {
       const g = t[1], gs = d.hsrp[d.cur] = d.hsrp[d.cur] || {}, h = gs[g] = gs[g] || {};
-      if (kw(t[2], "ip")) { h.vip = t[3]; h.t = ++HSRP_T; const s = hsrpState(d, d.cur, g); if (s.init) return ["% Warning: address is not within a subnet on this interface"]; if (!lineUp(d, d.cur)) return []; return [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Speak -> Standby`, ...(s.active ? [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Standby -> Active`] : [])]; }
+      if (kw(t[2], "ip")) { h.vip = t[3]; h.t = ++HSRP_T; const s = hsrpState(d, d.cur, g); if (!vipOk(d, d.cur, h.vip)) return ["% Warning: address is not within a subnet on this interface"]; if (!lineUp(d, d.cur)) return []; return [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Speak -> Standby`, ...(s.active ? [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Standby -> Active`] : [])]; }
       const wasActive = h.vip ? hsrpState(d, d.cur, g).active : false;
       if (kw(t[2], "priority")) h.pri = +t[3]; if (kw(t[2], "preempt")) h.pre = true;
       if (h.vip && !wasActive && hsrpState(d, d.cur, g).active) return [`${now()}: %HSRP-5-STATECHANGE: ${d.cur} Grp ${g} state Standby -> Active`];

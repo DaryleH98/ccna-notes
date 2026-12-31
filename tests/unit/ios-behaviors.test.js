@@ -121,6 +121,42 @@ rows("VRRP and HSRP: the group elects across both routers, and each console logs
     /state Active -> Speak\n.*state Speak -> Standby\n/, /^Gi0\/1 +1 +100 +Standby 192\.168\.1\.2 +local +192\.168\.1\.254$/m],
 ]);
 
+/* show standby in full, and the failover it is studied for (v2.0 3.4): worked out from both routers */
+const hsrpLan = [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "no shutdown"], [RI, "standby 1 ip 192.168.1.254"], [RI, "standby 1 priority 110"], [RI, "standby 1 preempt"], ...lan2, [R2I, "no shutdown"], [R2I, "standby 1 ip 192.168.1.254"]];
+rows("HSRP: show standby in full, and what happens when the active router's interface fails", [
+  ["the active router: state, change count, virtual IP, the v1 virtual MAC in use, timers, preemption, both routers, configured priority",
+    [...hsrpLan, ["R1#", "show standby"]],
+    /^GigabitEthernet0\/1 - Group 1\n  State is Active\n    2 state changes, last state change \d\d:\d\d:\d\d\n  Virtual IP address is 192\.168\.1\.254\n  Active virtual MAC address is 0000\.0c07\.ac01 \(MAC In Use\)\n    Local virtual MAC address is 0000\.0c07\.ac01 \(v1 default\)\n  Hello time 3 sec, hold time 10 sec\n    Next hello sent in [\d.]+ secs\n  Preemption enabled\n  Active router is local\n  Standby router is 192\.168\.1\.2, priority 100 \(expires in [\d.]+ sec\)\n  Priority 110 \(configured 110\)\n  Group name is "hsrp-Gi0\/1-1" \(default\)$/m],
+  ["the standby router: MAC not in use, the active router and its priority, default priority",
+    [...hsrpLan, ["R2#", "show standby"]],
+    /^  State is Standby\n    1 state change,/m, /\(MAC Not In Use\)/, /^  Preemption disabled\n  Active router is 192\.168\.1\.1, priority 110 \(expires in [\d.]+ sec\)\n  Standby router is local\n  Priority 100 \(default 100\)$/m],
+  ["R1's interface goes down: R1 is Init and logs it, R2 (the Standby) becomes Active, and its console logs it",
+    [...hsrpLan, [RI, "shutdown"], ["R1#", "show standby"]],
+    /^  State is Init \(interface down\)$/m, /^  Active router is unknown$/m, /Active virtual MAC address is unknown/],
+  ["R1's own console logs Active -> Init as the interface goes down", [...hsrpLan, [RI, "shutdown"]], /changed state to down\n.*%HSRP-5-STATECHANGE: GigabitEthernet0\/1 Grp 1 state Active -> Init$/m],
+  ["... and R2 shows itself Active with no standby",
+    [...hsrpLan, [RI, "shutdown"], ["R2#", "show standby brief"]],
+    /state Standby -> Active$/m, /^Gi0\/1 +1 +100 +Active +local +unknown +192\.168\.1\.254$/m],
+  ["R1 comes back with preempt: it takes Active back, and R2 gives it up through Speak",
+    [...hsrpLan, [RI, "shutdown"], [RI, "no shutdown"], ["R2#", "show standby brief"]],
+    /state Active -> Speak\n.*state Speak -> Standby$/m, /^Gi0\/1 +1 +100 +Standby 192\.168\.1\.1 +local +192\.168\.1\.254$/m],
+  ["R1 comes back without preempt: R2 stays Active, though R1's priority is higher",
+    [...hsrpLan.filter(x => x[1] !== "standby 1 preempt"), [RI, "shutdown"], [RI, "no shutdown"], ["R1#", "show standby brief"]],
+    /^Gi0\/1 +1 +110 +Standby 192\.168\.1\.2 +local +192\.168\.1\.254$/m, ["not", /state Standby -> Active[\s\S]*show/]],
+  ["HSRP version 2: the header says so and the virtual MAC is 0000.0c9f.fXXX (group 10 is 00a)",
+    [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "standby version 2"], [RI, "standby 10 ip 192.168.1.254"], ["R1#", "show standby"]],
+    /^GigabitEthernet0\/1 - Group 10 \(version 2\)$/m, /Local virtual MAC address is 0000\.0c9f\.f00a \(v2 default\)/],
+  ["a virtual IP outside the interface's subnet: Init, and show standby says why",
+    [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "standby 1 ip 10.9.9.1", "typed"], ["R1#", "show standby g0/1"]],
+    /^  State is Init \(virtual IP in wrong subnet\)\n    0 state changes, last state change never$/m],
+  ["VRRP: a better router that comes back up preempts by default, and logs Init -> Backup -> Master",
+    [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "vrrp 1 ip 192.168.1.254"], [RI, "vrrp 1 priority 120"], ...lan2, [R2I, "no shutdown"], [R2I, "vrrp 1 ip 192.168.1.254"], [RI, "shutdown"], [RI, "no shutdown"]],
+    /%VRRP-6-STATECHANGE: GigabitEthernet0\/1 Grp 1 state Init -> Backup\n.*%VRRP-6-STATECHANGE: GigabitEthernet0\/1 Grp 1 state Backup -> Master$/m],
+  ["VRRP: a router that comes back up rejoins as the newest member, so with no vrrp 1 preempt it stays Backup",
+    [[R, "interface g0/1"], [RI, "ip address 192.168.1.1 255.255.255.0"], [RI, "vrrp 1 ip 192.168.1.254"], [RI, "vrrp 1 priority 120"], [RI, "no vrrp 1 preempt"], ...lan2, [R2I, "no shutdown"], [R2I, "vrrp 1 ip 192.168.1.254"], [RI, "shutdown"], [RI, "no shutdown"], ["R1#", "show vrrp brief"]],
+    /^Gi0\/1 +1 +120 \d+ +N +Backup  192\.168\.1\.2 +192\.168\.1\.254$/m],
+]);
+
 rows("saving: reload asks only when the running config changed, and the startup config keeps what was saved", [
   ["a change, then reload: asked to save", [[R, "hostname X"], ["R1#", "reload"]], /^System configuration has been modified\. Save\? \[yes\/no\]: no\nProceed with reload\? \[confirm\]$/m],
   ["saved, then reload: not asked", [[R, "hostname X"], ["R1#", "copy running-config startup-config"], ["R1#", "reload"]], /^Proceed with reload\? \[confirm\]$/, ["not", /modified/]],

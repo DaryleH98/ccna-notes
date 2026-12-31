@@ -119,6 +119,12 @@ device if the lab names it but has not used it yet), and link state, OSPF, CDP, 
 assumes a neighbor with known defaults (router ID 2.2.2.2, area 0, MTU 1500, broadcast, hello 10), so a change made
 only on R1 still meets its consequence. Every CLI lab lab and drill answer is also replayed through the
 simulator and must print no IOS error.
+Repeated: HSRP's election never asked whether either router's interface was up, so shutting the active router's
+interface left it Active and the standby never took over, the opposite of the failover the misses drill teaches. Init
+changes were not logged either, and a router coming back did not rejoin as the newest member (VRRP had that part too).
+Writing the full show standby found it. Guard: the failover rows in tests/unit/ios-behaviors.test.js (down, up with and
+without preempt, both consoles' logs; shown to fail on the old simulator). When a feature elects across routers, test
+each router's interface going down and coming back.
 
 ### Reset state after noting what was there
 `clear ip ospf process` released the MTU hold before it noted which neighbors were up, so it logged no neighbor going
