@@ -45,6 +45,10 @@ relevant. Most mistakes in this project were a lesson already written down, repe
    segment it connects to"). Name the exception instead of hedging ("usually", "in practice"). Test each rule in reverse:
    "no hub means alternate" does not make "a hub means backup". This applies to cards, notes, traps and replies alike.
 
+10. Prove it on the screen. For each terminal example ask: from this screen alone, could a beginner conclude what the note
+    says? Show the state before and after a change, every device the note names, and that an ACL is applied, not only
+    written; explain or remove anything nobody typed. Then record the reading: node tools/reviewed.js examples.
+
 When a mistake repeats, say so: add "Repeated:" and the new case to its lesson, and make the guard more general,
 because a repeat means the guard was too narrow.
 
@@ -265,3 +269,28 @@ glossary entry, and batch 1 of the deck pass scans every card for undefined term
 ### A snapshot guard protects only what is in the snapshot
 The card id guard compared the old ids with the live ones, so three cards added after the snapshot could have vanished
 unnoticed. Guard: tests/unit/anki-cards-guard.test.js also fails on a live card missing from card-ids.json (shown to fail).
+
+### The owner found it, so the check was missing
+In one day the owner's screenshots showed a note touching its box (every example inside a card had lost its margin), and an
+example that never showed the switch it called root. Both had passed every test, because the sweep asked only "does anything
+run past the screen?" and the example tests asked only "is it true?", never "can the learner see that it is true?".
+Measuring every piece of text against its box then found: long IPv6 addresses running off the screen, 15 notes tables cut at
+their right edge (the table fix compared with the section's width and forgot its padding), day buttons whose icons spilled
+out on wide screens, and lab commands scrolling sideways with nothing to say so (the first fix looked only inside main, and
+labs are outside it). Guard: tests/e2e/edges.test.js opens every card, drill, exam question, misses topic and page in every
+state, upright and sideways, and has a test of its own measuring. When a person reports one fault, ask what question would
+have found it, and ask that question everywhere.
+
+### An example can be true and still prove nothing
+Read as a beginner sees them, 24 of the 120 examples did not show what their note claimed: no "before", an ACL never shown
+applied, routes left over from the example network, and one ("without preempt, a higher priority router stays standby")
+whose screen showed the router Active. Putting the proof on the screen exposed four simulator faults: SW3 blocked the same
+port for every root, an EtherChannel was missing from show spanning-tree, no ipv6 route removed nothing, and ping with a
+source did not name it. Guard: tests/unit/examples-explicit.test.js keeps a fingerprint of each example as read, so a new or
+changed one fails until it is read again; the faults are pinned in tests/unit/ios-behaviors.test.js.
+
+### Change the model, then check who drew it
+The first cabling given to SW1, SW2 and SW3 suited one example and contradicted the drawings of labs 20 and 21, where a cost
+on SW3's G0/1 must move its root port. Every test passed; only looking at the labs showed it. Guard: lab 21's outcome is a
+row in tests/unit/ios-behaviors.test.js. After changing how the simulator is wired, compare it with the lab drawings
+(tools/labnets.js) and replay the labs that use it.

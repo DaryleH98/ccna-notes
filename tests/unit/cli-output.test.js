@@ -192,7 +192,7 @@ test("ACLs, NAT and HSRP show what was configured", () => {
 test("spanning tree elects the root among the lab's switches, and the loser of the third link blocks", () => {
   const { go } = lab([["SW1#", "show spanning-tree vlan 1"], ["SW2#", "show spanning-tree vlan 1"], ["SW3#", "show spanning-tree vlan 1"]]);
   assert.match(go("SW1#", "show spanning-tree vlan 1"), /This bridge is the root/);
-  assert.match(go("SW3#", "show spanning-tree vlan 1"), /Gi0\/2\s+Altn BLK/, "SW3 has the highest bridge ID, so it blocks toward SW2");
+  assert.match(go("SW3#", "show spanning-tree vlan 1"), /Gi0\/1\s+Root FWD[^]*Gi0\/2\s+Altn BLK/, "SW3 has the highest bridge ID, so it blocks toward SW2 (Gi0/2); its Gi0/1 goes to the root, SW1");
   assert.match(go("SW3#", "show spanning-tree vlan 1"), /Address\s+0019\.aa01\.0000/, "MACs in lower case, as IOS prints them");
 });
 test("routing table headers, route lookups and IPv6 addresses are written as IOS writes them", () => {

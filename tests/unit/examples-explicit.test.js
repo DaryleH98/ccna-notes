@@ -2,6 +2,7 @@
 // example's commands appears in one of its cards or is explained in its note, and a MAC that a card names shows up in the
 // example's output (or the note says why not). The EUI-64 example once used 2001:db8:1::/64 with no word on where it came
 // from, and the router's own MAC instead of the card's.
+const NOT_ON_SCREEN = new Set(["ipv6-default-route 0.0.0.0", "acl-wildcard-20 255.255.240.0", "acl-wildcard-20 172.16.47.255"]);   /* addresses that are general facts, not values of the example */
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), vm = require("vm"), path = require("path");
 const { load } = require("../lib/load");
 const ROOT = path.resolve(__dirname, "../..");
@@ -54,4 +55,22 @@ test("a device the note names is shown in the example, or is only a neighbor int
   assert.ok(named > 30, `the check read ${named} device names`);
   assert.deepEqual(unseen, [], "add a step on that device, or its address if it is only a next hop");
   assert.match(D["stp-roles"].lines.join("\n"), /SW2#[\s\S]*This bridge is the root[\s\S]*SW3#/);
+});
+
+// Whether a screen holds enough for a beginner to reach the note's conclusion is a judgment no pattern can make: 24 of 120
+// examples failed it when they were first read that way. So each one is read, and its fingerprint recorded; a new or changed
+// example fails here until someone has read it asking: from this screen alone, could a beginner conclude what the note says?
+test("every example was read as a beginner sees it, after its last change", () => {
+  const D = require("../../anki/examples.js").DEVICE_EXAMPLES, was = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "reviewed-examples.json"), "utf8"));
+  const fp = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+  assert.ok(Object.keys(D).length >= 120);
+  assert.deepEqual(Object.keys(D).filter(k => was[k] !== fp(D[k].title + D[k].lines.join("\n").replace(/\d\d:\d\d:\d\d(\.\d+)?/g, "") + D[k].note)), [],
+    "read each one on screen (before and after shown? the device it names shown? the ACL applied? nothing left over from elsewhere?), then record it: node tools/reviewed.js examples");
+});
+
+test("an address or MAC the note relies on is on the screen, or the note says where it comes from", () => {
+  const D = require("../../anki/examples.js").DEVICE_EXAMPLES, miss = []; let n = 0;
+  for (const [k, e] of Object.entries(D)) { const [said, origin] = [e.note.split("Where the values come from")[0], e.note.split("Where the values come from")[1] || ""], scr = e.lines.join("\n").toLowerCase();
+    for (const a of new Set(said.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}\b/gi) || [])) { n++; if (!scr.includes(a.toLowerCase()) && !origin.includes(a) && !NOT_ON_SCREEN.has(k + " " + a)) miss.push(`${k}: ${a}`); } }
+  assert.ok(n > 40, `read ${n} addresses`); assert.deepEqual(miss, []);
 });

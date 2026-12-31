@@ -107,19 +107,43 @@
   if (typeof document === "undefined") return;
   const heads = t => { const hr = t.tHead ? t.tHead.rows[0] : [...t.rows].find(r => r.cells.length && [...r.cells].every(c => c.tagName === "TH")); return hr ? [...hr.cells].map(c => c.textContent.trim()) : null; };
   function label(t) {
-    if (t.dataset.labelled) return; const h = heads(t); if (!h) return;
+    if (t.dataset.labelled) return; const h = heads(t) || (t.querySelector("th") ? null : []); if (!h) return;   /* no headings at all: the first cell is still each card's title */
     t.dataset.labelled = "1";
     for (const r of t.rows) { if (r.parentElement === t.tHead || [...r.cells].every(c => c.tagName === "TH")) { r.classList.add("hd"); continue; } [...r.cells].forEach((c, k) => { if (h[k]) c.dataset.label = h[k]; }); }
   }
   function fit() {
     document.querySelectorAll("main table:not(.subnet), article table:not(.subnet), section table:not(.subnet)").forEach(t => {
-      t.classList.remove("stack");
+      t.classList.remove("stack", "tight");
       if (innerWidth > 640) return;
       const box = t.parentElement; if (!box) return;
-      if (t.scrollWidth > box.clientWidth + 1) { label(t); if (t.dataset.labelled) t.classList.add("stack"); }
+      /* its own width, not the section's: that one counts the padding, and hid up to 40 pixels of a table */
+      if (t.scrollWidth > t.clientWidth + 1 || t.scrollWidth > box.clientWidth + 1) { label(t); t.classList.add(t.dataset.labelled ? "stack" : "tight"); }
     });
   }
   const go = () => { fit(); let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; fit(); } }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+
+// a command block, output or diagram wider than the phone: smaller letters first (never under 11 px); if it is still too
+// wide it scrolls, with a fade at its right edge and a line that says so, so nothing is missed past the edge
+(function () {
+  if (typeof document === "undefined") return;
+  const MIN = 11;
+  function fit() {
+    document.querySelectorAll("body pre:not(.devex-t)").forEach(e => {
+      e.style.fontSize = "";
+      if (!e.clientWidth) return;   // inside a closed section: measured when it opens
+      const c = getComputedStyle(e), size = parseFloat(c.fontSize), room = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+      if (e.scrollWidth > e.clientWidth + 1) { const need = e.scrollWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); e.style.fontSize = Math.max(MIN, Math.floor(size * room / need * 10) / 10) + "px"; }
+      const wide = e.scrollWidth > e.clientWidth + 2, tip = e.nextElementSibling && e.nextElementSibling.classList.contains("moretip") ? e.nextElementSibling : null;
+      const end = () => e.classList.toggle("atend", e.scrollLeft + e.clientWidth >= e.scrollWidth - 2);
+      e.classList.toggle("wide", wide); e.onscroll = wide ? end : null; if (wide) end();
+      if (wide && !tip) { const p = document.createElement("p"); p.className = "moretip"; p.textContent = "Swipe sideways to see the rest \u2192"; e.after(p); }
+      else if (!wide && tip) tip.remove();
+    });
+  }
+  const go = () => { fit(); let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; fit(); } });
+    document.addEventListener("toggle", fit, true); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 

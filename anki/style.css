@@ -12,7 +12,7 @@
   --again:#e8736a; --hard:#e0a040; --good:#5fc185; --easy:#6aa5ec; --term:#0a0f17; color-scheme:dark}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;padding-bottom:env(safe-area-inset-bottom,0px)}
 .wrap{max-width:820px;margin:0 auto;padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
 header h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.01em;margin:0;text-wrap:balance}
 header p{margin:.3rem 0 0;color:var(--muted);max-width:62ch}
@@ -234,3 +234,7 @@ table.costs td.nw{white-space:nowrap}
 table.bits.nib td.sep{border-left:3px solid var(--ink)}table.bits.nib td[colspan]{font-weight:700;font-family:var(--mono)}
 /* a small text diagram inside a card's answer (a span, because the answer is a paragraph) */
 .dia{display:block;white-space:pre;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.35;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:8px}
+/* wider screens fit more day chips in a row: leave room for the dot and the headphones */
+@media (min-width:600px){.days{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}}
+/* a diagram wider than the phone: an edge shadow shows there is more to the side, as on the outputs */
+.diag{background:linear-gradient(to right,var(--bg) 40%,transparent) left/36px 100% no-repeat local,linear-gradient(to left,var(--bg) 40%,transparent) right/36px 100% no-repeat local,linear-gradient(to right,rgba(90,140,210,.45),transparent) left/16px 100% no-repeat scroll,linear-gradient(to left,rgba(90,140,210,.45),transparent) right/16px 100% no-repeat scroll,var(--bg)}

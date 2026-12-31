@@ -1,0 +1,92 @@
+// Measures every piece of text on a page against the box around it, in the real pages, in every state they can be in.
+// A box is the nearest element with a visible border or its own background. Used by tests/e2e/edges.test.js.
+const fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "..", "..");
+
+/* runs in the page: { n: pieces of text read, out: ["what | where | the text"] } */
+function measure(root) {
+  const out = [], seen = new Set(), rects = []; let n = 0;
+  const vis = c => c && !/rgba\(.*, 0\)|transparent/.test(c), name = e => (String(e.className && e.className.baseVal === undefined ? e.className : "").trim().split(/\s+/)[0] || e.tagName.toLowerCase());
+  const styles = new Map(), css = e => { let s = styles.get(e); if (!s) { const c = getComputedStyle(e); s = { d: c.display, bg: vis(c.backgroundColor), l: parseFloat(c.borderLeftWidth) > 0 && vis(c.borderLeftColor), r: parseFloat(c.borderRightWidth) > 0 && vis(c.borderRightColor), ox: c.overflowX, pos: c.position, ws: c.whiteSpace, hid: c.visibility === "hidden" || +c.opacity === 0 }; styles.set(e, s); } return s; };
+  const up = (el, f) => { for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) if (f(e)) return e; return null; };
+  const add = (why, p, box, t) => { const k = `${why} | ${name(p)} in ${box ? name(box) : "page"}`; if (!seen.has(k)) { seen.add(k); out.push(`${k} | ${t.trim().slice(0, 60)}`); } };
+  const W = document.documentElement.clientWidth, w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), g = document.createRange();
+  while (w.nextNode()) {
+    const t = w.currentNode, p = t.parentElement;
+    if (!t.data.trim() || !p || p.closest("svg,select,script,style,title,noscript") || css(p).hid) continue;
+    let rs = [];
+    // where spaces are kept, measure the words: a space hanging past a wrapped line's end is not text anyone sees
+    if (/pre/.test(css(p).ws)) for (const m of t.data.matchAll(/\S+/g)) { g.setStart(t, m.index); g.setEnd(t, m.index + m[0].length); rs.push(...g.getClientRects()); }
+    else { g.selectNodeContents(t); rs = [...g.getClientRects()]; }
+    rs = rs.filter(r => r.width > 1 && r.height > 1); if (!rs.length) continue;
+    const l = Math.min(...rs.map(r => r.left)), r = Math.max(...rs.map(x => x.right)), top = Math.min(...rs.map(x => x.top)), b = Math.max(...rs.map(x => x.bottom));
+    if (l < -2000) continue;   // moved off the page on purpose, for screen readers
+    n++;
+    const scroller = up(p, e => /auto|scroll/.test(css(e).ox) && e.scrollWidth > e.clientWidth + 1), box = up(p, e => { const s = css(e); return s.d !== "inline" && (s.bg || (s.l && s.r)); });
+    if (!scroller && (r > W + 1 || l < -1)) add("past the screen", p, box, t.data);
+    if (box) { const q = box.getBoundingClientRect(), own = box.contains(scroller) && box !== scroller;
+      if (!scroller || !box.contains(scroller)) { if (l - q.left < (/^T[DH]$/.test(box.tagName) ? 2 : 4)) add("touches the left edge", p, box, t.data); if (q.right - r < 1.5) add("touches the right edge", p, box, t.data); }
+      if (!own && !/auto|scroll/.test(getComputedStyle(box).overflowY) && (b - q.bottom > 2 || q.top - top > 2)) add("spills out above or below", p, box, t.data); }
+    // text scrolled out of view inside a terminal is not on top of anything
+    const vbox = up(p, e => { const o = getComputedStyle(e).overflowY; return /auto|scroll/.test(o) && e.scrollHeight > e.clientHeight + 1; }), v = vbox && vbox.getBoundingClientRect();
+    if (!scroller && !up(p, e => /fixed|sticky|absolute/.test(css(e).pos))) for (const x of rs) if (!v || (x.top >= v.top - 1 && x.bottom <= v.bottom + 1)) rects.push([x.top, x.bottom, x.left, x.right, p, t.data]);
+  }
+  rects.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length && rects[j][0] < rects[i][1] - 5; j++) { const a = rects[i], b = rects[j];
+    if (Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 3 && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 5) add("overlaps other text", a[4], b[4], a[5]); }
+  const hidden = [...root.querySelectorAll("*")].filter(e => /auto|scroll/.test(css(e).ox) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 8).map(name);
+  return { n, out, hidden };
+}
+
+/* every state of every page: job(p, url, [part, parts]) returns [[where, result], ...] */
+const open = `document.querySelectorAll("details").forEach(d => { d.open = true; })`;
+const pages = async (p, url, files) => { const all = []; for (const f of files) { await p.goto(url + f); await p.waitForLoadState("load"); await p.waitForTimeout(40); await p.evaluate(open); await p.waitForTimeout(20); all.push([f.slice(0, 28), await p.evaluate(() => __edges(document.body))]); } return all; };
+const modes = async (p, app) => { const all = []; for (const id of await p.$$eval("button[id^=m-]", x => x.map(e => e.id))) { await p.evaluate(i => document.getElementById(i).click(), id); await p.evaluate(open); all.push([`${app} ${id}`, await p.evaluate(() => __edges(document.body))]); } return all; };
+const JOBS = {
+  notes: async (p, url, [i, m]) => pages(p, url, fs.readdirSync(ROOT).filter(f => /^day-.*html$/.test(f)).filter((f, j) => j % m === i)),
+  home: async (p, url, [i]) => i ? [] : pages(p, url, fs.readdirSync(ROOT).filter(f => /html$/.test(f) && !/^day-/.test(f))),
+  // every card: question, answer with every section open, and the outputs as the device prints them
+  anki: async (p, url, [i, m]) => {
+    await p.goto(url + "anki/"); await p.waitForSelector("#stage .card");
+    const all = i ? [] : await modes(p, "anki"); await p.evaluate(() => setMode("study"));
+    return all.concat(await p.evaluate(([i, m]) => CARDS.filter((c, j) => j % m === i).flatMap(c => {
+      const st = document.getElementById("stage"), where = `day ${c.day} ${c.q.slice(0, 40)}`, res = []; cur = c; chart = false;
+      flipped = false; render(); res.push([where, __edges(st)]);
+      flipped = true; render(); st.querySelectorAll("details").forEach(d => { d.open = true; }); res.push([where, __edges(st)]);
+      const sw = st.querySelectorAll(".devex-sw input,.x-sw input"); if (sw.length) { sw.forEach(x => x.click()); res.push([where + " as printed", __edges(st)]); }
+      if (c.sub) { chart = true; render(); res.push([where + " chart", __edges(st)]); chart = false; }
+      return res; }), [i, m]));
+  },
+  // every drill: as it opens, after a wrong pick, and completed with every section open
+  cli: async (p, url, [i, m]) => {
+    await p.goto(url + "cli-lab/"); await p.waitForSelector("#stage .card");
+    const all = i ? [] : await modes(p, "cli"); await p.evaluate(() => setMode("study"));
+    return all.concat(await p.evaluate(([i, m]) => ITEMS.filter((c, j) => j % m === i).flatMap(it => {
+      const st = document.getElementById("stage"), where = `day ${it.day} ${it.kind} ${String(it.task || it.q || it.f).slice(0, 34)}`, res = [], m = s => { st.querySelectorAll("details").forEach(d => { d.open = true; }); res.push([where + s, __edges(st)]); };
+      ST.rounds = 1; queue = [it]; next(); m(" round 1"); ST.rounds = 0; queue = [it]; next(); m("");
+      if (it.kind === "output") { run.pick = (it.c + 1) % it.o.length; render(); m(" wrong"); return res; }
+      if (it.kind === "recall" && !typedNow(it)) { run.flipped = true; render(); m(" answer"); return res; }
+      if (it.kind === "fault") { pickFault((it.c + 1) % it.o.length); m(" wrong"); }
+      for (const [, ans] of steps(it)) submitLine(sampleOf(alts(ans)[0])); m(" done");
+      return res; }), [i, m]));
+  },
+  // every question of every exam bank, picked and unpicked, then the full review of all of them answered wrong
+  exam: async (p, url, [i]) => {
+    if (i) return []; await p.goto(url + "exam.html"); await p.waitForSelector("[data-start]");
+    return p.evaluate(() => { const res = [], el = document.getElementById("exam"), m = s => { el.querySelectorAll("details").forEach(d => { d.open = true; }); res.push([s, __edges(el)]); };
+      for (const kind of ["mock", "fmt", "trouble"]) { EXAMS[kind].n = 5000; if (EXAMS[kind].formats) EXAMS[kind].formats = 0; view = "home"; start(kind);
+        for (let k = 0; EX.current && k < 5000; k++) { const c = EX.current, it = c.items[c.idx], q = BY_ID[it.id]; m(`${kind} ${it.id}`);
+          if (!q.type || q.type === "mc") { pick = it.order.slice(0, q.a.length); render(); m(`${kind} ${it.id} picked`); answer(c, it, pick.slice()); } else answer(c, it, null); }
+        m(`${kind} result`); view = "home"; render(); m(`${kind} home after`); }
+      return res; });
+  },
+  // every misses topic, three fresh questions each: chosen with the hint open, then the result
+  misses: async (p, url, [i]) => {
+    if (i) return []; await p.goto(url + "misses.html"); await p.waitForSelector("#misses section");
+    return p.evaluate(() => { const res = [], el = document.getElementById("misses"); ses = MISS_TOPICS.slice(); ses.results = [];
+      MISS_TOPICS.forEach((tp, k) => { at = k; for (let j = 0; j < 3; j++) { const q = fresh(tp); if (!q) continue; cur = { tp, q, order: shuffleIdx(4), hint: true, picks: q.two ? [0, 1] : [0], sure: null }; view = "q"; render(); res.push([tp.id, __edges(el)]); cur.sure = true; view = "result"; render(); res.push([tp.id + " result", __edges(el)]); } });
+      return res; });
+  },
+};
+const ready = ctx => ctx.addInitScript(`window.__edges = ${measure}`);
+module.exports = { JOBS, ready };

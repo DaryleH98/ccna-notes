@@ -416,3 +416,20 @@ rows("mac-address on a router interface: the address it uses, with the burned in
   ["mac-address with no address is incomplete", [[R, "interface g0/1"], [RI, "mac-address", "typed"]], /^% Incomplete command\.$/m],
   ["in the running config while set", [[R, "interface g0/1"], [RI, "mac-address 50.56ab.cdef"], ["R1#", "show running-config interface g0/1"]], /^ mac-address 0050\.56ab\.cdef$/m],
 ]);
+
+const SW = n => `SW${n}(config)#`, TRI = [[SW(1), "spanning-tree vlan 10 root primary"], [SW(2), "spanning-tree vlan 20 root primary"]];
+rows("found rereading the examples: what the output leaves out, or gets wrong, a learner cannot see", [
+  ["SW3 in the triangle: with SW1 root, its port to SW1 (Gi0/1, as labs 20 and 21 draw it) is the root port and the one to SW2 blocks",
+    [...TRI, ["SW3#", "show spanning-tree vlan 10"]], /^Gi0\/1 +Root FWD 4 /m, /^Gi0\/2 +Altn BLK 4 /m, /^ +Port +25 \(GigabitEthernet0\/1\)$/m],
+  ["... with SW2 root, the other way round", [...TRI, ["SW3#", "show spanning-tree vlan 20"]], /^Gi0\/2 +Root FWD 4 /m, /^Gi0\/1 +Altn BLK 4 /m, /^ +Port +26 \(GigabitEthernet0\/2\)$/m],
+  ["lab 21: cost 100 on SW3's G0/1 moves its root port to G0/2, as the lab says it will",
+    [[SW(1), "spanning-tree vlan 1 root primary"], [SW(2), "spanning-tree vlan 1 root secondary"], [SW(3), "interface g0/1"], ["SW3(config-if)#", "spanning-tree vlan 1 cost 100"], ["SW3#", "show spanning-tree vlan 1"]], /^Gi0\/2 +Root FWD 4 /m, /^Gi0\/1 +Altn BLK 100 /m, /^ +Cost +8$/m],
+  ["a formed EtherChannel is one spanning tree port, Po1 (cost 3 for two Gigabit links), and its members are not listed",
+    [[S, "interface range g0/1 - 2"], ["SW1(config-if-range)#", "channel-group 1 mode active"], [S, "interface port-channel 1"], [SI, "switchport mode trunk"], ["SW1#", "show spanning-tree vlan 10"]],
+    /^Po1 +Root FWD 3 /m, /^ +Port +56 \(Port-channel1\)$/m, /^ +Cost +3$/m, ["not", /^Gi0\/[12] /m]],
+  ["no ipv6 route removes the route", [[R, "ipv6 route 2001:db8:9::/64 2001:db8:0:12::2"], [R, "no ipv6 route 2001:db8:9::/64 2001:db8:0:12::2"], ["R1#", "show ipv6 route static"]], ["not", /2001:DB8:9::/], /IPv6 Routing Table/],
+  ["... only the one named: another next hop for the same prefix stays", [[R, "ipv6 route 2001:db8:9::/64 2001:db8:0:12::2"], [R, "ipv6 route 2001:db8:9::/64 g0/0 fe80::2 200"], [R, "no ipv6 route 2001:db8:9::/64 2001:db8:0:12::2"], ["R1#", "show ipv6 route static"]], /2001:DB8:9::\/64 \[200\/0\]/],
+  ["... and one that is not there says so", [[R, "no ipv6 route 2001:db8:77::/64 2001:db8:0:12::2"]], /^%No matching route to delete$/m],
+  ["ping with a source names the address the packets carry", [["R1#", "ping 10.2.2.80 source g0/1"]], /^Sending 5, .*\nPacket sent with a source address of 192\.168\.1\.1 \n!!!!!$/m],
+  ["... and a plain ping does not", [["R1#", "ping 10.2.2.80"]], ["not", /Packet sent with a source/]],
+]);

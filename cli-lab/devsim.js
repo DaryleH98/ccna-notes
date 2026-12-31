@@ -712,14 +712,23 @@ const DEV = (() => {
     return { ...best, me: best.dev === d };
   }
   const stpCost = (d, n, v) => { const i = d.ifs[n]; return (i.stpCost && i.stpCost[v]) || (/^Fast/.test(n) ? 19 : 4); };
+  // SW1, SW2 and SW3 together are a triangle: cabled as labs 20 and 21 draw it: SW1 and SW2 meet on Gi0/1, SW3's Gi0/1 goes to SW1 and its Gi0/2 to SW2
+  const TRI = { SW1: { SW2: 0, SW3: 1 }, SW2: { SW1: 0, SW3: 1 }, SW3: { SW1: 0, SW2: 1 } };
+  const triPort = (d, to) => to && ["SW1", "SW2", "SW3"].every(h => find(d.w, h)) && TRI[d.names[0]] ? TRI[d.names[0]][to.names[0]] : null;
+  // an EtherChannel that has formed is one port to spanning tree: its Port-channel interface, not its members
+  const stpBundle = (d, n) => { const g = d.ifs[n] && d.ifs[n].chan && Object.keys(d.chan || {}).find(k => d.chan[k].ports.includes(n)), c = g && d.chan[g];
+    if (!c || !d.ifs["Port-channel" + g]) return null; const up = c.ports.filter(p => chanFlag(d, g, p) === "P"); return up.length ? { n: "Port-channel" + g, g: +g, cost: up.length > 1 ? 3 : 4 } : null; };
+  const stpNum = (d, n) => /^Port-channel/.test(n) ? 55 + +n.replace(/\D/g, "") : Object.keys(d.ifs).indexOf(n) + 1;
   function stpPorts(d, v) {
     let r = stpRoot(d, v); const ports = [];
     const up = n => d.ifs[n] && d.ifs[n].up && d.ifs[n].proto && !d.ifs[n].routed;
     const [g1, g2] = d.up;
     let rootPort = null, cost = 0, inc = null;
     if (!r.me) {
-      const c1 = up(g1) ? stpCost(d, g1, v) : Infinity, c2 = up(g2) && d.ifs[g2].mode === "trunk" ? stpCost(d, g2, v) + 4 : Infinity;
+      const straight = triPort(d, r.dev) === 1 ? g2 : g1, more = n => n === straight ? 0 : 4;   // the other way round goes through one more switch
+      const c1 = up(g1) ? stpCost(d, g1, v) + more(g1) : Infinity, c2 = up(g2) && d.ifs[g2].mode === "trunk" ? stpCost(d, g2, v) + more(g2) : Infinity;
       rootPort = c2 < c1 ? g2 : g1; cost = Math.min(c1, c2);
+      const b = stpBundle(d, rootPort); if (b) { rootPort = b.n; cost = b.cost; }
       if (d.ifs[rootPort] && d.ifs[rootPort].rootGuard) { inc = rootPort; rootPort = null; cost = 0; r = { ...r, me: true, prio: prioOf(d, v), mac: bridgeMac(d) }; }
     }
     for (const [n, i] of Object.entries(d.ifs)) {
@@ -736,12 +745,14 @@ const DEV = (() => {
       }
       ports.push({ n, role, sts, cost: stpCost(d, n, v), id: "128." + (Object.keys(d.ifs).indexOf(n) + 1), edge: i.portfast || (d.stp.pfDefault && i.mode === "access") });
     }
+    for (const g of Object.keys(d.chan || {})) { const b = stpBundle(d, d.chan[g].ports[0]), i = b && d.ifs[b.n];
+      if (b && !i.routed && !d.ifs[d.chan[g].ports[0]].routed && (i.mode === "trunk" ? allowedSet(i).has(v) : (i.vlan || 1) === v)) ports.push({ n: b.n, role: b.n === rootPort ? "Root" : "Desg", sts: "FWD", cost: b.cost, id: "128." + stpNum(d, b.n) }); }
     return { r, rootPort, cost, ports };
   }
   function showStp(d, vlan) {
     const v = vlan || 1, { r, rootPort, cost, ports } = stpPorts(d, v), me = prioOf(d, v) + v;
     return [`VLAN${String(v).padStart(4, "0")}`, `  Spanning tree enabled protocol ${d.stp.mode === "rapid-pvst" ? "rstp" : "ieee"}`,
-      `  Root ID    Priority    ${r.prio + v}`, `             Address     ${r.mac}`, ...(r.me ? ["             This bridge is the root"] : [`             Cost        ${cost}`, `             Port        ${Object.keys(d.ifs).indexOf(rootPort) + 1} (${rootPort})`]),
+      `  Root ID    Priority    ${r.prio + v}`, `             Address     ${r.mac}`, ...(r.me ? ["             This bridge is the root"] : [`             Cost        ${cost}`, `             Port        ${stpNum(d, rootPort)} (${rootPort})`]),
       `             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec`, "", `  Bridge ID  Priority    ${me}  (priority ${me - v} sys-id-ext ${v})`, `             Address     ${bridgeMac(d)}`, "",
       "Interface           Role Sts Cost      Prio.Nbr Type", "------------------- ---- --- --------- -------- --------------------------------",
       ...ports.map(p => `${pad(short(p.n), 20)}${pad(p.role, 5)}${p.sts.length > 3 ? p.sts : pad(p.sts, 4)}${pad(p.cost, 10)}${pad(p.id, 9)}P2p${p.edge ? " Edge" : ""}${p.inc ? " *ROOT_Inc" : ""}`)];
@@ -1483,7 +1494,13 @@ const DEV = (() => {
     if (match(t, "terminal monitor")) return [];
     return config(d, mode, t);
   }
+  // with a source given, IOS says which address the packets carry, right after the Sending line
   function ping(d, t) {
+    const out = pingLines(d, t), s = t.find((x, k) => kw(t[k - 1] || "", "source")), f = s && ifName(s), ip = f && d.ifs[f.long] ? d.ifs[f.long].ip : isIp(s) ? s : null, k = out.findIndex(x => /^Sending /.test(x));
+    if (ip && k >= 0 && / to [\d.]+,/.test(out[k])) out.splice(k + 1, 0, `Packet sent with a source address of ${ip} `);
+    return out;
+  }
+  function pingLines(d, t) {
     const target = t.slice(1).find(x => !/^(source|repeat|size|df-bit|timeout|\d+$)/i.test(x)) || t[1];
     const name = !isIp(target) && !/:/.test(target) ? target : null, ip = name ? resolve(d, name) : target;
     const big = (t.find((x, k) => kw(t[k - 1] || "", "size") && /^\d+$/.test(x)) || 100), n = +(t.find((x, k) => kw(t[k - 1] || "", "repeat") && /^\d+$/.test(x)) || 5);
@@ -1756,6 +1773,11 @@ const DEV = (() => {
       const r = { net, p: +p || 0, ad, out: hasIf ? ifName(rest[0]).long : null, via: hasIf ? rest[1] || null : rest[0] || null };
       if (r.via && /^fe80/i.test(r.via) && !r.out) return ["% Interface has to be specified for a link-local nexthop"];
       d.v6routes = d.v6routes.filter(x => !(x.seed && v6net(x.net, x.p) === v6net(r.net, r.p))); d.v6routes.push(r); return [];
+    }
+    if (kw(t[0], "no") && starts(t.slice(1), "ipv6 route") && t[3]) {
+      const [net, p] = t[3].split("/"), rest = t.slice(4).filter(x => !/^\d{1,3}$/.test(x)), out = rest[0] && !/:/.test(rest[0]) && ifName(rest[0]) ? ifName(rest[0]).long : null, via = out ? rest[1] : rest[0], n = d.v6routes.length;
+      d.v6routes = d.v6routes.filter(x => !(v6net(x.net, x.p) === v6net(net, +p || 0) && (!out || x.out === out) && (!via || (x.via && v6(x.via) === v6(via)))));
+      return d.v6routes.length === n ? ["%No matching route to delete"] : [];
     }
     // mac-address H.H.H on a router interface: the address the interface uses from now on (no mac-address restores the burned in one)
     if (kw(t[0], "mac-address") && cur && d.kind === "router") { if (!/^[0-9a-f]{1,4}\.[0-9a-f]{1,4}\.[0-9a-f]{1,4}$/i.test(t[1] || "")) return ["% Incomplete command."]; d.ifs[d.cur].mac = t[1].split(".").map(x => x.padStart(4, "0")).join(".").toLowerCase(); return []; }
