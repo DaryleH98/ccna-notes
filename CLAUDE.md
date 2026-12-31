@@ -14,7 +14,7 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
 - `npm run coverage` reports coverage of the site's scripts (unit and Chromium e2e merged). The target is close to 100%
-  of blocks (95.2% now, lines 98.4%); a change must not lower it. Lines alone flatter this code,
+  of blocks (95.3% now, lines 98.4%); a change must not lower it. Lines alone flatter this code,
   whose handlers are long single lines. Service workers (sw.js) are not measured: page coverage cannot see them.
 
 ## Lessons
@@ -131,3 +131,11 @@ The HSRP card asked for G0/0 and 10.1.1.1; its example used G0/1 and 192.168.1.2
 lab network, and the simulator accepted a virtual IP outside the interface's subnet. Guard: the example sets up the
 card's addressing (and shows it); HSRP warns and stays in Init outside the subnet, tested; a drill whose premise puts
 an interface on a LAN gets that address (prep), and the lab replay reports every IOS message, not only errors.
+
+### A phone shows what the computer showed
+On a phone, Day 29's HSRP, VRRP and GLBP table was cut at the card's edge: VRRP clipped mid word, GLBP invisible, with
+nothing to say it was there. Eight notes pages had such tables. The show ipv6 neighbors table was not split into named
+values like the others, because its heading has a digit and single spaces, which the heading check did not count.
+Guards: notes-ac.js turns a table wider than the phone into a card per row (tests/e2e/notes-phone.test.js checks every
+notes page has no cell past the screen's edge); the table check also finds a heading by alignment (the next line's
+values start under its words), and it was shown to fail the build on the unlisted IPv6 table before that was added.

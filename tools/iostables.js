@@ -32,6 +32,8 @@ const TABLES = [
   { head: "Vlan    Mac Address       Type        Ports", at: [0, 8, 26, 38], rule: true },
   // show arp
   { head: "Protocol  Address          Age (min)  Hardware Addr   Type   Interface", at: [0, 10, 27, 38, 54, 61] },
+  // show ipv6 neighbors: the IPv6 address column is wide (an address can be 39 characters)
+  { head: "IPv6 Address                              Age Link-layer Addr State Interface", at: [0, 42, 46, 62, 68] },
   // show interfaces description
   { head: "Interface                      Status         Protocol Description", at: [0, 31, 46, 55] },
   // show interfaces status (Speed and Type values start a column left of their headings, as on IOS)
@@ -111,6 +113,11 @@ const TABLES = [
 const BY_HEAD = new Map(TABLES.map(t => [t.head, t]));
 // a line that looks like a table heading: words in columns, no digits, not a prompt, a log message or a sentence
 const looksLikeHead = l => /[A-Za-z]/.test(l) && !/\d/.test(l) && !/^\s|^%|^\*|[#>]|:\s|\.$/.test(l) && /\S {2,}\S/.test(l) && l.trim().split(/\s{2,}/).length >= 3;
+// a heading by alignment, for one with digits or single spaces (show ipv6 neighbors: "IPv6 Address   Age Link-layer Addr ..."):
+// the next line's values start where at least three of its words start, past the first column
+const starts = l => [...String(l).matchAll(/(^|\s)(\S)/g)].map(m => m.index + m[1].length);
+const alignedHead = (l, next) => !!next && /[A-Za-z]{3}/.test(l) && !/^\s|^%|^\*|[#>]|:\s|\.$|\d[.\/:]|\[\d|^[A-Z]\*?\s/.test(l) && !/^\s*$/.test(next) && starts(l).length >= 3 &&
+  starts(l).filter(c => c > 0 && starts(next).includes(c)).length >= 3 && !/[A-Za-z]{3}/.test(String(next).replace(/\b(REACH|STALE|DELAY|PROBE|INCMP|up|down|Gi\S*|Fa\S*|Se\S*|Vl\S*|Po\S*|dynamic|static|DYNAMIC|STATIC|ARPA|FULL\S*|active|Active|[A-Z][a-z]+\d\S*)\b/g, "").replace(/[0-9a-fA-F:.\/]+/g, ""));
 const isRule = l => /^-+([ +]+-+)+\s*$/.test(l) || /^-{10,}\s*$/.test(l);
 const words = s => s.trim().split(/\s+/).filter(Boolean).join(" ");
 const nameOf = (t, k) => t.names ? t.names[k] : t.head.slice(t.at[k], t.at[k + 1]).trim();
@@ -132,7 +139,7 @@ function split(lines) {
   const out = [], problems = [];
   for (let k = 0; k < lines.length;) {
     const l = lines[k], t = BY_HEAD.get(l.trimEnd());
-    if (!t) { if (looksLikeHead(l)) problems.push(`a table heading that tools/iostables.js does not list: "${l}"`); out.push({ line: l }); k++; continue; }
+    if (!t) { if (looksLikeHead(l) || alignedHead(l, lines[k + 1])) problems.push(`a table heading that tools/iostables.js does not list: "${l}"`); out.push({ line: l }); k++; continue; }
     if (t.plain) { out.push({ line: l }); k++; continue; }
     let j = k + 1;
     for (const m of t.more || []) { if ((lines[j] || "").trim() !== m.trim()) problems.push(`"${l}" should go on with "${m}"`); j++; }

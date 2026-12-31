@@ -100,3 +100,25 @@
     else if (e.key === "Escape") close();
   });
 })();
+
+// a table wider than the phone: each row becomes a card (its first cell as the title, the other cells labelled with
+// their column's heading), so no column is hidden past the edge of the screen. Measured again when the width changes.
+(function () {
+  if (typeof document === "undefined") return;
+  const heads = t => { const hr = t.tHead ? t.tHead.rows[0] : [...t.rows].find(r => r.cells.length && [...r.cells].every(c => c.tagName === "TH")); return hr ? [...hr.cells].map(c => c.textContent.trim()) : null; };
+  function label(t) {
+    if (t.dataset.labelled) return; const h = heads(t); if (!h) return;
+    t.dataset.labelled = "1";
+    for (const r of t.rows) { if (r.parentElement === t.tHead || [...r.cells].every(c => c.tagName === "TH")) { r.classList.add("hd"); continue; } [...r.cells].forEach((c, k) => { if (h[k]) c.dataset.label = h[k]; }); }
+  }
+  function fit() {
+    document.querySelectorAll("main table:not(.subnet), article table:not(.subnet), section table:not(.subnet)").forEach(t => {
+      t.classList.remove("stack");
+      if (innerWidth > 640) return;
+      const box = t.parentElement; if (!box) return;
+      if (t.scrollWidth > box.clientWidth + 1) { label(t); if (t.dataset.labelled) t.classList.add("stack"); }
+    });
+  }
+  const go = () => { fit(); let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; fit(); } }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
