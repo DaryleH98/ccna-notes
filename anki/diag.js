@@ -9,6 +9,15 @@ function classChart(blank) {
     (blank ? "" : `<p class="ck"><span class="nw"><span class="cb add">1</span> add the number above</span> <span class="nw"><span class="cb stop">0</span> first 0: stop</span> <span class="nw"><span class="cb free">0</span> free bit</span></p>`) +
     `<p class="ck"><b>Start</b>: add the numbers above the 1s. <b>End</b>: the next class's start, minus 1 (E is last, so 255).</p>`;
 }
+// Administrative distance and metric by route source (v2.0 topic 3.1). The first three are what v2.0 has you work with; it
+// does not name EIGRP, RIP or BGP, but their codes can stand in a routing table, so they follow as background.
+function adChart(blank) {
+  const rows = [["C", "Connected", 0, "0"], ["S", "Static", 1, "0"], ["O", "OSPF", 110, "cost"], ["B", "eBGP", 20, ""], ["D", "EIGRP", 90, "bandwidth, delay"], ["R", "RIP", 120, "hop count"], ["D EX", "EIGRP external", 170, "bandwidth, delay"], ["B", "iBGP", 200, ""]];
+  const box = (cls, v, what) => blank ? `<button type="button" class="cb" data-v="${v}" data-c="${cls}" aria-label="${what}: covered, tap to check">?</button>` : `<span class="cb ${cls}">${v}</span>`;
+  const line = ([code, name, ad, metric]) => `<b class="k">${code}</b><span class="s">${name}</span>${box(ad < 2 || ad === 110 ? "add" : "end", ad, name + " administrative distance")}<span class="s m">${metric || "path attributes"}</span>`;
+  return `<div class="ad"><b>Code</b><b>Source</b><b>AD</b><b>Metric</b>${rows.slice(0, 3).map(line).join("")}<b class="all">Background: not named in v2.0</b>${rows.slice(3).map(line).join("")}</div>
+  <p class="ck"><b>AD</b>: trust in the source. Lowest wins, between routes to the same prefix. <b>Metric</b>: the best path within one source.</p>${blank ? "" : '<p class="ck">In <code>[110/2]</code>, 110 is the AD and 2 the metric.</p>'}`;
+}
 // Every diagram is drawn 300 wide, the room inside a card on an upright iPhone, and grows on a wider screen. Letters are never
 // under 9.5. T: text at x, y (the baseline). B: a box with its text centered. tests/e2e/edges.test.js measures each one.
 const DIAG = (() => {
@@ -54,6 +63,8 @@ arp: svg(176, "ARP request is a broadcast, the reply is a unicast",
   '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="am"/></marker><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ac"/></marker></defs>'),
 
 classes: classChart(),
+
+ad: adChart(),
 
 macflow: svg(196, "How a switch learns MAC addresses, forwards and floods",
   [[1, "PC1", "G0/1"], [78, "PC2", "G0/2"], [155, "PC3", "G0/3"], [232, "PC4", "G0/4"]].map(([x, n, g]) => L("ln", x + 33, 82, 150, 34) + B2("box", x, 82, 67, 38, n, g, 12)), B("boxa", 105, 2, 90, 32, "SW1", 12),
@@ -122,3 +133,5 @@ trunk: svg(214, "An 802.1Q trunk carrying tagged frames and the untagged native 
   T(1, 160, "Access ports: no tag. Trunks: tagged,", "m"), T(1, 174, "except the native VLAN (1 by default).", "m"), T(1, 192, "The native VLAN must match at both ends,", "am"), T(1, 206, "or frames land in the wrong VLAN.", "am"))
   };
 })();
+// the diagrams that can be worked out on the question side: the same chart with its boxes covered
+const DIAG_BLANK = { classes: () => ["Work it out: fill in the chart, then tap a box to check it", classChart(true)], ad: () => ["Work it out: say each AD, then tap to check it", adChart(true)] };

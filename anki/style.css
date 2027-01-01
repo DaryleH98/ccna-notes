@@ -246,3 +246,5 @@ table.bits.nib td.sep{border-left:3px solid var(--ink)}table.bits.nib td[colspan
 .card .ck{margin:12px 0 0;font-size:.84rem;line-height:1.7}.ck .cb{width:24px;height:24px;margin:0 4px 0 0}.ck .nw{white-space:nowrap;display:inline-block;margin-right:10px}
 .cc button.cb:is(.add,.stop,.end,.mask,.free){border-style:solid;color:var(--ink)}
 .work{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}.work summary{cursor:pointer;font-weight:600;padding:12px 0}.work[open]{padding-bottom:12px}
+/* administrative distance and metric by route source */
+.ad{display:grid;grid-template-columns:38px minmax(0,1.1fr) 52px minmax(0,1.2fr);gap:5px 8px;align-items:center;max-width:460px;font-size:.86rem}.ad>b{font-weight:600;font-size:.74rem;color:var(--muted)}.ad>b.k{font-family:var(--mono);font-size:.86rem;color:var(--ink)}.ad>b.all{grid-column:1/-1;margin-top:6px}.ad .cb{width:100%;font-weight:600;font-variant-numeric:tabular-nums}.ad .m{color:var(--muted)}.ad button.cb{height:40px;border-style:dashed;color:var(--muted);cursor:pointer}.ad button.cb:is(.add,.end){border-style:solid;color:var(--ink)}

@@ -93,3 +93,12 @@ test("the class card: work it out on the question side; a tap or a key checks on
   assert.ok(await p.$eval(".diag", e => e.scrollWidth <= e.clientWidth), "the chart fits the phone");
   await ctx.close();
 });
+
+test("the AD card: covered distances on the question side, the full table on the answer", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => { cur = CARDS.find(c => /^List the default ADs/.test(c.q)); flipped = false; render(); });
+  await p.click(".work summary"); const box = p.locator(".ad [data-v]"); assert.equal(await box.count(), 8);
+  await box.nth(2).click(); assert.equal(await box.nth(2).textContent(), "110"); assert.equal(await p.evaluate(() => flipped), false);
+  await p.click("#show"); assert.match(await p.textContent(".diag .ad"), /Static1/); assert.ok(await p.$eval(".diag", e => e.scrollWidth <= e.clientWidth));
+  await ctx.close();
+});

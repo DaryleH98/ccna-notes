@@ -29,3 +29,12 @@ test("the class chart's numbers follow from its bits: Start adds the place value
   assert.deepEqual(rows.map(r => r[6][1]), ["/8", "/16", "/24", "none", "none"]);
   const blank = D.run("classChart(true)"); assert.equal((blank.match(/data-v=/g) || []).length, 33); assert.doesNotMatch(blank.replace(/<[^>]+>/g, " "), /191|223|\/16/, "nothing shown before a tap");
 });
+
+test("the AD table: the default distances, what v2.0 names first, and the same numbers as the card and the simulator", () => {
+  const D = load("anki", ["core.js", "diag.js"]), html = D.run("adChart()"), ad = Object.fromEntries([...html.matchAll(/<b class="k">([^<]+)<\/b><span class="s">([^<]+)<\/span><span class="cb \w+">(\d+)</g)].map(m => [m[2], +m[3]]));
+  assert.deepEqual(ad, { Connected: 0, Static: 1, OSPF: 110, eBGP: 20, EIGRP: 90, RIP: 120, "EIGRP external": 170, iBGP: 200 });
+  assert.deepEqual([...html.split("Background")[0].matchAll(/class="s">([^<]+)</g)].map(m => m[1]), ["Connected", "Static", "OSPF"], "topics 3.1 to 3.3; EIGRP, RIP and BGP are not named in v2.0");
+  const card = ALL.find(c => c.q.startsWith("List the default ADs")).a.toLowerCase();
+  for (const [k, v] of Object.entries(ad)) assert.ok(card.includes(`${k === "EIGRP external" ? "external eigrp" : k.toLowerCase()} ${v}`), `${k} ${v} on the card`);
+  assert.doesNotMatch(D.run("adChart(true)").replace(/<[^>]+>/g, " "), /\b(1|20|90|110|120|170|200)\b/, "nothing shown before a tap");
+});
