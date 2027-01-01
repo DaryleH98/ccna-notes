@@ -99,9 +99,32 @@ const JOBS = {
 };
 // the widest case, not today's: a date with two digits for month and day, and letters 2% wider, because another machine's
 // font (GitHub's, an iPhone's) is never exactly this one's. Pages in the system's font (system-ui: Inter here, something
-// else there) are drawn in DejaVu Sans, about the widest in use: 2% was a guess, and GitHub's font was wider than that.
+// else there), and the letters in drawings (before the app's own font has loaded), are drawn in DejaVu Sans, about the widest in use: 2% was a guess, and GitHub's font was wider than that.
 const ready = async ctx => {
   await ctx.clock.setFixedTime(new Date("2026-12-28T12:00:00"));
-  await ctx.addInitScript(`window.__edges = ${measure}; (() => { const add = () => { const s = document.createElement("style"); s.textContent = '*{letter-spacing:.02em}body.wf{font-family:"DejaVu Sans",Verdana,sans-serif!important}'; document.documentElement.append(s); const wide = () => { if (/system-ui/.test(getComputedStyle(document.body).fontFamily)) document.body.classList.add("wf"); }; document.body ? wide() : addEventListener("DOMContentLoaded", wide, { capture: true, once: true }); }; document.documentElement ? add() : addEventListener("DOMContentLoaded", add); })()`);
+  // .07em in a card's diagram: GitHub's machines drew its letters up to 5% wider than this one does
+  await ctx.addInitScript(`window.__edges = ${measure}; (() => { const add = () => { const s = document.createElement("style"); s.textContent = '*{letter-spacing:.02em}.topo svg text{font-family:"DejaVu Sans",Verdana,sans-serif!important}.topo svg .t-port,.topo svg .t-note{font-family:"DejaVu Sans Mono",monospace!important}.diag svg text{font-family:"DejaVu Sans Mono",monospace!important;letter-spacing:.07em!important}body.wf{font-family:"DejaVu Sans",Verdana,sans-serif!important}'; document.documentElement.append(s); const wide = () => { if (/system-ui/.test(getComputedStyle(document.body).fontFamily)) document.body.classList.add("wf"); }; document.body ? wide() : addEventListener("DOMContentLoaded", wide, { capture: true, once: true }); }; document.documentElement ? add() : addEventListener("DOMContentLoaded", add); })()`);
 };
-module.exports = { JOBS, ready };
+// The sweep's tests for one screen size. One file per size: a file has 180 seconds on GitHub, and webkit needs about 65 a size.
+function sweep(name, size) {
+  const test = require("node:test"), assert = require("node:assert/strict"), { setup } = require("./browser");
+  let env;
+  test.before(async () => { env = await setup(); });
+  test.after(async () => { await env.close(); });
+  // the fewest states each part must have looked at: a check that matched nothing proves nothing
+  const FLOOR = { notes: 68, home: 3, misses: 150, exam: 1000, cli: 1500, anki: 2200 };
+  // these may scroll sideways, because each shows that it does (an edge shadow, or the line "Swipe sideways")
+  const SCROLLS = new Set(["wide", "term", "out", "exhibit", "devex-t"]);
+  for (const job of Object.keys(JOBS)) {
+    test(`${job}, phone ${name}: no text touches or leaves its box, runs off the screen or lies on other text`, async () => {
+      const ctx = await env.phone({ viewport: size }); await ready(ctx); const p = await ctx.newPage(); p.on("dialog", d => d.accept());
+      const res = await JOBS[job](p, env.url, [0, 1]), bad = {};
+      assert.ok(res.length >= FLOOR[job] && res.reduce((n, [, r]) => n + r.n, 0) > 400, `looked at ${res.length} states`);
+      for (const [where, r] of res) { for (const o of r.out) { const k = o.split(" | ").slice(0, 2).join(" | "); bad[k] = bad[k] || `${where}: ${o.split(" | ")[2]}`; } for (const h of r.hidden) if (!SCROLLS.has(h)) bad[`scrolls sideways with nothing to say so | ${h}`] = where; }
+      assert.deepEqual(bad, {});
+      await ctx.close();
+    });
+  }
+  return () => env;
+}
+module.exports = { JOBS, ready, sweep };

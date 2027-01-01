@@ -323,6 +323,10 @@ Repeated within the hour: the first fix failed on GitHub too. It was typed into 
 build wiped it (edit tools/study-path.js); the wide font was never applied, so the sweep's zero meant nothing; and the sweep
 forgave 8 pixels where the table was over by 2. Reproduce a failure here and see it fail BEFORE writing the fix, then look
 for the fix in the built page.
+Repeated with the redrawn diagrams: two lines fit here and were cut on GitHub, whose fallback letters are about 5% wider, and a
+third screen size pushed the sweep's file past GitHub's 180 seconds a file. Guards: the sweep draws card diagrams that much
+wider (it then found three more lines), and each screen size has its own file (edges, edges-owner, edges-sideways). Leave
+room at the end of a line in a drawing, and split a test file before it takes two minutes.
 
 ### An exception in a check is where the next fault lives
 All 20 card diagrams were 520 wide, so an upright iPhone cut each one off, and several lost text even on a computer. The

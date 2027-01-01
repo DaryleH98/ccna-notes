@@ -33,7 +33,8 @@ const TOPO = (() => {
         labels.push(`<text x="${Math.round(n.x + ux * d + (down ? 0 : nx * s))}" y="${Math.round(n.y + uy * d + (down ? 0 : ny * s) + 4)}" class="t-port">${esc(txt)}</text>`); };
       at(a, l.pa); at(b, l.pb);
       const steep = Math.abs(dy) > Math.abs(dx), side = 14 + (l.note || "").length * 3.5;   // on a link going down, the note stands beside it, clear of the port labels on it
-      if (l.note) labels.push(`<text x="${Math.round(steep ? a.x + dx / 2 + side + 10 : a.x + dx / 2 - nx * 1.4)}" y="${Math.round(a.y + dy / 2 - (steep ? 0 : ny * 1.4) + 4)}" class="t-note">${esc(l.note)}</text>`);
+      const up = (l.note || "").length * 7.4 > len - 150 ? 2.6 : 1.4;   // a note long enough to reach the port labels sits a line higher
+      if (l.note) labels.push(`<text x="${Math.round(steep ? a.x + dx / 2 + side + 10 : a.x + dx / 2 - nx * 1.4)}" y="${Math.round(a.y + dy / 2 - (steep ? 0 : ny * up) + 4)}" class="t-note">${esc(l.note)}</text>`);
     }
     const names = spec.nodes.map(n => { const y = n.y + below(n);
       return `<text x="${n.x}" y="${y}" class="t-name">${esc(n.name)}</text>${n.sub ? `<text x="${n.x}" y="${y + 14}" class="t-sub">${esc(n.sub)}</text>` : ""}${n.sub2 ? `<text x="${n.x}" y="${y + 28}" class="t-sub">${esc(n.sub2)}</text>` : ""}`; });

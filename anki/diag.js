@@ -31,7 +31,7 @@ const DIAG = (() => {
   return {
 osi: svg(262, "OSI and TCP/IP layers with the name of the data at each",
   T(2, 12, "OSI", "m"), T(134, 12, "TCP/IP", "m"), T(226, 12, "Data is a", "m"),
-  [["7","Application","Data"],["6","Presentation","Data"],["5","Session","Data"],["4","Transport","Segment,"],["3","Network","Packet"],["2","Data Link","Frame"],["1","Physical","Bits"]].map((r, i) => { const y = 20 + i * 34; return R(i < 3 ? "boxa" : "box", 1, y, 126, 29) + T(8, y + 19, "L" + r[0], "ac", 12) + T(30, y + 19, r[1], "", 12) + (i === 3 ? T(226, y + 13, r[2], "am") + T(226, y + 26, "datagram", "am") : T(226, y + 19, r[2], "am")); }),
+  [["7","Application","Data"],["6","Presentation","Data"],["5","Session","Data"],["4","Transport","Segment,"],["3","Network","Packet"],["2","Data Link","Frame"],["1","Physical","Bits"]].map((r, i) => { const y = 20 + i * 34; return R(i < 3 ? "boxa" : "box", 1, y, 126, 29) + T(8, y + 19, "L" + r[0], "ac", 12) + T(28, y + 19, r[1], "", 11) + (i === 3 ? T(226, y + 13, r[2], "am") + T(226, y + 26, "datagram", "am") : T(226, y + 19, r[2], "am")); }),
   B("boxa", 133, 20, 86, 97, "Application"), B("box", 133, 122, 86, 29, "Transport"), B("box", 133, 156, 86, 29, "Internet"), R("box", 133, 190, 86, 63), T(176, 217, "Link", "", 11, "middle"), T(176, 232, "(Network", "m", 10, "middle"), T(176, 244, "Access)", "m", 10, "middle")),
 
 encap: svg(182, "Encapsulation: each layer adds its header, and Layer 2 adds a trailer too",
@@ -98,10 +98,10 @@ frag: svg(290, "A 3,000 byte payload split into three IPv4 fragments",
   [["Fragment 1", 206, "1,480", "0", "1", "1,500"], ["Fragment 2", 206, "1,480", "185", "1", "1,500"], ["Fragment 3", 40, "40", "370", "0", "60"]].map((f, i) => { const y = 42 + i * 68; return B("boxm", 1, y, 30, 24, "20", 10) + B("box", 31, y, f[1], 24, f[2] + " B", 10) + T(1, y + 39, `${f[0]}: total length ${f[5]}`) + T(1, y + 53, `offset <tspan class="ac">${f[3]}</tspan> · MF <tspan class="am">${f[4]}</tspan>`, "m"); }),
   T(1, 254, "20 = the IP header, one on each.", "m"), T(1, 270, "All three carry the same Identification.", "m"), T(1, 286, "Offset counts 8 B units: 185 × 8 = 1,480", "am")),
 
-rt: svg(214, "show ip route: what each code means",
-  R("box", 1, 1, 298, 176), T(8, 17, "R1#show ip route", "ac"), T(8, 34, "Gateway of last resort is 192.168.1.1", "m", 10), T(8, 47, "to network 0.0.0.0", "m", 10),
-  [["C", "192.168.1.0/24 is directly connected, G0/0", "connected network"], ["L", "192.168.1.254/32 is directly connected, G0/0", "local: R1's own address, a /32"], ["S", "10.0.0.0/8 [1/0] via 192.168.1.1", "static, through a next hop"], ["S*", "0.0.0.0/0 [1/0] via 192.168.1.1", "static default route"]].map((r, i) => T(7, 68 + i * 29, r[0], "am", 10.5) + T(24, 68 + i * 29, r[1], "", 10) + T(24, 80 + i * 29, r[2], "m", 10)),
-  T(1, 194, "[1/0]: administrative distance 1,", "m"), T(1, 208, "metric 0.", "m")),
+rt: svg(240, "show ip route: what each code means",
+  R("box", 1, 1, 298, 202), T(8, 17, "R1#show ip route", "ac"), T(8, 34, "Gateway of last resort is 192.168.1.1", "m", 10), T(8, 47, "to network 0.0.0.0", "m", 10),
+  [["C", 68, ["192.168.1.0/24 is directly connected,", "G0/0"], "connected network"], ["L", 110, ["192.168.1.254/32 is directly connected,", "G0/0"], "local: R1's own address, a /32"], ["S", 152, ["10.0.0.0/8 [1/0] via 192.168.1.1"], "static, through a next hop"], ["S*", 181, ["0.0.0.0/0 [1/0] via 192.168.1.1"], "static default route"]].map(([code, y, lines, what]) => T(6, y, code, "am", 10) + lines.map((l, i) => T(24, y + i * 12, l, "", 10)).join("") + T(24, y + lines.length * 12, what, "m", 10)),
+  T(1, 220, "[1/0]: administrative distance 1,", "m"), T(1, 234, "metric 0.", "m")),
 
 lpm: svg(206, "Longest prefix match: which route wins",
   T(1, 13, "Packet to 10.1.1.5: which route wins?", "ac", 12),
@@ -111,11 +111,11 @@ lpm: svg(206, "Longest prefix match: which route wins",
 hops: svg(262, "A packet crossing two routers: the MACs change on each link, the IPs do not",
   T(1, 12, "From PC5, through RA and RB, to PC6.", "m"), T(1, 26, "MACs: last four digits.", "m", 10),
   [["PC5 → RA", "5555 → a1a1"], ["RA → RB", "a0a0 → b0b0"], ["RB → PC6", "b1b1 → 6666"]].map((r, i) => { const y = 36 + i * 64; return R("box", 1, y, 298, 58) + T(8, y + 34, r[0], "", 11) + R("boxm", 72, y + 5, 222, 22) + T(79, y + 20, "MAC " + r[1]) + R("boxa", 72, y + 31, 222, 22) + T(79, y + 46, "IP 172.16.1.10 → 172.16.2.20"); }),
-  T(1, 242, "Amber: new MACs on every link.", "am"), T(1, 257, "Blue: the same IPs end to end (until NAT).", "ac")),
+  T(1, 242, "Amber: new MACs on every link.", "am"), T(1, 257, "Blue: the same IPs to the end (no NAT).", "ac")),
 
 sub26: svg(212, "192.168.1.0/24 split into four /26 subnets",
   T(1, 12, "192.168.1.0/24 into four /26 subnets", "ac"), T(1, 26, "mask octet .192, size 64", "m"),
-  [["0", "63"], ["64", "127"], ["128", "191"], ["192", "255"]].map((r, i) => { const x = 1 + (i % 2) * 151, y = 34 + (i >> 1) * 66; return R(i % 2 ? "boxa" : "box", x, y, 147, 60) + T(x + 8, y + 17, "network ." + r[0], "ac") + T(x + 8, y + 34, `usable .${+r[0] + 1} to .${+r[1] - 1}`) + T(x + 8, y + 51, "broadcast ." + r[1], "am"); }),
+  [["0", "63"], ["64", "127"], ["128", "191"], ["192", "255"]].map((r, i) => { const x = 1 + (i % 2) * 151, y = 34 + (i >> 1) * 66; return R(i % 2 ? "boxa" : "box", x, y, 147, 60) + T(x + 8, y + 17, "network ." + r[0], "ac") + T(x + 8, y + 34, `use .${+r[0] + 1} to .${+r[1] - 1}`) + T(x + 8, y + 51, "broadcast ." + r[1], "am"); }),
   T(1, 180, "Next network: add 64 each time.", "m"), T(1, 194, "Broadcast: the next network, minus 1.", "m"), T(1, 208, "Usable: 64 − 2 = 62 in each.", "am")),
 
 chart: svg(190, "Subnet chart: block size, mask octet and the prefixes in each octet",

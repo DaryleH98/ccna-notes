@@ -1,6 +1,6 @@
 // Offline cache for CCNA Anki. The build script changes VERSION whenever a file changes.
-const VERSION = "anki-307efc6267";
-const ASSETS = ["./","index.html","style.css?v=2cbe34f2","modes.js?v=ab603119","core.js?v=970927c4","objectives.js?v=89f660aa","notes.js?v=eb6e1391","glossary.js?v=19e5adea","diag.js?v=184b4ed2","cards.js?v=9e77ea5b","memorize.js?v=7e6e098f","subnetwork.js?v=48a16aa7","hints.js?v=7defbb4e","iostables.js?v=fdd52213","examples.js?v=5c78a25c","app.js?v=0ca93aae","manifest.json"];
+const VERSION = "anki-7e3a3a3ed1";
+const ASSETS = ["./","index.html","style.css?v=2cbe34f2","modes.js?v=ab603119","core.js?v=970927c4","objectives.js?v=89f660aa","notes.js?v=eb6e1391","glossary.js?v=19e5adea","diag.js?v=e18b8871","cards.js?v=9e77ea5b","memorize.js?v=7e6e098f","subnetwork.js?v=48a16aa7","hints.js?v=7defbb4e","iostables.js?v=fdd52213","examples.js?v=5c78a25c","app.js?v=0ca93aae","manifest.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 // navigation preload (Safari 15.4+, Chrome, Edge): page requests start without waiting for the service worker to boot
 self.addEventListener("activate", e => e.waitUntil((self.registration.navigationPreload ? self.registration.navigationPreload.enable().catch(() => {}) : Promise.resolve()).then(() => caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("anki-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()))));
