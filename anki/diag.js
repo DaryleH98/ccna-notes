@@ -28,6 +28,15 @@ function fiberChart(blank) {
   return `<div class="ft"><b>Speed</b><b class="g g1">1 Gbps</b><b class="g g2">10 Gbps</b>${row("Type", o => `<b class="k">${o[0]}</b>`)}${row("Fiber", o => box(o[1] === "Multi" ? "add" : "end", o[1], o[0] + " fiber"))}${row("Light<br>in nm", o => box("free", o[2], o[0] + " light"))}${row("Up to", o => box("free", o[3], o[0] + " distance"))}</div>
   ${blank ? "" : '<p class="ck"><b>S</b> = Short: multimode. <b>L</b> = Long, <b>E</b> = Extended: single mode. S never means single mode.</p><p class="ck"><b>nm</b> (nanometer) = a billionth of a meter: the wavelength, or color, of the light, not a distance. Both ends must use the same light and the same fiber.</p><p class="ck">Learn the fiber and the distance first. Topic 1.1 does not name the nm values. Rare: ZR, single mode, 1550 nm, 80 km.</p>'}`;
 }
+// speed and duplex, one link a row (both ports 10/100): the speed and the duplex each end is set to, what SW2 ends up
+// running, and the link. Speed and duplex always stand in their own columns
+function duplexChart(blank) {
+  const L = [["auto", "auto", "auto", "auto", "100", "full", "Up"], ["100", "full", "100", "full", "100", "full", "Up"], ["100", "full", "auto", "auto", "100", "half", "Up, errors"], ["100", "full", "100", "half", "100", "half", "Up, errors"], ["100", "full", "10", "full", "none", "none", "Down"]];
+  const cls = v => /half|errors/.test(v) ? "stop" : /none|Down/.test(v) ? "end" : v === "Up" ? "add" : "free";
+  const box = (v, what) => blank ? `<button type="button" class="cb" data-v="${v}" data-c="${cls(v)}" aria-label="${what}: covered, tap to check">?</button>` : `<span class="cb ${cls(v)}">${v}</span>`;
+  return `<div class="ft dx"><b class="g g1">SW1 set to</b><b class="g g1">SW2 set to</b><b class="g g1">SW2 runs at</b><b class="g">Link</b>${"<b>Speed</b><b>Duplex</b>".repeat(3)}<b></b>${L.map(([s1, d1, s2, d2, s, d, link], r) => [s1, d1, s2, d2].map(v => `<b class="k">${v}</b>`).join("") + box(s, `Row ${r + 1}, SW2 speed`) + box(d, `Row ${r + 1}, SW2 duplex`) + box(link, `Row ${r + 1}, link`)).join("")}</div>
+  ${blank ? "" : '<p class="ck"><b>1. Speed</b> set by hand on both ends and different: link down.</p><p class="ck"><b>2.</b> One end set, the other auto: the auto end senses the speed but not the duplex. At 10 or 100 it takes half; at 1000, full.</p><p class="ck"><b>3. Duplex</b> full against half is a mismatch: link up, speed still 100, but frames are damaged and dropped. Half side: late collisions. Full side: CRC errors and runts.</p><p class="ck"><b>Speed</b> is how fast each frame goes out. <b>Throughput</b> is how much data arrives. A mismatch cuts the throughput, most under heavy traffic; a few pings can still pass.</p><p class="ck"><b>Fix:</b> the same on both ends. <code>speed auto</code> and <code>duplex auto</code>, or <code>speed 100</code> and <code>duplex full</code>.</p><p class="ck">Both ports here are 10/100. At 10 Gbps and faster, Ethernet is full duplex only.</p>'}`;
+}
 // Every diagram is drawn 300 wide, the room inside a card on an upright iPhone, and grows on a wider screen. Letters are never
 // under 9.5. T: text at x, y (the baseline). B: a box with its text centered. tests/e2e/edges.test.js measures each one.
 const DIAG = (() => {
@@ -77,6 +86,8 @@ classes: classChart(),
 ad: adChart(),
 
 fiber: fiberChart(),
+// the same table twice: duplexerr has no covered version, because on those cards the table would name the cause
+duplex: duplexChart(), duplexerr: duplexChart(),
 
 macflow: svg(196, "How a switch learns MAC addresses, forwards and floods",
   [[1, "PC1", "G0/1"], [78, "PC2", "G0/2"], [155, "PC3", "G0/3"], [232, "PC4", "G0/4"]].map(([x, n, g]) => L("ln", x + 33, 82, 150, 34) + B2("box", x, 82, 67, 38, n, g, 12)), B("boxa", 105, 2, 90, 32, "SW1", 12),
@@ -146,4 +157,4 @@ trunk: svg(214, "An 802.1Q trunk carrying tagged frames and the untagged native 
   };
 })();
 // the diagrams that can be worked out on the question side: the same chart with its boxes covered
-const DIAG_BLANK = { classes: () => ["Work it out: fill in the chart, then tap a box to check it", classChart(true)], ad: () => ["Work it out: say each AD, then tap to check it", adChart(true)], fiber: () => ["Work it out: say the fiber, light and distance, then tap to check", fiberChart(true)] };
+const DIAG_BLANK = { classes: () => ["Work it out: fill in the chart, then tap a box to check it", classChart(true)], ad: () => ["Work it out: say each AD, then tap to check it", adChart(true)], fiber: () => ["Work it out: say the fiber, light and distance, then tap to check", fiberChart(true)], duplex: () => ["Work it out: say SW2's speed, its duplex and the link, then tap to check", duplexChart(true)] };

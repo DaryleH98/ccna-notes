@@ -40,6 +40,18 @@ test("the AD table: the default distances, what v2.0 names first, and the same n
   assert.doesNotMatch(D.run("adChart(true)").replace(/<[^>]+>/g, " "), /\b(1|20|90|110|120|170|200)\b/, "nothing shown before a tap");
 });
 
+test("the speed and duplex table follows the autonegotiation rules, and never names the cause before the answer", () => {
+  const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "cards.js"]), html = D.run("duplexChart()"), cells = [...html.matchAll(/<b class="k">([^<]+)<\/b>|<span class="cb \w+">([^<]+)<\/span>/g)].map(m => m[1] || m[2]), rows = [];
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7)); assert.equal(rows.length, 5); assert.equal((html.match(/<b>Speed<\/b><b>Duplex<\/b>/g) || []).length, 3, "speed and duplex each have a column, for each end and for the outcome");
+  for (const [s1, d1, s2, d2, s, d, link] of rows) {   // worked out from the rules, for two 10/100 ports
+    const down = s1 !== "auto" && s2 !== "auto" && s1 !== s2, sp = s2 !== "auto" ? s2 : s1 === "auto" ? "100" : s1, du = d2 !== "auto" ? d2 : s1 === "auto" ? "full" : "half", near = d1 === "auto" ? "full" : d1;
+    assert.deepEqual([s, d, link], down ? ["none", "none", "Down"] : [sp, du, near === du ? "Up" : "Up, errors"], `${s1} ${d1} with ${s2} ${d2}`); }
+  assert.equal((D.run("duplexChart(true)").match(/data-v=/g) || []).length, 15); assert.doesNotMatch(D.run("duplexChart(true)").replace(/data-\w="[^"]*"/g, ""), /mismatch|errors|none|Down/i, "nothing given away");
+  assert.deepEqual(D.run("JSON.stringify(BUILT_IN.filter(c => /duplex mismatch/i.test(c.q + c.a) && /\\bslow/.test(c.a)).map(c => c.q))"), "[]", "a mismatch leaves the speed alone: say throughput, not a slow link"); assert.match(html, /speed still 100/);
+  const on = k => D.run(`BUILT_IN.filter(c => c.diag === '${k}').length`); assert.equal(on("duplex"), 4); assert.equal(on("duplexerr"), 4);
+  assert.equal(D.run("DIAG_BLANK.duplexerr"), undefined, "a covered table on a find the cause card would be a hint");
+});
+
 test("the fiber table agrees with the glossary and sits on every Day 2 fiber choice card", () => {
   const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "glossary.js", "cards.js"]), html = D.run("fiberChart()"), G = D.get("GLOSSARY");
   const keys = [...html.matchAll(/<b class="k">(\w+)<\/b>/g)].map(m => m[1]), v = [...html.matchAll(/<span class="cb \w+">([^<]+)<\/span>/g)].map(m => m[1]), rows = keys.map((k, i) => [k, v[i], v[i + 5], v[i + 10]]);

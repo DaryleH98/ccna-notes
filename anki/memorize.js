@@ -16,6 +16,7 @@ const MEMORIZE = [
     { t: "DHCP: Discover, Offer, Request, Ack (Discover and Request are broadcasts). Server UDP 67, client UDP 68.", cards: ["k39_1yd3ri3"],
       card: { day: 39, q: "Which UDP ports do a DHCP server and a DHCP client use?", a: "Server UDP 67, client UDP 68. A relay (ip helper-address) forwards the client's broadcast to the server's port 67." } },
     { t: "Copper UTP reaches 100 m. Beyond that, fiber.", cards: ["k9_12zuyt3"] },
+    { t: "One end 100/full, the other auto: link up, but the auto end runs 100 HALF. Half side: late collisions. Full side: CRC errors, runts.", cards: ["k9_by3jvs", "k9_1l3fmwt"] },
     { t: "2.4 GHz channels that do not overlap: 1, 6 and 11.", cards: ["k55_1svoixp"] },
   ] },
   { dom: 2, facts: [

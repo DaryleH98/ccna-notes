@@ -118,6 +118,14 @@ test("after a rating the next card starts right under the top bar, however far d
   await ctx.close();
 });
 
+test("speed and duplex card: tap to check, then the whole table; a find the cause card shows it only with the answer", async () => {
+  const { ctx, p } = await open(), go = q => p.evaluate(q => { cur = CARDS.find(c => c.q.startsWith(q)); flipped = false; render(); }, q);
+  await go("One side is set to 100 full"); await p.click(".work summary"); await p.click('.work [aria-label^="Row 3, SW2 duplex"]'); assert.equal(await p.textContent(".work .cb.stop"), "half");
+  await p.click("#show"); assert.match(await p.textContent(".diag .dx"), /100fullautoauto100halfUp, errors/); assert.ok(await p.$eval(".diag", e => e.scrollWidth <= e.clientWidth));
+  await go("A switch port shows late collisions"); assert.equal(await p.locator(".work, .dx").count(), 0); await p.click("#show"); assert.equal(await p.locator(".diag .dx").count(), 1);
+  await ctx.close();
+});
+
 test("fiber card: say the fiber, light and distance, tap to check, then the whole table with nm explained", async () => {
   const { ctx, p } = await open();
   await p.evaluate(() => { cur = CARDS.find(c => c.q.startsWith("A new 10G link has SFP+ SR")); flipped = false; render(); });
