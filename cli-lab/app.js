@@ -156,7 +156,7 @@ const rateKeys = sug => `<div class="rate">${RATES.map(([k, l, r]) => `<button c
 
 function termHTML(it) {
   const all = steps(it), memory = it.kind === "lab" && !ST.showSteps;
-  const hist = run.lines.map(l => `<span class="pr">${esc(l.p)}</span>${esc(l.v)}${l.canon ? `   <span class="dim">= ${esc(l.canon)}</span>` : ""}${l.out && l.out.length ? `\n<span class="devout${l.table ? "" : " devmsg"}">${esc(l.out.join("\n"))}</span>` : ""}${l.implicit ? `\n<span class="cmdinfo">! ${esc(l.implicit)}</span>` : ""}${l.info ? `\n<span class="cmdinfo">! ${esc(l.info.text)}${l.info.day ? ` (Day ${l.info.day})` : ""}</span>` : ""}`).join("\n");
+  const hist = run.lines.map(l => `<span class="pr">${esc(l.p)}</span>${esc(l.v)}${l.canon ? `   <span class="dim">= ${esc(l.canon)}</span>` : ""}${l.out && l.out.length ? `\n<span class="devout${l.table ? "" : " devmsg"}">${l.table ? wrapLines(l.out.join("\n")) : esc(l.out.join("\n"))}</span>` : ""}${l.implicit ? `\n<span class="cmdinfo">! ${esc(l.implicit)}</span>` : ""}${l.info ? `\n<span class="cmdinfo">! ${esc(l.info.text)}${l.info.day ? ` (Day ${l.info.day})` : ""}</span>` : ""}`).join("\n");
   const curP = run.done ? "" : all[run.step][0];
   const w = run.wrong, why = w && w.why;
   const iosErr = why && why.ios ? why.ios.map(l => `<span class="err">${esc(l.startsWith(" ") || l === "^" ? " ".repeat(curP.length) + l : l)}</span>`).join("\n") + "\n" : "";

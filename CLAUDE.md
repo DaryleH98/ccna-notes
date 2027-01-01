@@ -90,7 +90,8 @@ Guard: tests set up the state they check (put a multiple choice question first) 
 
 ### Measure before fixing
 The "black screen" looked like slow code, but Safari on a Mac painted in about 20 ms. The real cost was the iOS
-home screen app's cold start. Guard: the home page footer shows load timing, and a Safari timing test runs on GitHub.
+home screen app's cold start. Guard: the home page footer shows load timing, and a Safari timing test runs nightly on an iPhone simulator.
+The owner does not use Safari on a Mac: no job for it. WebKit tests phone sizes only; PC windows run in Chrome, Edge and Brave.
 
 ### A `$` in content is a pattern in String.replace
 An example containing a password hash (`$1$GEoW$...`) was passed as a replacement string, so `$1` pasted a second copy
@@ -368,3 +369,8 @@ tests/e2e/page-window.test.js does the same for every Anki card and exam questio
 PC layout rules (WIDE_CSS in tools/study-path.js, the end of both style.css files): 94% of the width from 1200; from 1500 the
 notes, home and quizzes stand in columns and an exhibit stands beside its question (.two). Text lines stay under 84ch. When the
 owner names one page that wastes space, check all of them: home, notes, Anki, CLI lab, exams, misses.
+
+### A count is not a pass
+On a phone held sideways the log lines in "See it on R1" ran past the edge. The sweep had printed them for weeks as "sideways
+scrolling: devex-t 95" and they were let through as normal. Only a table may run past the edge (wrapLines in core.js, .tl);
+the sweep now fails on a plain line cut off ("words cut off at the edge"). The phone sideways is 926 x 428: test it too.

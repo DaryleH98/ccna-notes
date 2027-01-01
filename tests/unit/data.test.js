@@ -212,7 +212,7 @@ test("every acronym in the notes pages is in the glossary, so tapping or hoverin
   for (const f of fs.readdirSync(ROOT).filter(f => /^day-\d\d-.*\.html$/.test(f))) {
     // the text notes-ac.js scans: not code, output, scripts, styles or diagrams
     // device output is skipped, as the page skips it: the pre, and its phone layout (div.devex-p), which comes just before it
-    const s = fs.readFileSync(path.join(ROOT, f), "utf8").replace(/<div class="devex-p">[\s\S]*?(?=<pre class="devex-t">)/g, " ").replace(/<(script|style|pre|code|svg)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ");
+    const s = fs.readFileSync(path.join(ROOT, f), "utf8").replace(/<div class="devex-p">[\s\S]*?(?=<pre class="devex-t wl">)/g, " ").replace(/<(script|style|pre|code|svg)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ");
     for (const m of s.matchAll(/(?<![A-Za-z0-9_\-:.])([A-Z][A-Z0-9]+)s?(?![A-Za-z0-9_])/g))
       if (!GLOSSARY[m[1]] && !NOT_ACRONYMS.has(m[1]) && !/\d/.test(m[1])) (miss[m[1]] = miss[m[1]] || []).push(f.slice(0, 6));
   }

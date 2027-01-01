@@ -121,7 +121,7 @@ function renderFormat(m, c, it, q, spec) {
     body = two(`<p class="muted small">${q.ticket ? "The fault is already configured. Find it with show commands, fix it, then check that the symptom is gone. You are graded on the devices when you press Next." : "Configure the device in the terminal. Check your work with show commands; your answer is graded on the device when you press Next."}</p>
       ${netHTML(q)}`,
       `${term.multi ? `<div class="devtabs" role="group" aria-label="Device">${term.devs.map(k => `<button class="devbtn${k === term.active ? " on" : ""}" data-dev="${esc(k)}" aria-pressed="${k === term.active}">${esc(k)}</button>`).join("")}</div>` : ""}
-      <div class="labterm"><pre class="termlog" id="termlog">${esc(term.log.join("\n"))}</pre><label class="termrow"><span class="termp" id="termp">${esc(term.prompt())}</span><input id="termin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></label></div>
+      <div class="labterm"><pre class="termlog wl" id="termlog">${wrapLines(term.log.join("\n"))}</pre><label class="termrow"><span class="termp" id="termp">${esc(term.prompt())}</span><input id="termin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></label></div>
       <p><button class="linkbtn" id="labreset">Start this lab again</button></p>`, "labq");
     ready = true;
   }
@@ -152,7 +152,7 @@ function renderFormat(m, c, it, q, spec) {
       const r = term.step(line);
       term.log.push(r.prompt + line, ...r.out);
       c.lab[it.id] = term.lines.slice(); saveEx();
-      log.textContent = term.log.join("\n"); fit(); log.scrollTop = log.scrollHeight; $("termp").textContent = term.prompt();
+      log.innerHTML = wrapLines(term.log.join("\n")); fit(); log.scrollTop = log.scrollHeight; $("termp").textContent = term.prompt();
     };
     m.querySelectorAll("[data-dev]").forEach(b => b.onclick = () => { term.use(b.dataset.dev); renderFormat(m, c, it, q, spec); });
     $("labreset").onclick = () => { if (!confirm("Start this lab again? What you typed is cleared.")) return; c.lab[it.id] = []; term = null; saveEx(); renderFormat(m, c, it, q, spec); };

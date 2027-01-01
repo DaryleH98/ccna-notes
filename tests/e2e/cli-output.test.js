@@ -16,7 +16,7 @@ test("a correct show command prints the device's output and what the command is 
   const out = await p.locator("#term .devout").textContent();
   assert.match(out, /Interface\s+IP-Address\s+OK\? Method Status\s+Protocol/); assert.match(out, /GigabitEthernet0\/0\s+10\.0\.12\.1/);
   assert.match(await p.locator("#term .cmdinfo").textContent(), /^! One line per interface[\s\S]*\(Day 7\)$/);
-  assert.ok(await p.locator("#term .devout").evaluate(e => getComputedStyle(e).whiteSpace === "pre"), "show output keeps its columns");
+  assert.ok(await p.locator("#term .devout").evaluate(e => { const rows = [...e.querySelectorAll(".tl")]; return rows.length === e.textContent.trim().split("\n").length && rows.every(r => getComputedStyle(r).whiteSpace === "pre" && r.getClientRects().length === 1); }), "every row of the table stays on one line, so its columns line up");
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
 

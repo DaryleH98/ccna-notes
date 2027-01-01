@@ -51,5 +51,5 @@ Real Safari runs through Apple's safaridriver, on a Mac only: `sudo safaridriver
 `npm run test:safari` (`SAFARI_SIMULATOR=1` drives Safari in an iPhone simulator instead).
 
 GitHub runs all of it on every push to main (`.github/workflows/tests.yml`): unit tests, the end to end suite in
-the five browsers above, and Safari on a Mac and in an iPhone simulator. A failing test shows as an annotation
+the five browsers above; Safari in an iPhone simulator runs nightly. A failing test shows as an annotation
 on the run's page.

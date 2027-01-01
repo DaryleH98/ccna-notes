@@ -47,7 +47,7 @@ test("Today: due counts come from the Anki and CLI lab progress on this device",
     localStorage.setItem("ccna_cli_v1", JSON.stringify({ items: { x: { due: past, i: 2 } } }));
   });
   await p.reload(); await p.waitForSelector("#today .plan");
-  assert.match(await p.textContent("#today .plan"), /2 Anki cards and 1 CLI drills due/);
+  assert.match(await p.textContent("#today .plan"), /2 Anki cards and 1 CLI drill due/);
   await ctx.close();
 });
 

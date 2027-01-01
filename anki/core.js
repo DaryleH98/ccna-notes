@@ -550,8 +550,10 @@ function abbrify(html) {
 // printed (the pre), and on a phone held upright, lines that wrap and each table row as named values (iostables.js
 // lists every table, with its columns set by hand). A drawing, or a table the list does not know, keeps the printed
 // layout only: it is never guessed at. The switch shows the printed layout on a phone too.
+// device output: a line whose columns are lined up with spaces stays whole (.tl); any other, such as a long log line, wraps (pre.wl)
+const wrapLines = t => String(t).split("\n").map(l => /\S {2,}\S|-{4,}|^ {12,}\S/.test(l) ? `<span class="tl">${esc(l)}</span>` : esc(l)).join("\n");
 function exhibitHTML(text, cls) {
-  const t = String(text == null ? "" : text), pre = c => `<pre class="${c}">${esc(t)}</pre>`;
+  const t = String(text == null ? "" : text), pre = c => `<pre class="${c}${/[\u2500-\u257f]/.test(t) ? "" : " wl"}">${/[\u2500-\u257f]/.test(t) ? esc(t) : wrapLines(t)}</pre>`;
   if (typeof IOSTABLES === "undefined" || /[\u2500-\u257f]/.test(t)) return pre(cls);
   const r = IOSTABLES.split(t.split("\n")); if (r.problems.length) return pre(cls);
   const phone = r.blocks.map(b => b.table ? `<div class="dt">${b.rows.map(row => `<div class="dr">${row.map((c, k) => c ? `<span class="dc"><i>${esc(b.table[k])}</i> ${esc(c)}</span>` : "").join("")}</div>`).join("")}</div>`

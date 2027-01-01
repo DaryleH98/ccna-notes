@@ -192,7 +192,7 @@ function nextDays(done) {
 function planToday(budget, ctx) {
   const steps = [];
   const due = (ctx.ankiDue || 0) + (ctx.cliDue || 0);
-  steps.push({ kind: "review", minutes: 15, title: due ? `Reviews: ${ctx.ankiDue || 0} Anki cards and ${ctx.cliDue || 0} CLI drills due` : "Reviews: nothing due. Do a short Cram in Anki",
+  steps.push({ kind: "review", minutes: 15, title: due ? `Reviews: ${ctx.ankiDue || 0} Anki card${ctx.ankiDue === 1 ? "" : "s"} and ${ctx.cliDue || 0} CLI drill${ctx.cliDue === 1 ? "" : "s"} due` : "Reviews: nothing due. Do a short Cram in Anki",
     note: "Keeps what you have learned from fading. On a busy day this alone counts.", links: [["anki/", "Open Anki"], ["cli-lab/", "Open CLI lab"]] });
   // the misses drill: questions from your own mistakes; a miss comes back the next day, so it belongs in every plan
   // on 15 minutes the plan stays one thing: the drill takes the review slot only when no reviews are due

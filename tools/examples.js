@@ -137,7 +137,7 @@ function text() {
     "    `<div class=\"dt\">${b.r.map(r => `<div class=\"dr\">${r.map((c, k) => c ? `<span class=\"dc\"><i>${h(b.h[k])}</i> ${h(c)}</span>` : \"\").join(\"\")}</div>`).join(\"\")}</div>`).join(\"\");\n" +
     "  return `<details class=\"devex\"${open ? \" open\" : \"\"}><summary>See it on ${h(e.dev)} <span class=\"devex-k\">(${h(e.kind)})</span>: ${h(e.title)}</summary>` +\n" +
     "    `<label class=\"devex-sw\"><input type=\"checkbox\"> As printed on the device</label><div class=\"devex-p\">${phone}</div>` +\n" +
-    "    `<pre class=\"devex-t\">${h(e.lines.join(\"\\n\"))}</pre>${e.note ? `<p class=\"devex-n\">${h(e.note)}</p>` : \"\"}</details>`;\n" +
+    "    `<pre class=\"devex-t wl\">${e.lines.map(l => /\\S {2,}\\S|-{4,}|^ {12,}\\S/.test(l) ? `<span class=\"tl\">${h(l)}</span>` : h(l)).join(\"\\n\")}</pre>${e.note ? `<p class=\"devex-n\">${h(e.note)}</p>` : \"\"}</details>`;\n" +
     "}\n" +
     "if (typeof module !== \"undefined\") module.exports = { DEVICE_EXAMPLES, EXAMPLES_BY_CARD, EXAMPLES_BY_DAY, exampleHTML };\n";
 }

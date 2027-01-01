@@ -52,6 +52,9 @@ function measure(root) {
       for (const [u, o] of ts.slice(i + 1)) if (Math.min(r.right, o.right) - Math.max(r.left, o.left) > 2 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 5) add("label on another label", t, where, t.textContent + " / " + u.textContent);
       for (const b of bs) if (Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 4 && (r.left < b.left + 1 || r.right > b.right - 1)) add("label across the edge of a box", t, where, t.textContent); }); }
   const hidden = [...root.querySelectorAll("*")].filter(e => /auto|scroll/.test(css(e).ox) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 2).map(name);
+  // words cut off at the edge: in output that scrolls sideways, only a table (columns lined up with spaces) may run past the edge
+  for (const e of root.querySelectorAll("pre")) { if (e.classList.contains("wide") /* the notes say "Swipe sideways" under these */ || e.clientWidth < 1 || css(e).ox === "visible" || e.scrollWidth <= e.clientWidth + 2) continue; const R = e.getBoundingClientRect().left + e.clientWidth, w = document.createTreeWalker(e, 4), g = document.createRange(); let t;
+    while ((t = w.nextNode())) { let at = 0; for (const l of t.data.split("\n")) { if (l.trim() && !/\S {2,}\S|-{4,}|^ {12,}\S|[\u2500-\u257f]/.test(e.textContent.split("\n").find(x => x.includes(l)) || l)) { g.setStart(t, at); g.setEnd(t, at + l.length); if (Math.max(...[...g.getClientRects()].map(x => x.right)) + e.scrollLeft > R + 2) add("words cut off at the edge", e, e.parentElement, l); } at += l.length + 1; } } }
   return { n, out, hidden };
 }
 

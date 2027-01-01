@@ -40,6 +40,13 @@ test("practice exams: Next is always in sight, and choosing or typing never move
   }));
 });
 
+test("moving to an answer with the Tab key never leaves it behind the pinned Next bar", async () => {
+  const { ctx, p } = await open("exam.html", 1380, 500);
+  await p.evaluate(() => { const q = EXAM_BANK.find(q => q.x && q.o.length >= 4); pick = []; draft = null; term = null; view = "q"; EX.current = { kind: "diag", startedAt: Date.now(), used: 0, idx: 0, lab: {}, items: [{ id: q.id, order: q.o.map((_, j) => j) }] }; render(); scrollTo(0, 0); });
+  for (const o of await p.$$("#exam .opt")) { await o.evaluate(e => { scrollTo(0, 0); e.scrollIntoView({ block: "nearest" }); }); const r = await p.evaluate(e => ({ o: e.getBoundingClientRect().bottom, n: document.querySelector(".qnav").getBoundingClientRect().top }), o); assert.ok(r.o <= r.n + 1, JSON.stringify(r)); }
+  await ctx.close();
+});
+
 test("on a wide screen the exhibit is beside its question, and the notes and the home page stand in columns", async () => {
   const { ctx, p } = await open("misses.html", 1897, 950);
   const beside = (a, b) => p.evaluate(([a, b]) => { const x = document.querySelector(a).getBoundingClientRect(), y = document.querySelector(b).getBoundingClientRect(); return y.left >= x.right - 1 && y.top < x.bottom; }, [a, b]);

@@ -1,5 +1,5 @@
 # Runs the test suite on every push to main, in every browser that matters for this site:
-# the iPhone (WebKit, the engine of every iPhone browser, and real Safari) and on a PC (Chrome, Edge, Brave).
+# the iPhone (WebKit, the engine of every iPhone browser) and on a PC (Chrome, Edge, Brave).
 name: Tests
 on:
   push:
@@ -50,27 +50,12 @@ jobs:
           esac
       - name: Run
         env: { BROWSER: "${{ matrix.browser }}" }
-        run: node --test --test-concurrency=1 --test-timeout=180000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/e2e/*.test.js"
+        # WebKit stands for the iPhone: the files that only test PC windows run in the PC browsers (the owner has no Mac)
+        run: |
+          files=$(ls tests/e2e/*.test.js); if [ "$BROWSER" = webkit ]; then files=$(echo "$files" | grep -vE "/(edges-pc|cli-window|page-window)"); fi
+          node --test --test-concurrency=1 --test-timeout=180000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap $files
       - if: failure()
         run: node tests/lib/annotate.js results.tap ${{ matrix.browser }}
 
-  # Safari on a Mac runs on every push. The iPhone simulator runs nightly in iphone.yml: GitHub's Mac machines are often
-  # short, and a simulator job that never got a machine turned every push red though no test had failed.
-  safari:
-    name: Safari (${{ matrix.where }})
-    runs-on: macos-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        where: [mac]
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - run: npm ci --no-audit --no-fund
-      - run: sudo safaridriver --enable
-      - name: Run
-        run: node --test --test-concurrency=1 --test-timeout=180000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=results.tap "tests/safari/*.test.js"
-      - if: failure()
-        run: node tests/lib/annotate.js results.tap safari-${{ matrix.where }}
+  # No Safari on a Mac: the owner does not use it. Real Safari on an iPhone simulator runs in iphone.yml (GitHub's Mac machines
+  # are often short, and a job that never got one turned every push red though no test had failed).

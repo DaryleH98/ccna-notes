@@ -1,6 +1,6 @@
 # Safari on an iPhone simulator, nightly and on demand (Actions, "Safari on iPhone", Run workflow).
 # It is kept out of the push workflow because GitHub often has no free Mac for it: a run that never got a machine
-# shows here, under its own name, instead of turning a push red. Safari on a Mac and WebKit still run on every push.
+# shows here, under its own name, instead of turning a push red. WebKit still runs on every push.
 name: Safari on iPhone
 on:
   schedule:

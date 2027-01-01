@@ -180,7 +180,7 @@ table.schart td.col{background:rgba(127,127,127,.16);font-weight:700}table.schar
 .ladder span.below{opacity:.9}.ladder span.hi{background:var(--accent);color:#fff;border-color:var(--accent);opacity:1;font-weight:700}
 ul.formulas{margin:4px 0 0;padding-left:18px;font-size:.88rem}ul.formulas li{margin:2px 0}
 /* what the device prints back after a correct line */
-.term .devout{color:var(--termink);opacity:.82;white-space:pre;word-break:normal}   /* keep show output in columns; the terminal scrolls sideways */
+.term .devout{color:var(--termink);opacity:.82;white-space:pre-wrap;word-break:break-word}.term .tl{white-space:pre;word-break:normal}   /* tables keep their columns and the terminal scrolls sideways; a log line among them wraps */
 .term .devout.devmsg{white-space:pre-wrap;word-break:break-word}   /* log messages wrap (not .wrap: that is the page layout class) */
 /* what the command does: an IOS style comment under it */
 .term .cmdinfo{color:#8fd3b0;font-style:italic;white-space:pre-wrap;word-break:break-word}
@@ -262,8 +262,10 @@ table.bits.nib td.sep{border-left:3px solid var(--ink)}table.bits.nib td[colspan
 /* CLI lab on a PC: the rating buttons stay in sight when a drill is done; once a fault is named, the options you did not pick make room for the fix */
 @media (hover:hover) and (pointer:fine){body.clilab .finish{position:sticky;bottom:0;z-index:5;padding:8px 0;background:var(--bg)}body.clilab .opts.picked .opt:not(.right):not(.wrong){display:none}}
 /* Anki on a PC: the answer on the left, its example and study guide on the right; the rating buttons stay in sight */
-@media (min-width:1500px){#card .a{display:block;columns:2;column-gap:28px}#card .a>*{break-inside:avoid;margin:0 0 14px}#card .a>.diag{break-inside:auto}#card .a>.diag>*>*{break-inside:avoid}}@media (hover:hover) and (pointer:fine){body:not(.clilab) #stage>.rate{position:sticky;bottom:0;z-index:5;padding:8px 0;background:var(--bg)}}
+@media (min-width:1500px){#card .a{display:block;columns:2;column-gap:28px}#card .a>*{break-inside:avoid;margin:0 0 14px}#card .a>.diag{break-inside:auto}#card .a>.diag>*>*{break-inside:avoid}}@media (hover:hover) and (pointer:fine){html:has(#stage .rate){scroll-padding-bottom:90px}body:not(.clilab) #stage>.rate{position:sticky;bottom:0;z-index:5;padding:8px 0;background:var(--bg)}}
 /* A PC opens on the card: the filters stand beside the buttons, and the tracker, progress and title come after the card */
 @media (min-width:960px){.wrap{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,3fr);padding-top:14px}.wrap>*{grid-column:1/-1;min-width:0;order:7}.wrap>.picker{order:2;grid-column:1}.wrap>.bar{order:3;grid-column:2}.wrap>.picker[open],.wrap>.picker[open]+.bar{grid-column:1/-1}.wrap>#stage{order:4}.wrap>#cotd{order:5}.wrap>#tracker{order:6}.wrap>#tracker:has(.tkwarn){order:1}.wrap>header{order:8}}
 /* subnetting steps run across the width in columns */
 @media (min-width:1500px){#card .a:has(.math){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);columns:auto;gap:8px 28px;align-items:start}#card .a:has(.math)>*{margin:0}#card .a>.math{order:2;grid-column:1/-1}#card .math .msteps{line-height:1.4}#card:has(.math){padding-block:14px}#card .math .msteps{columns:3;column-gap:28px}#card .math .msteps>li{break-inside:avoid}}
+/* a phone on its side: the full width, and device output whose long log lines wrap while its tables keep their columns */
+pre.wl.wl{white-space:pre-wrap;overflow-wrap:anywhere}pre.wl .tl{white-space:pre}@media (min-width:821px) and (max-width:959px){.wrap,.appnav{max-width:none}}

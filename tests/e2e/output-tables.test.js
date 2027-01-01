@@ -23,7 +23,7 @@ test("Anki: the SVI card reads as named values on a phone, and as printed it sho
     assert.match(lines[0], /^Interface\s+IP-Address\s+OK\? Method Status\s+Protocol$/);
     assert.match(lines[1], /^Vlan20\s+10\.2\.2\.1\s+YES manual up\s+down$/);
     assert.equal(lines[0].indexOf("Status"), lines[1].indexOf("up"), "Status lines up over its column");
-    assert.equal(await box.evaluate(e => getComputedStyle(e).whiteSpace), "pre", "rows never wrap");
+    assert.ok(await box.evaluate(e => { const rows = [...e.querySelectorAll(".tl")]; return rows.length >= 2 && rows.every(r => getComputedStyle(r).whiteSpace === "pre" && r.getClientRects().length === 1); }), "rows never wrap");
     assert.ok(await box.evaluate(e => e.scrollWidth > e.clientWidth), "the table scrolls sideways inside the box");
     assert.ok(await env.overflow(p) <= 0, `${scheme}: page wider than the phone`);
     await ctx.close();
