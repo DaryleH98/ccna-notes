@@ -9,7 +9,7 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - Nothing reaches main until all three pass: `npm run -s test:unit`, `npm run -s test:e2e`, `BROWSER=msedge npm run -s test:e2e`.
 - Run `npm run -s build` before the tests. Never edit files while a suite is running.
 - Run e2e files one at a time (`--test-concurrency=1`). Passing the same file twice ran them in parallel and stalled the run.
-  The Chromium and Edge runs can go side by side: each picks its own port.
+  The Chromium and Edge runs can go side by side: each picks its own port. So can halves of one browser's files.
 - Files under anki/ and cli-lab/ are mostly CRLF. Edit them with a tool that keeps line endings.
 - core.js, style.css, glossary.js, objectives.js, modes.js and examples.js must stay identical in anki/ and cli-lab/.
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
@@ -288,9 +288,18 @@ whose screen showed the router Active. Putting the proof on the screen exposed f
 port for every root, an EtherChannel was missing from show spanning-tree, no ipv6 route removed nothing, and ping with a
 source did not name it. Guard: tests/unit/examples-explicit.test.js keeps a fingerprint of each example as read, so a new or
 changed one fails until it is read again; the faults are pinned in tests/unit/ios-behaviors.test.js.
+Repeated in the CLI lab: read the same way, its 105 output and fault drills had answers the screen did not prove (EXSTART
+with no MTU shown, what the far switch was set to, a NAT fault with two possible answers), two screens no router prints
+(O E2 for a default route, an address shown as configured and refused at once), and 46 with no command line. Guard: the same
+fingerprints for drills (node tools/reviewed.js drills), and each screen starts with its prompt and command unless that would
+give the answer away. A drill's id comes from its screen and question, so set its old id when either changes.
 
 ### Change the model, then check who drew it
 The first cabling given to SW1, SW2 and SW3 suited one example and contradicted the drawings of labs 20 and 21, where a cost
 on SW3's G0/1 must move its root port. Every test passed; only looking at the labs showed it. Guard: lab 21's outcome is a
 row in tests/unit/ios-behaviors.test.js. After changing how the simulator is wired, compare it with the lab drawings
 (tools/labnets.js) and replay the labs that use it.
+
+### Dates hide bugs until the calendar turns
+Backups were named 2027-1-1, not 2027-01-01, and the test had passed on every day with two digits. Guard: a unit test with
+fixed dates (January 5). Test anything made from today's date with a one digit month and day, never only with today.

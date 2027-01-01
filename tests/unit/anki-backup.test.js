@@ -75,3 +75,8 @@ test("Back goes back in history when you came from this site, and to the notes h
   assert.equal(goBack({ referrer: "https://google.com/" }, loc2, hist(5)), "../", "from another site, the home page, not back to that site");
   assert.equal(backs, 1);
 });
+
+test("a saved file's date has two digits for the month and the day, so files sort by date", () => {
+  const L = require("../lib/load").load("anki", ["core.js"]);   // found on January 1: 2027-1-1
+  assert.equal(L.run("fileDate(new Date(2027, 0, 5))"), "2027-01-05"); assert.equal(L.run("fileDate(new Date(2027, 10, 25))"), "2027-11-25");
+});

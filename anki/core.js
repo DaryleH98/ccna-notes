@@ -28,6 +28,8 @@ const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const $ = id => document.getElementById(id);
 const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+// the date in a saved file's name, always 2027-01-05, so the files sort by date (todayKey is not padded, and the daily count is stored under it)
+const fileDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /* storage: one object per app, plus the course tracker shared by both apps on the same site */
 function store(key, fallback) {
@@ -303,7 +305,7 @@ function saveFile(name, obj, done) {
   navigator.share({ files: [file], title: name }).then(() => { if (done) done("shared"); }, e => { if (!e || e.name !== "AbortError") download(); });   // cancelled: nothing saved
 }
 function exportProgress(key, name) {
-  saveFile(name + "-" + todayKey() + ".json", { app: key, at: new Date().toISOString(), data: localStorage.getItem(key), tracker: localStorage.getItem(TRACK_KEY) });
+  saveFile(name + "-" + fileDate() + ".json", { app: key, at: new Date().toISOString(), data: localStorage.getItem(key), tracker: localStorage.getItem(TRACK_KEY) });
 }
 // restore a full backup, or one app's file; ask first when what is here is newer than the file
 function importProgress(key, file, done) {
@@ -331,7 +333,7 @@ function mountBackup(after) {
   const box = document.createElement("div"); box.className = "backupbox"; after.insertAdjacentElement("afterend", box);
   const draw = () => {
     box.innerHTML = backupPanelHTML();
-    box.querySelector("#backupall").onclick = () => saveFile(`ccna-backup-${todayKey()}.json`, backupAll(), () => { try { localStorage.setItem(BACKUP_AT, String(Date.now())); } catch (e) { } draw(); });
+    box.querySelector("#backupall").onclick = () => saveFile(`ccna-backup-${fileDate()}.json`, backupAll(), () => { try { localStorage.setItem(BACKUP_AT, String(Date.now())); } catch (e) { } draw(); });
     box.querySelector("#restoreall").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(BACKUP_FMT, f, () => location.reload()); };
   };
   draw(); return box;

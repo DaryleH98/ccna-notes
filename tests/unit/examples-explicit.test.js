@@ -74,3 +74,13 @@ test("an address or MAC the note relies on is on the screen, or the note says wh
     for (const a of new Set(said.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b|\b[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}\b/gi) || [])) { n++; if (!scr.includes(a.toLowerCase()) && !origin.includes(a) && !NOT_ON_SCREEN.has(k + " " + a)) miss.push(`${k}: ${a}`); } }
   assert.ok(n > 40, `read ${n} addresses`); assert.deepEqual(miss, []);
 });
+
+test("every output and fault drill was read the same way, and its screen says which device and command it is", () => {
+  const ITEMS = JSON.parse(load("cli-lab", ["core.js", "match.js", "drills.js"]).run(`JSON.stringify(ITEMS.filter(i => i.x).map(i => [i.day + " " + i.kind + " " + (i.kind === "fault" ? i.task : i.q), [i.x, i.q, i.sym || "", ...i.o, i.c, i.why].join("\\n"), i.x]))`));
+  const was = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "reviewed-drills.json"), "utf8")), fp = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+  assert.ok(ITEMS.length >= 105, `read ${ITEMS.length} drills`);
+  assert.deepEqual(ITEMS.filter(([k, v]) => was[k] !== fp(v)).map(([k]) => k), [], "could a beginner reach the answer from this screen, and is it the only one that fits? Then: node tools/reviewed.js drills");
+  // not a command's output (log lines, a capture, JSON, a prompt), or naming the command would give the answer away
+  const BARE = /^(\*?[A-Z][a-z]{2} \d|%|1 |HTTP|\{|PLAY|Agent|Prompt options|Neighbor ID[^\n]*Interface ID)/;
+  assert.deepEqual(ITEMS.filter(([, , x]) => !/^(\S*[#>]|\$ |[A-Z]:\\)/m.test(x) && !BARE.test(x.trim())).map(([k]) => k), [], "start the screen with the prompt and the command");
+});

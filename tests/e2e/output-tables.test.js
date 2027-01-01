@@ -36,7 +36,7 @@ test("CLI lab: the up/down drill shows the full header and row", async () => {
   await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card");
   await p.evaluate(() => practice(ITEMS.find(i => i.kind === "output" && i.q === "What does up/down mean?")));
   const text = await p.locator("#stage pre.out").first().textContent();
-  assert.match(text, /^Interface\s+IP-Address\s+OK\? Method Status\s+Protocol\nSerial0\/0\/0\s+10\.9\.9\.1\s+YES manual up\s+down$/);
+  assert.match(text, /^R1#show ip interface brief \| include Interface\|Serial\nInterface\s+IP-Address\s+OK\? Method Status\s+Protocol\nSerial0\/0\/0\s+10\.9\.9\.1\s+YES manual up\s+down$/);
   assert.ok(await env.overflow(p) <= 0);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
