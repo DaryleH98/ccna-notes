@@ -108,7 +108,7 @@ test("restoring a full backup puts every app's data back", async () => {
   const { ctx, p } = await ankiOpen();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rb-")), f = path.join(dir, "all.json");
   fs.writeFileSync(f, JSON.stringify({ app: "ccna_all_v1", at: new Date().toISOString(), data: { ccna_cli_v1: JSON.stringify({ items: { restored: { r: 3 } } }), jitl_tracker_v1: JSON.stringify({ done: 12, daySet: true }), "not.ours": "x" } }));
-  await Promise.all([p.waitForNavigation(), p.setInputFiles("#restoreall", f)]);
+  await p.setInputFiles("#restoreall", f); await p.waitForSelector("#bk-yes"); await Promise.all([p.waitForNavigation(), p.click("#bk-yes")]);
   assert.ok(JSON.parse(await p.evaluate(() => localStorage.getItem("ccna_cli_v1"))).items.restored, "the CLI lab's progress, restored from the Anki page");
   assert.equal(JSON.parse(await p.evaluate(() => localStorage.getItem("jitl_tracker_v1"))).done, 12);
   assert.equal(await p.evaluate(() => localStorage.getItem("not.ours")), null, "a key that is not ours is not written");

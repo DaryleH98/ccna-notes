@@ -134,30 +134,18 @@ test("the course day survives lost localStorage (the iPhone app closing too fast
   await ctx.close();
 });
 
-test("export then import brings progress back after a reset", async () => {
+test("a backup brings progress back after a reset", async () => {
   const { ctx, p } = await open();
   await p.click("#show"); await p.click('[data-r="3"]');
   const id = Object.keys((await saved(p)).cards)[0];
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#export")]);
-  const file = await dl.path(); const j = JSON.parse(fs.readFileSync(file, "utf8"));
-  assert.equal(j.app, "ccna_anki_v1"); assert.ok(JSON.parse(j.data).cards[id]);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#backupall")]);
+  const file = await dl.path(); assert.ok(JSON.parse(JSON.parse(fs.readFileSync(file, "utf8")).data.ccna_anki_v1).cards[id]);
   await p.click("#reset"); await p.click("#reset-yes");
   assert.equal(Object.keys((await saved(p)).cards).length, 0);
-  // the reset is newer than the file, so the app asks before replacing it: answer Yes, as you would after a deliberate reset
-  const asked = []; p.on("dialog", d => { asked.push(d.message()); d.accept(); });
-  await Promise.all([p.waitForNavigation(), p.setInputFiles("#import", file)]);
-  assert.match(asked.join(), /your progress here is newer/);
+  await p.setInputFiles("#restoreall", file); await p.waitForSelector("#bk-yes"); assert.match(await p.textContent(".bk-ask"), /Anki cards studied10/);
+  await Promise.all([p.waitForNavigation(), p.click("#bk-yes")]);
   await p.waitForSelector("#stage .card");
   assert.ok((await saved(p)).cards[id], "progress restored from the file");
-  await ctx.close();
-});
-
-test("importing the CLI lab's backup into Anki is refused", async () => {
-  const { ctx, p } = await open();
-  const msgs = []; p.on("dialog", d => { msgs.push(d.message()); d.dismiss(); });
-  await p.setInputFiles("#import", { name: "x.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "ccna_cli_v1", data: "{}" })) });
-  await p.waitForTimeout(300);
-  assert.match(msgs.join(), /other app/);
   await ctx.close();
 });
 

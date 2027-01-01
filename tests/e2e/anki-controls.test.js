@@ -79,7 +79,7 @@ test("JITL decks: a deck file is imported, a wrong file is refused, and Remove a
   await ctx.close();
 });
 
-test("reset asks first; export saves the deck's progress as a file", async () => {
+test("reset asks first; the backup is saved as a dated file", async () => {
   const { ctx, p } = await open();
   await p.evaluate(() => { ST.cards = { x: { r: 3, t: Date.now() } }; save(); });
   await p.evaluate(() => document.getElementById("reset").click());
@@ -87,7 +87,7 @@ test("reset asks first; export saves the deck's progress as a file", async () =>
   assert.equal(Object.keys((await saved(p)).cards).length, 1);
   await p.evaluate(() => document.getElementById("reset-yes").click());
   assert.equal(Object.keys((await saved(p)).cards).length, 0);
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.evaluate(() => document.getElementById("export").click())]);
-  assert.match(dl.suggestedFilename(), /^ccna-anki-progress-\d{4}-\d{2}-\d{2}\.json$/);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.evaluate(() => document.getElementById("backupall").click())]);
+  assert.match(dl.suggestedFilename(), /^ccna-backup-\d{4}-\d{2}-\d{2}\.json$/);
   await ctx.close();
 });

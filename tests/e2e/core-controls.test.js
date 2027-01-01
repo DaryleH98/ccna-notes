@@ -44,22 +44,22 @@ test("Ask Claude with no clipboard: the text is shown to copy by hand, already o
   await ctx.close();
 });
 
-test("importing progress: a file from another app or from none is refused; an older backup asks before replacing newer progress", async () => {
-  const { ctx, p } = await open();
+test("the CLI lab's Import: a file from another app or from none is refused; an older backup asks before replacing newer progress", async () => {
+  const { ctx, p } = await open(); await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#stage .card");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bk-")), file = (n, o) => { const f = path.join(dir, n); fs.writeFileSync(f, JSON.stringify(o)); return f; };
   let said = [];
   p.on("dialog", d => { said.push(d.message()); d.type() === "confirm" ? d.dismiss() : d.accept(); });
-  await p.setInputFiles("#import", file("cli.json", { app: "ccna_cli_v1", at: new Date().toISOString(), data: "{}" }));
+  await p.setInputFiles("#import", file("anki.json", { app: "ccna_anki_v1", at: new Date().toISOString(), data: "{}" }));
   await p.waitForTimeout(400);
-  assert.match(said.join("\n"), /This backup is from the other app\. Use Restore a backup, or that app's Import\./);
+  assert.match(said.join("\n"), /This backup is from the other app\. Use Restore in the Backup panel, or that app's Import\./);
   await p.setInputFiles("#import", file("x.json", { hello: 1 }));
   await p.waitForTimeout(400);
   assert.match(said.join("\n"), /This is not a backup from these apps\./);
-  await p.evaluate(() => { ST.cards = { keep: { r: 3, t: Date.now() } }; save(); });
-  await p.setInputFiles("#import", file("old.json", { app: "ccna_anki_v1", at: "2020-01-02T00:00:00Z", data: JSON.stringify({ cards: {} }) }));
+  await p.evaluate(() => { ST.items = { keep: { r: 3, t: Date.now() } }; save(); });
+  await p.setInputFiles("#import", file("old.json", { app: "ccna_cli_v1", at: "2020-01-02T00:00:00Z", data: JSON.stringify({ items: {} }) }));
   await p.waitForTimeout(400);
   assert.match(said.join("\n"), /This backup is from Jan 2, 2020; your progress here is newer \(.+\)\. Replace it\?/);
-  assert.ok(JSON.parse(await p.evaluate(() => localStorage.getItem("ccna_anki_v1"))).cards.keep, "kept: you said no");
+  assert.ok(JSON.parse(await p.evaluate(() => localStorage.getItem("ccna_cli_v1"))).items.keep, "kept: you said no");
   fs.rmSync(dir, { recursive: true, force: true });
   await ctx.close();
 });

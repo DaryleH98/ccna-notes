@@ -102,3 +102,18 @@ test("the AD card: covered distances on the question side, the full table on the
   await p.click("#show"); assert.match(await p.textContent(".diag .ad"), /Static1/); assert.ok(await p.$eval(".diag", e => e.scrollWidth <= e.clientWidth));
   await ctx.close();
 });
+
+test("after a rating the next card starts right under the top bar, however far down you were, also with the taller Home Screen bar", async () => {
+  const { ctx, p } = await open();
+  for (const inset of [0, 47]) {   // the status area an iPhone adds to the bar in a Home Screen app
+    await p.evaluate(h => { document.querySelector(".appnav").parentElement.style.paddingTop = h + "px"; for (const d of Object.keys(DAYS)) ST.sel[d] = true; build(); scrollTo(0, 0); }, inset);
+    assert.equal(await p.evaluate(() => scrollY), 0, "opening Anki does not move the page");
+    for (const act of ["rate", "rate", "undo", "rate"]) {
+      if (act === "rate") { await p.click("#show"); await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.evaluate(() => document.querySelector('[data-r="3"]').click()); }
+      else { await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.evaluate(() => document.querySelector("#undo").click()); }
+      const gap = await p.evaluate(() => document.querySelector("#card").getBoundingClientRect().top - document.querySelector(".appnav").parentElement.getBoundingClientRect().bottom);
+      assert.ok(gap >= 4 && gap <= 24, `${act}, bar +${inset}: the card is ${gap} px below the bar`); assert.equal(await p.locator("#show").count(), 1);
+    }
+  }
+  await ctx.close();
+});

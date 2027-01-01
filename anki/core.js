@@ -307,36 +307,64 @@ function saveFile(name, obj, done) {
 function exportProgress(key, name) {
   saveFile(name + "-" + fileDate() + ".json", { app: key, at: new Date().toISOString(), data: localStorage.getItem(key), tracker: localStorage.getItem(TRACK_KEY) });
 }
-// restore a full backup, or one app's file; ask first when what is here is newer than the file
+// what a backup file holds, as [key, text] pairs; throws when it is not a backup or is damaged
+function readBackup(text, key) {
+  let o; try { o = JSON.parse(text); } catch (e) { throw new Error("This is not a backup from these apps."); }
+  const when = Date.parse(o && o.at) || 0; let put = [];
+  if (o && o.app === BACKUP_FMT && o.data && typeof o.data === "object") put = Object.entries(o.data).filter(([k, v]) => backupKey(k) && typeof v === "string");
+  else if (o && APP_KEYS.includes(o.app) && (o.app === key || key === BACKUP_FMT)) { put = [[o.app, o.data]]; if (o.tracker) put.push([TRACK_KEY, o.tracker]); }
+  else if (o && APP_KEYS.includes(o.app)) throw new Error("This backup is from the other app. Use Restore in the Backup panel, or that app's Import.");
+  else throw new Error("This is not a backup from these apps.");
+  if (!put.length) throw new Error("This backup is empty.");
+  for (const [k, v] of put) if (APP_KEYS.includes(k)) { let ok = false; try { const x = JSON.parse(v); ok = !!x && typeof x === "object"; } catch (e) { } if (!ok) throw new Error("This backup file is damaged, so nothing was changed."); }
+  return { when, put };
+}
+// one app's file (the CLI lab's Import); ask first when what is here is newer than the file
 function importProgress(key, file, done) {
   file.text().then(t => {
-    const o = JSON.parse(t), when = Date.parse(o.at) || 0;
-    let put = [];
-    if (o.app === BACKUP_FMT && o.data && typeof o.data === "object") put = Object.entries(o.data).filter(([k, v]) => backupKey(k) && typeof v === "string");
-    else if (APP_KEYS.includes(o.app) && (o.app === key || key === BACKUP_FMT)) { put = [[o.app, o.data]]; if (o.tracker) put.push([TRACK_KEY, o.tracker]); }
-    else if (APP_KEYS.includes(o.app)) throw new Error("This backup is from the other app. Use Restore a backup, or that app's Import.");
-    else throw new Error("This is not a backup from these apps.");
-    const mine = newestLocal(put.map(([k]) => k));
+    const { when, put } = readBackup(t, key), mine = newestLocal(put.map(([k]) => k));
     if (when && mine > when && !confirm(`This backup is from ${fmtDay(when)}; your progress here is newer (${fmtDay(mine)}). Replace it?`)) return;
     for (const [k, v] of put) putRaw(k, v);
     done();
   }).catch(e => alert("Couldn't import: " + e.message));
 }
-function backupPanelHTML() {
-  const at = +localStorage.getItem(BACKUP_AT) || 0, d = at ? Math.floor((Date.now() - at) / 864e5) : null;
-  return `<div class="backup"><button class="btn small" id="backupall" type="button">Back up everything</button><label class="btn small">Restore a backup<input type="file" id="restoreall" accept=".json,application/json" hidden></label>` +
-    `<span class="backupage${d == null || d >= 7 ? " stale" : ""}">${d == null ? "No full backup yet" : d === 0 ? "Last full backup: today" : `Last full backup: ${d} day${d > 1 ? "s" : ""} ago`}</span></div>`;
+// the lines of the restore preview: how much of each app the file has, and how much is here now
+const BACKUP_ROWS = [["ccna_anki_v1", "Anki cards studied", o => Object.keys(o.cards || {}).length], ["ccna_cli_v1", "CLI drills done", o => Object.keys(o.items || {}).length], ["ccna_exam_v1", "Exams taken", o => (o.history || []).length], [TRACK_KEY, "Course day", o => o.done || 0]];
+const countIn = (json, f) => { try { return f(JSON.parse(json) || {}); } catch (e) { return 0; } };
+function restorePreview({ when, put }) {
+  const keys = put.map(([k]) => k), has = Object.fromEntries(put), mine = newestLocal(keys), newer = when && mine > when;
+  const rows = BACKUP_ROWS.filter(([k]) => k in has).map(([k, name, f]) => `<span>${name}</span><b>${countIn(has[k], f)}</b><b>${countIn(localStorage.getItem(k), f)}</b>`).join("");
+  return `<div class="bk-ask" role="group" aria-label="Restore this backup?"><h4>Restore this backup?</h4><p>${when ? `Saved ${fmtDay(when)}.` : "The file has no date."} It replaces what is on this device.</p>` +
+    (rows ? `<div class="bk-rows"><i></i><i>In the file</i><i>Here now</i>${rows}</div>` : "") +
+    (newer ? `<p class="bk-warn">Your progress here is newer (${fmtDay(mine)}). Restoring loses it.</p>` : "") +
+    `<div class="bk-b"><button class="btn" id="bk-no" type="button">Cancel</button><button class="btn primary" id="bk-yes" type="button">Restore</button></div></div>`;
 }
-// a self contained backup panel after an element (Anki, CLI lab, the notes home page)
-function mountBackup(after) {
+const backupAge = () => { const at = +localStorage.getItem(BACKUP_AT) || 0; return at ? Math.max(0, Math.floor((Date.now() - at) / 864e5)) : null; };
+const backupStale = () => { const d = backupAge(); return d == null || d >= 7; };
+function backupPanelHTML() {
+  const d = backupAge();
+  return `<section class="backup" aria-label="Backup"><div class="bk-h"><h3>Backup</h3><span class="backupage${backupStale() ? " stale" : ""}">${d == null ? "No backup yet" : d === 0 ? "Last backup: today" : `Last backup: ${d} day${d > 1 ? "s" : ""} ago`}</span></div>` +
+    `<div class="bk-b"><button class="btn primary" id="backupall" type="button">Back up now</button><label class="btn">Restore<input type="file" id="restoreall" accept=".json,application/json" class="bk-file"></label></div><div class="bk-say" role="status"></div>` +
+    `<p class="bk-note">One file with everything: Anki, CLI lab, exams, misses, notes and your course day. On an iPhone, choose Save to Files.</p></section>`;
+}
+// a self contained backup panel after an element (Anki, CLI lab, the notes home page); changed() runs when its state changes
+function mountBackup(after, changed) {
   if (!after) return null;
   const box = document.createElement("div"); box.className = "backupbox"; after.insertAdjacentElement("afterend", box);
+  const say = html => { box.querySelector(".bk-say").innerHTML = html; };
   const draw = () => {
-    box.innerHTML = backupPanelHTML();
+    box.innerHTML = backupPanelHTML(); if (changed) changed(backupStale());
     box.querySelector("#backupall").onclick = () => saveFile(`ccna-backup-${fileDate()}.json`, backupAll(), () => { try { localStorage.setItem(BACKUP_AT, String(Date.now())); } catch (e) { } draw(); });
-    box.querySelector("#restoreall").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(BACKUP_FMT, f, () => location.reload()); };
+    box.querySelector("#restoreall").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+      f.text().then(t => { const b = readBackup(t, BACKUP_FMT); say(restorePreview(b));
+        box.querySelector("#bk-no").onclick = () => { say(""); box.querySelector("#restoreall").focus(); };
+        box.querySelector("#bk-yes").onclick = () => { for (const [k, v] of b.put) putRaw(k, v); try { sessionStorage.setItem("ccna-restore-done", "1"); } catch (e) { } location.reload(); };
+        box.querySelector("#bk-yes").scrollIntoView({ block: "nearest" });
+      }).catch(err => say(`<p class="bk-warn">${esc(err.message)}</p>`)); };
   };
-  draw(); return box;
+  draw();
+  try { if (sessionStorage.getItem("ccna-restore-done")) { sessionStorage.removeItem("ccna-restore-done"); say('<p class="bk-ok">Backup restored.</p>'); box.scrollIntoView({ block: "center" }); } } catch (e) { }
+  return box;
 }
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 

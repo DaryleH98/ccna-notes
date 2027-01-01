@@ -47,6 +47,8 @@ function build() {
   else queue = studySelect(p, id => S(id), now(), newLeft());
   next();
 }
+// put the card right under the top bar, whose height depends on the phone (a Home Screen app adds the status area)
+function toCard() { const bar = document.querySelector(".appnav").parentElement.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, window.scrollY + $("stage").getBoundingClientRect().top - bar.height - 12), behavior: "instant" }); }
 function next() { cur = queue.shift() || null; flipped = false; chart = false; render(); }
 function rate(r) {
   if (!cur || !flipped) return;
@@ -60,13 +62,13 @@ function rate(r) {
   noteStudy(renderTop);
   if (mode === "cram") { cramMark(ST, cur.id, r); save(); }
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);   // like Anki: a missed card comes back a few cards later
-  next();
+  next(); toCard();
 }
 function undo() {
   const u = ST.undo; if (!u) return;
   if (u.prev) ST.cards[u.id] = u.prev; else { delete ST.cards[u.id]; ST.newLog = logNew(ST.newLog, todayKey(), -1); }
   delete ST.undo; save();
-  const c = CARDS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); cur = c; flipped = false; render();
+  const c = CARDS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); cur = c; flipped = false; render(); toCard();
 }
 
 /* render */
@@ -125,8 +127,8 @@ function render() {
     const p = pool(), upcoming = p.filter(c => S(c.id)).map(c => S(c.id).due).sort((a, b) => a - b)[0];
     st.innerHTML = `<div class="card done"><h2>${p.length ? "Done for now" : "Pick a day to start"}</h2><p class="foot">${p.length ? (upcoming ? `Next card is due ${new Date(upcoming).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. ` : "") + (newLeft() === 0 ? (newPerDay() === 0 ? `New ones a day is set to 0, so only reviews appear (change it at the bottom). ` : `You have studied today's ${newPerDay()} new ones (change it at the bottom). `) : "") + "Cram for another pass anyway, or check today's results." : "Open the day picker above."}</p>${p.length ? `<div class="row"><button class="btn primary" id="again">Cram ${cramDays()}</button><button class="btn" id="totoday">Today's results</button></div>${keepStudyingHTML(moreNew(p, id => S(id), 10).length, reviewAhead(p, id => S(id), now(), 10).length)}` : ""}</div>`;
     const b = $("again"); if (b) { b.onclick = () => setMode("cram"); $("totoday").onclick = () => setMode("today"); }
-    const mn = $("morenew"); if (mn) mn.onclick = () => { queue = moreNew(p, id => S(id), 10); next(); };
-    const ah = $("ahead"); if (ah) ah.onclick = () => { queue = reviewAhead(p, id => S(id), now(), 10); next(); };
+    const mn = $("morenew"); if (mn) mn.onclick = () => { queue = moreNew(p, id => S(id), 10); next(); toCard(); };
+    const ah = $("ahead"); if (ah) ah.onclick = () => { queue = reviewAhead(p, id => S(id), now(), 10); next(); toCard(); };
     return;
   }
   const c = cur, isNew = !S(c.id);
@@ -167,9 +169,9 @@ function memoSheetHTML() {
 }
 $("reset").onclick = () => { $("confirm").hidden = false; };
 $("reset-yes").onclick = () => { ST.cards = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
-$("export").onclick = () => exportProgress(KEY, "ccna-anki-progress");
-$("import").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(KEY, f, () => location.reload()); };
-mountBackup($("export").parentElement);   // the full backup: every app and the notes, in one file
+// one backup for every app and the notes; the Backup button above the cards goes to it, with a dot when one is due
+const backupBox = mountBackup($("reset").parentElement, due => { $("m-backup").innerHTML = "Backup" + (due ? '<span class="bk-dot" role="img" aria-label="due"></span>' : ""); });
+$("m-backup").onclick = () => { backupBox.firstElementChild.scrollIntoView({ block: "center" }); backupBox.querySelector("#backupall").focus({ preventScroll: true }); };
 $("newper").value = newPerDay(); $("newper").onchange = e => { const v = String(e.target.value).trim(), n = Math.round(+v); ST.newPerDay = v === "" || !isFinite(n) ? 30 : Math.min(500, Math.max(0, n)); e.target.value = ST.newPerDay; save(); build(); };
 document.addEventListener("keydown", e => {
   if (isPage() || !cur || e.target.closest("input,textarea,select,.work")) return;
