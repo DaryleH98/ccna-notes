@@ -314,6 +314,10 @@ fixed dates (January 5). Test anything made from today's date with a one digit m
 Nineteen pushes in a row failed on GitHub while every report said all tests pass, because only this machine's result was
 read; the owner found out from GitHub's emails. The faults were real: a table two pixels past the screen in GitHub's font,
 and a results table that scrolled only with a date like 12/31. Guards: the rule above (read GitHub's run after every push);
-tests/lib/edges.js measures the widest case (December 28, letters 2% wider), which reproduced the results table here and
-found three more tables measured while their section was closed. A test that passes by a pixel, or by today's date, has not
+tests/lib/edges.js measures the widest case (December 28, letters 2% wider, and DejaVu Sans where the page uses the system's
+font), which reproduced the results table here and found three more tables measured while their section was closed. A test that passes by a pixel, or by today's date, has not
 passed.
+Repeated within the hour: the first fix failed on GitHub too. It was typed into exam.html, whose style is generated, so the
+build wiped it (edit tools/study-path.js); the wide font was never applied, so the sweep's zero meant nothing; and the sweep
+forgave 8 pixels where the table was over by 2. Reproduce a failure here and see it fail BEFORE writing the fix, then look
+for the fix in the built page.

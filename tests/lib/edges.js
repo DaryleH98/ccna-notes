@@ -34,7 +34,7 @@ function measure(root) {
   rects.sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length && rects[j][0] < rects[i][1] - 5; j++) { const a = rects[i], b = rects[j];
     if (Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 3 && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 5) add("overlaps other text", a[4], b[4], a[5]); }
-  const hidden = [...root.querySelectorAll("*")].filter(e => /auto|scroll/.test(css(e).ox) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 8).map(name);
+  const hidden = [...root.querySelectorAll("*")].filter(e => /auto|scroll/.test(css(e).ox) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 2).map(name);
   return { n, out, hidden };
 }
 
@@ -89,9 +89,10 @@ const JOBS = {
   },
 };
 // the widest case, not today's: a date with two digits for month and day, and letters 2% wider, because another machine's
-// font (GitHub's, an iPhone's) is never exactly this one's. Without them a table that fits by one pixel passes here only.
+// font (GitHub's, an iPhone's) is never exactly this one's. Pages in the system's font (system-ui: Inter here, something
+// else there) are drawn in DejaVu Sans, about the widest in use: 2% was a guess, and GitHub's font was wider than that.
 const ready = async ctx => {
   await ctx.clock.setFixedTime(new Date("2026-12-28T12:00:00"));
-  await ctx.addInitScript(`window.__edges = ${measure}; (() => { const add = () => { const s = document.createElement("style"); s.textContent = "*{letter-spacing:.02em}"; document.documentElement.append(s); }; document.documentElement ? add() : addEventListener("DOMContentLoaded", add); })()`);
+  await ctx.addInitScript(`window.__edges = ${measure}; (() => { const add = () => { const s = document.createElement("style"); s.textContent = '*{letter-spacing:.02em}body.wf{font-family:"DejaVu Sans",Verdana,sans-serif!important}'; document.documentElement.append(s); const wide = () => { if (/system-ui/.test(getComputedStyle(document.body).fontFamily)) document.body.classList.add("wf"); }; document.body ? wide() : addEventListener("DOMContentLoaded", wide, { capture: true, once: true }); }; document.documentElement ? add() : addEventListener("DOMContentLoaded", add); })()`);
 };
 module.exports = { JOBS, ready };

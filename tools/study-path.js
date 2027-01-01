@@ -61,7 +61,7 @@ const EXAM_CSS = TOPO.CSS + `.matchq{display:grid;gap:8px;margin:10px 0}.mrow{di
 .dbars{display:grid;gap:12px}.dl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.track{position:relative;height:10px;background:var(--line);border-radius:6px;margin:4px 0 2px}.track i{display:block;height:100%;background:var(--ok);border-radius:6px}.dbar.low .track i{background:var(--bad)}.track s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.45}
 .exlabel{margin:12px 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.revopts .wo{display:block;font-size:13.5px;color:var(--muted);margin:2px 0 4px}.rev ol.steps{padding-left:22px}.rev ol.steps li{margin:3px 0}.rev.got summary{color:var(--ok)}
 .score-hero h2{font-size:34px;margin:2px 0}.revisit li{margin:6px 0}.rev{border-bottom:1px solid var(--line);padding:8px 0}.rev summary{color:var(--ink);font-weight:600;font-size:15px}.revopts{padding-left:20px}.revopts li.right{color:var(--ok);font-weight:600}.revopts li.wrong{color:var(--bad)}
-.keyhint{display:none}@media (hover:hover) and (pointer:fine){.keyhint{display:block}}.hist{font-size:14px}.hist td,.hist th{padding:6px 4px}.qt em{font-weight:400;color:var(--muted)}`;
+.keyhint{display:none}@media (hover:hover) and (pointer:fine){.keyhint{display:block}}.hist{font-size:14px}.hist td,.hist th{padding:6px 4px}@media (max-width:480px){.hist{font-size:13px}.hist td,.hist th{padding:6px 3px;overflow-wrap:anywhere}}.qt em{font-weight:400;color:var(--muted)}`;
 const addCss = (s, css) => s.replace("</style>", () => MC("\n" + css + "\n") + "</style>");
 
 const ICON = M('<link rel="icon" type="image/png" href="icon-192.png">');
