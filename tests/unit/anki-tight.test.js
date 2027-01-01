@@ -31,7 +31,8 @@ test("the class chart's numbers follow from its bits: Start adds the place value
 });
 
 test("the AD table: the default distances, what v2.0 names first, and the same numbers as the card and the simulator", () => {
-  const D = load("anki", ["core.js", "diag.js"]), html = D.run("adChart()"), ad = Object.fromEntries([...html.matchAll(/<b class="k">([^<]+)<\/b><span class="s">([^<]+)<\/span><span class="cb \w+">(\d+)</g)].map(m => [m[2], +m[3]]));
+  const D = load("anki", ["core.js", "diag.js"]), html = D.run("adChart()"), read = h => Object.fromEntries([...h.matchAll(/<b class="k">([^<]*)<\/b><span class="s">([^<]+)<\/span><span class="cb \w+">(\d+)</g)].map(m => [m[2], +m[3]])), [main, rest] = html.split("Rare"), ad = read(main);
+  assert.deepEqual(read(rest), { "EIGRP summary": 5, IGRP: 100, "IS&#8209;IS": 115, EGP: 140, ODR: 160, NHRP: 250, "DHCP default": 254, Unknown: 255 }, "the rest of Cisco's list");
   assert.deepEqual(ad, { Connected: 0, Static: 1, OSPF: 110, eBGP: 20, EIGRP: 90, RIP: 120, "EIGRP external": 170, iBGP: 200 });
   assert.deepEqual([...html.split("Background")[0].matchAll(/class="s">([^<]+)</g)].map(m => m[1]), ["Connected", "Static", "OSPF"], "topics 3.1 to 3.3; EIGRP, RIP and BGP are not named in v2.0");
   const card = ALL.find(c => c.q.startsWith("List the default ADs")).a.toLowerCase();

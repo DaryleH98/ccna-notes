@@ -13,9 +13,11 @@ function classChart(blank) {
 // does not name EIGRP, RIP or BGP, but their codes can stand in a routing table, so they follow as background.
 function adChart(blank) {
   const rows = [["C", "Connected", 0, "0"], ["S", "Static", 1, "0"], ["O", "OSPF", 110, "cost"], ["B", "eBGP", 20, ""], ["D", "EIGRP", 90, "bandwidth, delay"], ["R", "RIP", 120, "hop count"], ["D EX", "EIGRP external", 170, "bandwidth, delay"], ["B", "iBGP", 200, ""]];
+  // the rest of Cisco's default distances (document 15986, plus NHRP and the DHCP default route): shown on the answer only
+  const rare = [["D", "EIGRP summary", 5, "a route to Null0"], ["I", "IGRP", 100, "retired"], ["i", "IS&#8209;IS", 115, "used by large providers"], ["E", "EGP", 140, "retired"], ["o", "ODR", 160, "routes carried by CDP"], ["H", "NHRP", 250, "DMVPN tunnels"], ["S*", "DHCP default", 254, "gateway from a DHCP server"], ["", "Unknown", 255, "never installed"]];
   const box = (cls, v, what) => blank ? `<button type="button" class="cb" data-v="${v}" data-c="${cls}" aria-label="${what}: covered, tap to check">?</button>` : `<span class="cb ${cls}">${v}</span>`;
-  const line = ([code, name, ad, metric]) => `<b class="k">${code}</b><span class="s">${name}</span>${box(ad < 2 || ad === 110 ? "add" : "end", ad, name + " administrative distance")}<span class="s m">${metric || "path attributes"}</span>`;
-  return `<div class="ad"><b>Code</b><b>Source</b><b>AD</b><b>Metric</b>${rows.slice(0, 3).map(line).join("")}<b class="all">Background: not named in v2.0</b>${rows.slice(3).map(line).join("")}</div>
+  const line = ([code, name, ad, metric]) => `<b class="k">${code}</b><span class="s">${name}</span>${box(ad < 2 || ad === 110 ? "add" : rare.some(r => r[2] === ad) ? "free" : "end", ad, name + " administrative distance")}<span class="s m">${metric || "path attributes"}</span>`;
+  return `<div class="ad"><b>Code</b><b>Source</b><b>AD</b><b>Metric</b>${rows.slice(0, 3).map(line).join("")}<b class="all">Background: not named in v2.0</b>${rows.slice(3).map(line).join("")}${blank ? "" : `<b class="all">Rare: recognize, do not memorize</b>${rare.map(line).join("")}`}</div>
   <p class="ck"><b>AD</b>: trust in the source. Lowest wins, between routes to the same prefix. <b>Metric</b>: the best path within one source.</p>${blank ? "" : '<p class="ck">In <code>[110/2]</code>, 110 is the AD and 2 the metric.</p>'}`;
 }
 // Every diagram is drawn 300 wide, the room inside a card on an upright iPhone, and grows on a wider screen. Letters are never
