@@ -293,6 +293,9 @@ with no MTU shown, what the far switch was set to, a NAT fault with two possible
 (O E2 for a default route, an address shown as configured and refused at once), and 46 with no command line. Guard: the same
 fingerprints for drills (node tools/reviewed.js drills), and each screen starts with its prompt and command unless that would
 give the answer away. A drill's id comes from its screen and question, so set its old id when either changes.
+And in the Anki cards with output, 9 of 42: a trunk line headed "allowed and active" that left two answers open, a claim of
+"no collisions" with no collisions line, a serial fault on a GigabitEthernet port. Same guard: node tools/reviewed.js cards.
+The deck pass has also covered Days 26 to 28.
 
 ### Change the model, then check who drew it
 The first cabling given to SW1, SW2 and SW3 suited one example and contradicted the drawings of labs 20 and 21, where a cost

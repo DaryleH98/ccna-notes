@@ -84,3 +84,10 @@ test("every output and fault drill was read the same way, and its screen says wh
   const BARE = /^(\*?[A-Z][a-z]{2} \d|%|1 |HTTP|\{|PLAY|Agent|Prompt options|Neighbor ID[^\n]*Interface ID)/;
   assert.deepEqual(ITEMS.filter(([, , x]) => !/^(\S*[#>]|\$ |[A-Z]:\\)/m.test(x) && !BARE.test(x.trim())).map(([k]) => k), [], "start the screen with the prompt and the command");
 });
+
+test("every Anki card that shows output was read the same way", () => {
+  const C = JSON.parse(load("anki", ["core.js", "cards.js", "memorize.js"]).run('JSON.stringify(BUILT_IN.filter(c => c.out).map(c => [c.id || "k" + c.day + "_" + hash(c.kind + c.q), c.out + c.q + c.a]))'));
+  const was = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "reviewed-outputs.json"), "utf8")), fp = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+  assert.ok(C.length >= 42, `read ${C.length} cards`);
+  assert.deepEqual(C.filter(([k, v]) => was[k] !== fp(v)).map(([k]) => k), [], "does the output prove the answer, would a device print it, and does no other answer fit? Then: node tools/reviewed.js cards");
+});
