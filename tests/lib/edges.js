@@ -35,6 +35,9 @@ function measure(root) {
   rects.sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length && rects[j][0] < rects[i][1] - 5; j++) { const a = rects[i], b = rects[j];
     if (Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 3 && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 5) add("overlaps other text", a[4], b[4], a[5]); }
+  // two buttons one above the other need air between them: day chips once sat flush against the buttons over them
+  const bt = [...root.querySelectorAll("button,label.btn,a.btn")].filter(b => !b.closest("table,pre,.cc,.ad,details:not([open])") && !css(b).hid).map(b => [b, b.getBoundingClientRect()]).filter(([, r]) => r.width > 1 && r.height > 1 && r.bottom > 0);
+  for (const [b, r] of bt) for (const [c, q] of bt) if (b !== c && !b.contains(c) && !c.contains(b) && Math.min(r.right, q.right) - Math.max(r.left, q.left) > 4 && q.top >= r.top + 8 && q.top - r.bottom < 3 && q.top - r.bottom > -6) add("button against the button above it", c, b.parentElement, c.textContent);
   // inside a drawing: every label within the drawing, off the other labels, and not across the edge of a box
   for (const v of root.querySelectorAll("svg")) { if (up(v, e => e.tagName === "DETAILS" && !e.open)) continue; const q = v.getBoundingClientRect(); if (!q.width) continue;
     const ts = [...v.querySelectorAll("text")].filter(t => t.textContent.trim()).map(t => [t, t.getBoundingClientRect()]), bs = v.closest(".diag") ? [...v.querySelectorAll("rect")].map(b => b.getBoundingClientRect()) : [], where = v.closest("div,figure,details") || v;

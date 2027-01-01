@@ -1,6 +1,8 @@
 // Offline cache for CCNA CLI lab. The build script changes VERSION whenever a file changes.
-const VERSION = "cli-lab-41271bbe21";
-const ASSETS = ["./","index.html","style.css?v=b128d21f","modes.js?v=ab603119","core.js?v=94105c47","objectives.js?v=89f660aa","notes.js?v=eb6e1391","glossary.js?v=19e5adea","match.js?v=ca787376","help.js?v=d5dce7bf","ios.js?v=ff8ddd1a","netmath.js?v=81872ecd","explain.js?v=76b1ec97","routes.js?v=a169a6ba","trainer.js?v=6c5927d4","refs.js?v=a600f77c","drills.js?v=2fbfa8b1","subnetwork.js?v=e48cb00c","cmdinfo.js?v=8def18ad","devsim.js?v=9b957e14","topologies.js?v=2af79492","iostables.js?v=fdd52213","examples.js?v=1de0c965","app.js?v=5b0c3269","manifest.json"];
+const VERSION = "cli-lab-5bff47a757";
+const ASSETS = ["./","index.html","style.css?v=0925b0ac","modes.js?v=ab603119","core.js?v=c1e0d234","objectives.js?v=89f660aa","notes.js?v=eb6e1391","glossary.js?v=19e5adea","match.js?v=ca787376","help.js?v=d5dce7bf","ios.js?v=ff8ddd1a","netmath.js?v=81872ecd","explain.js?v=76b1ec97","routes.js?v=a169a6ba","trainer.js?v=6c5927d4","refs.js?v=a600f77c","drills.js?v=2fbfa8b1","subnetwork.js?v=e48cb00c","cmdinfo.js?v=8def18ad","devsim.js?v=9b957e14","topologies.js?v=2af79492","iostables.js?v=fdd52213","examples.js?v=1de0c965","app.js?v=5b0c3269","manifest.json"];
+// this version's own copy first: right after an update the old copies still exist for a moment, and a plain caches.match finds the oldest
+const mine = (req, opts) => caches.open(VERSION).then(c => c.match(req, opts)).then(hit => hit || caches.match(req, opts));
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 // navigation preload (Safari 15.4+, Chrome, Edge): page requests start without waiting for the service worker to boot
 self.addEventListener("activate", e => e.waitUntil((self.registration.navigationPreload ? self.registration.navigationPreload.enable().catch(() => {}) : Promise.resolve()).then(() => caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("cli-lab-") && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()))));
@@ -13,12 +15,12 @@ self.addEventListener("fetch", e => {
   if (e.request.mode === "navigate") {   // pages: network first so updates show at once; cache when offline
     // always answer a page: Safari shows a blank screen if a service worker answers it with nothing. A redirect goes back
     // to the browser to follow (a page may not be answered with a response that was already redirected)
-    const saved = () => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || caches.match("index.html")).then(hit => hit || new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font:17px system-ui;padding:24px;background:#10141c;color:#e7ecf3"><h1>Offline</h1><p>This page is not saved on this phone yet. Reconnect and pull down to reload.</p>', { headers: { "content-type": "text/html; charset=utf-8" } }));
+    const saved = () => mine(e.request, { ignoreSearch: true }).then(hit => hit || mine("index.html")).then(hit => hit || new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font:17px system-ui;padding:24px;background:#10141c;color:#e7ecf3"><h1>Offline</h1><p>This page is not saved on this phone yet. Reconnect and pull down to reload.</p>', { headers: { "content-type": "text/html; charset=utf-8" } }));
     // navigation preload: the browser starts this request while it is still starting the service worker
-    const net = Promise.resolve(e.preloadResponse).then(pre => pre || fetch(e.request.url, { cache: "no-cache", credentials: "same-origin", redirect: "manual" })).then(r => { if (r.type === "opaqueredirect") return r; if (!r.ok) return caches.match(e.request, { ignoreSearch: true }).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; });
+    const net = Promise.resolve(e.preloadResponse).then(pre => pre || fetch(e.request.url, { cache: "no-cache", credentials: "same-origin", redirect: "manual" })).then(r => { if (r.type === "opaqueredirect") return r; if (!r.ok) return mine(e.request, { ignoreSearch: true }).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; });
     // on a weak signal, do not keep the screen blank waiting for the network: after 0.4 s show the saved copy if there
     // is one (the network answer still refreshes the cache, so the next open is current)
-    const slow = new Promise(r => setTimeout(r, 400)).then(() => caches.match(e.request, { ignoreSearch: true }));
+    const slow = new Promise(r => setTimeout(r, 400)).then(() => mine(e.request, { ignoreSearch: true }));
     e.waitUntil(net.catch(() => {}));
     e.respondWith(new Promise(resolve => {
       let done = false; const use = r => { if (r && !done) { done = true; resolve(r); } };
@@ -32,6 +34,6 @@ self.addEventListener("fetch", e => {
     const hit = await c.match(e.request);
     if (hit) return hit;
     return fetch(e.request).then(r => { if (r.ok || r.type === "opaque") c.put(e.request, r.clone()); return r; })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }));
+      .catch(() => mine(e.request, { ignoreSearch: true }));
   }));
 });

@@ -1,5 +1,5 @@
 // Offline cache for the CCNA notes app. Bump VERSION after any content change.
-const VERSION = 'ccna-v2.0-eb8733298c';
+const VERSION = 'ccna-v2.0-4f3e9cbec6';
 const ASSETS = [
  "./",
  "day-01-network-devices.html",
@@ -73,7 +73,7 @@ const ASSETS = [
  "index.html",
  "exam.html",
  "misses.html",
- "anki/core.js?v=94105c47",
+ "anki/core.js?v=c1e0d234",
  "anki/glossary.js?v=19e5adea",
  "anki/iostables.js?v=fdd52213",
  "anki/modes.js?v=ab603119",
@@ -96,6 +96,8 @@ const ASSETS = [
  "icon-192.png",
  "icon-512.png"
 ];
+// this version's own copy first: right after an update the old copies still exist for a moment, and a plain caches.match finds the oldest
+const mine = (req, opts) => caches.open(VERSION).then(c => c.match(req, opts)).then(hit => hit || caches.match(req, opts));
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
@@ -110,15 +112,15 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') {
     // a page is always answered: the network copy if it is good, else the saved page, else the saved home page, else a
     // short offline page (Safari shows a blank screen if a service worker answers a page with nothing)
-    const saved = () => caches.match(e.request, {ignoreSearch: true}).then(hit => hit || caches.match('index.html')).then(hit => hit || new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font:17px system-ui;padding:24px;background:#10141c;color:#e7ecf3"><h1>Offline</h1><p>This page is not saved on this phone yet. Reconnect and pull down to reload.</p>', { headers: { "content-type": "text/html; charset=utf-8" } }));
+    const saved = () => mine(e.request, {ignoreSearch: true}).then(hit => hit || mine('index.html')).then(hit => hit || new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font:17px system-ui;padding:24px;background:#10141c;color:#e7ecf3"><h1>Offline</h1><p>This page is not saved on this phone yet. Reconnect and pull down to reload.</p>', { headers: { "content-type": "text/html; charset=utf-8" } }));
     // navigation preload: the browser starts this request while it is still starting the service worker
     const net = Promise.resolve(e.preloadResponse).then(pre => pre || fetch(e.request.url, {cache: 'no-cache', credentials: 'same-origin', redirect: 'manual'}))
       // a redirect (…/anki to …/anki/) goes back to the browser to follow; a service worker may not answer a page with a
       // response that has already been redirected
-      .then(r => { if (r.type === 'opaqueredirect') return r; if (!r.ok) return caches.match(e.request, {ignoreSearch: true}).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; });
+      .then(r => { if (r.type === 'opaqueredirect') return r; if (!r.ok) return mine(e.request, {ignoreSearch: true}).then(hit => hit || r); const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return r; });
     // on a weak signal, do not keep the screen blank waiting for the network: after 0.4 s show the saved copy if there
     // is one (the network answer still refreshes the cache, so the next open is current)
-    const slow = new Promise(r => setTimeout(r, 400)).then(() => caches.match(e.request, {ignoreSearch: true}));
+    const slow = new Promise(r => setTimeout(r, 400)).then(() => mine(e.request, {ignoreSearch: true}));
     e.waitUntil(net.catch(() => {}));
     e.respondWith(new Promise(resolve => {
       let done = false; const use = r => { if (r && !done) { done = true; resolve(r); } };
@@ -129,5 +131,5 @@ self.addEventListener('fetch', e => {
   }
   // scripts and styles: the exact versioned address from the cache, then the network; an older copy only when offline,
   // so a new page never runs with an old script
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).catch(() => caches.match(e.request, {ignoreSearch: true}))));
+  e.respondWith(mine(e.request).then(hit => hit || fetch(e.request).catch(() => mine(e.request, {ignoreSearch: true}))));
 });

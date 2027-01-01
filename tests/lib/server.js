@@ -11,7 +11,7 @@ function cert() {
 // plain http is for browsers that cannot be told to accept a test certificate (Safari through safaridriver);
 // http://localhost still counts as a secure origin there
 function start(port = 0, { plain = false } = {}) {
-  let down = false, delay = 0;
+  let down = false, delay = 0, edit = null;
   const handler = (req, res) => {
     if (down) { req.socket.destroy(); return; }   // "offline": the connection just fails, as with no signal
     if (delay) { setTimeout(() => serve(req, res), delay); return; }   // a weak signal: every answer is late
@@ -30,10 +30,11 @@ function start(port = 0, { plain = false } = {}) {
     }
     if (!fs.existsSync(file)) { res.writeHead(404, { "Content-Type": "text/html" }); return res.end("<h1>404</h1>"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache" });
+    if (edit) { const t = edit(rel, file); if (t != null) return res.end(t); }   // a newer version of one file, as after a push
     fs.createReadStream(file).pipe(res);
   };
   const srv = plain ? require("http").createServer(handler) : https.createServer(cert(), handler);
-  return new Promise(r => srv.listen(port, "127.0.0.1", () => r({ srv, setDown: v => { down = !!v; }, setDelay: ms => { delay = ms; }, url: `${plain ? "http" : "https"}://localhost:${srv.address().port}${BASE}`, close: () => new Promise(c => { srv.closeAllConnections(); srv.close(c); }) })));
+  return new Promise(r => srv.listen(port, "127.0.0.1", () => r({ srv, setDown: v => { down = !!v; }, setDelay: ms => { delay = ms; }, setEdit: f => { edit = f; }, url: `${plain ? "http" : "https"}://localhost:${srv.address().port}${BASE}`, close: () => new Promise(c => { srv.closeAllConnections(); srv.close(c); }) })));
 }
 module.exports = { start, ROOT };
 if (require.main === module) start(+process.argv[2] || 8443).then(s => console.log("serving", s.url));

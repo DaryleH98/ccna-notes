@@ -29,7 +29,7 @@ async function setup() {
     try { const r = await p.coverage.stopJSCoverage(); require("fs").writeFileSync(require("path").join(COV, `e2e-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.json`), JSON.stringify({ result: r.filter(x => x.url.startsWith(server.url)) })); } catch (e) { /* a page already gone */ }
   }
   async function phone(opts = {}) {
-    server.setDown(false);   // a test that failed while "offline" must not take the next test down with it
+    server.setDown(false); server.setEdit(null);   // a test that failed while "offline" must not take the next test down with it
     const ctx = await browser.newContext({ ...devices["iPhone 13"], ignoreHTTPSErrors: true, acceptDownloads: true, ...opts });
     ctx.on("page", watch);
     if (COV) {
@@ -56,7 +56,7 @@ async function setup() {
   const overflow = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   // offline: the server stops answering, so the app must open from its own offline copy. This is real network failure,
   // which works the same in every browser (Playwright's simulated offline mode does not reach WebKit's service worker).
-  const offline = v => server.setDown(v);
-  return { server, browser, phone, problems, url: server.url, overflow, offline, name: NAME, engine: B.type, async close() { for (const p of [...covPages]) await dump(p); await browser.close(); await server.close(); } };
+  const offline = v => server.setDown(v), publish = f => server.setEdit(f);
+  return { server, browser, phone, problems, url: server.url, overflow, publish, offline, name: NAME, engine: B.type, async close() { for (const p of [...covPages]) await dump(p); await browser.close(); await server.close(); } };
 }
 module.exports = { setup };

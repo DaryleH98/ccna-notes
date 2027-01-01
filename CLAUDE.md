@@ -338,3 +338,14 @@ found the diagrams, eight lab drawings with a label on another label, and a rout
 names the element svg, and the prompt marker skipped only SVG). Guard: tests/lib/edges.js reads inside every drawing (cut
 off, on another label, across a box's edge, not shown) and no diagram may scroll; anki/diag.js draws at 300 wide. Before
 allowing an exception, look at what it lets through; and test at the owner's real screen, not a nearby one.
+
+### Pushed, published and on the phone are three different things
+The owner was told to open a new feature that was not on the site: every test passed, but GitHub's pages build had failed (a
+timeout on its side) and nobody looked. Before that they met the old app several times, and each reply explained "close it and
+open it twice" instead of fixing it. Rules:
+- After every push run `tools/live.sh`. Tell the owner to look for a change only after it prints LIVE; until then say it is not out yet.
+- The app updates itself: watchUpdates() in core.js loads a new version at once, or offers a button in the middle of a card.
+- A service worker reads its own version's copies first (`mine` in the three sw.js files). A plain caches.match finds the oldest
+  copy, which still exists for a moment after an update, so a slow reload brought the old home page back.
+- tests/e2e/update.test.js publishes a new version to an open page, also on a weak signal.
+- When the owner says "I don't see it", check what is published first. When a workaround has to be explained twice, it is a bug.

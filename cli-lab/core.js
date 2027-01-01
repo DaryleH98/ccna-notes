@@ -366,7 +366,30 @@ function mountBackup(after, changed) {
   try { if (sessionStorage.getItem("ccna-restore-done")) { sessionStorage.removeItem("ccna-restore-done"); say('<p class="bk-ok">Backup restored.</p>'); box.scrollIntoView({ block: "center" }); } } catch (e) { }
   return box;
 }
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+// A new version: the service worker downloads it in the background, but the page on the screen stays the old one until it is
+// loaded again, so the owner kept meeting yesterday's app. Nothing touched yet: load it at once. In the middle of something
+// (a card, a drill, an exam): a button, so nothing is lost. Coming back to the app also looks for a new version.
+function watchUpdates() {
+  const sw = navigator.serviceWorker, by = () => sw.controller ? sw.controller.scriptURL : ""; let was = by(), used = false, told = false;
+  // the scripts and styles a page asks for: each carries a stamp of its content, so they differ when the version does
+  const parts = d => [...d.querySelectorAll("script,link[rel=stylesheet]")].map(x => x.getAttribute("src") || x.getAttribute("href") || x.textContent);
+  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { used = true; }, { capture: true, once: true });
+  sw.addEventListener("controllerchange", async () => {
+    // not an update: the first visit, or Anki's own worker taking over from the home page's
+    const same = was === by(); was = by(); if (!same || told) return;
+    try {   // this page is the new one already when it has every script and style of the new one
+      if (document.readyState === "loading") await new Promise(r => document.addEventListener("DOMContentLoaded", r));
+      const here = new Set(parts(document)); if (parts(new DOMParser().parseFromString(await (await fetch(location.pathname)).text(), "text/html")).every(x => here.has(x))) return;
+    } catch (e) { return; }
+    if (told) return; told = true;
+    if (!used) { location.reload(); return; }
+    const b = document.createElement("button"); b.id = "newversion"; b.type = "button"; b.textContent = "New version ready. Tap to load it";
+    b.style.cssText = "position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));min-height:46px;max-width:calc(100vw - 32px);padding:10px 18px;border:0;border-radius:23px;font:600 15px system-ui,sans-serif;background:var(--accent);color:var(--surface,var(--card));box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer";
+    b.onclick = () => location.reload(); document.body.append(b);
+  });
+  sw.register("sw.js").then(reg => { document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); }); }).catch(() => {});
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") watchUpdates();
 
 /* v2.0 exam topic filter: every card and drill is tagged with the Cisco objective it covers, or "off" when the topic is not on v2.0 */
 const stripTags = s => String(s || "").replace(/<[^>]+>/g, " ");
