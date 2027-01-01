@@ -344,6 +344,9 @@ names the element svg, and the prompt marker skipped only SVG). Guard: tests/lib
 off, on another label, across a box's edge, not shown) and no diagram may scroll; anki/diag.js draws at 300 wide. Before
 allowing an exception, look at what it lets through; and test at the owner's real screen, not a nearby one.
 
+### Nothing cut off is not the same as readable
+On Jan 1, 2027 every measurement was clean, yet screenshots showed a `?` list whose wrapped lines fell under the command names, a cable drawn through a label, and a button's text on two lines. Measurements find cut off and overlapping text; they do not judge alignment. After each release look at the real screens at the owner's sizes, upright and sideways, and turn what the eye finds into a test.
+
 ### Pushed, published and on the phone are three different things
 The owner was told to open a new feature that was not on the site: every test passed, but GitHub's pages build had failed (a
 timeout on its side) and nobody looked. Before that they met the old app several times, and each reply explained "close it and

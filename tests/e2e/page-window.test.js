@@ -25,6 +25,14 @@ test("a PC opens on the card, and a whole answer, question or drill fits the win
   const c = await open("cli-lab/", 1897, 950), m = await c.p.evaluate(() => ITEMS.filter(i => { practice(i); return document.querySelector("#stage .card").getBoundingClientRect().bottom > innerHeight; }).map(i => i.id)); assert.deepEqual(m, []); await c.ctx.close();
 });
 
+test("the filters button is one line beside the mode buttons, and a wrapped line in a ? list stays in its column", async () => {
+  for (const u of ["anki/", "cli-lab/"]) for (const [w, h] of SIZES) { const { ctx, p } = await open(u, w, h);
+    const r = await p.evaluate(() => { const a = document.querySelector(".picker").getBoundingClientRect(), b = document.querySelector(".bar").getBoundingClientRect(); return { h: a.height, side: b.left > a.right && b.top < a.bottom, over: document.documentElement.scrollWidth - innerWidth }; }); assert.ok(r.h < 60 && r.side && r.over <= 0, `${u} ${w}: ${JSON.stringify(r)}`); await ctx.close(); }
+  const { ctx, p } = await open("cli-lab/", 428, 926);
+  const r = await p.evaluate(() => { practice(ITEMS.find(i => i.kind === "type" && i.p.endsWith("#") && !i.p.includes("("))); askHelp("show ?"); const l = [...document.querySelectorAll(".helpout .hl")].find(e => e.getBoundingClientRect().height > 30), g = document.createRange(), t = l.firstChild, c = l.textContent.match(/^ *\S+ +/)[0].length; g.setStart(t, c); g.setEnd(t, t.length); const rows = {}; for (const x of g.getClientRects()) { const y = Math.round(x.top); rows[y] = Math.min(rows[y] ?? 1e9, Math.round(x.left)); } return Object.values(rows); });   // the leftmost piece of each row: the space at a row's end is a piece of its own
+  assert.ok(r.length > 1 && r.every(x => Math.abs(x - r[0]) < 3), JSON.stringify(r)); await ctx.close();
+});
+
 test("practice exams: Next is always in sight, and choosing or typing never moves the page, for every question", async () => {
   await Promise.all(SIZES.map(async ([w, h], k) => {
     const { ctx, p } = await open("exam.html", w, h);
