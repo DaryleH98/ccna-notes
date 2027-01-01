@@ -569,11 +569,17 @@ const EXAMPLES = [
     note: "The members are made routed ports first (no switchport), then bundled; the address goes on Port-channel1. R in Po1(RU) means Layer 3." },
 
   /* ---------- Day 24: administrative distance ---------- */
-  { key: "ad-floating-static", day: 24, title: "Administrative distance: a floating static waits behind OSPF",
-    cards: ["k24_gkzfxy", "k24_b0qnnd", "k24_1hijuyc", "k24_3lnvhk", "k11_fdornn", "k24_mlaqyr", "k24_1f2e032"],
-    steps: [["R1#", "show ip route 10.2.2.0"], ["R1#", "configure terminal"], ["R1(config)#", "ip route 10.2.2.0 255.255.255.0 10.0.12.2 115"], ["R1(config)#", "do show ip route 10.2.2.0"],
-      ["R1(config)#", "ip route 10.2.2.0 255.255.255.0 10.0.12.2"], ["R1(config)#", "end"], ["R1#", "show ip route 10.2.2.0"]],
-    note: "OSPF's route has AD 110 and metric (cost) 2. A static with AD 115 is only a backup: it stays out of the table while OSPF's route exists. A normal static (AD 1) beats OSPF and takes over. AD compares routes from different sources to the same prefix; the lower wins (EIGRP 90 would beat OSPF 110 too). Where the values come from: 10.2.2.0/24 is a network R2 advertises in OSPF (the first command shows R1's OSPF route to it). 10.0.12.2 is R2's address on the link between R1 and R2 (10.0.12.0/24 on G0/0), so R1 can reach it as a next hop." },
+  { key: "ad-floating-static", day: 24, title: "A floating static takes over when the OSPF link fails",
+    cards: ["k24_gkzfxy", "k24_b0qnnd", "k24_3lnvhk", "k11_fdornn"],
+    setup: [["R1(config)#", "interface g0/2"], ["R1(config-if)#", "ip address 10.0.13.1 255.255.255.0"], ["R1(config-if)#", "no shutdown"]],
+    steps: [["R1#", "show ip interface brief"], ["R1#", "show ip route 10.2.2.0"], ["R1#", "configure terminal"], ["R1(config)#", "ip route 10.2.2.0 255.255.255.0 10.0.13.3 115"], ["R1(config)#", "do show ip route 10.2.2.0 | include Known"],
+      ["R1(config)#", "interface g0/0"], ["R1(config-if)#", "shutdown"], ["R1(config-if)#", "do show ip route 10.2.2.0"],
+      ["R1(config-if)#", "no shutdown"], ["R1(config-if)#", "end"], ["R1#", "show ip route 10.2.2.0 | include Known"]],
+    note: "The 115 at the end of the static is its AD. While OSPF has the route, 110 beats 115, so the next show still says ospf 1 (| include Known prints only the line with that word): the static is configured but not in the table. Shutting G0/0 breaks the link to R2. R1 loses the OSPF route and installs the static (distance 115) with no clear command. When the link and the OSPF neighbor are back, OSPF's route returns. The backup goes through a different router on a different link; a backup through 10.0.12.2 would fail with the same link. Where the values come from: 10.2.2.0/24 (mask 255.255.255.0) is a network R2 advertises in OSPF. 10.0.12.2 is R2, on G0/0. 10.0.13.3 is another router, R3, on G0/2 (10.0.13.0/24), and it has its own path to 10.2.2.0/24." },
+  { key: "ad-static-beats-ospf", day: 24, title: "Administrative distance: a static route replaces OSPF's at once",
+    cards: ["k24_1hijuyc", "k24_mlaqyr", "k24_1f2e032"],
+    steps: [["R1#", "show ip route 10.2.2.0"], ["R1#", "configure terminal"], ["R1(config)#", "ip route 10.2.2.0 255.255.255.0 10.0.12.2"], ["R1(config)#", "end"], ["R1#", "show ip route 10.2.2.0"]],
+    note: "OSPF's route has AD 110 and metric (cost) 2. A static route with no number at the end has AD 1, so it beats OSPF and replaces its route as soon as it is typed: no clear command. AD compares routes from different sources to the same prefix; the lower wins (EIGRP 90 would beat OSPF 110 too). Where the values come from: 10.2.2.0/24 (mask 255.255.255.0) is a network R2 advertises in OSPF. 10.0.12.2 is R2's address on the link between R1 and R2 (10.0.12.0/24 on G0/0), so R1 can reach it as a next hop." },
   /* ---------- Day 46: QoS at the access port ---------- */
   { key: "poe-budget", day: 46, title: "The PoE budget, and what power inline never does to a phone",
     cards: ["k46_bjomph", "k46_1f7jinq", "k46_77k36f", "k46_69664"],

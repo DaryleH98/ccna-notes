@@ -47,7 +47,7 @@ test("a MAC that a card names shows up in its example's output, or the note says
 test("a device the note names is shown in the example, or is only a neighbor introduced by its address", () => {
   const D = require("../../anki/examples.js").DEVICE_EXAMPLES;
   // read by hand: the note gives the unseen device's address or router ID, and nothing else is claimed about it
-  const NEIGHBOR = ["ospf-neighbor-full", "ospf-dr-no-preempt", "ipv6-default-route", "dhcp-pool", "switch-management-ip", "static-next-hop", "static-longest-match", "static-default", "static-exit-interface", "ad-floating-static"];
+  const NEIGHBOR = ["ospf-neighbor-full", "ospf-dr-no-preempt", "ipv6-default-route", "dhcp-pool", "switch-management-ip", "static-next-hop", "static-longest-match", "static-default", "static-exit-interface", "ad-floating-static", "ad-static-beats-ospf"];
   let named = 0; const unseen = [];
   for (const [k, e] of Object.entries(D)) for (const x of new Set((e.note || "").match(/\b(?:SW|R|PC|DSW|ASW|SRV)\d+\b/g) || [])) {
     named++; if (!new RegExp("\\b" + x + "\\b").test(e.title + "\n" + e.lines.join("\n")) && !NEIGHBOR.includes(k)) unseen.push(`${k}: ${x}`);
@@ -90,4 +90,18 @@ test("every Anki card that shows output was read the same way", () => {
   const was = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "reviewed-outputs.json"), "utf8")), fp = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
   assert.ok(C.length >= 42, `read ${C.length} cards`);
   assert.deepEqual(C.filter(([k, v]) => was[k] !== fp(v)).map(([k]) => k), [], "does the output prove the answer, would a device print it, and does no other answer fit? Then: node tools/reviewed.js cards");
+});
+
+// a backup that shares the main route's next hop fails with it; an owner's question led to the example that did this
+test("a floating static in an example is a real backup: another next hop than the route it stands behind, and seen taking over", () => {
+  const E = require("../../anki/examples.js").DEVICE_EXAMPLES; let seen = 0;
+  for (const [k, e] of Object.entries(E)) for (const l of e.lines) {
+    const v4 = l.match(/#ip route (\S+) \S+ (\d\S+) (\d+)$/), v6 = l.match(/#ipv6 route (\S+) (.+?) (\d+)$/), m = v4 || v6; if (!m || +m[3] < 2) continue;
+    seen++;
+    const main = [...e.lines.filter(x => x !== l && x.includes(`route ${m[1]} `)).map(x => x.split(" ").pop()), ...e.lines.filter(x => /Last update from/.test(x)).map(x => x.match(/from (\S+)/)[1])];
+    assert.ok(main.length, `${k}: the main route is shown`); assert.ok(!main.includes(m[2]), `${k}: the backup uses the main route's next hop ${m[2]}`);
+  }
+  assert.ok(seen >= 2, `looked at ${seen}`);
+  const t = E["ad-floating-static"].lines.join("\n");
+  assert.match(t, /distance 110[\s\S]*10\.0\.13\.3 115[\s\S]*distance 110[\s\S]*shutdown[\s\S]*"static", distance 115[\s\S]*\* 10\.0\.13\.3[\s\S]*no shutdown[\s\S]*"ospf 1", distance 110/);
 });

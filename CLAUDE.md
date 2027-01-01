@@ -301,6 +301,9 @@ give the answer away. A drill's id comes from its screen and question, so set it
 And in the Anki cards with output, 9 of 42: a trunk line headed "allowed and active" that left two answers open, a claim of
 "no collisions" with no collisions line, a serial fault on a GigabitEthernet port. Same guard: node tools/reviewed.js cards.
 The deck pass has also covered Days 26 to 28.
+Repeated: the floating static example backed up OSPF through OSPF's own next hop, so one failed link would take both routes, and
+it never showed the backup taking over. It had been read and recorded as proven. Guard: examples-explicit.test.js fails on a
+floating static that shares the main route's next hop (shown to fail on the old example). For a backup, show the failure.
 
 ### Change the model, then check who drew it
 The first cabling given to SW1, SW2 and SW3 suited one example and contradicted the drawings of labs 20 and 21, where a cost
