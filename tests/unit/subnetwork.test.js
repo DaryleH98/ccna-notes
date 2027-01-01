@@ -239,7 +239,16 @@ test("wildcards: every valid wildcard gives the right mask, prefix and block siz
 test("classes, OSPF cost, IPv6 sizes and the STP priority split", () => {
   assert.deepEqual([["A", 16777214], ["B", 65534], ["C", 254]].map(([c]) => SW.classWork(c).result.usable), [16777214, 65534, 254]);
   assert.deepEqual(plain(SW.ospfCostWork([10, 100, 1000, 10000]).result.costs), [10, 1, 1, 1], "100 ÷ bandwidth, never below 1");
-  assert.match(SW.ospfCostWork([1000, 10000]).steps.join(""), /100,000 ÷ 1,000 = 100[\s\S]*100,000 ÷ 10,000 = 10/);
+  const oc = SW.ospfCostWork([1000, 10000]);   // all four Ethernet speeds, whatever the card names
+  assert.deepEqual([plain(oc.result.costs), plain(oc.result.fixed)], [[10, 1, 1, 1], [1000, 100, 10, 1]]);
+  const shown = [...oc.steps.join("").matchAll(/aria-label="([\d,]+) divided by ([\d,]+)".*?oc-r">= ([\d.,]+)<.*?oc-c[^>]*>([\d,]+)</g)].map(m => m.slice(1).map(x => +x.replace(/,/g, "")));
+  assert.equal(shown.length, 8);
+  const conv = [...oc.steps[0].matchAll(/oc-s">([\d]+) ([MG])bps<.*?oc-r">([^<]+)<.*?oc-y">([\d,]+)</g)];
+  assert.equal(conv.length, 4);
+  for (const [, n, u, math, y] of conv) { assert.equal(+y.replace(/,/g, ""), u === "G" ? n * 1000 : +n); assert.equal(math, u === "G" ? `${n} × 1,000` : "already Mbps"); }
+  for (const [x, y, r, c] of shown) { assert.equal(r, x / y, `${x} ÷ ${y}`); assert.equal(c, Math.max(1, r)); }
+  assert.match(oc.steps.join(""), /auto-cost reference-bandwidth 10000</, "the same fix as the card's answer");
+  assert.match(SW.ospfCostWork([100000]).steps.join(""), /reference-bandwidth 100000</, "a faster link needs a higher reference");
   assert.equal(SW.ipv6SizeWork(126).result.size, 4); assert.equal(SW.ipv6SizeWork(120).result.size, 256);
   assert.deepEqual(plain(SW.stpPriorityWork([32769, 24586, 4097]).result.parts), [[32768, 1], [24576, 10], [4096, 1]]);
 });

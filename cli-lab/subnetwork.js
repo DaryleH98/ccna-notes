@@ -221,15 +221,21 @@ const SW = (() => {
     return { title: `Class ${c}`, steps: [formulas(["h", "usable", "nets"]), `<span class="mk">Class ${c}</span>first octet ${range} (leading bits ${first}), default mask /${p} = ${f.mask}.`,
       `<span class="mk">Networks</span>${p} network bits − ${first.length} fixed leading bit${first.length > 1 ? "s" : ""} (${first}) = ${nbits} → ${sup(nbits)} = <b>${fmt(nets)}</b> class ${c} networks.`, ...hostSteps(f)], result: { p, usable: f.usable, nets } };
   }
-  const SPEEDS = { 10: "10 Mb/s", 100: "100 Mb/s (FastEthernet)", 1000: "1 Gb/s (Gigabit)", 10000: "10 Gb/s", 40000: "40 Gb/s", 100000: "100 Gb/s" };
+  const SPEEDS = { 10: ["Ethernet", "10 Mbps"], 100: ["Fast Ethernet", "100 Mbps"], 1000: ["Gigabit Ethernet", "1 Gbps"], 10000: ["10 Gigabit Ethernet", "10 Gbps"], 40000: ["40 Gigabit Ethernet", "40 Gbps"], 100000: ["100 Gigabit Ethernet", "100 Gbps"] };
+  // OSPF cost as x over y, a row per link: always the four Ethernet speeds, and any other speed the card names
   function ospfCostWork(speeds) {
-    const sp = speeds.length ? speeds : [100, 1000, 10000];
-    const row = (ref, bw) => { const raw = ref / bw, c = Math.max(1, Math.floor(raw)); return `<tr><td>${SPEEDS[bw] || bw + " Mb/s"}</td><td>${fmt(ref)} ÷ ${fmt(bw)} = ${raw < 1 ? raw.toFixed(raw < 0.01 ? 3 : 2) : fmt(raw)}</td><td><b>${c}</b>${raw < 1 ? " (never below 1)" : ""}</td></tr>`; };
-    const costs = sp.map(bw => Math.max(1, Math.floor(100 / bw)));
-    return { title: "OSPF cost", steps: [formulas(["ospf"]),
-      `<span class="mk">Default</span>reference bandwidth 100 Mb/s:<table class="pwt"><tr><td>link</td><td>100 ÷ bandwidth</td><td>cost</td></tr>${sp.map(bw => row(100, bw)).join("")}</table>${new Set(costs).size < sp.length ? "Anything 100 Mb/s or faster costs 1, so OSPF cannot tell those links apart." : ""}`,
-      `<span class="mk">The fix</span><code>auto-cost reference-bandwidth 100000</code> (in Mb/s, on every router):<table class="pwt">${sp.map(bw => row(100000, bw)).join("")}</table>The path cost is the sum of the outgoing interface costs along the path; the lowest total wins.`
-    ], result: { costs } };
+    const sp = [...new Set([10, 100, 1000, 10000, ...speeds])].sort((a, b) => a - b), fix = Math.max(10000, ...sp), cost = (ref, bw) => Math.max(1, Math.floor(ref / bw));
+    const named = bw => SPEEDS[bw] || [bw + " Mbps link", bw + " Mbps"];
+    const convert = `<div class="oc oc3"><span class="oc-h">Link</span><span class="oc-h">Convert to Mbps</span><span class="oc-h">y</span>${sp.map(bw => { const [name, speed] = named(bw); return `<span class="oc-l"><b>${name}</b><span class="oc-s">${speed}</span></span><span class="oc-r">${/Gbps/.test(speed) ? `${fmt(bw / 1000)} × 1,000` : "already Mbps"}</span><b class="oc-y">${fmt(bw)}</b>`; }).join("")}</div>`;
+    const row = (ref, bw) => { const [name] = named(bw), raw = ref / bw, shown = raw < 1 ? String(+raw.toFixed(4)) : fmt(Math.floor(raw));
+      return `<span class="oc-l"><b>${name}</b><span class="oc-s">${fmt(bw)} Mbps</span></span><span class="oc-f" role="img" aria-label="${fmt(ref)} divided by ${fmt(bw)}"><span class="oc-x">${fmt(ref)}</span><span class="oc-y">${fmt(bw)}</span></span><span class="oc-r">= ${shown}</span><b class="oc-c${raw < 1 ? " up" : ""}">${fmt(cost(ref, bw))}</b>`; };
+    const grid = ref => `<div class="oc"><span class="oc-h">Link</span><span class="oc-h">x / y</span><span class="oc-h">Result</span><span class="oc-h">Cost</span>${sp.map(bw => row(ref, bw)).join("")}</div>`;
+    return { title: "OSPF cost = x ÷ y", steps: [
+      `<span class="mk">Plug in</span><b class="oc-x">x</b> = reference bandwidth, in Mbps. The same for every link.<br><b class="oc-y">y</b> = the link's bandwidth, in Mbps. For Gbps, multiply by 1,000:${convert}`,
+      `<span class="mk">Default</span><b class="oc-x">x = 100</b>${grid(100)}<b class="oc-c up">1</b> The result was below 1, so the cost becomes 1. Everything from 100 Mbps up costs 1, so OSPF cannot tell those links apart.`,
+      `<span class="mk">The fix</span><b class="oc-x">x = ${fmt(fix)}</b>, set on every router with <code>auto-cost reference-bandwidth ${fix}</code>${grid(fix)}Every link now has its own cost.`,
+      `<span class="mk">Path</span>Add the cost of each outgoing interface along the path. The lowest total wins.`
+    ], result: { costs: sp.map(bw => cost(100, bw)), fixed: sp.map(bw => cost(fix, bw)) } };
   }
   // link speed and cost, side by side: STP's costs are a fixed table, OSPF's are worked out (100 Mb/s reference by default)
   const LINKS = [["Ethernet", "10 Mb/s", 100, 10], ["Fast Ethernet", "100 Mb/s", 19, 1], ["Gigabit Ethernet", "1 Gb/s", 4, 1], ["10 Gigabit Ethernet", "10 Gb/s", 2, 1]];

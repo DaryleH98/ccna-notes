@@ -69,7 +69,8 @@ test("other CCNA math: OSPF cost, STP priority from the exhibit, EUI-64, with no
   const { ctx, p } = await anki();
   await showCard(p, '/does OSPF give Gigabit and 10 Gig links the same cost/.test(c.q)'); await p.click("#show");
   let t = await p.locator("details.math").textContent();
-  assert.match(t, /100 ÷ 1,000 = 0\.10/); assert.match(t, /never below 1/); assert.match(t, /auto-cost reference-bandwidth 100000/);
+  for (const l of ["Ethernet", "Fast Ethernet", "Gigabit Ethernet", "10 Gigabit Ethernet"]) assert.ok(t.includes(l), l);
+  assert.match(t, /1 × 1,000/); assert.deepEqual(await p.$$eval("details.math .oc:not(.oc3)", gs => gs.map(g => [...g.querySelectorAll(".oc-r")].map(r => r.textContent + " cost " + r.nextElementSibling.textContent))), [["= 10 cost 10", "= 1 cost 1", "= 0.1 cost 1", "= 0.01 cost 1"], ["= 1,000 cost 1,000", "= 100 cost 100", "= 10 cost 10", "= 1 cost 1"]]); assert.match(t, /below 1, so the cost becomes 1/); assert.match(t, /auto-cost reference-bandwidth 10000(?!0)/);
   await showCard(p, '/Which priority was configured/.test(c.q)'); await p.click("#show");
   t = await p.locator("details.math").textContent();
   assert.match(t, /24586 ÷ 4,096 = 6 remainder 10 → configured priority 24576 \+ VLAN 10/);
