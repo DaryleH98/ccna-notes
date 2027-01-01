@@ -10,6 +10,8 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 - A push is finished when GitHub says so, not when this machine does. After every push, wait for its run (about 8 minutes)
   and read it: `gh api "repos/DaryleH98/ccna-notes/actions/workflows/tests.yml/runs?per_page=3" --jq
   '.workflow_runs[]|[.head_sha[0:7],.status,.conclusion]|@tsv'`. Say "passes" only with both results in hand.
+- The owner reads this site on an iPhone 13 Pro Max held upright: 428 x 926 points, Safari, often in dark mode. Look at every
+  change at that size first. The sweep also runs at 390 x 844 (the smallest in use) and 926 x 428.
 - Run `npm run -s build` before the tests. Never edit files while a suite is running.
 - Run e2e files one at a time (`--test-concurrency=1`). Passing the same file twice ran them in parallel and stalled the run.
   The Chromium and Edge runs can go side by side: each picks its own port. So can halves of one browser's files.
@@ -321,3 +323,11 @@ Repeated within the hour: the first fix failed on GitHub too. It was typed into 
 build wiped it (edit tools/study-path.js); the wide font was never applied, so the sweep's zero meant nothing; and the sweep
 forgave 8 pixels where the table was over by 2. Reproduce a failure here and see it fail BEFORE writing the fix, then look
 for the fix in the built page.
+
+### An exception in a check is where the next fault lives
+All 20 card diagrams were 520 wide, so an upright iPhone cut each one off, and several lost text even on a computer. The
+sweep had passed them for two written exceptions: diagrams may scroll, and text inside a drawing is skipped. Without them it
+found the diagrams, eight lab drawings with a label on another label, and a routing table whose R1# did not show (a browser
+names the element svg, and the prompt marker skipped only SVG). Guard: tests/lib/edges.js reads inside every drawing (cut
+off, on another label, across a box's edge, not shown) and no diagram may scroll; anki/diag.js draws at 300 wide. Before
+allowing an exception, look at what it lets through; and test at the owner's real screen, not a nearby one.

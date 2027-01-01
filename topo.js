@@ -17,8 +17,9 @@ const TOPO = (() => {
   const below = n => n.type === "router" ? 34 : n.type === "switch" ? 30 : n.type === "server" ? 36 : n.type === "cloud" ? 34 : 30;
   function topoSVG(spec) {
     const by = Object.fromEntries(spec.nodes.map(n => [n.id, n]));
-    const xs = spec.nodes.map(n => n.x), ys = spec.nodes.map(n => n.y);
-    const x0 = Math.min(...xs) - 80, x1 = Math.max(...xs) + 80, y0 = Math.min(...ys) - 34, y1 = Math.max(...ys) + 66, w = x1 - x0, h = y1 - y0;
+    const ys = spec.nodes.map(n => n.y);
+    const half = n => Math.ceil(Math.max(80, ...[n.name, n.sub, n.sub2].map(t => (t || "").length * 3.7)));   // room for the longest line under a device
+    const x0 = Math.min(...spec.nodes.map(n => n.x - half(n))), x1 = Math.max(...spec.nodes.map(n => n.x + half(n)), ...spec.links.filter(l => l.note && by[l.a] && by[l.b] && Math.abs(by[l.b].y - by[l.a].y) > Math.abs(by[l.b].x - by[l.a].x)).map(l => Math.round((by[l.a].x + by[l.b].x) / 2) + 30 + Math.ceil(l.note.length * 7.2))), y0 = Math.min(...ys) - 34, y1 = Math.max(...ys) + 66, w = x1 - x0, h = y1 - y0;
     const links = [], labels = [];
     for (const l of spec.links) {
       const a = by[l.a], b = by[l.b]; if (!a || !b) continue;
@@ -31,7 +32,8 @@ const TOPO = (() => {
         const d = Math.min(len * 0.45, down ? 92 : Math.max(42, 30 + txt.length * 3.6));
         labels.push(`<text x="${Math.round(n.x + ux * d + (down ? 0 : nx * s))}" y="${Math.round(n.y + uy * d + (down ? 0 : ny * s) + 4)}" class="t-port">${esc(txt)}</text>`); };
       at(a, l.pa); at(b, l.pb);
-      if (l.note) labels.push(`<text x="${Math.round(a.x + dx / 2 - nx * 1.4)}" y="${Math.round(a.y + dy / 2 - ny * 1.4 + 4)}" class="t-note">${esc(l.note)}</text>`);
+      const steep = Math.abs(dy) > Math.abs(dx), side = 14 + (l.note || "").length * 3.5;   // on a link going down, the note stands beside it, clear of the port labels on it
+      if (l.note) labels.push(`<text x="${Math.round(steep ? a.x + dx / 2 + side + 10 : a.x + dx / 2 - nx * 1.4)}" y="${Math.round(a.y + dy / 2 - (steep ? 0 : ny * 1.4) + 4)}" class="t-note">${esc(l.note)}</text>`);
     }
     const names = spec.nodes.map(n => { const y = n.y + below(n);
       return `<text x="${n.x}" y="${y}" class="t-name">${esc(n.name)}</text>${n.sub ? `<text x="${n.x}" y="${y + 14}" class="t-sub">${esc(n.sub)}</text>` : ""}${n.sub2 ? `<text x="${n.x}" y="${y + 28}" class="t-sub">${esc(n.sub2)}</text>` : ""}`; });

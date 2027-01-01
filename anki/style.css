@@ -31,7 +31,7 @@ details.picker>summary::-webkit-details-marker{display:none}
 details.picker>summary .eyebrow{align-self:center}
 .pick-body{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .quick{display:flex;flex-wrap:wrap;gap:6px}
-.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}
 .chip{font:500 .85rem var(--mono);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 4px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
 .chip.empty{opacity:.45}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
@@ -59,7 +59,7 @@ details.picker>summary .eyebrow{align-self:center}
 code{font-family:var(--mono);font-size:.92em;background:var(--accent-soft);padding:1px 5px;border-radius:4px}
 pre.out,pre.term{font-family:var(--mono);font-size:.82rem;line-height:1.45;background:var(--term);color:var(--termink);padding:12px 14px;border-radius:10px;overflow-x:auto;margin:0;white-space:pre}
 .diag{overflow-x:auto;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
-.diag svg{display:block;min-width:520px;width:100%;height:auto}
+.diag svg{display:block;width:100%;max-width:460px;height:auto}
 svg text{font-family:var(--mono);fill:var(--ink)}
 svg .m{fill:var(--muted)} svg .ac{fill:var(--accent)} svg .am{fill:var(--amber)}
 svg .box{fill:var(--surface);stroke:var(--line)} svg .boxa{fill:var(--accent-soft);stroke:var(--accent)} svg .boxm{fill:var(--amber-soft);stroke:var(--amber)}
@@ -77,7 +77,7 @@ svg .ln{stroke:var(--muted);fill:none} svg .lna{stroke:var(--accent);fill:none} 
 .ledger{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .lrow{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .lrow .t{font-weight:600;font-size:.85rem;display:flex;justify-content:space-between;gap:8px}
-.lrow .t span{font-family:var(--mono);font-weight:400;color:var(--muted);font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrow .t a{min-width:0;overflow-wrap:anywhere}.lrow .t span{font-family:var(--mono);font-weight:400;color:var(--muted);font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:flex}
 .meter i{display:block;height:100%}
 h3{font-family:var(--display);font-size:1rem;margin:0}
@@ -243,6 +243,6 @@ table.bits.nib td.sep{border-left:3px solid var(--ink)}table.bits.nib td[colspan
 .cc>b{font-weight:600;font-size:.74rem;color:var(--muted)}.cc>b.k{font-size:.95rem;color:var(--ink);text-align:left}.cc>i{font-style:normal;color:var(--muted)}
 .cb{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:0;height:32px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);font:inherit}.cc .cb{width:100%}.cc button.cb{height:40px;border-style:dashed;color:var(--muted);cursor:pointer}
 .cb.add{background:rgba(35,150,110,.28);border:1px solid rgb(50,160,120);color:var(--ink)}.cb.stop{background:rgba(105,85,225,.34);border:2px solid rgb(125,105,235);color:var(--ink);font-weight:700}.cb.end{background:rgba(215,95,55,.28);border:1px solid rgb(205,100,65);color:var(--ink)}.cb.mask{border:1px solid var(--accent);color:var(--ink)}.cb.free{color:var(--muted);border-style:solid;font-size:.8em}
-.card .ck{margin:12px 0 0;font-size:.84rem;line-height:1.7}.ck .cb{width:24px;height:24px;margin:0 2px 0 6px}.ck .cb:first-child{margin-left:0}
+.card .ck{margin:12px 0 0;font-size:.84rem;line-height:1.7}.ck .cb{width:24px;height:24px;margin:0 4px 0 0}.ck .nw{white-space:nowrap;display:inline-block;margin-right:10px}
 .cc button.cb:is(.add,.stop,.end,.mask,.free){border-style:solid;color:var(--ink)}
 .work{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}.work summary{cursor:pointer;font-weight:600;padding:12px 0}.work[open]{padding-bottom:12px}

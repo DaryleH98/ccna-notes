@@ -65,7 +65,7 @@ const PROMPTS = (() => {
   const isPrompt = p => /\(/.test(p) || DEVICE.test((p.match(/^[A-Za-z][\w-]*/) || [""])[0]);
   // mark every prompt in a part of the page: <abbr class="mode">; the text before it (in the same block) is kept so the
   // explanation can name the interface. Links, buttons, form fields and acronyms are left alone.
-  const SKIP = /^(A|BUTTON|SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|ABBR|TITLE|SVG)$/;
+  const SKIP = /^(A|BUTTON|SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|ABBR|TITLE|SVG)$/i;   // i: a browser names it svg, in lower case
   const before = new WeakMap();
   function mark(root) {
     if (!root || typeof document === "undefined") return;

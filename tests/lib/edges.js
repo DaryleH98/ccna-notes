@@ -35,6 +35,14 @@ function measure(root) {
   rects.sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length && rects[j][0] < rects[i][1] - 5; j++) { const a = rects[i], b = rects[j];
     if (Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 3 && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 5) add("overlaps other text", a[4], b[4], a[5]); }
+  // inside a drawing: every label within the drawing, off the other labels, and not across the edge of a box
+  for (const v of root.querySelectorAll("svg")) { if (up(v, e => e.tagName === "DETAILS" && !e.open)) continue; const q = v.getBoundingClientRect(); if (!q.width) continue;
+    const ts = [...v.querySelectorAll("text")].filter(t => t.textContent.trim()).map(t => [t, t.getBoundingClientRect()]), bs = v.closest(".diag") ? [...v.querySelectorAll("rect")].map(b => b.getBoundingClientRect()) : [], where = v.closest("div,figure,details") || v;
+    ts.forEach(([t, r], i) => { n++;
+      if ([...t.textContent].length && (r.width < 1 || [...t.children].some(c => !(c instanceof SVGElement)))) add("a label that does not show", t, where, t.textContent);
+      if (r.right > q.right + 1 || r.left < q.left - 1 || r.bottom > q.bottom + 2) add("cut off by the edge of its drawing", t, where, t.textContent);
+      for (const [u, o] of ts.slice(i + 1)) if (Math.min(r.right, o.right) - Math.max(r.left, o.left) > 2 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 5) add("label on another label", t, where, t.textContent + " / " + u.textContent);
+      for (const b of bs) if (Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 4 && (r.left < b.left + 1 || r.right > b.right - 1)) add("label across the edge of a box", t, where, t.textContent); }); }
   const hidden = [...root.querySelectorAll("*")].filter(e => /auto|scroll/.test(css(e).ox) && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 2).map(name);
   return { n, out, hidden };
 }

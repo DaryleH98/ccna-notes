@@ -9,8 +9,8 @@ test.after(async () => { await env.close(); });
 // the fewest states each part must have looked at: a check that matched nothing proves nothing
 const FLOOR = { notes: 68, home: 3, misses: 150, exam: 1000, cli: 1500, anki: 2200 };
 // these may scroll sideways, because each shows that it does (an edge shadow, or the line "Swipe sideways")
-const SCROLLS = new Set(["wide", "term", "out", "exhibit", "devex-t", "diag"]);
-for (const [name, size] of [["upright", { width: 390, height: 844 }], ["sideways", { width: 844, height: 390 }]]) for (const job of Object.keys(JOBS)) {
+const SCROLLS = new Set(["wide", "term", "out", "exhibit", "devex-t"]);
+for (const [name, size] of [["upright, the smallest in use", { width: 390, height: 844 }], ["upright, the owner's", { width: 428, height: 926 }], ["sideways, the owner's", { width: 926, height: 428 }]]) for (const job of Object.keys(JOBS)) {
   test(`${job}, phone ${name}: no text touches or leaves its box, runs off the screen or lies on other text`, async () => {
     const ctx = await env.phone({ viewport: size }); await ready(ctx); const p = await ctx.newPage(); p.on("dialog", d => d.accept());
     const res = await JOBS[job](p, env.url, [0, 1]), bad = {};
