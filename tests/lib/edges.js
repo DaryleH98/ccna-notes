@@ -20,6 +20,11 @@ function measure(root) {
     if (/pre/.test(css(p).ws)) for (const m of t.data.matchAll(/\S+/g)) { g.setStart(t, m.index); g.setEnd(t, m.index + m[0].length); rs.push(...g.getClientRects()); }
     else { g.selectNodeContents(t); rs = [...g.getClientRects()]; }
     rs = rs.filter(r => r.width > 1 && r.height > 1); if (!rs.length) continue;
+    // a short plain word cut over two lines ("Opti / c"): a heading in a column too narrow for it
+    if (/^\s*[A-Za-z]{2,14}\s*$/.test(t.data) && rs.some(r => r.top >= rs[0].bottom - 2)) add("word cut in two", p, p.parentElement, t.data);
+    // and every word in a table: a command in a column too narrow for it ("dhcl / ient") cannot be read
+    else if (p.closest("td,th") && rs.length > 1) for (const m of t.data.matchAll(/(?<!\S)\(?[A-Za-z]{3,14}[),.;:"]?(?!\S)/g)) {   // a whole word; an address such as flash:image.bin has to break somewhere
+       g.setStart(t, m.index); g.setEnd(t, m.index + m[0].length); const q = [...g.getClientRects()].filter(r => r.width > 1); if (q.some(r => r.top >= q[0].bottom - 2)) add("word cut in two", p, p.closest("td,th"), m[0] + " in " + t.data); }
     const l = Math.min(...rs.map(r => r.left)), r = Math.max(...rs.map(x => x.right)), top = Math.min(...rs.map(x => x.top)), b = Math.max(...rs.map(x => x.bottom));
     if (l < -2000) continue;   // moved off the page on purpose, for screen readers
     n++;

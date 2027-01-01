@@ -349,3 +349,8 @@ open it twice" instead of fixing it. Rules:
   copy, which still exists for a moment after an update, so a slow reload brought the old home page back.
 - tests/e2e/update.test.js publishes a new version to an open page, also on a weak signal.
 - When the owner says "I don't see it", check what is published first. When a workaround has to be explained twice, it is a bug.
+
+### Look at the page a small finding points to
+One cut word ("nmcli") on Day 67 turned out to be a whole table nobody could read on a phone ("dhcl / ient"). Two attempts to
+make that one word fit came before anyone took a picture. The check now reads every word in a table. A finding is a place to
+look at, at 428 wide, not only a line to silence. Four columns of commands do not fit a phone: stack them (`table.byos`).

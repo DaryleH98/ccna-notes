@@ -117,3 +117,12 @@ test("after a rating the next card starts right under the top bar, however far d
   }
   await ctx.close();
 });
+
+test("fiber card: say the fiber, light and distance, tap to check, then the whole table with nm explained", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => { cur = CARDS.find(c => c.q.startsWith("A new 10G link has SFP+ SR")); flipped = false; render(); });
+  await p.click(".work summary"); const sr = p.locator('.work [aria-label^="SR light"]'); await sr.click(); assert.equal(await sr.textContent().catch(() => p.textContent('.work .cb.free')), "850");
+  await p.click("#show"); assert.match(await p.textContent(".diag .ft"), /MultiSingleMultiSingleSingle.*85013108501310155.*550 m5 km400 m10 km40 km/); assert.match(await p.textContent("#card"), /billionth of a meter/);
+  assert.ok(await p.$eval(".diag", e => e.scrollWidth <= e.clientWidth)); assert.ok(await p.locator('#card .ab, #card abbr', { hasText: /^nm$/ }).count(), "nm can be tapped for its meaning");
+  await ctx.close();
+});

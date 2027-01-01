@@ -200,6 +200,7 @@ const GLOSSARY = {
  "LSU":["Link State Update","OSPF packet that carries LSAs.",26],
  "LWAPP":["Lightweight Access Point Protocol","Older AP to WLC protocol, replaced by CAPWAP.",56],
  "LX":["Long wavelength","Gigabit fiber optic for single mode, about 5 km (1000BASE-LX).",2],
+ "nm":["Nanometer","One billionth of a meter. In fiber it gives the wavelength (color) of the light, not the cable length.",2],
  "MAC":["Media Access Control","The 48 bit Layer 2 address of a network interface.",3],
  "MBps":["Megabytes per second","File and download speed; 1 byte = 8 bits, unlike Mbps.",2],
  "MD5":["Message Digest 5","Hash used by enable secret type 5.",4],

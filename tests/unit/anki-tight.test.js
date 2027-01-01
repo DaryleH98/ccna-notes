@@ -39,3 +39,12 @@ test("the AD table: the default distances, what v2.0 names first, and the same n
   for (const [k, v] of Object.entries(ad)) assert.ok(card.includes(`${k === "EIGRP external" ? "external eigrp" : k.toLowerCase()} ${v}`), `${k} ${v} on the card`);
   assert.doesNotMatch(D.run("adChart(true)").replace(/<[^>]+>/g, " "), /\b(1|20|90|110|120|170|200)\b/, "nothing shown before a tap");
 });
+
+test("the fiber table agrees with the glossary and sits on every Day 2 fiber choice card", () => {
+  const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "glossary.js", "cards.js"]), html = D.run("fiberChart()"), G = D.get("GLOSSARY");
+  const keys = [...html.matchAll(/<b class="k">(\w+)<\/b>/g)].map(m => m[1]), v = [...html.matchAll(/<span class="cb \w+">([^<]+)<\/span>/g)].map(m => m[1]), rows = keys.map((k, i) => [k, v[i], v[i + 5], v[i + 10]]);
+  assert.deepEqual(rows.map(r => r.join("|")), ["SX|Multi|850|550 m", "LX|Single|1310|5 km", "SR|Multi|850|400 m", "LR|Single|1310|10 km", "ER|Single|1550|40 km"]);
+  for (const [k, f, , far] of rows) { assert.match(G[k][1], new RegExp(f, "i"), k); assert.ok(G[k][1].includes(far), `${k}: the glossary says ${G[k][1]}`); }
+  const blank = D.run("fiberChart(true)"); assert.equal((blank.match(/data-v=/g) || []).length, 15); assert.doesNotMatch(blank.replace(/data-v="[^"]*"/g, ""), /\d+ (nm|k?m)\b|multi|single/i, "nothing given away");
+  assert.equal(D.run("BUILT_IN.filter(c => c.diag === 'fiber').length"), 5);
+});
