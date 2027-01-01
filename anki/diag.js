@@ -1,3 +1,14 @@
+// The IPv4 classes worked out from their leading bits: a 1 adds the number above it, the first 0 stops, and the range ends
+// one below the next class's start. blank: every box covered, for the question side; a tap uncovers one (anki/app.js).
+function classChart(blank) {
+  const rows = [["A", "0000", 0, 127, "/8"], ["B", "1000", 128, 191, "/16"], ["C", "1100", 192, 223, "/24"], ["D", "1110", 224, 239, ""], ["E", "1111", 240, 255, ""]], place = [128, 64, 32, 16];
+  const box = (cls, v, what) => blank ? `<button type="button" class="cb" data-v="${v}" data-c="${cls}" aria-label="${what}: covered, tap to check">?</button>` : `<span class="cb ${cls}">${v}</span>`;
+  return `<div class="cc"><span></span>${place.map(p => `<b>${p}</b><i></i>`).join("")}<b>Start</b><b>End</b><b>Mask</b>` +
+    rows.map(([k, bits, a, z, m], r) => `<b class="k">${k}</b>` + [...bits].map((b, n) => box(b === "1" ? "add" : n === r ? "stop" : "free", b, `Class ${k}, the ${place[n]} bit`) + `<i>${n < 3 ? "+" : "="}</i>`).join("") +
+      box("add", a, `Class ${k} start`) + box("end", z, `Class ${k} end`) + (m ? box("mask", m, `Class ${k} default mask`) : '<span class="cb free">none</span>')).join("") + "</div>" +
+    (blank ? "" : `<p class="ck"><span class="cb add">1</span> add the number above <span class="cb stop">0</span> first 0: stop <span class="cb free">0</span> free bit</p>`) +
+    `<p class="ck"><b>Start</b>: add the numbers above the 1s. <b>End</b>: the next class's start, minus 1 (E is last, so 255).</p>`;
+}
 const DIAG={
 osi:`<svg viewBox="0 0 560 300" role="img" aria-label="OSI and TCP/IP layers with PDUs">
 ${[["7","Application","Data"],["6","Presentation","Data"],["5","Session","Data"],["4","Transport","Segment / Datagram"],["3","Network","Packet"],["2","Data Link","Frame"],["1","Physical","Bits"]].map((r,i)=>`<rect class="${i<3?'boxa':'box'}" x="10" y="${10+i*40}" width="230" height="34" rx="6"/><text x="22" y="${32+i*40}" font-size="13" class="ac">L${r[0]}</text><text x="56" y="${32+i*40}" font-size="13">${r[1]}</text><text x="380" y="${32+i*40}" font-size="12" class="am">${r[2]}</text>`).join('')}
@@ -37,10 +48,7 @@ arp:`<svg viewBox="0 0 560 180" role="img" aria-label="ARP request and reply">
 <text x="110" y="170" font-size="11" class="ac">ARP Reply: UNICAST back to PC1's MAC</text>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="am"/></marker><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ac"/></marker></defs></svg>`,
 
-classes:`<svg viewBox="0 0 560 200" role="img" aria-label="IPv4 address classes">
-<text x="10" y="20" font-size="11" class="m">Class</text><text x="70" y="20" font-size="11" class="m">Leading bits</text><text x="190" y="20" font-size="11" class="m">First octet</text><text x="320" y="20" font-size="11" class="m">Default mask</text><text x="450" y="20" font-size="11" class="m">Use</text>
-${[["A","0","0 to 127","/8","unicast"],["B","10","128 to 191","/16","unicast"],["C","110","192 to 223","/24","unicast"],["D","1110","224 to 239","none","multicast"],["E","1111","240 to 255","none","reserved"]].map((r,i)=>`<rect class="${i<3?'boxa':'box'}" x="6" y="${30+i*32}" width="548" height="28" rx="4"/><text x="16" y="${49+i*32}" font-size="13" class="ac">${r[0]}</text><text x="70" y="${49+i*32}" font-size="12">${r[1]}</text><text x="190" y="${49+i*32}" font-size="12">${r[2]}</text><text x="320" y="${49+i*32}" font-size="12">${r[3]}</text><text x="450" y="${49+i*32}" font-size="12">${r[4]}</text>`).join('')}
-<text x="10" y="196" font-size="11" class="am">127.x.x.x is reserved for loopback, so usable Class A is really 1 to 126.</text></svg>`,
+classes:classChart(),
 
 macflow:`<svg viewBox="0 0 560 170" role="img" aria-label="Switch learning and flooding">
 <rect class="boxa" x="230" y="20" width="100" height="44" rx="6"/><text x="256" y="46" font-size="12">SW1</text>

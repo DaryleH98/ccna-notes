@@ -81,3 +81,15 @@ test("a card with output: the layout switch does not flip it, a tap on the card 
   assert.equal(await p.evaluate(() => JSON.stringify(ST.cards || {})), before, "pressing 3 in the box rated nothing");
   await ctx.close();
 });
+
+test("the class card: work it out on the question side; a tap or a key checks one box and does not flip the card", async () => {
+  const { ctx, p } = await open();
+  await p.evaluate(() => { cur = CARDS.find(c => c.diag === "classes"); flipped = false; render(); });
+  await p.click(".work summary"); const box = p.locator(".cc [data-v]");
+  assert.equal(await box.nth(11).textContent(), "?"); await box.nth(11).click(); assert.equal(await box.nth(11).textContent(), "128", "Class B starts at 128");
+  await box.nth(12).focus(); await p.keyboard.press("Space"); assert.equal(await box.nth(12).textContent(), "191");
+  assert.equal(await p.evaluate(() => flipped), false); assert.equal(await box.filter({ hasText: "?" }).count(), 31);
+  await p.click("#show"); assert.equal(await p.locator(".diag .cc").count(), 1); assert.equal(await p.locator(".work").count(), 0);
+  assert.ok(await p.$eval(".diag", e => e.scrollWidth <= e.clientWidth), "the chart fits the phone");
+  await ctx.close();
+});

@@ -136,6 +136,7 @@ function render() {
     <div class="meta"><span style="color:var(--dom-${DAYS[c.day][1]},${DOMAINS[DAYS[c.day][1]][1]})">Day ${c.day} · ${esc(DAYS[c.day][0])}</span><span>${objTag(c)} <span class="tag">${KIND[c.kind]}${c.deck ? " · " + esc(c.deck) : ""}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>
     ${chart ? `<p class="q" style="font-size:1rem">${abbrify(c.q)}</p>${chartHTML()}` : `<p class="q">${abbrify(c.q)}</p>`}
     ${outHTML(c)}
+    ${!flipped && c.diag === "classes" ? `<details class="work"><summary>Work it out: fill in the chart, then tap a box to check it</summary>${classChart(true)}</details>` : ""}
     ${flipped ? answerHTML(c) : `<div class="hints">${hintsUsed ? `<ol class="hintlist">${ladder.slice(0, hintsUsed).map(h => `<li>${esc(h)}</li>`).join("")}</ol>` : ""}${hintsUsed < ladder.length ? `<button class="btn small" id="hintbtn" type="button">${hintsUsed ? "Another hint" : "Hint"} (${hintsUsed + 1} of ${ladder.length})</button>` : ""}</div><div class="hint">Say the answer out loud, then tap or press Space to check. Stuck? Take a hint, one at a time.</div>`}
   </div>
   <div class="row" style="margin-top:10px;justify-content:space-between">
@@ -146,6 +147,7 @@ function render() {
   ${sugg ? `<p class="foot suggest">You used ${hintsUsed} of ${ladder.length} hints: <b>${sugg === 1 ? "Again" : "Hard"}</b> is the honest rating${sugg === 1 ? ", since the last hint gives away half the answer" : ""}. Your call.</p>` : ""}
   ${flipped ? `<div class="rate" style="margin-top:10px">${RATES.map(([k, l, r]) => `<button class="btn ${k}${sugg === r ? " sugg" : ""}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(c.id), r).i)}</small></button>`).join("")}</div>` : ""}`;
   $("card").onclick = e => { if (e.target.closest("a,details,.hints,.x-sw")) return; /* the exhibit's layout switch is not a tap to reveal */ if (!flipped) { flipped = true; chart = false; render(); } };
+  st.querySelectorAll(".cc [data-v]").forEach(b => b.onclick = () => { b.textContent = b.dataset.v; b.classList.add(b.dataset.c); b.removeAttribute("aria-label"); });
   const sh = $("show"); if (sh) sh.onclick = () => { flipped = true; chart = false; render(); };
   const ch = $("chart"); if (ch) ch.onclick = () => { chart = !chart; render(); };
   const hb = $("hintbtn"); if (hb) hb.onclick = e => { e.stopPropagation(); hintsUsed++; render(); };
@@ -170,7 +172,7 @@ $("import").onchange = e => { const f = e.target.files[0]; e.target.value = ""; 
 mountBackup($("export").parentElement);   // the full backup: every app and the notes, in one file
 $("newper").value = newPerDay(); $("newper").onchange = e => { const v = String(e.target.value).trim(), n = Math.round(+v); ST.newPerDay = v === "" || !isFinite(n) ? 30 : Math.min(500, Math.max(0, n)); e.target.value = ST.newPerDay; save(); build(); };
 document.addEventListener("keydown", e => {
-  if (isPage() || !cur || e.target.closest("input,textarea,select")) return;
+  if (isPage() || !cur || e.target.closest("input,textarea,select,.work")) return;
   if (e.code === "Space" || e.key === "Enter") { if (!flipped) { e.preventDefault(); flipped = true; chart = false; render(); } }
   else if (flipped && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (e.key === "u") undo();

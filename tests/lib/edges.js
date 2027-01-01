@@ -14,6 +14,7 @@ function measure(root) {
   while (w.nextNode()) {
     const t = w.currentNode, p = t.parentElement;
     if (!t.data.trim() || !p || p.closest("svg,select,script,style,title,noscript") || css(p).hid) continue;
+    if (up(p, e => e.tagName === "DETAILS" && !e.open && !(p.closest("summary") && p.closest("summary").parentElement === e))) continue;   // in a closed section: measured where it is open
     let rs = [];
     // where spaces are kept, measure the words: a space hanging past a wrapped line's end is not text anyone sees
     if (/pre/.test(css(p).ws)) for (const m of t.data.matchAll(/\S+/g)) { g.setStart(t, m.index); g.setEnd(t, m.index + m[0].length); rs.push(...g.getClientRects()); }
@@ -51,7 +52,7 @@ const JOBS = {
     const all = i ? [] : await modes(p, "anki"); await p.evaluate(() => setMode("study"));
     return all.concat(await p.evaluate(([i, m]) => CARDS.filter((c, j) => j % m === i).flatMap(c => {
       const st = document.getElementById("stage"), where = `day ${c.day} ${c.q.slice(0, 40)}`, res = []; cur = c; chart = false;
-      flipped = false; render(); res.push([where, __edges(st)]);
+      flipped = false; render(); st.querySelectorAll("details").forEach(d => { d.open = true; }); res.push([where, __edges(st)]);
       flipped = true; render(); st.querySelectorAll("details").forEach(d => { d.open = true; }); res.push([where, __edges(st)]);
       const sw = st.querySelectorAll(".devex-sw input,.x-sw input"); if (sw.length) { sw.forEach(x => x.click()); res.push([where + " as printed", __edges(st)]); }
       if (c.sub) { chart = true; render(); res.push([where + " chart", __edges(st)]); chart = false; }

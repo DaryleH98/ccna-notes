@@ -238,3 +238,11 @@ table.bits.nib td.sep{border-left:3px solid var(--ink)}table.bits.nib td[colspan
 @media (min-width:600px){.days{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}}
 /* a diagram wider than the phone: an edge shadow shows there is more to the side, as on the outputs */
 .diag{background:linear-gradient(to right,var(--bg) 40%,transparent) left/36px 100% no-repeat local,linear-gradient(to left,var(--bg) 40%,transparent) right/36px 100% no-repeat local,linear-gradient(to right,rgba(90,140,210,.45),transparent) left/16px 100% no-repeat scroll,linear-gradient(to left,rgba(90,140,210,.45),transparent) right/16px 100% no-repeat scroll,var(--bg)}
+/* the IPv4 class chart: place values, Start, End and the default mask, sized to fit a phone without scrolling */
+.cc{display:grid;grid-template-columns:14px repeat(4,minmax(0,1fr) 8px) minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,1.35fr);gap:5px 2px;align-items:center;max-width:460px;text-align:center;font-size:.86rem;font-variant-numeric:tabular-nums}
+.cc>b{font-weight:600;font-size:.74rem;color:var(--muted)}.cc>b.k{font-size:.95rem;color:var(--ink);text-align:left}.cc>i{font-style:normal;color:var(--muted)}
+.cb{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:0;height:32px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);font:inherit}.cc .cb{width:100%}.cc button.cb{height:40px;border-style:dashed;color:var(--muted);cursor:pointer}
+.cb.add{background:rgba(35,150,110,.28);border:1px solid rgb(50,160,120);color:var(--ink)}.cb.stop{background:rgba(105,85,225,.34);border:2px solid rgb(125,105,235);color:var(--ink);font-weight:700}.cb.end{background:rgba(215,95,55,.28);border:1px solid rgb(205,100,65);color:var(--ink)}.cb.mask{border:1px solid var(--accent);color:var(--ink)}.cb.free{color:var(--muted);border-style:solid;font-size:.8em}
+.card .ck{margin:12px 0 0;font-size:.84rem;line-height:1.7}.ck .cb{width:24px;height:24px;margin:0 2px 0 6px}.ck .cb:first-child{margin-left:0}
+.cc button.cb:is(.add,.stop,.end,.mask,.free){border-style:solid;color:var(--ink)}
+.work{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}.work summary{cursor:pointer;font-weight:600;padding:12px 0}.work[open]{padding-bottom:12px}
