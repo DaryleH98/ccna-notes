@@ -6,7 +6,7 @@ const { setup } = require("../lib/browser");
 let env;
 test.before(async () => { env = await setup(); });
 test.after(async () => { await env.close(); });
-const open = async (init, page = "misses.html") => { const ctx = await env.phone(), p = await ctx.newPage(); if (init) await p.addInitScript(init); await p.goto(env.url + page); return { ctx, p }; };
+const open = async (init, page = "misses.html") => { const ctx = await env.phone(); const noon = new Date(); noon.setHours(12, 0, 0, 0); await ctx.clock.setFixedTime(noon);   /* noon today: a run that crossed midnight read "1 day ago" */ const p = await ctx.newPage(); if (init) await p.addInitScript(init); await p.goto(env.url + page); return { ctx, p }; };
 const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem("ccna_misses_v1")));
 
 test("a first session: 15 questions, Priority 1 first, a hint and a guess recorded, each wrong option explained", async () => {

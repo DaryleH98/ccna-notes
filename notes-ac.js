@@ -120,7 +120,8 @@
       if (t.scrollWidth > t.clientWidth + 1 || t.scrollWidth > box.clientWidth + 1) { label(t); t.classList.add(t.dataset.labelled ? "stack" : "tight"); }
     });
   }
-  const go = () => { fit(); let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; fit(); } }); };
+  const go = () => { fit(); let w = innerWidth; addEventListener("resize", () => { if (innerWidth !== w) { w = innerWidth; fit(); } });
+    document.addEventListener("toggle", fit, true); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); };   // a table in a closed section has no width until it opens
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 

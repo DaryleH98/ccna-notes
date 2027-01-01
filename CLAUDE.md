@@ -7,6 +7,9 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
 ## How we work
 
 - Nothing reaches main until all three pass: `npm run -s test:unit`, `npm run -s test:e2e`, `BROWSER=msedge npm run -s test:e2e`.
+- A push is finished when GitHub says so, not when this machine does. After every push, wait for its run (about 8 minutes)
+  and read it: `gh api "repos/DaryleH98/ccna-notes/actions/workflows/tests.yml/runs?per_page=3" --jq
+  '.workflow_runs[]|[.head_sha[0:7],.status,.conclusion]|@tsv'`. Say "passes" only with both results in hand.
 - Run `npm run -s build` before the tests. Never edit files while a suite is running.
 - Run e2e files one at a time (`--test-concurrency=1`). Passing the same file twice ran them in parallel and stalled the run.
   The Chromium and Edge runs can go side by side: each picks its own port. So can halves of one browser's files.
@@ -306,3 +309,11 @@ row in tests/unit/ios-behaviors.test.js. After changing how the simulator is wir
 ### Dates hide bugs until the calendar turns
 Backups were named 2027-1-1, not 2027-01-01, and the test had passed on every day with two digits. Guard: a unit test with
 fixed dates (January 5). Test anything made from today's date with a one digit month and day, never only with today.
+
+### Green here, red there
+Nineteen pushes in a row failed on GitHub while every report said all tests pass, because only this machine's result was
+read; the owner found out from GitHub's emails. The faults were real: a table two pixels past the screen in GitHub's font,
+and a results table that scrolled only with a date like 12/31. Guards: the rule above (read GitHub's run after every push);
+tests/lib/edges.js measures the widest case (December 28, letters 2% wider), which reproduced the results table here and
+found three more tables measured while their section was closed. A test that passes by a pixel, or by today's date, has not
+passed.

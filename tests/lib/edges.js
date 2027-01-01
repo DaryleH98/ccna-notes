@@ -88,5 +88,10 @@ const JOBS = {
       return res; });
   },
 };
-const ready = ctx => ctx.addInitScript(`window.__edges = ${measure}`);
+// the widest case, not today's: a date with two digits for month and day, and letters 2% wider, because another machine's
+// font (GitHub's, an iPhone's) is never exactly this one's. Without them a table that fits by one pixel passes here only.
+const ready = async ctx => {
+  await ctx.clock.setFixedTime(new Date("2026-12-28T12:00:00"));
+  await ctx.addInitScript(`window.__edges = ${measure}; (() => { const add = () => { const s = document.createElement("style"); s.textContent = "*{letter-spacing:.02em}"; document.documentElement.append(s); }; document.documentElement ? add() : addEventListener("DOMContentLoaded", add); })()`);
+};
 module.exports = { JOBS, ready };
