@@ -54,9 +54,11 @@ function next() {
   if (run) { run.round = roundFor(cur); run.peeked = new Set(); run.asked = new Set(); run.secs = 0; run.lineT = Date.now(); }
   render();
 }
+// after a rating, another round or Undo you are down at the buttons: bring the new question back under the top bar
+function toCard() { const gap = $("stage").getBoundingClientRect().top - $("appnav").getBoundingClientRect().height - 10; if (gap < 0) window.scrollTo({ top: Math.max(0, scrollY + gap), behavior: "instant" }); fitTerm(true); }
 // start the same drill again in another round (after round 1)
 function learnAgain(n) {
-  const it = cur; ST.stage[it.id] = n; save(); queue.unshift(it); next();
+  const it = cur; ST.stage[it.id] = n; save(); queue.unshift(it); next(); toCard();
 }
 function rate(r) {
   if (!cur) return;
@@ -71,13 +73,13 @@ function rate(r) {
   if (mode === "cram") { cramMark(ST, cur.id, r); save(); }
   if (run && run.round === 2) { ST.stage[cur.id] = roundAfter(2, run.miss); save(); }
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);
-  next();
+  next(); toCard();
 }
 function undo() {
   const u = ST.undo; if (!u) return;
   if (u.prev) ST.items[u.id] = u.prev; else { delete ST.items[u.id]; ST.newLog = logNew(ST.newLog, todayKey(), -1); }
   delete ST.undo; save();
-  const it = ITEMS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); queue.unshift(it); next();
+  const it = ITEMS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); queue.unshift(it); next(); toCard();
 }
 
 /* the terminal */
@@ -279,6 +281,21 @@ function referenceHTML(it) {
   return "";
 }
 const configBlock = it => `<pre class="term">${it.s.map(s => `<span class="pr">${esc(s[0])}</span>${esc(alts(s[1])[0])}${s[2] ? `   <span class="dim">! ${esc(s[2])}</span>` : ""}`).join("\n")}</pre>`;
+// On a PC the question, the terminal and the prompt stay in one window: the terminal gets the height that is left, and its
+// output (a long ? list, a show command) scrolls inside it. The page moves only when one of them would be out of sight.
+const onPC = () => matchMedia("(hover:hover) and (pointer:fine)").matches;
+function fitTerm(typing) {
+  const term = $("term"), form = $("cmdform"), card = document.querySelector("#stage .card"); if (!card || !onPC()) return;
+  if (!form && typing) { const gap = card.getBoundingClientRect().top - $("appnav").getBoundingClientRect().height - 10; if (gap < 0) window.scrollTo({ top: scrollY + gap, behavior: "instant" }); }   // done: back to the question; the rating buttons are pinned
+  if (!term || !form) return;
+  const nav = $("appnav").getBoundingClientRect().height + 10, top = e => e.getBoundingClientRect().top, end = e => e.getBoundingClientRect().bottom;
+  const room = innerHeight - nav - (top(term) - top(card)) - (end(form) - end(term)) - 30;
+  term.style.maxHeight = Math.max(140, room) + "px";
+  if (!typing || (top(card) >= nav - 12 && end(form) <= innerHeight)) return;
+  const fits = end(form) - top(card) <= innerHeight - nav;
+  window.scrollTo({ top: scrollY + (fits ? top(card) - nav : end(form) - innerHeight + 24), behavior: "instant" });
+}
+addEventListener("resize", () => fitTerm(false));
 function render(focus) {
   renderCounts(); renderLedger();
   const st = $("stage");
@@ -318,21 +335,24 @@ function render(focus) {
   const it = cur, isNew = !S(it.id);
   const meta = `<div class="meta"><span style="color:var(--dom-${DAYS[it.day][1]},${DOMAINS[DAYS[it.day][1]][1]})">Day ${it.day} · ${esc(DAYS[it.day][0])}</span><span>${objTag(it)} <span class="tag">${KIND[it.kind]}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>`;
   let body = "", foot = "";
+  // two halves side by side on a wide screen (what to read, then where to answer); on anything narrower one below the other
+  const two = (cls, a, b) => a && b ? `<div class="two ${cls}"><div>${a}</div><div>${b}</div></div>` : a + b;
   if (it.kind === "type" || it.kind === "build" || it.kind === "lab" || typedNow(it)) {
     const blanks = steps(it).some(x => hasBlank(x[1])) ? `<p class="foot">Capital words are yours to fill in: NAME, PASS, IP, MASK, N, TEXT. Use any valid value.</p>` : "";
     const head = typedNow(it) ? `<p class="q">${abbrify(emph(esc(it.q)))}</p>${blanks}${alreadyHTML(it)}` : it.kind === "type" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>${blanks}${alreadyHTML(it)}` : it.kind === "build" ? `<p class="q">${abbrify(emph(esc(it.task)))}</p>${alreadyHTML(it)}` : `<p class="q">${esc(it.f.replace(/^Day \d+ Lab - /, "Lab: "))}</p><p class="labreq">${abbrify(emph(esc(it.g)))}</p><p class="foot">${ST.showSteps ? "" : "Type every line from memory; the prompt is your only hint."} Addresses here are examples; in Packet Tracer use the ones in your .pkt file.</p>`;
     // a lab shows its network from the day page (cli-lab/topologies.js) when that diagram matches the drill's addresses
     const topo = it.kind === "lab" && typeof TOPOS !== "undefined" && TOPOS[it.id] ? `<details class="topobox" open><summary>Topology</summary>${TOPOS[it.id]}</details>` : "";
-    body = head + topo + termHTML(it) + stepList(it);
+    body = topo ? two("lab", head + topo, termHTML(it) + stepList(it)) : head + termHTML(it) + stepList(it);
     if (run.done && typedNow(it)) foot = `<p class="foot">Command card · ${esc(it.sec || "")}. Answer: <code>${esc(it.a)}</code></p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
     else if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "fault") {
-    const opts = `<p class="q" style="font-size:1.05rem">${abbrify(esc(it.q))}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-f="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${abbrify(esc(it.o[i]))}</button>`).join("")}</div>`;
-    body = `<p class="q">${abbrify(emph(esc(it.task)))}</p><p class="foot">${abbrify(emph(esc(it.sym)))}</p>${exhibitHTML(it.x, "out")}${opts}`;
-    if (run.pick != null) body += `<p>${run.pick === it.c ? '<b class="ok">Right.</b>' : `<b class="bad">Not quite.</b> It is: ${esc(it.o[it.c])}.`} Now fix it.</p>` + termHTML(it);
+    const opts = `<p class="q" style="font-size:1.05rem">${abbrify(esc(it.q))}</p><div class="opts${run.pick != null ? " picked" : ""}">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-f="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${abbrify(esc(it.o[i]))}</button>`).join("")}</div>`;
+    body = `<p class="q">${abbrify(emph(esc(it.task)))}</p><p class="foot">${abbrify(emph(esc(it.sym)))}</p>`;
+    let side = opts; if (run.pick != null) side += `<p>${run.pick === it.c ? '<b class="ok">Right.</b>' : `<b class="bad">Not quite.</b> It is: ${esc(it.o[it.c])}.`} Now fix it.</p>` + termHTML(it);
+    body += two("read", exhibitHTML(it.x, "out"), side);
     if (run.done) foot = `<p class="foot">${abbrify(esc(it.why))}</p>${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
   } else if (it.kind === "output") {
-    body = `${exhibitHTML(it.x, "out")}<p class="q" style="font-size:1.1rem">${abbrify(esc(it.q))}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-o="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${esc(it.o[i])}</button>`).join("")}</div>`;
+    body = two("read", exhibitHTML(it.x, "out"), `<p class="q" style="font-size:1.1rem">${abbrify(esc(it.q))}</p><div class="opts">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-o="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${esc(it.o[i])}</button>`).join("")}</div>`);
     if (run.pick != null) { run.done = true; foot = `<p>${run.pick === it.c ? '<b class="ok">Correct.</b>' : `<b class="bad">Not quite.</b> Answer: ${esc(it.o[it.c])}.`} ${abbrify(esc(it.why || ""))}</p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`; }
   } else {
     body = `<p class="q">${abbrify(esc(it.q))}</p>${run.flipped ? `<div class="a"><pre class="term">${esc(it.a)}</pre><span class="foot">${esc(it.sec)}</span></div>` : `<div class="hint">Say or write the command, then tap Show answer.</div>`}`;
@@ -341,7 +361,7 @@ function render(focus) {
   const asking = run.done || run.flipped;   // once you have answered: the step by step chat is a tap away
   st.innerHTML = `<div class="card">${meta}${body}${foot}${asking ? askHTML() : ""}</div>
   <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button>${it.kind === "recall" && !typedNow(it) && !run.flipped ? `<button class="btn primary" id="flip">Show answer</button>` : ""}</div>
-  ${run.done && run.round === 1 ? `<div class="row" style="margin-top:10px"><button class="btn primary" id="round2">Round 2: work it out from what it does →</button></div><p class="foot">Copying doesn't change your schedule. Round 2 hides the commands and shows only what each line does. Round 3, on a later day, is from memory: just the prompt.</p>` : run.done ? `<div style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
+  ${run.done && run.round === 1 ? `<div class="row finish" style="margin-top:10px"><button class="btn primary" id="round2">Round 2: work it out from what it does →</button></div><p class="foot">Copying doesn't change your schedule. Round 2 hides the commands and shows only what each line does. Round 3, on a later day, is from memory: just the prompt.</p>` : run.done ? `<div class="finish" style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
   $("undo").onclick = undo;
   // Ask Claude: the drill, what it showed, its answer, and how it went
   if (asking) bindAsk(st, () => {
@@ -365,13 +385,14 @@ function render(focus) {
     $("histup").onclick = () => histMove(-1); $("histdown").onclick = () => histMove(1);
     $("qhelp").onclick = () => askHelp(cmd.value);
     $("tabkey").onclick = tabComplete;
-    if (focus || !("ontouchstart" in window)) { cmd.focus({ preventScroll: !focus }); cmd.setSelectionRange(cmd.value.length, cmd.value.length); }
+    if (focus || !("ontouchstart" in window)) { cmd.focus({ preventScroll: !focus || onPC() }); cmd.setSelectionRange(cmd.value.length, cmd.value.length); }
   }
   const pk = $("peek"); if (pk) pk.onclick = peek;
   const r2 = $("round2"); if (r2) r2.onclick = () => learnAgain(2);
   st.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { run.pick = +b.dataset.o; render(); });
   st.querySelectorAll("[data-f]").forEach(b => b.onclick = () => pickFault(+b.dataset.f));
   st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
+  fitTerm(focus);
   const term = $("term"); if (term) term.scrollTop = term.scrollHeight;
 }
 function setMode(m) { quitRound(); mode = m; MODES.forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (PAGES.includes(m)) { cur = null; render(); } else build(); }
@@ -405,7 +426,7 @@ function practice(it) {
   if (cur && cur.id !== it.id) queue.unshift(cur);
   queue.unshift(it);
   next();
-  $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("stage").scrollIntoView({ behavior: onPC() ? "instant" : "smooth", block: "start" }); fitTerm(true);
 }
 
 /* Tools: explain config, explain output, speed trainer, reference */
@@ -532,7 +553,7 @@ function finishRound() {
   if (round.log.length) noteStudy(renderTop);
   if (mode === "tools") render();
 }
-bindAcronyms(document); mountNav("cli"); renderTop(); renderCotd(); renderPicker(); build();
+bindAcronyms(document); mountNav("cli"); renderTop(); renderCotd(); renderPicker(); build(); fitTerm(true);
 // a link from a day's lab (cli-lab/?lab=d22) opens that day's lab here
 { const m = (location.search.match(/[?&]lab=d(\d+)/) || []), it = m[1] && ITEMS.find(i => i.kind === "lab" && i.day === +m[1]); if (it) practice(it); }
 // bring back anything the phone lost when the app was closed (see recoverSaved in core.js)

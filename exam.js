@@ -19,6 +19,8 @@ const dayLink = d => `<a href="${DAYS[d][2]}.html">Day ${d} · ${esc(DAYS[d][0])
 // a scenario's topology, drawn above its exhibits
 const topology = q => q.topo ? `<p class="exlabel">Topology</p>${exhibit(q.topo)}${q.x ? `<p class="exlabel">Exhibit</p>` : ""}` : "";
 const exhibit = x => x ? `<div class="exwrap">${exhibitHTML(x, "exhibit")}</div><p class="swipe">Swipe the output sideways to see all of it →</p>` : "";
+// on a wide screen what you read and where you answer stand side by side (.two in tools/study-path.js); elsewhere one below the other
+const two = (a, b, cls = "") => a && b ? `<div class="two ${cls}"><div>${a}</div><div>${b}</div></div>` : a + b;
 // an exhibit wider than the phone gets a fade at its right edge and a note, so the clue in the far columns is not missed
 function markWide(root) {
   root.querySelectorAll(".exwrap").forEach(w => { const pre = w.firstElementChild, upd = () => w.classList.toggle("end", pre.scrollLeft + pre.clientWidth >= pre.scrollWidth - 2);
@@ -62,8 +64,7 @@ function renderQuestion(m) {
   clockStart(c, Date.now()); clockBeat(c, Date.now()); saveEx();
   m.innerHTML = `<section class="qcard"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span class="clock" id="clock">${fmtClock(clockLeft(c, Date.now(), c.minutes || spec.minutes))}</span></div>
     <div class="qprog"><i style="width:${c.idx / c.items.length * 100}%"></i></div>
-    <p class="qt">${q.q}${need > 1 ? ` <em>(Choose ${need}.)</em>` : ""}</p>${topology(q)}${exhibit(q.x)}
-    <div class="opts">${it.order.map((oi, k) => `<button class="opt${pick.includes(oi) ? " picked" : ""}" data-oi="${oi}" aria-pressed="${pick.includes(oi)}"><span class="key">${"ABCDEFG"[k]}</span><span>${q.o[oi]}</span></button>`).join("")}</div>
+    <p class="qt">${q.q}${need > 1 ? ` <em>(Choose ${need}.)</em>` : ""}</p>${two(topology(q) + exhibit(q.x), `<div class="opts">${it.order.map((oi, k) => `<button class="opt${pick.includes(oi) ? " picked" : ""}" data-oi="${oi}" aria-pressed="${pick.includes(oi)}"><span class="key">${"ABCDEFG"[k]}</span><span>${q.o[oi]}</span></button>`).join("")}</div>`)}
     <div class="qnav"><button class="linkbtn" id="endx">End exam</button><button class="check" id="nextq" ${pick.length === need ? "" : "disabled"}>${c.idx + 1 === c.items.length ? "Finish" : "Next"}</button></div>
     <p class="muted small keyhint">On a keyboard: A to ${"ABCDEFG"[it.order.length - 1]} or 1 to ${it.order.length} picks, Enter goes on.</p>
     <p class="muted small">${spec.name}. No going back, as in the real exam. Your place is saved if you close the app; the clock stops while it is closed.</p></section>`;
@@ -113,15 +114,15 @@ function renderFormat(m, c, it, q, spec) {
       <p><button class="linkbtn" id="ordclear" ${draft.v.length ? "" : "disabled"}>Clear and start again</button></p>`;
     ready = draft.v.length === q.steps.length;
   } else if (q.type === "simlet") {
-    body = `${exhibit(q.x)}${q.subs.map((sq, si) => `<div class="simq"><p class="qt"><b>${si + 1}.</b> ${esc(sq.q)}</p><div class="opts">${it.order[si].map((oi, k) => `<button class="opt${draft.v[si].includes(oi) ? " picked" : ""}" data-si="${si}" data-so="${oi}" aria-pressed="${draft.v[si].includes(oi)}"><span class="key">${"ABCDEFG"[k]}</span><span>${esc(sq.o[oi])}</span></button>`).join("")}</div></div>`).join("")}`;
+    body = two(exhibit(q.x), `${q.subs.map((sq, si) => `<div class="simq"><p class="qt"><b>${si + 1}.</b> ${esc(sq.q)}</p><div class="opts">${it.order[si].map((oi, k) => `<button class="opt${draft.v[si].includes(oi) ? " picked" : ""}" data-si="${si}" data-so="${oi}" aria-pressed="${draft.v[si].includes(oi)}"><span class="key">${"ABCDEFG"[k]}</span><span>${esc(sq.o[oi])}</span></button>`).join("")}</div></div>`).join("")}`, "sim");
     ready = draft.v.every((v, si) => v.length === q.subs[si].a.length);
   } else if (q.type === "lab") {
     if (!term || term.id !== it.id) { term = LAB.terminal(q, c.lab[it.id] || []); term.id = it.id; term.log = (c.lab[it.id] || []).length ? [`(your ${c.lab[it.id].length} earlier lines were run again)`] : []; }
-    body = `<p class="muted small">${q.ticket ? "The fault is already configured. Find it with show commands, fix it, then check that the symptom is gone. You are graded on the devices when you press Next." : "Configure the device in the terminal. Check your work with show commands; your answer is graded on the device when you press Next."}</p>
-      ${netHTML(q)}
-      ${term.multi ? `<div class="devtabs" role="group" aria-label="Device">${term.devs.map(k => `<button class="devbtn${k === term.active ? " on" : ""}" data-dev="${esc(k)}" aria-pressed="${k === term.active}">${esc(k)}</button>`).join("")}</div>` : ""}
+    body = two(`<p class="muted small">${q.ticket ? "The fault is already configured. Find it with show commands, fix it, then check that the symptom is gone. You are graded on the devices when you press Next." : "Configure the device in the terminal. Check your work with show commands; your answer is graded on the device when you press Next."}</p>
+      ${netHTML(q)}`,
+      `${term.multi ? `<div class="devtabs" role="group" aria-label="Device">${term.devs.map(k => `<button class="devbtn${k === term.active ? " on" : ""}" data-dev="${esc(k)}" aria-pressed="${k === term.active}">${esc(k)}</button>`).join("")}</div>` : ""}
       <div class="labterm"><pre class="termlog" id="termlog">${esc(term.log.join("\n"))}</pre><label class="termrow"><span class="termp" id="termp">${esc(term.prompt())}</span><input id="termin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></label></div>
-      <p><button class="linkbtn" id="labreset">Start this lab again</button></p>`;
+      <p><button class="linkbtn" id="labreset">Start this lab again</button></p>`, "labq");
     ready = true;
   }
   m.innerHTML = `<section class="qcard"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span class="clock" id="clock">${fmtClock(clockLeft(c, Date.now(), c.minutes || spec.minutes))}</span></div>
@@ -140,6 +141,9 @@ function renderFormat(m, c, it, q, spec) {
   });
   if (q.type === "lab") {
     const inp = $("termin"), log = $("termlog");
+    // on a PC the log takes the height that is left, so the prompt is never behind the Next bar
+    const fit = () => { if (!matchMedia("(hover:hover) and (pointer:fine)").matches) return; log.style.maxHeight = ""; const over = inp.getBoundingClientRect().bottom + 16 - $("nextq").getBoundingClientRect().top; if (over > 0) log.style.maxHeight = Math.max(120, log.clientHeight - over) + "px"; };
+    fit();
     log.scrollTop = log.scrollHeight;
     inp.onkeydown = e => {
       if (e.key !== "Enter") return;
@@ -148,7 +152,7 @@ function renderFormat(m, c, it, q, spec) {
       const r = term.step(line);
       term.log.push(r.prompt + line, ...r.out);
       c.lab[it.id] = term.lines.slice(); saveEx();
-      log.textContent = term.log.join("\n"); log.scrollTop = log.scrollHeight; $("termp").textContent = term.prompt();
+      log.textContent = term.log.join("\n"); fit(); log.scrollTop = log.scrollHeight; $("termp").textContent = term.prompt();
     };
     m.querySelectorAll("[data-dev]").forEach(b => b.onclick = () => { term.use(b.dataset.dev); renderFormat(m, c, it, q, spec); });
     $("labreset").onclick = () => { if (!confirm("Start this lab again? What you typed is cleared.")) return; c.lab[it.id] = []; term = null; saveEx(); renderFormat(m, c, it, q, spec); };

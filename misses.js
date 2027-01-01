@@ -68,26 +68,26 @@ function homeHTML() {
 }
 
 /* ---------- a question ---------- */
+// the exhibit, then the question and its options: side by side on a wide screen (.two in tools/study-path.js)
+const two = (q, rest) => { const ex = (q.diagram ? `<pre class="mdiag">${esc(q.diagram)}</pre>` : "") + (q.exhibit ? exhibitHTML(q.exhibit, "exhibit") : ""); return ex ? `<div class="two"><div>${ex}</div><div>${rest}</div></div>` : rest; };
 function questionHTML() {
   const { q, order, hint, picks, sure } = cur, need = q.two ? 2 : 1, chosen = picks.length === need;
   return `<section class="mq"><p class="kicker">${at + 1} of ${ses.length} · ${esc(cur.tp.name)} · Priority ${cur.tp.pri}</p>
-    ${q.diagram ? `<pre class="mdiag">${esc(q.diagram)}</pre>` : ""}${q.exhibit ? exhibitHTML(q.exhibit, "exhibit") : ""}
-    <p class="qt">${fmt(q.q)}</p>
+    ${two(q, `<p class="qt">${fmt(q.q)}</p>
     <div class="mopts">${order.map((oi, k) => `<button class="mopt" data-k="${k}" aria-pressed="${picks.includes(oi)}"${sure !== null ? " disabled" : ""}><b>${LETTERS[k]})</b> ${fmt(q.opts[oi].t)}</button>`).join("")}</div>
     ${hint ? `<p class="mhint">Hint: ${fmt(q.hint)}</p>` : '<button class="linkbtn" id="hint">Show a hint</button>'}
-    ${chosen ? `<div class="msure"><p>${q.two ? "Both chosen. " : ""}How sure are you?</p><button class="check" id="sure">Sure</button> <button class="check alt" id="guess">Guess</button></div>` : q.two ? `<p class="muted small">Choose two.</p>` : ""}</section>`;
+    ${chosen ? `<div class="msure"><p>${q.two ? "Both chosen. " : ""}How sure are you?</p><button class="check" id="sure">Sure</button> <button class="check alt" id="guess">Guess</button></div>` : q.two ? `<p class="muted small">Choose two.</p>` : ""}`)}</section>`;
 }
 function resultHTML() {
   const { q, order, picks } = cur, right = q.opts.map((o, i) => i).filter(i => q.opts[i].ok), ok = picks.length === right.length && picks.every(i => q.opts[i].ok);
   const letter = i => LETTERS[order.indexOf(i)];
   return `<section class="mq"><p class="kicker">${at + 1} of ${ses.length} · ${esc(cur.tp.name)}</p>
     <p class="mverdict ${ok ? "ok" : "bad"}">${ok ? "Right" : "Not this time"}${cur.hint ? " · hint used" : ""}${cur.sure ? "" : " · a guess"}</p>
-    ${q.diagram ? `<pre class="mdiag">${esc(q.diagram)}</pre>` : ""}${q.exhibit ? exhibitHTML(q.exhibit, "exhibit") : ""}
-    <p class="qt">${fmt(q.q)}</p>
+    ${two(q, `<p class="qt">${fmt(q.q)}</p>
     <p><b>Your answer:</b> ${picks.map(i => `${letter(i)}) ${fmt(q.opts[i].t)}`).join("; ")}</p>
     <p><b>Right answer:</b> ${(t => /[.?!]$/.test(t) ? t : t + ".")(right.map(i => `${letter(i)}) ${fmt(q.opts[i].t)}`).join("; "))} ${right.map(i => fmt(q.opts[i].why)).join(" ")}</p>
     <ul class="mwhy">${order.filter(i => !q.opts[i].ok).map(i => `<li><b>${letter(i)})</b> ${fmt(q.opts[i].t)}<br><span class="muted">${fmt(q.opts[i].why)}</span></li>`).join("")}</ul>
-    <button class="check" id="next">${at + 1 < ses.length ? "Next question" : "Finish"}</button></section>`;
+    <button class="check" id="next">${at + 1 < ses.length ? "Next question" : "Finish"}</button>`)}</section>`;
 }
 function doneHTML() {
   const r = ses.results || [], ok = r.filter(x => x.ok).length, cold = r.filter(x => x.ok && !x.hint && x.sure).length;

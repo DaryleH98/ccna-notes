@@ -41,7 +41,7 @@ function measure(root) {
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length && rects[j][0] < rects[i][1] - 5; j++) { const a = rects[i], b = rects[j];
     if (Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 3 && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 5) add("overlaps other text", a[4], b[4], a[5]); }
   // two buttons one above the other need air between them: day chips once sat flush against the buttons over them
-  const bt = [...root.querySelectorAll("button,label.btn,a.btn")].filter(b => !b.closest("table,pre,.cc,.ad,details:not([open])") && !css(b).hid).map(b => [b, b.getBoundingClientRect()]).filter(([, r]) => r.width > 1 && r.height > 1 && r.bottom > 0);
+  const bt = [...root.querySelectorAll("button,label.btn,a.btn")].filter(b => !b.closest("table,pre,.cc,.ad,details:not([open])") && !up(b, e => css(e).pos === "sticky" && !e.matches(".two>div")) && !css(b).hid).map(b => [b, b.getBoundingClientRect()]).filter(([, r]) => r.width > 1 && r.height > 1 && r.bottom > 0);
   for (const [b, r] of bt) for (const [c, q] of bt) if (b !== c && !b.contains(c) && !c.contains(b) && Math.min(r.right, q.right) - Math.max(r.left, q.left) > 4 && q.top >= r.top + 8 && q.top - r.bottom < 3 && q.top - r.bottom > -6) add("button against the button above it", c, b.parentElement, c.textContent);
   // inside a drawing: every label within the drawing, off the other labels, and not across the edge of a box
   for (const v of root.querySelectorAll("svg")) { if (up(v, e => e.tagName === "DETAILS" && !e.open)) continue; const q = v.getBoundingClientRect(); if (!q.width) continue;
@@ -114,7 +114,7 @@ const ready = async ctx => {
   await ctx.addInitScript(`window.__edges = ${measure}; (() => { const add = () => { const s = document.createElement("style"); s.textContent = '*{letter-spacing:.02em}.topo svg text{font-family:"DejaVu Sans",Verdana,sans-serif!important}.topo svg .t-port,.topo svg .t-note{font-family:"DejaVu Sans Mono",monospace!important}.diag svg text{font-family:"DejaVu Sans Mono",monospace!important;letter-spacing:.07em!important}body.wf{font-family:"DejaVu Sans",Verdana,sans-serif!important}'; document.documentElement.append(s); const wide = () => { if (/system-ui/.test(getComputedStyle(document.body).fontFamily)) document.body.classList.add("wf"); }; document.body ? wide() : addEventListener("DOMContentLoaded", wide, { capture: true, once: true }); }; document.documentElement ? add() : addEventListener("DOMContentLoaded", add); })()`);
 };
 // The sweep's tests for one screen size. One file per size: a file has 180 seconds on GitHub, and webkit needs about 65 a size.
-function sweep(name, size) {
+function sweep(name, size, pc) {
   const test = require("node:test"), assert = require("node:assert/strict"), { setup } = require("./browser");
   let env;
   test.before(async () => { env = await setup(); });
@@ -124,8 +124,8 @@ function sweep(name, size) {
   // these may scroll sideways, because each shows that it does (an edge shadow, or the line "Swipe sideways")
   const SCROLLS = new Set(["wide", "term", "out", "exhibit", "devex-t"]);
   for (const job of Object.keys(JOBS)) {
-    test(`${job}, phone ${name}: no text touches or leaves its box, runs off the screen or lies on other text`, async () => {
-      const ctx = await env.phone({ viewport: size }); await ready(ctx); const p = await ctx.newPage(); p.on("dialog", d => d.accept());
+    test(`${job}, ${pc ? "PC" : "phone"} ${name}: no text touches or leaves its box, runs off the screen or lies on other text`, async () => {
+      const ctx = await env.phone({ viewport: size, ...(pc ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1, userAgent: undefined } : {}) }); await ready(ctx); const p = await ctx.newPage(); p.on("dialog", d => d.accept());
       const res = await JOBS[job](p, env.url, [0, 1]), bad = {};
       assert.ok(res.length >= FLOOR[job] && res.reduce((n, [, r]) => n + r.n, 0) > 400, `looked at ${res.length} states`);
       for (const [where, r] of res) { for (const o of r.out) { const k = o.split(" | ").slice(0, 2).join(" | "); bad[k] = bad[k] || `${where}: ${o.split(" | ")[2]}`; } for (const h of r.hidden) if (!SCROLLS.has(h)) bad[`scrolls sideways with nothing to say so | ${h}`] = where; }

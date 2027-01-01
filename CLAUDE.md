@@ -12,6 +12,10 @@ what went wrong, why, and the guard that stops it happening again. A lesson with
   '.workflow_runs[]|[.head_sha[0:7],.status,.conclusion]|@tsv'`. Say "passes" only with both results in hand.
 - The owner reads this site on an iPhone 13 Pro Max held upright: 428 x 926 points, Safari, often in dark mode. Look at every
   change at that size first. The sweep also runs at 390 x 844 (the smallest in use) and 926 x 428.
+- The owner also studies on a Windows PC with three screens: a Dell U2421HE and an ASUS VG246 at 1920 x 1080, and a VG245
+  standing upright at 1080 x 1920. The sweep runs at 1920 x 950 and 1080 x 1780 (the browser's bars taken off). Use the width:
+  the wide layout once began at 1100, so the upright screen got the phone's narrow column with empty margins. From 1200 the CLI lab takes 94% of
+  the width and puts the task beside the terminal (`.two`). Their browser was zoomed out to 75%, about 2530 wide: check that too.
 - Run `npm run -s build` before the tests. Never edit files while a suite is running.
 - Run e2e files one at a time (`--test-concurrency=1`). Passing the same file twice ran them in parallel and stalled the run.
   The Chromium and Edge runs can go side by side: each picks its own port. So can halves of one browser's files.
@@ -354,3 +358,13 @@ open it twice" instead of fixing it. Rules:
 One cut word ("nmcli") on Day 67 turned out to be a whole table nobody could read on a phone ("dhcl / ient"). Two attempts to
 make that one word fit came before anyone took a picture. The check now reads every word in a table. A finding is a place to
 look at, at 428 wide, not only a line to silence. Four columns of commands do not fit a phone: stack them (`table.byos`).
+
+### Watch the task being done, not the page standing still
+The CLI lab's layout passed every check, yet on a PC the owner zoomed out to 75% and scrolled up after every `?` and long output:
+the checks looked at each screen alone, never at whether the question was still in sight while typing. tests/e2e/cli-window.test.js
+now walks every typed drill from the first command to the last. For anything used in steps, test the steps.
+tests/e2e/page-window.test.js does the same for every Anki card and exam question, and finds empty halves on the 68 days.
+
+PC layout rules (WIDE_CSS in tools/study-path.js, the end of both style.css files): 94% of the width from 1200; from 1500 the
+notes, home and quizzes stand in columns and an exhibit stands beside its question (.two). Text lines stay under 84ch. When the
+owner names one page that wastes space, check all of them: home, notes, Anki, CLI lab, exams, misses.

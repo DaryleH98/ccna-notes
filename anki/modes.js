@@ -107,6 +107,7 @@ const PROMPTS = (() => {
     return `<div class="acpop-h"><b>${esc(i.prompt)}</b> <span>${esc(i.name)}</span></div><p>${on} ${sets}</p>` +
       (i.here ? `<p>Interface here: <b>${esc(i.here)}</b> (from the interface command above).</p>` : "") +
       (i.mistake ? `<p class="mistake"><b>Common mistake:</b> ${esc(i.mistake)}</p>` : "") +
+      (/\(.+\)#$/.test(i.prompt) ? `<p><b>To look without leaving:</b> put <code>do</code> in front, as in <code>do show ip interface brief</code>. <code>do ?</code> lists what you can run.</p>` : "") +
       `<div class="acpop-f">Reached with ${esc(i.reach)}. ${esc(i.leave[0].toUpperCase() + i.leave.slice(1))}.</div>`;
   }
   // every mode as rows for a reference table: prompt, mode, reached with, example commands, common mistake
