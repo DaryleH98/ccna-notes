@@ -17,6 +17,7 @@ function renderToday() {
   let budget = +localStorage.getItem(BUDGET_KEY) || 15; if (!BUDGETS.some(b => b[0] === budget)) budget = 15;
   const t = tracker(), ctx = todayCtx(), steps = planToday(budget, ctx), mins = steps.reduce((s, x) => s + x.minutes, 0);
   const ex = new Date(t.exam + "T00:00:00"), days = Math.ceil((ex - new Date(new Date().toDateString())) / 864e5);
+  shown = todayShown(ctx);
   el.innerHTML = `<h2>Today</h2><p class="muted">How much time do you have? Any of these counts as a good day.</p>
   <div class="budget" role="group" aria-label="Time you have">${BUDGETS.map(([m, l]) => `<button class="bbtn" data-b="${m}" aria-pressed="${m === budget}">${l}</button>`).join("")}</div>
   <ol class="plan">${steps.map(s => `<li class="step ${s.kind}"><div><b>${esc(s.title)}</b>${s.minutes ? ` <span class="muted small">· about ${s.minutes} min</span>` : ""}</div>${s.note ? `<div class="muted small">${esc(s.note)}</div>` : ""}${s.links.length ? `<div class="slinks">${s.links.map(([h, l]) => `<a href="${h}">${esc(l)} →</a>`).join("")}</div>` : ""}</li>`).join("")}</ol>
@@ -28,5 +29,9 @@ function renderToday() {
   mountBackup(el.querySelector(".course"));   // back up everything: the course day lives here, so does the backup
   const sv = $("daysave"); if (sv) sv.onclick = () => { const n = setDayValue($("dayset").value); if (n == null) { $("dayset").value = tracker().done; return; } const x = tracker(); x.done = n; x.daySet = true; put(TRACK_KEY, x); renderToday(); };
 }
+// left open overnight, the plan was yesterday's: coming back draws it again when something in it changed (not while you type, or pick a backup file)
+const todayShown = ({ now, ...c }) => todayKey() + JSON.stringify(c);
+let shown = "";
+onReturn(() => { if (todayShown(todayCtx()) !== shown && !(document.activeElement && document.activeElement.id === "dayset")) renderToday(); });
 renderToday();
 recoverAndRedraw([TRACK_KEY], renderToday);

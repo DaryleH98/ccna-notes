@@ -29,3 +29,16 @@ test("on a phone no choice looks picked until you tap it", async () => {
   await p.click(".opt"); [a, b] = await border(); assert.notEqual(a, b, "a tapped one is marked");
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("the misses drill's questions are sized the same way, and no choice looks picked there or in a knowledge check", async () => {
+  for (const [width, height] of [[428, 746], [926, 428], [1897, 950]]) {
+    const ctx = await env.phone({ viewport: { width, height } }), p = await ctx.newPage(); await p.goto(env.url + "misses.html"); await p.waitForSelector("main section");
+    const bad = await p.evaluate(() => { const out = []; let n = 0; for (const tp of MISS_TOPICS) { const q = tp.gen(Math.random); if (!q) continue; cur = { tp, q, order: [0, 1, 2, 3], hint: false, picks: [], sure: null }; ses = [tp]; ses.results = []; at = 0; view = "q"; render(); n++;
+      const c = document.querySelector(".mq"); if (getComputedStyle(document.querySelector(".hero")).display !== "none") out.push("title over the question"); if (!c.querySelector(".two") && c.getBoundingClientRect().width > 1080) out.push(tp.id + " too wide"); if (document.documentElement.scrollWidth > innerWidth) out.push(tp.id + " sideways"); }
+      return n > 25 ? [...new Set(out)] : ["only " + n]; });
+    assert.deepEqual(bad, [], `${width} wide`);
+    if (width === 428) for (const u of ["misses.html", "day-32-ipv6-part-2.html"]) { if (u !== "misses.html") await p.goto(env.url + u);
+      const sel = u === "misses.html" ? ".mopt" : ".opt"; await p.locator(sel).first().hover(); const [a, b] = await p.$$eval(sel, l => l.slice(0, 2).map(e => getComputedStyle(e).borderTopColor)); assert.equal(a, b, u); }
+    await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+  }
+});

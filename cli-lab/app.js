@@ -420,7 +420,7 @@ document.addEventListener("keydown", e => {
 });
 /* command of the day */
 function renderCotd() {
-  const it = commandOfDay(ITEMS, tracker().done, todayKey(), x => x.obj !== OFF);
+  const it = commandOfDay(ITEMS, tracker().done, todayKey(), x => x.obj !== OFF && (x.kind === "type" || x.typed));
   if (!it) { $("cotd").innerHTML = ""; return; }
   const cmd = it.kind === "type" ? alts(it.ans)[0] : it.a.split("\n")[0];
   $("cotd").innerHTML = `<div class="cotd"><div><span class="eyebrow">Command of the day · ${notesAnchor(it.day, "Day " + it.day)}</span><code>${esc(cmd)}</code><span class="foot">${abbrify(esc(it.kind === "type" ? it.task : it.q))}</span></div><button class="btn small" id="cotd-go">Practice it</button></div>`;

@@ -117,5 +117,8 @@ function render() {
   on("sure", () => answer(true)); on("guess", () => answer(false));
   on("next", () => { at++; next(); scrollTo(0, 0); });
 }
+// left open overnight, the topics due were yesterday's: count them again on coming back
+let shownDay = todayKey();
+onReturn(() => { if (view === "home" && shownDay !== todayKey()) { shownDay = todayKey(); render(); } });
 render();
 recoverAndRedraw([MKEY], () => { Object.assign(MS, store(MKEY, {})); MS.t = MS.t || {}; MS.used = MS.used || {}; render(); });

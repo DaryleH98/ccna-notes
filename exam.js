@@ -272,7 +272,7 @@ function renderResult(m) {
   $("askexam").onclick = () => sendIt(false);
   const rt = $("retake"); if (rt) rt.onclick = retake;
   $("askall").onclick = () => sendIt(true);
-  $("dlexam").onclick = () => downloadText(`ccna-${rec.kind}-${new Date(rec.at).toISOString().slice(0, 10)}-${rec.pct}pct.txt`, examText(true));
+  $("dlexam").onclick = () => downloadText(`ccna-${rec.kind}-${fileDate(new Date(rec.at))}-${rec.pct}pct.txt`, examText(true));
   m.querySelectorAll("details.rev").forEach(d => d.addEventListener("toggle", () => markWide(d)));
 }
 // retake the questions missed in the exam on screen: the same questions, the choices shuffled again, with about the time the

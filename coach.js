@@ -54,14 +54,15 @@ const LAB_TIERS = Object.assign({},
   ...[19, 25, 37, 47].map(d => ({ [d]: "skip" })));
 const TIER_NAMES = { must: "Must do, from blank", once: "Do once", skip: "Skip" };
 const REDO_DAYS = [3, 7];   // the gaps before each redo from blank
-const LAB_DAY_MS = 864e5;   /* not DAY_MS: anki/core.js has one, and two top level consts would collide */
 // a day's lab record, as the day page saves it (ccnanotes.labrun.D): { tier, runs: [times], ... }
 const labTier = (d, run) => (run && run.tier) || LAB_TIERS[d] || "";
+// due for the whole day, from 4 am, like the cards (dueAt in anki/core.js, which the day pages do not load)
+function redoAt(days, ms) { const d = new Date(ms); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setHours(4, 0, 0, 0); d.setDate(d.getDate() + days); return d.getTime(); }
 // when the next redo from blank is due: only for a must do lab, after each run until the redos are done
 function nextRedo(d, run) {
   const runs = (run && run.runs) || [];
   if (labTier(d, run) !== "must" || !runs.length || runs.length > REDO_DAYS.length) return null;
-  return runs[runs.length - 1] + REDO_DAYS[runs.length - 1] * LAB_DAY_MS;
+  return redoAt(REDO_DAYS[runs.length - 1], runs[runs.length - 1]);
 }
 // the redos due by now, oldest first
 const redosDue = (runs, now) => Object.entries(runs || {}).map(([d, r]) => [+d, nextRedo(+d, r)]).filter(([, t]) => t != null && t <= now).sort((a, b) => a[1] - b[1]).map(([d]) => d);

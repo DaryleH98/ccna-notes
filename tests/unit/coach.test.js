@@ -225,12 +225,13 @@ test("cards deleted from the deck are never counted as due", () => {
 });
 
 test("the lab tracker: tiers from the plan, the redo from blank 3 days and then 7 days after, and Today puts a due redo first", () => {
-  const C = require("../../coach.js"), D = 864e5, t0 = Date.UTC(2027, 0, 4, 12);
+  const C = require("../../coach.js"), D = 864e5, t0 = new Date(2027, 0, 4, 21).getTime();
+  assert.deepEqual(C.redosDue({ 21: { runs: [t0] } }, new Date(2027, 0, 7, 8).getTime()), [21], "done at 9 pm, due the morning of the third day");
   assert.equal(C.labTier(21), "must"); assert.equal(C.labTier(29), "once"); assert.equal(C.labTier(19), "skip"); assert.equal(C.labTier(5), "");
   assert.equal(C.labTier(19, { tier: "must" }), "must", "the learner can change the tier");
   assert.equal(C.nextRedo(21, {}), null, "not done yet: nothing to redo");
-  assert.equal(C.nextRedo(21, { runs: [t0] }), t0 + 3 * D, "first redo 3 days later");
-  assert.equal(C.nextRedo(21, { runs: [t0, t0 + 3 * D] }), t0 + 10 * D, "second 7 days after the first redo");
+  assert.equal(C.nextRedo(21, { runs: [t0] }), new Date(2027, 0, 7, 4).getTime(), "first redo 3 days later, from 4 am");
+  assert.equal(C.nextRedo(21, { runs: [t0, t0 + 3 * D] }), new Date(2027, 0, 14, 4).getTime(), "second 7 days after the first redo");
   assert.equal(C.nextRedo(21, { runs: [t0, t0 + 3 * D, t0 + 10 * D] }), null, "both redos done");
   assert.equal(C.nextRedo(29, { runs: [t0] }), null, "a do once lab is not redone");
   assert.deepEqual(C.redosDue({ 21: { runs: [t0] }, 22: { runs: [t0 - D] }, 29: { runs: [t0 - 9 * D] } }, t0 + 3 * D), [22, 21], "oldest due first; a do once lab never due");

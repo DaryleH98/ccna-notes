@@ -117,7 +117,7 @@ table.ref code{white-space:pre-wrap}
 ol.steps{margin:0;padding-left:20px;font-family:var(--mono)} ol.steps li.cur{color:var(--accent);font-weight:600} ol.steps span{color:var(--ink)}
 .panel details summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.9rem}
 .meta .tag.v2{border-color:var(--good);color:var(--good)} .meta .tag.off{border-color:var(--muted)}
-#topic{font:inherit;font-size:.85rem;max-width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--bg);color:var(--ink)}
+#topic,#newper{font:inherit;font-size:.85rem;max-width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--bg);color:var(--ink)}
 .guidebox{background:var(--accent-soft);border-left:3px solid var(--accent);padding:10px 14px;border-radius:0 8px 8px 0;font-size:.9rem;display:flex;flex-direction:column;gap:4px}
 .guidebox strong{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 /* top bar: always visible, big tap targets, clear of the iPhone notch */
@@ -264,6 +264,8 @@ table.bits.nib td.sep{border-left:3px solid var(--ink)}table.bits.nib td[colspan
 @media (hover:hover) and (pointer:fine){body.clilab .finish{position:sticky;bottom:0;z-index:5;padding:8px 0;background:var(--bg)}body.clilab .opts.picked .opt:not(.right):not(.wrong){display:none}}
 /* Anki on a PC: the answer on the left, its example and study guide on the right; the rating buttons stay in sight */
 @media (min-width:1500px){#card .a{display:block;columns:2;column-gap:28px}#card .a>*{break-inside:avoid;margin:0 0 14px}#card .a>.diag{break-inside:auto}#card .a>.diag>*>*{break-inside:avoid}#card .a>.diag:has(>.pair){break-inside:avoid}}@media (hover:hover) and (pointer:fine){html:has(#stage .rate){scroll-padding-bottom:90px}body:not(.clilab) #stage>.rate{position:sticky;bottom:0;z-index:5;padding:8px 0;background:var(--bg)}}
+/* so does a phone: the title comes last, and with the phone on its side the tracker comes after the card too */
+html{overflow-anchor:none}@media (max-width:959px){.wrap{padding-top:14px}.wrap>*{order:1}.wrap>header{order:9}}@media (max-width:959px) and (max-height:500px){.wrap>*{order:7}.wrap>.picker{order:2}.wrap>.bar{order:3}.wrap>#stage{order:4}.wrap>#cotd{order:5}.wrap>#tracker{order:6}.wrap>#tracker:has(.tkwarn){order:1}.wrap>.picker:not([open]){padding-block:6px}}
 /* A PC opens on the card: the filters stand beside the buttons, and the tracker, progress and title come after the card */
 @media (min-width:960px){.wrap{display:grid;grid-template-columns:minmax(330px,1fr) minmax(0,3fr);padding-top:14px}.wrap>*{grid-column:1/-1;min-width:0;order:7}.wrap>.picker{order:2;grid-column:1}.wrap>.picker>summary{white-space:nowrap;gap:14px}.wrap>.picker:not([open]){align-self:end}.wrap>.bar{order:3;grid-column:2}.wrap>.picker[open],.wrap>.picker[open]+.bar{grid-column:1/-1}.wrap>#stage{order:4}.wrap>#cotd{order:5}.wrap>#tracker{order:6}.wrap>#tracker:has(.tkwarn){order:1}.wrap>header{order:8}}
 /* subnetting steps run across the width in columns */

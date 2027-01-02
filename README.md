@@ -32,6 +32,17 @@ then the next course day, then a ★ weekend lab). Days Cisco dropped from v2.0 
 25/25/20/20/10) score each domain and list the days to revisit. The questions come from the day pages'
 knowledge checks and the CLI lab's output and fault drills; they are not Cisco's questions.
 
+## Screens it is tested on
+
+Every page is checked at these sizes (in CSS pixels) before a change goes live:
+
+| Screen | Full size | Page inside the browser |
+|---|---|---|
+| iPhone 13 Pro Max, upright | 428 x 926 | 428 x 746 |
+| iPhone 13 Pro Max, sideways | 926 x 428 | 926 x 428 |
+| Windows PC, two screens | 1920 x 1080 | 1897 x 950 |
+| Windows PC, third screen standing upright | 1080 x 1920 | 1080 x 1780 |
+
 ## Install on iPhone
 
 Open the site in Safari, tap Share, then **Add to Home Screen**. Open it once while online;

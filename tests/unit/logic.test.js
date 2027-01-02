@@ -379,3 +379,7 @@ test("the exam date: a card scheduled past it comes back once in the three weeks
   // Hard, Good, Easy: never a shorter wait for the better rating (a day for rounding)
   const { ivl } = fresh().run("({ ivl })"); for (let k = 0; k < 300; k++) { const s = { i: 5 + k % 60, e: 1.3 + (k % 13) / 10, n: 3 }, g = r => { const n = ivl(s, r); return examDue({ ...n, r, t: now, due: dueAt(n.i, now) }, "k2_" + k, w); }; assert.ok(g(2) <= g(3) + D && g(3) <= g(4) + D, `card ${k}`); }
 });
+
+test("plain text keeps a power a power: the prompt copied for Claude said 28 for 2 to the 8th", () => {
+  assert.equal(fresh().run("plainText('2<sup>8</sup> − 2 = <b>254</b><br>hosts')"), "2^8 − 2 = 254 hosts");
+});

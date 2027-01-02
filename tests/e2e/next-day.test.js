@@ -38,3 +38,17 @@ test("Anki: a well known card comes back before the exam, the buttons say so, an
   await setDate("2027-03-15"); assert.ok(await at() > feb); await setDate("2026-12-01"); assert.equal(await at(), await p.evaluate(id => ST.cards[id].due, id), "no exam ahead: the normal schedule");
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+
+test("the home page's plan and the misses drill, left open overnight, show the new day's count; a lab redo is due in the morning", async () => {
+  const ctx = await env.phone({ timezoneId: "America/New_York" }), p = await ctx.newPage(), at = s => new Date(s).getTime();
+  await p.clock.install({ time: new Date("2027-01-05T21:00:00-05:00") }); await p.goto(env.url); await p.waitForSelector("#today .plan");
+  await p.evaluate(([due, run]) => { localStorage.setItem("ccna_anki_v1", JSON.stringify({ cards: { k1_x: { i: 1, e: 2.5, n: 1, t: 1, due }, k1_y: { i: 1, e: 2.5, n: 1, t: 1, due } } })); localStorage.setItem("ccnanotes.labrun.21", JSON.stringify({ runs: [run] }));
+    localStorage.setItem("ccnanotes.budget", "120"); localStorage.setItem("jitl_tracker_v1", JSON.stringify({ done: 30, exam: "2027-02-23", log: {}, daySet: true })); }, [at("2027-01-06T04:00:00-05:00"), at("2027-01-03T21:00:00-05:00")]);
+  await p.reload(); await p.waitForSelector("#today .plan"); const text = () => p.$eval("#today", e => e.innerText), evening = await text(); assert.doesNotMatch(evening, /Redo from blank/);
+  const m = await ctx.newPage(); await m.clock.install({ time: new Date("2027-01-05T21:00:00-05:00") }); await m.goto(env.url + "misses.html"); await m.waitForSelector("main section");
+  await m.evaluate(d => { for (const t of MISS_TOPICS) MS.t[t.id] = { hist: [{ at: Date.now(), ok: false }], step: 0, due: d }; msave(); render(); }, at("2027-01-06T00:00:00-05:00")); const none = await m.$eval("main", e => e.innerText);
+  for (const x of [p, m]) { await x.clock.setFixedTime(new Date("2027-01-06T08:00:00-05:00")); await x.evaluate(() => dispatchEvent(new Event("focus"))); }
+  const morning = await text(); assert.match(morning, /Redo from blank: Day 21 lab/); assert.notEqual(morning, evening);
+  const due = await m.$eval("main", e => e.innerText); assert.notEqual(due, none); assert.match(due, /15 topics to drill now/);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});

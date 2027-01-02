@@ -290,7 +290,7 @@ const selLabel = sel => { const on = DAY_IDS.filter(d => sel[d]); return !on.len
 /* ---------- hints made from a card's own answer, and "Ask Claude" ---------- */
 // Hints that help you reason, never fill in the blanks: 1 the exam topic and how many parts the answer has, plus the
 // card's written hint; then any written reasoning hints (c.hints), each pointing at the concept, not the wording.
-const plainText = s => String(s == null ? "" : s).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const plainText = s => String(s == null ? "" : s).replace(/<br\s*\/?>/gi, " ").replace(/<sup>/gi, "^").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 function hintLadder(c) {
   const a = plainText(c.a), numbered = (a.match(/(^|\s)\d\.\s/g) || []).length, parts = numbered || a.split(/[.;]\s+(?=[A-Z0-9(])/).filter(x => x.trim()).length;
   const topic = typeof OBJ !== "undefined" && OBJ[c.obj] ? `Exam topic ${c.obj}: ${OBJ[c.obj]}. ` : "";
