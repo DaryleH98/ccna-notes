@@ -396,7 +396,7 @@ const EXAMPLES = [
 
   /* ---------- Day 16: VLANs ---------- */
   { key: "vlan-access-port", day: 16, title: "Create a VLAN, name it, and put a port in it",
-    cards: ["k16_1l9x60x", "k16_vd5pd3", "k16_1lmahni", "k16_pnk4iz", "k16_17k27yk", "k16_hq3tzk", "k16_14afyai", "k16_erzl8o", "k16_1b8p3s0", "k16_12jgzfv"],
+    cards: ["k16_1l9x60x", "k16_vd5pd3", "k16_1lmahni", "k16_pnk4iz", "k16_17k27yk", "k16_hq3tzk", "k16_14afyai", "k16_erzl8o", "k16_1b8p3s0", "k16_12jgzfv", "k16_18gszxr"],
     steps: [["SW1#", "configure terminal"], ["SW1(config)#", "vlan 30"], ["SW1(config-vlan)#", "name USERS"], ["SW1(config-vlan)#", "exit"], ["SW1(config)#", "interface fa0/7"],
       ["SW1(config-if)#", "switchport mode access"], ["SW1(config-if)#", "switchport access vlan 30"], ["SW1(config-if)#", "end"], ["SW1#", "show vlan brief"]],
     note: "vlan 30 is typed in global config and opens config-vlan mode for its name. Every port starts in VLAN 1; 1002 to 1005 are the old FDDI and Token Ring defaults (act/unsup), and none of the five can be deleted." },
@@ -410,7 +410,7 @@ const EXAMPLES = [
       ["SW1(config)#", "no vlan 30"], ["SW1(config)#", "end"], ["SW1#", "show interfaces fa0/7 status"], ["SW1#", "show interfaces fa0/7 switchport"]],
     note: "Fa0/7 keeps switchport access vlan 30 but passes no traffic, and disappears from show vlan brief, until VLAN 30 exists again." },
   { key: "vlan-voice", day: 16, title: "A voice VLAN for an IP phone, with the PC behind it",
-    cards: ["k16_wtu1f2", "k16_18gszxr"],
+    cards: ["k16_wtu1f2"],
     steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/9"], ["SW1(config-if)#", "switchport mode access"], ["SW1(config-if)#", "switchport access vlan 10"],
       ["SW1(config-if)#", "switchport voice vlan 50"], ["SW1(config-if)#", "end"], ["SW1#", "show interfaces fa0/9 switchport"]],
     note: "The phone tags its voice frames with VLAN 50; the PC plugged into the phone sends untagged frames, which land in the access VLAN, 10. One cable, two VLANs, and the port is still an access port." },
@@ -501,7 +501,7 @@ const EXAMPLES = [
       ["SW1#", "show spanning-tree vlan 20 | include Bridge ID"]],
     note: "32769 or 4116 are what show displays (priority plus VLAN ID), never values you type." },
   { key: "stp-portfast", day: 20, title: "PortFast on a port to a PC",
-    cards: ["k20_139qjhf", "k22_ji9lso", "k21_kycp5p"],
+    cards: ["k20_139qjhf", "k22_ji9lso", "k21_kycp5p", "k16_18gszxr"],
     steps: [["SW1#", "configure terminal"], ["SW1(config)#", "interface fa0/5"], ["SW1(config-if)#", "spanning-tree portfast"], ["SW1(config-if)#", "end"], ["SW1#", "show spanning-tree vlan 20"]],
     note: "The warning is real advice: PortFast is for ports to end hosts only. Fa0/5 now goes straight to forwarding instead of waiting 30 seconds (listening, learning), and is listed as an Edge port." },
 
@@ -600,7 +600,7 @@ const EXAMPLES = [
     steps: [["R1#", "configure terminal"], ["R1(config)#", "username admin secret Cisco123"], ["R1(config)#", "aaa new-model"], ["R1(config)#", "tacacs server TAC1"],
       ["R1(config-server-tacacs)#", "address ipv4 10.0.0.5"], ["R1(config-server-tacacs)#", "key Cisco123"], ["R1(config-server-tacacs)#", "exit"],
       ["R1(config)#", "aaa authentication login default group tacacs+ local"], ["R1(config)#", "end"], ["R1#", "show running-config | section aaa|tacacs"]],
-    note: "The local user comes first, so you are never locked out. The default list tries TACACS+ (TCP 49, encrypts the whole payload, can authorize each command) and falls back to local only if no server answers: a server that rejects the password is final. IOS adds aaa session-id common itself." },
+    note: "The local user comes first, so you are never locked out. The default list tries TACACS+ (TCP 49, encrypts the whole payload, can authorize each command) and falls back to local only if no server answers: a server that rejects the password is final. IOS adds aaa session-id common itself. Without a default list, IOS puts local logins on every line except the console." },
   { key: "aaa-radius", day: 48, title: "A RADIUS server",
     cards: ["k48_10vm0lv", "k48_1x1s8b2"],
     fresh: true,

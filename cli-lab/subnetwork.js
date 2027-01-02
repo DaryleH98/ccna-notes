@@ -322,7 +322,7 @@ const SW = (() => {
     if (ospf && (speeds.length || /reference|calculat|bandwidth/i.test(t))) out.push({ kind: "ospfcost", speeds: [...new Set(speeds)].sort((a, b) => a - b) });
     else if (!ospf && stp && /\bcosts?\b/i.test(t.replace(/Role\s+Sts\s+Cost/g, "")) && !/tie/i.test(t)) out.push({ kind: "stpcost" });
     // root port questions, and ties: the rounds of the election, with the cost table
-    if (!ospf && stp && (/tie.?break|\btie\b|equal cost|which port becomes|\belect|blocks?\b|blocking/i.test(t) || /root port/i.test(t) && /cost|path/i.test(t)) && !/HSRP|VRRP|OSPF|EtherChannel|\b(?:root|loop|BPDU|which) guard\b/i.test(t)) out.push({ kind: "stptie" });
+    if (!ospf && stp && (/tie.?break|\btie\b|equal cost|which port becomes|\belect|blocks?\b|blocking/i.test(t) || /root port/i.test(t) && /cost|path/i.test(t)) && !/HSRP|VRRP|OSPF|EtherChannel|parallel [^.]*links[^.]*blocks|\b(?:root|loop|BPDU|which) guard\b/i.test(t)) out.push({ kind: "stptie" });
     const pri = [...t.matchAll(/\b(\d{4,5})\b/g)].map(m => +m[1]).filter(n => n > 4096 && n <= 65535 && n % 4096 !== 0);   // displayed values like 32769: priority + VLAN
     if (/priority|4096|extended system ID|sys-id/i.test(t) && (stp || /4096|bridge|root/i.test(t)) && !/HSRP|VRRP|OSPF|DR\b/.test(t)) out.push({ kind: "stpprio", nums: [...new Set(pri)] });
     const routes = [...t.matchAll(/\b(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})\b/g)].filter(m => ipOk(m[1])).map(m => [m[1], +m[2]]);
