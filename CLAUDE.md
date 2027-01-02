@@ -377,3 +377,14 @@ owner names one page that wastes space, check all of them: home, notes, Anki, CL
 On a phone held sideways the log lines in "See it on R1" ran past the edge. The sweep had printed them for weeks as "sideways
 scrolling: devex-t 95" and they were let through as normal. Only a table may run past the edge (wrapLines in core.js, .tl);
 the sweep now fails on a plain line cut off ("words cut off at the edge"). The phone sideways is 926 x 428: test it too.
+
+## Checks that layout sweeps miss (January 2027 review)
+
+- Color: in light mode every Verify it command was dark on dark, while every sweep said 0 faults. `tests/lib/contrast.js`
+  measures text against what is behind it; `tests/e2e/contrast.test.js` runs it on every page in both modes. Text on
+  `--accent` is white in light mode and #0e1420 in dark mode, never white in both.
+- Two tabs: an app keeps its progress in memory, so a second tab wrote an old copy over newer progress. Any new app that
+  saves must use `follow()` (core.js) and call what it returns before changing saved progress.
+- Undo carries the mode it was made in (`canUndo`): Cram never touches the study schedule, and neither may its Undo.
+- Key handlers skip Ctrl, Alt and Cmd: Ctrl+2 rated a card, and Ctrl+C answered C.
+- A sweep counts a code box that scrolls sideways as intended. On a computer it is not: long lines get class="wl".

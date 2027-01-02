@@ -60,24 +60,29 @@ function toCard() { const gap = $("stage").getBoundingClientRect().top - $("appn
 function learnAgain(n) {
   const it = cur; ST.stage[it.id] = n; save(); queue.unshift(it); next(); toCard();
 }
+// another tab studied: drop what it already did from this queue, and move on if it did the card shown here
+const waiting = x => mode === "cram" ? !cramState(ST).seen[x.id] : !S(x.id) || S(x.id).r === 1 || S(x.id).due <= now();
+const catchUp = () => { const got = pull(); if (got) queue = queue.filter(waiting); return got; };
+const pull = follow(KEY, ST, () => { queue = queue.filter(waiting); renderTop(); renderPicker(); if (isPage()) render(); else if (cur && (run.done || run.lines.length || waiting(cur))) { renderCounts(); renderLedger(); } else next(); });
 function rate(r) {
   if (!cur) return;
+  catchUp();
   if (mode !== "cram") {
     const prev = S(cur.id), n = ivl(prev, r);
-    ST.undo = { id: cur.id, prev: prev || null };
+    ST.undo = { id: cur.id, prev: prev || null, day: todayKey() };
     if (!prev) ST.newLog = logNew(ST.newLog, todayKey(), 1);
     ST.items[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r, miss: run.miss, asks: run.asked ? run.asked.size : 0, secs: Math.round(run.secs || 0) };
     save();
   }
   noteStudy(renderTop);
-  if (mode === "cram") { cramMark(ST, cur.id, r); save(); }
+  if (mode === "cram") { cramMark(ST, cur.id, r); ST.undo = { id: cur.id, cram: r === 1 ? "miss" : "seen" }; save(); }
   if (run && run.round === 2) { ST.stage[cur.id] = roundAfter(2, run.miss); save(); }
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);
   next(); toCard();
 }
 function undo() {
-  const u = ST.undo; if (!u) return;
-  if (u.prev) ST.items[u.id] = u.prev; else { delete ST.items[u.id]; ST.newLog = logNew(ST.newLog, todayKey(), -1); }
+  catchUp(); const u = ST.undo; if (!canUndo(ST, mode)) return;
+  if (u.cram) cramUndo(ST, u); else if (u.prev) ST.items[u.id] = u.prev; else { delete ST.items[u.id]; ST.newLog = logNew(ST.newLog, u.day || todayKey(), -1); }
   delete ST.undo; save();
   const it = ITEMS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); queue.unshift(it); next(); toCard();
 }
@@ -360,7 +365,7 @@ function render(focus) {
   }
   const asking = run.done || run.flipped;   // once you have answered: the step by step chat is a tap away
   st.innerHTML = `<div class="card">${meta}${body}${foot}${asking ? askHTML() : ""}</div>
-  <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button>${it.kind === "recall" && !typedNow(it) && !run.flipped ? `<button class="btn primary" id="flip">Show answer</button>` : ""}</div>
+  <div class="row" style="margin-top:10px;justify-content:space-between"><button class="btn" id="undo" ${canUndo(ST, mode) ? "" : "disabled"}>↶ Undo</button>${it.kind === "recall" && !typedNow(it) && !run.flipped ? `<button class="btn primary" id="flip">Show answer</button>` : ""}</div>
   ${run.done && run.round === 1 ? `<div class="row finish" style="margin-top:10px"><button class="btn primary" id="round2">Round 2: work it out from what it does →</button></div><p class="foot">Copying doesn't change your schedule. Round 2 hides the commands and shows only what each line does. Round 3, on a later day, is from memory: just the prompt.</p>` : run.done ? `<div class="finish" style="margin-top:10px">${rateKeys(it.kind === "recall" && !typedNow(it) ? 0 : suggest())}</div>` : ""}`;
   $("undo").onclick = undo;
   // Ask Claude: the drill, what it showed, its answer, and how it went
@@ -404,7 +409,7 @@ $("import").onchange = e => { const f = e.target.files[0]; e.target.value = ""; 
 mountBackup($("export").parentElement);   // the full backup: every app and the notes, in one file
 $("newper").value = newPerDay(); $("newper").onchange = e => { const v = String(e.target.value).trim(), n = Math.round(+v); ST.newPerDay = v === "" || !isFinite(n) ? 25 : Math.min(500, Math.max(0, n)); e.target.value = ST.newPerDay; save(); build(); };
 document.addEventListener("keydown", e => {
-  if (!cur || isPage()) return;
+  if (!cur || isPage() || e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl+C copies the output; it does not answer C
   const inField = e.target.closest("input,textarea,select");
   if (run.done && !inField && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (!inField && cur.kind === "output" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) { run.pick = run.order["abcd".indexOf(e.key.toLowerCase())]; render(); }

@@ -15,6 +15,10 @@ function loadEx() {
   return ex;
 }
 const saveEx = () => put(EXAM_KEY, EX);
+// another tab may have finished or started an exam since this page opened: read the saved record again before starting one,
+// so its result is not written over; an exam in progress there opens instead of being replaced
+const resumed = () => { EX = loadEx(); if (!EX.current) return false; view = "home"; render(); return true; };
+addEventListener("storage", e => { if (e.key !== EXAM_KEY || EX.current || view !== "home") return; const ex = loadEx(); if (!ex.current) { EX = ex; render(); } });
 const dayLink = d => `<a href="${DAYS[d][2]}.html">Day ${d} · ${esc(DAYS[d][0])}${STAR[d] ? " ★" : ""}</a>`;
 // a scenario's topology, drawn above its exhibits
 const topology = q => q.topo ? `<p class="exlabel">Topology</p>${exhibit(q.topo)}${q.x ? `<p class="exlabel">Exhibit</p>` : ""}` : "";
@@ -49,6 +53,7 @@ function renderHome(m) {
   const lr = $("lastres"); if (lr) lr.onclick = () => { view = "result"; render(); };
 }
 function start(kind) {
+  if (resumed()) return;
   const items = buildExam(bankFor(kind), kind, tracker().done, EX.seen, seededRng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0), FMT);
   if (!items.length) { alert("No questions for these days yet."); return; }
   EX.current = { kind, items, answers: {}, idx: 0, used: 0, runningSince: null, started: Date.now(), lab: {} };
@@ -275,7 +280,7 @@ function renderResult(m) {
 function retake() {
   const { items, answers } = EX.last, rng = seededRng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
   const qs = items.map(i => BY_ID[i.id]).filter(q => q && marksFor(q, answers[q.id]) < marksOf(q));
-  if (!qs.length) return;
+  if (!qs.length || resumed()) return;
   const minutes = Math.max(5, Math.ceil(qs.reduce((t, q) => t + (q.type === "lab" ? 5.5 : q.type === "simlet" ? 1.2 * q.subs.length : 1.2), 0)));
   EX.current = { kind: "retake", items: shuffled(qs, rng).map(q => itemFor(q, rng)), answers: {}, idx: 0, used: 0, runningSince: null, started: Date.now(), lab: {}, minutes };
   pick = []; draft = null; term = null; view = "home"; saveEx(); render(); scrollTo(0, 0);

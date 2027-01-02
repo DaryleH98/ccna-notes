@@ -5,7 +5,7 @@
 const MKEY = "ccna_misses_v1";
 const MS = store(MKEY, {});
 MS.t = MS.t || {}; MS.used = MS.used || {};
-const msave = () => put(MKEY, MS);
+const msave = () => put(MKEY, MS), mpull = follow(MKEY, MS, () => { if (view === "home") render(); });
 // the topic ids, for the home page's due count (it does not load the questions)
 const IDS = MISS_TOPICS.map(t => t.id);
 if (JSON.stringify(MS.ids) !== JSON.stringify(IDS)) { MS.ids = IDS; msave(); }
@@ -109,7 +109,7 @@ function render() {
   const answer = sure => {
     cur.sure = sure;
     const ok = cur.picks.length === cur.q.opts.filter(o => o.ok).length && cur.picks.every(i => cur.q.opts[i].ok);   // choose two: both, or no credit
-    MISS_SCHED.record(MS.t, cur.tp.id, ok, cur.hint, sure, Date.now()); msave();
+    mpull(); MISS_SCHED.record(MS.t, cur.tp.id, ok, cur.hint, sure, Date.now()); msave();
     ses.results.push({ id: cur.tp.id, ok, hint: cur.hint, sure });
     view = "result"; render();
     const c = document.querySelector(".mq"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" });   /* the verdict is at the top of the card */

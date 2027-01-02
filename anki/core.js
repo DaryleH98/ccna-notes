@@ -84,10 +84,36 @@ function forget(key) {
   idb().then(db => new Promise(res => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").delete(key); tx.oncomplete = tx.onerror = res; })).catch(() => {});
 }
 
+/* The same app open in two tabs or windows: each keeps its progress in memory, so the one left open used to write its old
+   copy over what the other had just saved (5 cards studied there, 1 rated here: 5 lost). follow() watches an app's key and
+   takes in what another tab saved; the function it returns does that on demand, and every rating and undo calls it first. */
+const SEEN = {};
+function follow(key, st, redraw) {
+  const raw = () => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+  SEEN[key] = raw();
+  const sync = () => {
+    const text = raw(); if (text == null || text === SEEN[key]) return false;
+    let v = null; try { v = JSON.parse(text); } catch (e) { } if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+    SEEN[key] = text; delete st.undo;
+    // the day picker holds on to st.sel, so it is filled in place
+    for (const k in v) if (k === "sel" && st.sel && v.sel) Object.assign(st.sel, v.sel); else if (v[k] != null) st[k] = v[k];
+    return true;
+  };
+  const look = () => { if (sync()) redraw(); };
+  addEventListener("storage", e => { if (e.key === key) look(); });
+  addEventListener("focus", look); addEventListener("pageshow", look);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); });
+  return sync;
+}
+// one step of Undo, kept with the mode it was made in: Undo in Cram takes back the Cram tick, never a study rating
+const canUndo = (st, mode) => !!st.undo && !!st.undo.cram === (mode === "cram");
+function cramUndo(st, u) { const cs = cramState(st); if (u.cram === "miss") cs.miss = Math.max(0, cs.miss - 1); else delete cs.seen[u.id]; }
+
 // save, then read it back: if this browser did not keep it, say so instead of losing it quietly
 const put = (key, v) => {
   const json = JSON.stringify(v), at = Date.now();
   try { localStorage.setItem(key, json); localStorage.setItem(key + ":at", String(at)); } catch (e) { alert("Could not save on this device (" + e.message + "). Your progress will not be kept."); return false; }
+  if (key in SEEN) SEEN[key] = json;
   backupSave(key, json, at);
   if (key === TRACK_KEY) cookieSave(v, at);
   if (localStorage.getItem(key) !== json) { alert("This browser did not keep your progress. Private browsing does this; use a normal tab or the Home Screen app."); return false; }

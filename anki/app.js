@@ -50,23 +50,28 @@ function build() {
 // put the card right under the top bar, whose height depends on the phone (a Home Screen app adds the status area)
 function toCard() { const bar = document.querySelector(".appnav").parentElement.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, window.scrollY + $("stage").getBoundingClientRect().top - bar.height - 12), behavior: "instant" }); }
 function next() { cur = queue.shift() || null; flipped = false; chart = false; render(); }
+// another tab studied: drop what it already did from this queue, and move on if it did the card shown here
+const waiting = x => mode === "cram" ? !cramState(ST).seen[x.id] : !S(x.id) || S(x.id).r === 1 || S(x.id).due <= now();
+const catchUp = () => { const got = pull(); if (got) queue = queue.filter(waiting); return got; };
+const pull = follow(KEY, ST, () => { queue = queue.filter(waiting); renderTop(); renderPicker(); if (isPage()) render(); else if (cur && (flipped || waiting(cur))) { renderCounts(); renderLedger(); } else next(); });
 function rate(r) {
   if (!cur || !flipped) return;
+  catchUp();
   if (mode !== "cram") {
     const prev = S(cur.id), n = ivl(prev, r);
-    ST.undo = { id: cur.id, prev: prev || null };
+    ST.undo = { id: cur.id, prev: prev || null, day: todayKey() };
     if (!prev) ST.newLog = logNew(ST.newLog, todayKey(), 1);
     ST.cards[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r };
     save();
   }
   noteStudy(renderTop);
-  if (mode === "cram") { cramMark(ST, cur.id, r); save(); }
+  if (mode === "cram") { cramMark(ST, cur.id, r); ST.undo = { id: cur.id, cram: r === 1 ? "miss" : "seen" }; save(); }
   if (r === 1) queue.splice(Math.min(queue.length, 3), 0, cur);   // like Anki: a missed card comes back a few cards later
   next(); toCard();
 }
 function undo() {
-  const u = ST.undo; if (!u) return;
-  if (u.prev) ST.cards[u.id] = u.prev; else { delete ST.cards[u.id]; ST.newLog = logNew(ST.newLog, todayKey(), -1); }
+  catchUp(); const u = ST.undo; if (!canUndo(ST, mode)) return;
+  if (u.cram) cramUndo(ST, u); else if (u.prev) ST.cards[u.id] = u.prev; else { delete ST.cards[u.id]; ST.newLog = logNew(ST.newLog, u.day || todayKey(), -1); }
   delete ST.undo; save();
   const c = CARDS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); cur = c; flipped = false; render(); toCard();
 }
@@ -142,7 +147,7 @@ function render() {
     ${flipped ? answerHTML(c) : `<div class="hints">${hintsUsed ? `<ol class="hintlist">${ladder.slice(0, hintsUsed).map(h => `<li>${esc(h)}</li>`).join("")}</ol>` : ""}${hintsUsed < ladder.length ? `<button class="btn small" id="hintbtn" type="button">${hintsUsed ? "Another hint" : "Hint"} (${hintsUsed + 1} of ${ladder.length})</button>` : ""}</div><div class="hint">Say the answer out loud, then tap or press Space to check. Stuck? Take a hint, one at a time.</div>`}
   </div>
   <div class="row" style="margin-top:10px;justify-content:space-between">
-    <div class="row">${c.sub ? `<button class="btn" id="chart" aria-pressed="${chart}">Subnet chart</button>` : ""}<button class="btn" id="undo" ${ST.undo ? "" : "disabled"}>↶ Undo</button></div>
+    <div class="row">${c.sub ? `<button class="btn" id="chart" aria-pressed="${chart}">Subnet chart</button>` : ""}<button class="btn" id="undo" ${canUndo(ST, mode) ? "" : "disabled"}>↶ Undo</button></div>
     ${flipped ? "" : `<button class="btn primary" id="show">Show answer</button>`}
   </div>
   ${flipped ? askHTML() : ""}
@@ -174,7 +179,7 @@ const backupBox = mountBackup($("reset").parentElement, due => { $("m-backup").i
 $("m-backup").onclick = () => { backupBox.firstElementChild.scrollIntoView({ block: "center" }); backupBox.querySelector("#backupall").focus({ preventScroll: true }); };
 $("newper").value = newPerDay(); $("newper").onchange = e => { const v = String(e.target.value).trim(), n = Math.round(+v); ST.newPerDay = v === "" || !isFinite(n) ? 30 : Math.min(500, Math.max(0, n)); e.target.value = ST.newPerDay; save(); build(); };
 document.addEventListener("keydown", e => {
-  if (isPage() || !cur || e.target.closest("input,textarea,select,.work")) return;
+  if (isPage() || !cur || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,textarea,select,.work")) return;
   if (e.code === "Space" || e.key === "Enter") { if (!flipped) { e.preventDefault(); flipped = true; chart = false; render(); } }
   else if (flipped && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (e.key === "u") undo();
