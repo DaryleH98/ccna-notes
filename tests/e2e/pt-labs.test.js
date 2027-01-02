@@ -61,6 +61,8 @@ test("every checklist opens and fits a phone upright and sideways, and a PC", as
     await p.goto(env.url + page(d)); await p.waitForSelector("#pkt [data-pt]"); n += await p.locator("#pkt .pt").count();
     for (const [width, height] of [[390, 844], [926, 428], [1897, 950]]) {
       await p.setViewportSize({ width, height });
+      // WebKit resizes after the call returns: measure once the page has the new width and has been laid out with it
+      await p.waitForFunction(w => innerWidth === w, width); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       const bad = await p.evaluate(() => { const b = document.getElementById("pkt"), r = b.getBoundingClientRect().right; return [...b.querySelectorAll("*")].filter(e => e.getBoundingClientRect().right > r + 1).map(e => e.outerHTML.slice(0, 80)); });
       assert.deepEqual(bad, [], `Day ${d} at ${width}`);
       const small = await p.$$eval("#pkt [data-pt]", x => x.filter(i => i.closest("label").getBoundingClientRect().height < 44).length); assert.equal(small, 0, `Day ${d}: rows a thumb can hit`);
