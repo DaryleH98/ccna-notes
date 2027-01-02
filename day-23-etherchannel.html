@@ -150,7 +150,7 @@ SW1(config)# interface port-channel 1
 SW1(config-if)# switchport trunk allowed vlan 10,20</pre>
 <p>All members must match: speed, duplex, access or trunk mode, access VLAN, native VLAN and allowed VLANs. A member that does not match is suspended (<code>s</code> in the summary).</p>
 <p>Layer 3 EtherChannel between multilayer switches: <code>no switchport</code> on the members, then put the IP address on <code>interface port-channel 1</code>.</p>
-<pre>SW1# show etherchannel summary
+<pre class="wl">SW1# show etherchannel summary
 Group  Port-channel  Protocol    Ports
 1      Po1(SU)       LACP        Gi0/1(P)   Gi0/2(P)
 ! S = Layer 2, R = Layer 3, U = in use, P = bundled, s = suspended, D = down</pre></section></main>

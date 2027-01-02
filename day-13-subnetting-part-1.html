@@ -175,7 +175,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
     <details class="sol"><summary>Show the answer</summary><div><p>Need 3 borrowed bits (2^3 = 8 ≥ 6), so /27 with 30 hosts each.</p></div></details>
     <label class="done"><input type="checkbox" data-task="6"> Done</label></li><li class="task"><div class="tq">Now check yourself on a router. Configure an interface (or a loopback) with the first problem's host address, for example <code>interface loopback1</code>, <code>ip address 192.168.1.77 255.255.255.192</code>. Run <code>show ip route connected</code>.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# interface loopback1
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">R1(config)# interface loopback1
 R1(config-if)# ip address 192.168.1.77 255.255.255.192
 R1# show ip route connected
 C   192.168.1.64/26 is directly connected, Loopback1

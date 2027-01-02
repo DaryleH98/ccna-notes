@@ -147,16 +147,18 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <div class="think"><p>Checking into a hotel: "any rooms?" (Discover), "room 20" (Offer), "I'll take it" (Request), "here is your key for one night" (Ack).</p></div></section><section><h2>Relay across routers</h2><p>Routers do not forward broadcasts, so a Discover from VLAN 10 never reaches a central server. Configure the router interface facing the clients as a relay agent:</p>
 <pre>R1(config)# interface g0/0.10
 R1(config-subif)# ip helper-address 10.9.9.9</pre>
-<p>The router turns the broadcast into a unicast to 10.9.9.9 and fills in its own interface address (giaddr) so the server picks the right pool.</p></section><section><h2>A router as server or client</h2><pre>R1(config)# ip dhcp excluded-address 192.168.1.1 192.168.1.10
+<p>The router turns the broadcast into a unicast to 10.9.9.9 and fills in its own interface address (giaddr) so the server picks the right pool.</p></section><section><h2>A router as server or client</h2><pre class="wl">R1(config)# ip dhcp excluded-address 192.168.1.1 192.168.1.10
 R1(config)# ip dhcp pool LAN
 R1(dhcp-config)# network 192.168.1.0 255.255.255.0
 R1(dhcp-config)# default-router 192.168.1.1
 R1(dhcp-config)# dns-server 8.8.8.8
 R1(dhcp-config)# domain-name lab.local
-R1(dhcp-config)# lease 0 5 30            ! days hours minutes
+! days hours minutes
+R1(dhcp-config)# lease 0 5 30
 
 R2(config)# interface g0/0
-R2(config-if)# ip address dhcp           ! DHCP client, common toward an ISP</pre></section></main>
+! DHCP client, common toward an ISP
+R2(config-if)# ip address dhcp</pre></section></main>
 <section class="exam" id="exam"><h2>Exam focus</h2><ul><li>DORA in order: Discover, Offer, Request, Ack. Discover and Request are broadcasts.</li><li>Server UDP 67, client UDP 68.</li><li>ip helper-address goes on the interface facing the clients, not the server.</li><li>Exclude addresses before clients connect so the gateway and fixed devices are not handed out.</li><li>ip address dhcp makes a router interface a DHCP client. A PC that gets no answer self-assigns 169.254.x.x.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on R1 <span class="devex-k">(router)</span>: A DHCP pool, with the gateway and fixed addresses excluded</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">R1#configure terminal</div><div class="dl">Enter configuration commands, one per line.  End with CNTL/Z.</div><div class="dl">R1(config)#ip dhcp excluded-address 192.168.1.1 192.168.1.9</div><div class="dl">R1(config)#ip dhcp pool LAN1</div><div class="dl">R1(dhcp-config)#network 192.168.1.0 255.255.255.0</div><div class="dl">R1(dhcp-config)#default-router 192.168.1.1</div><div class="dl">R1(dhcp-config)#dns-server 8.8.8.8</div><div class="dl">R1(dhcp-config)#end</div><div class="dl">*Dec 21 10:33:48.436: %SYS-5-CONFIG_I: Configured from console by console</div><div class="dl">R1#show ip dhcp binding</div><div class="dl">Bindings from all pools not associated with VRF:</div><div class="dt"><div class="dr"><span class="dc"><i>IP address</i> 192.168.1.10</span><span class="dc"><i>Client-ID</i> 0100.5079.6668.10</span><span class="dc"><i>Lease expiration</i> Dec 22 2026 10:01 AM</span><span class="dc"><i>Type</i> Automatic</span><span class="dc"><i>State</i> Active</span><span class="dc"><i>Interface</i> GigabitEthernet0/1</span></div></div><div class="dl">C:\&gt;ipconfig /all</div><div class="dl">Windows IP Configuration</div><div class="dl">&nbsp;</div><div class="dl">   Host Name . . . . . . . . . . . . : PC1</div><div class="dl">&nbsp;</div><div class="dl">Ethernet adapter Ethernet0:</div><div class="dl">&nbsp;</div><div class="dl">   Physical Address. . . . . . . . . : 00-50-79-66-68-10</div><div class="dl">   DHCP Enabled. . . . . . . . . . . : Yes</div><div class="dl">   IPv4 Address. . . . . . . . . . . : 192.168.1.10(Preferred)</div><div class="dl">   Subnet Mask . . . . . . . . . . . : 255.255.255.0</div><div class="dl">   Default Gateway . . . . . . . . . : 192.168.1.1</div><div class="dl">   DHCP Server . . . . . . . . . . . : 192.168.1.1</div><div class="dl">   DNS Servers . . . . . . . . . . . : 8.8.8.8</div></div><pre class="devex-t wl">R1#configure terminal
 <span class="tl">Enter configuration commands, one per line.  End with CNTL/Z.</span>
 R1(config)#ip dhcp excluded-address 192.168.1.1 192.168.1.9
@@ -233,7 +235,7 @@ ip dhcp pool LAN-A
     <details class="sol"><summary>Show the answer</summary><div><p>192.168.1.11, the first address after the excluded range.</p></div></details>
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Set PC-B to DHCP. Why does it fail? Fix it on R1.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/1
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">interface g0/1
  ip helper-address 10.9.9.9
 ! The Discover is a broadcast and R1 does not forward broadcasts without a helper</pre></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">In simulation mode, renew PC-B. What are the source and destination of the Discover before and after R1?</div>
@@ -241,7 +243,7 @@ ip dhcp pool LAN-A
     <details class="sol"><summary>Show the answer</summary><div><p>Before: 0.0.0.0 to 255.255.255.255. After R1: 192.168.2.1 to 10.9.9.9 (unicast).</p></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Make R2 G0/0 (plugged into LAN A) a DHCP client of R1. Which address does it get?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/0
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">interface g0/0
  ip address dhcp
  no shutdown
 ! the next free address in LAN A, such as 192.168.1.12; show ip interface brief shows Method DHCP</pre></div></details>

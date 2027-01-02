@@ -143,13 +143,20 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <div class="think"><p>Recursive is asking a librarian to find the book for you. Iterative is the librarian being told "try the third floor", then "try aisle 12".</p></div>
 <p>DNS uses port 53: UDP for normal queries, TCP for zone transfers and large responses.</p></section><section><h2>Record types</h2><table><thead><tr><th>Type</th><th>Holds</th></tr></thead><tbody>
 <tr><td>A</td><td>name → IPv4 address</td></tr><tr><td>AAAA</td><td>name → IPv6 address</td></tr><tr><td>CNAME</td><td>alias pointing to another name</td></tr>
-<tr><td>MX</td><td>mail server for the domain</td></tr><tr><td>PTR</td><td>IP → name (reverse lookup)</td></tr><tr><td>NS</td><td>authoritative name server for the domain</td></tr></tbody></table></section><section><h2>On your PC</h2><pre>nslookup www.example.com      ! asks DNS directly
-ipconfig /displaydns          ! shows the local cache
-ipconfig /flushdns            ! clears it</pre></section><section><h2>On Cisco devices</h2><pre>R1(config)# ip name-server 8.8.8.8      ! act as a DNS client
-R1(config)# ip domain lookup             ! default
+<tr><td>MX</td><td>mail server for the domain</td></tr><tr><td>PTR</td><td>IP → name (reverse lookup)</td></tr><tr><td>NS</td><td>authoritative name server for the domain</td></tr></tbody></table></section><section><h2>On your PC</h2><pre>! asks DNS directly
+nslookup www.example.com
+! shows the local cache
+ipconfig /displaydns
+! clears it
+ipconfig /flushdns</pre></section><section><h2>On Cisco devices</h2><pre>! act as a DNS client
+R1(config)# ip name-server 8.8.8.8
+! default
+R1(config)# ip domain lookup
 R1(config)# ip domain name lab.local
-R1(config)# ip dns server                ! act as a small DNS server
-R1(config)# ip host SRV1 10.0.0.100      ! static entry</pre>
+! act as a small DNS server
+R1(config)# ip dns server
+! static entry
+R1(config)# ip host SRV1 10.0.0.100</pre>
 <p>By default a mistyped command is treated as a hostname and the router tries to resolve it, freezing the console for a while. <code>no ip domain lookup</code> stops that in labs (but also stops name resolution).</p></section></main>
 <section class="exam" id="exam"><h2>Exam focus</h2><ul><li>DNS port 53: UDP for queries, TCP for zone transfers and large replies.</li><li>A = IPv4, AAAA = IPv6, CNAME = alias, MX = mail, PTR = reverse, NS = name server.</li><li>The client sends a recursive query. The resolver performs iterative queries to root, TLD and authoritative servers.</li><li>ip name-server sets the DNS server a router uses. ip host adds a static mapping. ip dns server makes the router answer queries.</li><li>v2.0 topic 4.4 asks you to <b>diagnose DNS record problems</b>: from a symptom, name the record that is wrong or missing.</li><li>Ping by IP works but by name fails: DNS. Check which DNS server the client uses (ipconfig /all, resolvectl status), then the record itself with nslookup NAME.</li><li>A site works over IPv4 but not IPv6: its AAAA record is missing or wrong. Mail to a domain fails: check its MX record, which must name a host that has an A or AAAA record.</li><li>nslookup on an IP address finds a name only if a PTR record exists. A CNAME points to another name, never to an address. NS records name the servers that answer for the domain, so a wrong NS breaks every lookup in it.</li></ul></section><!--path--><section class="devexs" id="device"><h2>See it on the device</h2><p class="small">Each session ends with the show command that proves the change worked: build the habit of verifying. Tap any prompt to see its mode.</p><details class="devex"><summary>See it on PC1 <span class="devex-k">(Windows)</span>: On the PC: names resolve through the DNS server</summary><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">C:\&gt;ipconfig /all</div><div class="dl">Windows IP Configuration</div><div class="dl">&nbsp;</div><div class="dl">   Host Name . . . . . . . . . . . . : PC1</div><div class="dl">&nbsp;</div><div class="dl">Ethernet adapter Ethernet0:</div><div class="dl">&nbsp;</div><div class="dl">   Physical Address. . . . . . . . . : 00-50-79-66-68-10</div><div class="dl">   DHCP Enabled. . . . . . . . . . . : Yes</div><div class="dl">   IPv4 Address. . . . . . . . . . . : 192.168.1.10(Preferred)</div><div class="dl">   Subnet Mask . . . . . . . . . . . : 255.255.255.0</div><div class="dl">   Default Gateway . . . . . . . . . : 192.168.1.1</div><div class="dl">   DHCP Server . . . . . . . . . . . : 192.168.1.1</div><div class="dl">   DNS Servers . . . . . . . . . . . : 8.8.8.8</div><div class="dl">C:\&gt;nslookup www.example.com</div><div class="dl">Server:  dns.google</div><div class="dl">Address:  8.8.8.8</div><div class="dl">&nbsp;</div><div class="dl">Non-authoritative answer:</div><div class="dl">Name:    www.example.com</div><div class="dl">Address:  93.184.216.34</div><div class="dl">C:\&gt;ping www.example.com</div><div class="dl">&nbsp;</div><div class="dl">Pinging www.example.com [93.184.216.34] with 32 bytes of data:</div><div class="dl">Reply from 93.184.216.34: bytes=32 time=1ms TTL=126</div><div class="dl">Reply from 93.184.216.34: bytes=32 time=1ms TTL=126</div><div class="dl">Reply from 93.184.216.34: bytes=32 time=1ms TTL=126</div><div class="dl">Reply from 93.184.216.34: bytes=32 time=1ms TTL=126</div><div class="dl">&nbsp;</div><div class="dl">Ping statistics for 93.184.216.34:</div><div class="dl">    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),</div><div class="dl">Approximate round trip times in milli-seconds:</div><div class="dl">    Minimum = 1ms, Maximum = 1ms, Average = 1ms</div></div><pre class="devex-t wl">C:\&gt;ipconfig /all
 Windows IP Configuration
@@ -238,12 +245,12 @@ Codes: UN - unknown, EX - expired, OK - OK, ?? - revalidate
     <details class="sol"><summary>Show the answer</summary><div><p>The CNAME web.lab.local and the address 10.0.2.80.</p></div></details>
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Make R1 a DNS client of the server and ping web.lab.local from R1.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>ip domain lookup
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">ip domain lookup
 ip name-server 10.0.2.53
 ! R1# ping web.lab.local resolves to 10.0.2.80</pre></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Add a static host entry on R1 for SW1 at 10.0.1.2 and view <code>show hosts</code>.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>ip host SW1 10.0.1.2
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">ip host SW1 10.0.1.2
 ! show hosts lists SW1 (perm) and web.lab.local (temp, learned from DNS)</pre></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Type a nonsense word at the R1# prompt. What happens? Turn it off.</div>
     

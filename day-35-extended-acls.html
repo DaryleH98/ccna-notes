@@ -136,9 +136,13 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <div class="chips"><!--path--><span class="chip star">★ High value: extended ACLs (4.6)</span><!--/path--><span class="chip">4.6 Configure IPv4 ACLs (standard, extended, numbered, named)</span></div>
 <p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header>
 <section class="terms"><h2>Words to know first</h2><dl><dt>Extended ACL</dt><dd>matches protocol, source, destination and ports</dd><dt>Operator</dt><dd>eq, gt, lt, neq, range: how a port number is compared</dd></dl></section>
-<main id="notes"><section><h2>Reading a line</h2><pre>deny  tcp   10.0.1.0 0.0.0.255   host 10.0.2.10   eq 80
- │     │     │                    │                │
-action proto source + wildcard    destination      destination port</pre>
+<main id="notes"><section><h2>Reading a line</h2><pre class="wl">deny tcp 10.0.1.0 0.0.0.255 host 10.0.2.10 eq 80
+
+deny                action
+tcp                 protocol
+10.0.1.0 0.0.0.255  source, wildcard
+host 10.0.2.10      destination
+eq 80               destination port</pre>
 <ul><li>Protocol: ip (all), tcp, udp, icmp, ospf and more.</li><li>Ports only work with tcp or udp. The source port is usually left out because clients use random ones.</li>
 <li>Numbered 100 to 199 and 2000 to 2699, or named.</li><li>Operators: eq 80, neq 23, gt 1023, lt 1024, range 20 21. Some services have a name: eq www, eq domain, eq telnet. SSH and HTTPS do not: use eq 22 and eq 443.</li></ul></section><section><h2>Example</h2><pre>R1(config)# ip access-list extended SALES-IN
 R1(config-ext-nacl)# deny tcp 10.0.1.0 0.0.0.255 host 10.0.2.10 eq 80

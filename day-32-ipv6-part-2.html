@@ -140,7 +140,9 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <pre>MAC          0c1a.3f22.9b01
 split        0c1a3f | 229b01
 insert FFFE  0c1a:3fff:fe22:9b01
-flip bit 7   0e1a:3fff:fe22:9b01   (0c = 00001100 → 00001110 = 0e)</pre>
+flip bit 7   0e1a:3fff:fe22:9b01
+             0c = 00001100
+             0e = 00001110</pre>
 <p>Shortcut for the flip: look at the second hex digit of the MAC and add or subtract 2. 0↔2, 4↔6, 8↔A, C↔E (and 1↔3, 5↔7, 9↔B, D↔F).</p>
 <pre>R1(config-if)# ipv6 address 2001:db8:1:1::/64 eui-64</pre></section><section><h2>Address types</h2><table><thead><tr><th>Type</th><th>Prefix</th><th>Starts with</th><th>Like in IPv4</th></tr></thead><tbody>
 <tr><td>Global unicast</td><td>2000::/3</td><td>2 or 3</td><td>public addresses</td></tr>

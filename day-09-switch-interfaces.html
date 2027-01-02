@@ -218,7 +218,7 @@ FastEthernet0/2 is up, line protocol is up (connected)
     <details class="sol"><summary>Show the answer</summary><div><p>a-full and a-100 on both sides: autonegotiated.</p></div></details>
     <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On SW1 set Fa0/1 to speed 100 and duplex full. Check SW2 again.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>SW1(config)# interface f0/1
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">SW1(config)# interface f0/1
 SW1(config-if)# speed 100
 SW1(config-if)# duplex full
 ! SW2 now shows a-half a-100: it could not negotiate and fell back to half duplex</pre></div></details>

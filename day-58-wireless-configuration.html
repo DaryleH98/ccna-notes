@@ -151,7 +151,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
     
     <ol class="tasks"><li class="task"><div class="tq">Bundle the two switch ports to the WLC as a trunk in an EtherChannel. Which mode must you use?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>interface range g0/1 - 2
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">interface range g0/1 - 2
  switchport mode trunk
  channel-group 1 mode on
 ! mode on: the WLC does not speak LACP or PAgP</pre></div></details>

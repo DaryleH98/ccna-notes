@@ -147,8 +147,11 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <p>Use passive-interface on ports that only face PCs: the subnet is still advertised but no updates go out where no router lives.</p></section><section><h2>EIGRP</h2><ul><li>Cisco created it (now published as an informational RFC). Advanced distance vector.</li><li>Neighbors need the same AS number. Updates only when something changes, to multicast 224.0.0.10. AD 90 (external 170).</li>
 <li>Metric: slowest bandwidth on the path plus total delay.</li><li>The network command takes a wildcard mask: <code>network 10.1.1.0 0.0.0.255</code>.</li><li>The only IGP here that can load share over unequal cost paths, with <code>variance</code>.</li></ul></section><section><h2>Successors and feasible successors</h2><p>Feasible distance (FD) is this router's total metric to the destination. Reported distance (RD) is the neighbor's own metric to it.</p>
 <p>A backup path is a feasible successor if its RD is lower than the successor's FD. That guarantees the backup does not loop back through you.</p>
-<pre>R1 to destination via R2: FD 20                -> successor
-R1 to destination via R3: FD 30, R3 reports 15 -> 15 &lt; 20, feasible successor</pre>
+<pre>R1 to destination via R2: FD 20
+  -&gt; successor
+R1 to destination via R3: FD 30
+  R3 reports 15 -&gt; 15 &lt; 20
+  -&gt; feasible successor</pre>
 <div class="think"><p>If a friend is already closer to the restaurant than you are, going through them cannot send you in a circle.</p></div>
 <p>Router ID order for EIGRP and OSPF: manually set, then highest loopback IP, then highest physical interface IP.</p></section></main>
 <section class="exam" id="exam"><h2>Exam focus</h2><!--path--><p class="v2note">These were this day's points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p><!--/path--><ul><li>Wildcard mask = 255.255.255.255 minus the subnet mask. /24 is 0.0.0.255, /30 is 0.0.0.3.</li><li>RIP: hop count, max 15, AD 120, multicast 224.0.0.9 (v2). EIGRP: AD 90, multicast 224.0.0.10, same AS required.</li><li>Feasibility condition: RD of the backup &lt; FD of the successor.</li><li>passive-interface stops hellos and updates on a port but keeps its network advertised.</li><li>The router ID selection order is the same idea you will reuse for OSPF tomorrow.</li></ul></section>
@@ -170,7 +173,7 @@ R1 to destination via R3: FD 30, R3 reports 15 -> 15 &lt; 20, feasible successor
     <details class="sol"><summary>Show the answer</summary><div><p>R 10.2.2.0/24 [120/1] and R 10.3.3.0/24 [120/1]: AD 120, one hop.</p></div></details>
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Now add EIGRP AS 100 on all routers, covering 10.0.0.0/8 with a wildcard. Do not remove RIP. What happens to the R routes?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>router eigrp 100
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">router eigrp 100
  network 10.0.0.0 0.255.255.255
  no auto-summary
 ! The routes become D with AD 90. RIP (120) is still running but loses on AD.</pre></div></details>

@@ -141,9 +141,11 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 SW1(config-if)# ip address 10.0.99.5 255.255.255.0
 SW1(config-if)# no shutdown
 SW1(config)# ip default-gateway 10.0.99.1</pre>
-<p>A Layer 2 switch does not route, so it uses <code>ip default-gateway</code>, not a default route, to reply to admins on other subnets.</p></section><section><h2>SSH setup, in order</h2><pre>SW1(config)# hostname SW1                              ! not the default "Switch"
+<p>A Layer 2 switch does not route, so it uses <code>ip default-gateway</code>, not a default route, to reply to admins on other subnets.</p></section><section><h2>SSH setup, in order</h2><pre class="wl">! not the default "Switch"
+SW1(config)# hostname SW1
 SW1(config)# ip domain name lab.local
-SW1(config)# crypto key generate rsa modulus 2048       ! enables SSH
+! enables SSH
+SW1(config)# crypto key generate rsa modulus 2048
 SW1(config)# ip ssh version 2
 SW1(config)# username admin secret StrongPass1
 SW1(config)# access-list 1 permit 10.0.10.0 0.0.0.255

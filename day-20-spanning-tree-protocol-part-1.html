@@ -282,7 +282,7 @@ VLAN0020
     <details class="sol"><summary>Show the answer</summary><div><p>Both have root cost 4, so the tie goes to bridge ID. The switch with the lower bridge ID gets the designated port. The other switch's port on that link blocks.</p></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Now read the roles with <code>show spanning-tree</code>. Were you right?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>Interface  Role Sts Cost  Prio.Nbr Type
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">Interface  Role Sts Cost  Prio.Nbr Type
 Gi0/1      Root FWD 4     128.25   P2p
 Gi0/2      Altn BLK 4     128.26   P2p
 ! on the non-root switch with the higher bridge ID</pre></div></details>
