@@ -10,6 +10,8 @@ for (const [n, what, wrong, right] of [
   [33, "IOS accepts an IPv6 route with only an exit interface", /is not allowed on Ethernet for IPv6/, /IOS accepts and installs it, but on Ethernet it does not reach/],
   [34, "no access-list deletes the whole list", /Remove the permit any line and/, /deletes the whole list, not one line/],
   [35, "IOS has no port keyword for SSH", /eq ssh/, /SSH \(22\) and HTTPS \(443\) have no keyword/],
+  [42, "a level 15 user lands at # only with login local and AAA off", /lands at <code>R1#<\/code>\.<\/p>/, /<code>login local<\/code> and AAA is off\. With <code>aaa new-model<\/code> on, <code>login local<\/code> is not available, and netadmin lands at <code>R1&gt;<\/code> unless you also add <code>aaa authorization exec default local<\/code>/],
+  [42, "AAA is spelled out where the notes first use it", /as an AAA client/, /AAA \(authentication, authorization and accounting\) client/],
   [44, "the NAT check uses a line IOS prints", /IP NAT inside/, /show ip nat statistics/],
   [58, "only an AireOS WLC's LAG is limited to mode on", /A WLC LAG only supports|WLCs only support/, /Catalyst 9800 also supports/],
 ]) test(`Day ${n}: ${what}`, () => { const s = day(n); assert.doesNotMatch(s, wrong); assert.match(s, right); });
