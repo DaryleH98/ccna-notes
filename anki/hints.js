@@ -508,7 +508,7 @@ const HINTS = {"k29_k10mfy":["Three chunks: who made it, a tag, the group in hex
 "k32_3951py":["It sits between FF, which means multicast, and the group number. It is about distance, not membership.","Would a router pass this packet on to another network?"],
 "k32_p1c15l":["Global unicast starts with a 2 or 3. Link local starts with FE80.","Unique local starts with FC or FD; multicast starts with FF."],
 "k32_unr46l":["Some addresses are only valid on one link. Which prefixes start with FE8 and FF02?","Private IPv6 addresses stay inside an organization. Which range?"],
-"k33_108gi5y":["NDP replaces ARP with two ICMPv6 messages about neighbors.","Two other messages are between hosts and routers; one of them carries the prefix."],
+"k33_ucysxw":["The command names where to go first, then who to hand the packet to.","The next hop is a neighbor on the cable you share, not the far router."],"k33_1yzfxk2":["A ping is two trips: the request and the reply.","Look at each router's table and ask which trip it cannot finish."],"k33_108gi5y":["NDP replaces ARP with two ICMPv6 messages about neighbors.","Two other messages are between hosts and routers; one of them carries the prefix."],
 "k33_11e16x6":["An IPv6 default route matches every address: zero bits of prefix.","The command starts with ipv6 route, then that prefix, then the next hop."],
 "k33_13npfqi":["The route names only an exit interface, no next hop.","What kind of static route is that?"],
 "k33_18tr8fz":["A floating route has a higher AD than the one it backs up.","The AD goes at the end of the ipv6 route command."],
