@@ -50,3 +50,17 @@ test("an example's note keeps its margin inside the box, upright and sideways", 
     await ctx.close();
   }
 });
+
+test("card tables: every row name sits in the first column, phone and PC", async () => {
+  // a fourth column once wrapped onto its own line, so values stood under the wrong heading and no measurement noticed (the tables with one name a row;
+  // the others put several names on a row on purpose)
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1897, height: 950 }]) {
+    const ctx = await env.phone({ viewport }), p = await ctx.newPage(); await p.goto(env.url + "anki/"); await p.waitForSelector("#stage .card");
+    const bad = await p.evaluate(() => { const out = []; for (const d of new Set(CARDS.map(c => c.diag).filter(Boolean))) for (const f of [false, true]) {
+      cur = CARDS.find(c => c.diag === d); flipped = f; render(); document.querySelectorAll("#stage details").forEach(x => { x.open = true; });
+      for (const g of document.querySelectorAll("#stage .ft.v6,#stage .ft.v6g,#stage .ft.gd")) { const names = [...g.querySelectorAll(":scope > b.k")]; if (!names.length) { out.push(d + ": no names"); continue; } const left = names[0].getBoundingClientRect().left;
+        for (const k of names) if (Math.abs(k.getBoundingClientRect().left - left) > 3) out.push(`${d} ${f}: ${k.textContent}`); } } return out; });
+    await ctx.close(); assert.deepEqual(bad, []);
+  }
+  assert.deepEqual(env.problems.splice(0), []);
+});

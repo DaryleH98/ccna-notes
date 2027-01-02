@@ -504,6 +504,8 @@ const HINTS = {"k29_k10mfy":["Three chunks: who made it, a tag, the group in hex
 "k32_e9zvpu":["Every IPv6 interface makes one automatically. Which prefix?","It never leaves the link. What uses it: neighbor discovery, routing neighbors, next hops."],
 "k32_hiok7c":["EUI-64 adds something to make 48 bits into 64.","And it changes one bit in the first byte. Which?"],
 "k32_13kod4v":["Global starts with a 2 or a 3. The three others with a prefix all start with F: D, E and F come next.","One of the six has no prefix at all. Which one is just a unicast address shared by several devices?"],
+"k32_1oys2qh":["These two groups end like their IPv4 twins, 224.0.0.5 and 224.0.0.6. Which of them is for the elected routers?","Go device by device: does it run OSPF, and was it elected?"],
+"k32_3951py":["It sits between FF, which means multicast, and the group number. It is about distance, not membership.","Would a router pass this packet on to another network?"],
 "k32_p1c15l":["Global unicast starts with a 2 or 3. Link local starts with FE80.","Unique local starts with FC or FD; multicast starts with FF."],
 "k32_unr46l":["Some addresses are only valid on one link. Which prefixes start with FE8 and FF02?","Private IPv6 addresses stay inside an organization. Which range?"],
 "k33_108gi5y":["NDP replaces ARP with two ICMPv6 messages about neighbors.","Two other messages are between hosts and routers; one of them carries the prefix."],

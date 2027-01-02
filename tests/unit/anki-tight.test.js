@@ -73,9 +73,19 @@ test("the fiber table agrees with the glossary and sits on every Day 2 fiber cho
 test("the IPv6 types table: right prefixes, agrees with the cards, and never covered on a which type card", () => {
   const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "cards.js"]), html = D.run("v6Chart()"), blank = D.run("v6Chart(true)");
   const rows = [...html.matchAll(/<b class="k">([^<]+)<\/b><span class="cb \w+">([^<]+)<\/span><span class="cb \w+">([^<]+)</g)].map(m => m.slice(1).join("|"));
-  assert.deepEqual(rows, ["Global unicast|2000::/3|The Internet", "Unique local|FC00::/7|Your organization", "Link local|FE80::/10|This link only", "Loopback|::1|The device itself", "Unspecified|::|No address yet", "Multicast|FF00::/8|The group", "Anycast|No prefix of its own|The nearest one"]);
+  assert.deepEqual(rows, ["Global unicast|2000::/3|The Internet", "Unique local|FC00::/7|Your company", "Link local|FE80::/10|This link only", "Loopback|::1|The device itself", "Unspecified|::|No address yet", "Multicast|FF00::/8|The group", "Anycast|No prefix of its own|The nearest one", "Broadcast|None in IPv6|Use FF02::1"]);
+  assert.equal((html.match(/class="v4"/g) || []).length, 8); assert.doesNotMatch(blank, /Like IPv4|127\.0\.0\.1|Broadcast/); assert.match(html, /multicast, <b>not broadcast/);
   const mem = D.run('BUILT_IN.find(c => c.q.startsWith("From memory: what does each IPv6")).a').replace(/<[^>]+>/g, "");
   for (const p of ["2000::/3", "FC00::/7", "FE80::/10", "::1", "FF00::/8", "no prefix of its own"]) assert.ok(mem.includes(p), p);
-  assert.equal((blank.match(/data-v=/g) || []).length, 14); assert.doesNotMatch(blank.replace(/data-\w="[^"]*"/g, ""), /::|FE80|No prefix|Internet|organization/, "nothing given away");
-  const on = k => D.run(`BUILT_IN.filter(c => c.diag === '${k}').length`); assert.equal(on("v6types"), 1); assert.equal(on("v6typesans"), 8); assert.equal(D.run("DIAG_BLANK.v6typesans"), undefined);
+  assert.equal((blank.match(/data-v=/g) || []).length, 14); assert.doesNotMatch(blank.replace(/data-\w="[^"]*"/g, ""), /::|FE80|No prefix|Internet|company/, "nothing given away");
+  const on = k => D.run(`BUILT_IN.filter(c => c.diag === '${k}').length`); assert.equal(on("v6types"), 1); assert.equal(on("v6typesans"), 6); assert.equal(D.run("DIAG_BLANK.v6typesans"), undefined);
+});
+
+test("the IPv6 groups table: who takes in each packet, nothing given away when covered", () => {
+  const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "cards.js"]), html = D.run("v6Groups()"), blank = D.run("v6Groups(true)");
+  const row = g => html.split(`<b class="k">${g}`)[1].split('<b class="k">')[0].match(/Yes|No/g).join();
+  assert.equal(row("FF02::1"), "Yes,Yes,Yes,Yes"); for (const g of ["FF02::2", "FF02::5"]) assert.equal(row(g), "Yes,Yes,Yes,No");
+  assert.equal(row("FF02::6"), "Yes,Yes,No,No");
+  assert.equal((blank.match(/data-v=/g) || []).length, 16); assert.doesNotMatch(blank.replace(/data-\w="[^"]*"/g, ""), /Yes|No|all routers|DR and BDR/);
+  const on = k => D.run(`BUILT_IN.filter(c => c.diag === '${k}').length`); assert.equal(on("v6groups"), 1); assert.equal(on("v6groupsans"), 3); assert.equal(D.run("DIAG_BLANK.v6groupsans"), undefined);
 });
