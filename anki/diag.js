@@ -115,15 +115,6 @@ guards: guardChart(), guardsans: guardChart(),
 // v6typesans has no covered version: its row names would answer a which type card
 v6types: v6Chart(), v6typesans: v6Chart(), v6groups: v6Groups(), v6groupsans: v6Groups(),
 
-// three routers in a row: whose address is the next hop from each side, both commands, and why a ping needs a route each way
-v6static: `<div class="pair"><div>${svg(104, "Routers A, B and C in a row: network 1 joins A and B, network 2 joins B and C",
-  T(94, 11, "Network 1", "ac", 11, "middle"), T(206, 11, "Network 2", "am", 11, "middle"), T(94, 24, "2001:DB8:1::/64", "m", 9.5, "middle"), T(206, 24, "2001:DB8:2::/64", "m", 9.5, "middle"),
-  L("lna", 38, 46, 262, 46, 2.5), L("lnm", 168, 46, 262, 46, 2.5), B("box", 2, 31, 36, 30, "A", 13), B("box", 132, 31, 36, 30, "B", 13), B("box", 262, 31, 36, 30, "C", 13),
-  T(43, 60, "::1"), T(127, 60, "::2", "", 11, "end"), T(173, 60, "::1"), T(257, 60, "::2", "", 11, "end"),
-  T(2, 84, "A hands to B at", "", 10.5), T(2, 99, "2001:DB8:1::2", "ac", 10.5), T(298, 84, "C hands to B at", "", 10.5, "end"), T(298, 99, "2001:DB8:2::1", "am", 10.5, "end"))}
-  <p class="ck"><b>The command:</b> <code>ipv6 route WHERE WHO</code></p><p class="ck"><b>WHERE:</b> the whole network, such as 2001:DB8:2::/64.</p><p class="ck"><b>WHO:</b> the next router's address on the cable I share.</p>
-  <div class="gt"><p><b>On A</b>, to reach network 2:</p><pre>ipv6 route 2001:DB8:2::/64 2001:DB8:1::2</pre><p><b>On C</b>, to reach network 1:</p><pre>ipv6 route 2001:DB8:1::/64 2001:DB8:2::1</pre></div><p class="ck"><b>B needs no route:</b> it is plugged into both networks.</p></div>
-  <div><p class="ck"><b>A ping needs both routes: there and back.</b> With only A's route, the ping reaches C, but C has no route to network 1 and drops its reply.</p><p class="ck"><b>Read an address:</b> network + the number at the router's end. 2001:DB8:2 and ::1 make 2001:DB8:2::1.</p><p class="ck"><b>Turn on routing:</b> <code>ipv6 unicast-routing</code></p><p class="ck"><b>Check it:</b> <code>show ipv6 route static</code></p><p class="ck"><b>Default route:</b> WHERE is ::/0. <b>One device only:</b> WHERE ends in /128.</p><p class="ck"><b>FE80 next hop:</b> name the exit interface first: <code>ipv6 route ::/0 g0/0 fe80::2</code></p></div></div>`,
 macflow: svg(196, "How a switch learns MAC addresses, forwards and floods",
   [[1, "PC1", "G0/1"], [78, "PC2", "G0/2"], [155, "PC3", "G0/3"], [232, "PC4", "G0/4"]].map(([x, n, g]) => L("ln", x + 33, 82, 150, 34) + B2("box", x, 82, 67, 38, n, g, 12)), B("boxa", 105, 2, 90, 32, "SW1", 12),
   T(1, 144, "1. Learn the SOURCE MAC and its port.", "am"), T(1, 162, "2. Known destination: forward it.", "ac"), T(1, 180, "3. Unknown: flood, but not back out", "ac"), T(19, 194, "the port it came in on.", "ac")),

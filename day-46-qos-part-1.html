@@ -146,8 +146,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 SW1(config-if)# switchport mode access
 SW1(config-if)# switchport access vlan 10
 SW1(config-if)# switchport voice vlan 11
-! trust the phone's markings (Day 47)
-SW1(config-if)# mls qos trust cos</pre>
+SW1(config-if)# mls qos trust cos       ! trust the phone's markings (Day 47)</pre>
 <p>The port is still an access port even though the phone sends tagged frames. CDP tells the phone which voice VLAN to use. show interfaces f0/1 switchport shows both VLANs.</p></section><section><h2>PoE</h2><table><thead><tr><th>Standard</th><th>Name</th><th>Max per port (at the switch)</th></tr></thead><tbody><tr><td>802.3af</td><td>PoE</td><td>15.4 W</td></tr><tr><td>802.3at</td><td>PoE+</td><td>30 W</td></tr><tr><td>802.3bt</td><td>UPoE / PoE++</td><td>60 W (type 3) or 90 to 100 W (type 4)</td></tr><tr><td>Cisco</td><td>Cisco inline power</td><td>7 W (pre-standard)</td></tr></tbody></table>
 <p>The switch is the PSE (power sourcing equipment), the phone or AP is the PD (powered device). Power policing (<code>power inline police</code>) shuts the port or logs a message if a device draws more than allowed.</p></section><section><h2>Queues, tail drop and WRED</h2><p>When traffic arrives faster than a link can send it, packets wait in a queue. When the queue is full, new packets are dropped: tail drop. Many TCP flows lose packets together, all slow down, then all speed up together. That is TCP global synchronisation.</p>
 <p>RED drops a few random packets early as the queue fills so TCP flows back off at different times. WRED does the same but drops low priority traffic first.</p>

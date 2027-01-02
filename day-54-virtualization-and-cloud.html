@@ -139,10 +139,9 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <main id="notes"><section><h2>Virtual machines</h2><div class="grid2"><div class="box"><h3>Type 1 (bare metal)</h3><p>Hypervisor runs directly on the hardware. VMware ESXi, Hyper-V, KVM. Data centers.</p></div><div class="box"><h3>Type 2 (hosted)</h3><p>Hypervisor runs on a normal OS. VirtualBox, VMware Workstation. Your laptop.</p></div></div>
 <p>VMs connect through a virtual switch in the hypervisor, which uplinks to the server's physical NICs. Benefits: better hardware use, isolation, fast deployment, easy migration.</p></section><section><h2>Containers</h2><table><thead><tr><th></th><th>VMs</th><th>Containers</th></tr></thead><tbody><tr><td>Includes</td><td>full guest OS each</td><td>app and libraries only, shares host kernel</td></tr><tr><td>Size</td><td>gigabytes</td><td>megabytes</td></tr><tr><td>Start time</td><td>minutes</td><td>seconds or less</td></tr><tr><td>Isolation</td><td>stronger</td><td>lighter</td></tr><tr><td>Tools</td><td>ESXi, Hyper-V</td><td>Docker (engine), Kubernetes (orchestration)</td></tr></tbody></table>
 <div class="think"><p>VMs are separate houses, each with its own plumbing. Containers are apartments in one building sharing the plumbing, each with its own locked door.</p></div></section><section><h2>VRFs</h2><p>VRF (virtual routing and forwarding) splits one router into several virtual routers, each with its own routing table. Interfaces in different VRFs cannot talk unless you configure route leaking, and they may use overlapping addresses. Service providers use VRFs to separate customers. VRF-lite is VRFs without MPLS.</p>
-<pre class="wl">R1(config)# ip vrf CUST1
+<pre>R1(config)# ip vrf CUST1
 R1(config)# interface g0/1
-! removes the existing IP address
-R1(config-if)# ip vrf forwarding CUST1
+R1(config-if)# ip vrf forwarding CUST1     ! removes the existing IP address
 R1(config-if)# ip address 10.0.0.1 255.255.255.0
 R1# show ip route vrf CUST1
 R1# ping vrf CUST1 10.0.0.2</pre></section><section><h2>Cloud</h2><p>NIST essential characteristics: on-demand self-service, broad network access, resource pooling, rapid elasticity, measured service.</p>

@@ -81,14 +81,6 @@ test("the IPv6 types table: right prefixes, agrees with the cards, and never cov
   const on = k => D.run(`BUILT_IN.filter(c => c.diag === '${k}').length`); assert.equal(on("v6types"), 1); assert.equal(on("v6typesans"), 6); assert.equal(D.run("DIAG_BLANK.v6typesans"), undefined);
 });
 
-test("the IPv6 static route picture: each next hop is B's address on the shared cable, and its cards and the notes agree", () => {
-  const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "cards.js"]), fs = require("fs"), path = require("path"), root = path.join(__dirname, "../..");
-  const A = "ipv6 route 2001:db8:2::/64 2001:db8:1::2", C = "ipv6 route 2001:db8:1::/64 2001:db8:2::1", low = s => s.toLowerCase();
-  const pic = low(D.run("DIAG.v6static")), cards = D.run("BUILT_IN.filter(c => c.diag === 'v6static')"), page = fs.readFileSync(path.join(root, fs.readdirSync(root).find(f => f.startsWith("day-33-"))), "utf8");
-  for (const c of [A, C]) { assert.ok(pic.includes(c), c); assert.ok(page.includes(c), c); assert.ok(cards.some(k => k.a.includes(c)), c); }
-  assert.equal(cards.length, 6); assert.ok(cards.every(k => k.day === 33)); assert.match(pic, /there and back/); assert.match(page, /there and back/); assert.equal(D.run("DIAG_BLANK.v6static"), undefined, "a covered copy would hand over the command");
-});
-
 test("the IPv6 groups table: who takes in each packet, nothing given away when covered", () => {
   const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "cards.js"]), html = D.run("v6Groups()"), blank = D.run("v6Groups(true)");
   const row = g => html.split(`<b class="k">${g}`)[1].split('<b class="k">')[0].match(/Yes|No/g).join();

@@ -140,16 +140,11 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <section class="terms"><h2>Words to know first</h2><dl><dt>Routing table</dt><dd>the router's list of known networks and where to send traffic for each</dd><dt>Next hop</dt><dd>the IP address of the next router along the path</dd><dt>Default gateway</dt><dd>the router a host sends to when the destination is on another network</dd><dt>Default route</dt><dd>0.0.0.0/0, used when nothing more specific matches</dd></dl></section>
 <main id="notes"><section><h2>What a router knows by itself</h2><p>When an interface has an IP address and is up/up, the router adds two routes:</p>
 <ul><li><code>C</code> connected: the whole network on that interface, such as 192.168.1.0/24.</li><li><code>L</code> local: the interface's own address as a /32, such as 192.168.1.1/32.</li></ul>
-<p>Nothing else. Networks behind other routers are unknown until you add routes or run a routing protocol.</p></section><section><h2>Static routes</h2><pre class="wl">! next hop
-R1(config)# ip route 192.168.3.0 255.255.255.0 10.0.0.2
-! exit interface
-R1(config)# ip route 192.168.3.0 255.255.255.0 g0/1
-! fully specified
-R1(config)# ip route 192.168.3.0 255.255.255.0 g0/1 10.0.0.2
-! default route
-R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1
-! host route (/32)
-R1(config)# ip route 192.168.3.10 255.255.255.255 10.0.0.2</pre>
+<p>Nothing else. Networks behind other routers are unknown until you add routes or run a routing protocol.</p></section><section><h2>Static routes</h2><pre>R1(config)# ip route 192.168.3.0 255.255.255.0 10.0.0.2          ! next hop
+R1(config)# ip route 192.168.3.0 255.255.255.0 g0/1              ! exit interface
+R1(config)# ip route 192.168.3.0 255.255.255.0 g0/1 10.0.0.2     ! fully specified
+R1(config)# ip route 0.0.0.0 0.0.0.0 203.0.113.1                 ! default route
+R1(config)# ip route 192.168.3.10 255.255.255.255 10.0.0.2      ! host route (/32)</pre>
 <div class="trap"><p>Routes are needed in both directions. If R1 knows how to reach PC B but R2 has no route back to PC A's network, the ping fails because the replies have nowhere to go.</p></div>
 <p>A static route only enters the table if its next hop is reachable (or its exit interface is up).</p>
 <p>A host route uses a /32 mask and matches exactly one address, so longest prefix match always prefers it. An exit interface only route on Ethernet works only because the next router answers with proxy ARP, so use a next hop or a fully specified route on Ethernet. A floating static route (a backup with a raised AD) is covered on Day 24.</p></section><section><h2>Reading the routing table</h2><pre>R1# show ip route
@@ -250,14 +245,14 @@ Gateway of last resort is 10.0.12.2 to network 0.0.0.0
     <details class="sol"><summary>Show the answer</summary><div><p>Only C and L routes for 192.168.1.0/24 and 10.0.0.0/30. R1 does not know 192.168.3.0/24.</p></div></details>
     <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">On R1 add a static route to LAN B. Ping PC-B from PC-A. Why does it still fail?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">R1(config)# ip route 192.168.3.0 255.255.255.0 10.0.0.2
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1(config)# ip route 192.168.3.0 255.255.255.0 10.0.0.2
 ! Ping fails: the echo reaches PC-B, but R2 has no route back to 192.168.1.0/24</pre></div></details>
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Add the return route on R2 and ping again.</div>
     
     <details class="sol"><summary>Show the answer</summary><div><pre>R2(config)# ip route 192.168.1.0 255.255.255.0 10.0.0.1</pre></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Remove R2's specific route and replace it with a default route pointing to R1. Does the ping still work?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">R2(config)# no ip route 192.168.1.0 255.255.255.0 10.0.0.1
+    <details class="sol"><summary>Show the answer</summary><div><pre>R2(config)# no ip route 192.168.1.0 255.255.255.0 10.0.0.1
 R2(config)# ip route 0.0.0.0 0.0.0.0 10.0.0.1
 ! yes. R2 shows &quot;Gateway of last resort is 10.0.0.1&quot;</pre></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">On R1 run <code>show ip route 192.168.3.10</code> and <code>traceroute 192.168.3.10</code>.</div>

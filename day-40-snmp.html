@@ -183,7 +183,7 @@ snmp-server contact noc@example.com</pre></div></details>
     <details class="sol"><summary>Show the answer</summary><div><p>The RO Set fails (noAccess or similar). With NetOpsRW it succeeds and the router's hostname changes. This is why RW communities are dangerous with v1/v2c.</p></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Configure R1 to send v2c traps to 10.0.0.5 and enable traps. Which port will they arrive on?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">snmp-server host 10.0.0.5 version 2c NetOpsRO
+    <details class="sol"><summary>Show the answer</summary><div><pre>snmp-server host 10.0.0.5 version 2c NetOpsRO
 snmp-server enable traps
 ! UDP 162 on the NMS</pre></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Explain in one line why a security audit would flag this lab.</div>

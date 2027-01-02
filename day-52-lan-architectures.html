@@ -167,7 +167,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 DSW2: spanning-tree vlan 20 root primary / spanning-tree vlan 10 root secondary</pre></div></details>
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Create SVIs on both with HSRP: VLAN 10 virtual .1 active on DSW1, VLAN 20 virtual .1 active on DSW2, with preempt.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">DSW1
+    <details class="sol"><summary>Show the answer</summary><div><pre>DSW1
 ip routing
 interface vlan 10
  ip address 10.1.10.2 255.255.255.0

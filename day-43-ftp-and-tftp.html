@@ -143,16 +143,13 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 server → Router: Block 1      Router → server: ACK 1
 server → Router: Block 2      Router → server: ACK 2 ...</pre></section><section><h2>FTP</h2><ul><li>TCP. Needs a username and password. Can browse and manage files.</li><li>Two connections: control on TCP 21, data on TCP 20 (active) or a high port (passive).</li>
 <li>Active mode: the server opens the data connection back to the client, which firewalls often block. Passive mode: the client opens both.</li><li>Not encrypted. Secure options: FTPS (FTP over TLS) and SFTP (over SSH).</li></ul>
-<div class="think"><p>TFTP hands you pages one at a time and waits for a nod after each. FTP is a courier who checks your ID and can open the filing cabinet with you.</p></div></section><section><h2>Backing up and upgrading</h2><pre class="wl">! backup, answer the prompts
-R1# copy running-config tftp:
+<div class="think"><p>TFTP hands you pages one at a time and waits for a nod after each. FTP is a courier who checks your ID and can open the filing cabinet with you.</p></div></section><section><h2>Backing up and upgrading</h2><pre>R1# copy running-config tftp:          ! backup, answer the prompts
 R1# show flash:
-! or copy ftp: flash: (set ip ftp username/password first)
-R1# copy tftp: flash:
+R1# copy tftp: flash:                   ! or copy ftp: flash: (set ip ftp username/password first)
 R1(config)# boot system flash:isr4300-new.bin
 R1# write memory
 R1# reload
-! confirm the running image
-R1# show version</pre>
+R1# show version                        ! confirm the running image</pre>
 <p>The file system names end in a colon: <code>flash:</code>, <code>nvram:</code>, <code>tftp:</code>, <code>ftp:</code>.</p></section></main>
 <section class="exam" id="exam"><h2>Exam focus</h2><ul><li>v2.0 topic 4.2 moves files securely with SFTP and SCP (Day 66). TFTP and FTP below are background, and the contrast the exam uses.</li><li>TFTP: UDP 69, no authentication, simple, lock-step acknowledgments.</li><li>FTP: TCP 21 control, TCP 20 data (active), authentication, directory commands.</li><li>Neither TFTP nor FTP encrypts. Use SFTP or FTPS for security.</li><li>Upgrade steps: copy the image to flash, boot system, save, reload, verify with show version.</li><li>FTP active mode: server initiates data connection. Passive: client initiates both.</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show flash:</code></td><td>files in flash</td></tr><tr><td><code>copy running-config tftp:</code></td><td>back up the config</td></tr><tr><td><code>copy tftp: flash:</code></td><td>download a file with TFTP</td></tr><tr><td><code>copy ftp: flash:</code></td><td>download with FTP</td></tr><tr><td><code>ip ftp username / ip ftp password</code></td><td>FTP login used by the router</td></tr><tr><td><code>boot system flash:IMAGE</code></td><td>which image to boot next</td></tr><tr><td><code>show version</code></td><td>the image currently running</td></tr></tbody></table></section>
@@ -168,7 +165,7 @@ Address or name of remote host []? 10.0.0.100
 Destination filename [R1-confg]? R1-backup.cfg</pre></div></details>
     <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Change R1's hostname, then restore the backup to the running config. What is the hostname now?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">R1# copy tftp: running-config
+    <details class="sol"><summary>Show the answer</summary><div><pre>R1# copy tftp: running-config
 ! back to R1. Note: copying into running-config merges, it does not replace</pre></div></details>
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Set FTP credentials on R1 and copy the backup back from the FTP server into flash.</div>
     

@@ -136,15 +136,11 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <div class="chips"><span class="chip">Background: NTP is no longer an exam topic, but accurate timestamps matter for syslog (5.6)</span></div>
 <p class="jump"><a href="#notes">Notes</a> · <a href="#exam">Exam focus</a> · <a href="#commands">Commands</a> · <a href="#lab">Lab</a> · <a href="#check">Knowledge check</a></p></header><!--path--><section class="skimbox" id="skim"><h2><span class="num">Skim</span> 10 minutes: not on the v2.0 exam</h2><p>Cisco dropped this day's topics. Keep only this:</p><ul><li>Accurate time makes syslog timestamps line up across devices (5.6).</li><li>NTP configuration itself is no longer an exam topic.</li></ul><p>Where this is tested: <a href="day-41-syslog.html">Day 41, Syslog</a>.</p><p class="muted">The full notes, lab and knowledge check below are optional background.</p><p><a href="day-38-dns.html">Next: Day 38, DNS →</a></p></section><!--/path-->
 <section class="terms"><h2>Words to know first</h2><dl><dt>NTP</dt><dd>Network Time Protocol, UDP 123</dd><dt>Reference clock</dt><dd>a very accurate source, such as an atomic clock or GPS</dd><dt>Stratum</dt><dd>distance from a reference clock. Lower is more accurate</dd><dt>UTC</dt><dd>the world standard time that time zones are based on</dd></dl></section>
-<main id="notes"><section><h2>Why time matters</h2><p>Device clocks drift. When you compare logs from several devices during an outage, mismatched clocks make the timeline useless. Certificates also have start and end dates. NTP keeps clocks within about 1 ms on a LAN and about 50 ms across the internet.</p></section><section><h2>Stratum</h2><pre>Stratum 0   atomic clock / GPS
-            (not on the network)
-Stratum 1   server attached to
-            a stratum 0 source
-Stratum 2   syncs from stratum 1, peers
-            with another stratum 2
+<main id="notes"><section><h2>Why time matters</h2><p>Device clocks drift. When you compare logs from several devices during an outage, mismatched clocks make the timeline useless. Certificates also have start and end dates. NTP keeps clocks within about 1 ms on a LAN and about 50 ms across the internet.</p></section><section><h2>Stratum</h2><pre>Stratum 0   atomic clock / GPS (not on the network)
+Stratum 1   server attached to a stratum 0 source
+Stratum 2   syncs from stratum 1     ←→ peers with another stratum 2
 ...
-Stratum 15  furthest usable
-Stratum 16  not synchronised</pre>
+Stratum 15  furthest usable; 16 = not synchronised</pre>
 <div class="think"><p>Setting your watch from a friend who set theirs from the station clock. Each step down the chain is a little less trustworthy.</p></div></section><section><h2>Modes</h2><ul><li>Client: gets time from a server (<code>ntp server</code>).</li><li>Server: gives time to clients. A Cisco router synced to NTP is automatically a server for others.</li>
 <li>Symmetric active (peer): two devices at a similar level sync with each other as backup (<code>ntp peer</code>).</li>
 <li><code>ntp master</code>: use the router's own clock as an authoritative source, stratum 8 by default. For labs or isolated networks.</li></ul>

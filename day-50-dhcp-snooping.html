@@ -210,7 +210,7 @@ interface g0/1
     <details class="sol"><summary>Show the answer</summary><div><p>MAC address, IP address, lease time, type (dhcp-snooping), VLAN and interface F0/1.</p></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Add a rate limit of 10 on the access ports. What would happen to a port running a starvation tool?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">interface range f0/1 - 24
+    <details class="sol"><summary>Show the answer</summary><div><pre>interface range f0/1 - 24
  ip dhcp snooping limit rate 10
 ! a flood above 10 messages per second err-disables the port</pre></div></details>
     <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol><!--path--><details class="verify"><summary>Verify it: what to check when you are done</summary><ul class="vlist"><li><code class="vcmd">SW1# show ip dhcp snooping</code><p>Switch DHCP snooping is enabled, your VLAN listed, and only G0/1 trusted.</p></li><li><code class="vcmd">SW1# show ip dhcp snooping binding</code><p>PC1's MAC and IP, type dhcp-snooping, its VLAN and Fa0/1.</p></li><li><code class="vcmd">PC1 C:\&gt; ipconfig</code><p>Gateway 192.168.10.1 every time, never the rogue's .66.</p></li></ul><p class="foot">Run each check on the device named. If Packet Tracer rejects a command, practise that line in the <a href="cli-lab/?lab=d50">CLI lab</a>.</p></details><!--/path-->
