@@ -757,8 +757,8 @@ const DEV = (() => {
       "Interface           Role Sts Cost      Prio.Nbr Type", "------------------- ---- --- --------- -------- --------------------------------",
       ...ports.map(p => `${pad(short(p.n), 20)}${pad(p.role, 5)}${p.sts.length > 3 ? p.sts : pad(p.sts, 4)}${pad(p.cost, 10)}${pad(p.id, 9)}P2p${p.edge ? " Edge" : ""}${p.inc ? " *ROOT_Inc" : ""}`)];
   }
-  function showTrunk(d) {
-    const t = Object.entries(d.ifs).filter(([, i]) => i.mode === "trunk" && !i.routed && i.up && i.proto && !i.chan).map(([n, i]) => [short(n), i]);
+  function showTrunk(d, only) {
+    const t = Object.entries(d.ifs).filter(([n, i]) => (!only || n === only) && i.mode === "trunk" && !i.routed && i.up && i.proto && !i.chan).map(([n, i]) => [short(n), i]);
     if (!t.length) return [];
     const active = i => new Set([...allowedSet(i)].filter(v => d.vlans[v]));
     return ["Port        Mode             Encapsulation  Status        Native vlan", ...t.map(([s, i]) => `${pad(s, 12)}${pad(i.admin === "trunk" ? "on" : i.admin === "dynamic desirable" ? "desirable" : i.admin === "dynamic auto" ? "auto" : "on", 17)}${pad("802.1q", 15)}${pad("trunking", 14)}${i.native || 1}`), "",
@@ -1276,6 +1276,8 @@ const DEV = (() => {
     ["show ip route static", d => showIpRoute(d, r => r.code[0] === "S")], ["show ip route connected", d => showIpRoute(d, r => r.code === "C" || r.code === "L")], ["show ip route eigrp", d => showIpRoute(d, r => r.code[0] === "D")], ["show ip route ospf", d => showIpRoute(d, r => r.code[0] === "O")],
     ["show ip route <ip>", (d, c) => isIp(c[0]) ? (d.kind === "switch" && !d.routing ? showIpRoute(d) : routeFor(d, c[0])) : null],
     ["show mac address-table interface <if>", (d, c) => { const f = ifName(c[0]); return f ? filterMac(d, f.short) : null; }], ["show mac address-table address <mac>", (d, c) => filterMac(d, c[0])],
+    // one port's rows; a port that is not trunking is left unmodelled (IOS lists it as not-trunking)
+    ["show interfaces <if> trunk", (d, c) => { const f = ifName(c[0]), o = f && d.kind === "switch" ? showTrunk(d, f.long) : []; return o.length ? o : null; }],
     ["show interfaces <if> switchport", (d, c) => { const f = ifName(c[0]); return f ? switchportOf(d, f) : null; }],
     ["show interfaces status err-disabled", d => ["Port      Name               Status       Reason               Err-disabled Vlans", ...(Object.entries(d.ifs).filter(([, i]) => i.err).map(([n, i]) => `${pad(short(n), 10)}${pad((i.desc || "").slice(0, 18), 19)}${pad("err-disabled", 13)}${i.err}`))]],
     ["show ip eigrp neighbors", d => d.eigrp ? [`EIGRP-IPv4 Neighbors for AS(${d.eigrp.as})`, "H   Address                 Interface              Hold Uptime   SRTT   RTO  Q  Seq", "                                                   (sec)         (ms)       Cnt Num", ...eigrpNbrs(d).map((x, k) => `${pad(k, 4)}${pad(x.ip, 24)}${pad(short(x.n), 23)}${pad(12, 5)}${pad("00:21:07", 9)}${pad(1, 7)}${pad(100, 5)}${pad(0, 3)}9`)] : []],

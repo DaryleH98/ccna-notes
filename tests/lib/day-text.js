@@ -21,7 +21,7 @@ function dayText() {
   const ex = require("../../anki/examples.js");
   for (const [day, keys] of Object.entries(ex.EXAMPLES_BY_DAY)) for (const k of keys) if (ex.DEVICE_EXAMPLES[k].note) add(+day, `example ${k}`, ex.DEVICE_EXAMPLES[k].note);
   for (const c of load("anki", ["glossary.js", "cards.js"]).get("BUILT_IN")) { add(c.day, "card", `${c.q} ${c.a}`); if (c.x) add(c.day, "card", c.x); }
-  for (const i of load("cli-lab", ["core.js", "match.js", "drills.js"]).get("ITEMS")) add(i.day, "drill", [i.q, i.task, i.g, i.why].filter(Boolean).join(". "));
+  for (const i of load("cli-lab", ["core.js", "match.js", "drills.js", "which.js"]).get("ITEMS")) add(i.day, "drill", [i.q, i.task, i.g, i.why].filter(Boolean).join(". "));
   return out;
 }
 // every command the page's code blocks and checks teach: [prompt, command], one device per block. A block with no prompts (a lab answer) starts in

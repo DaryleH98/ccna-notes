@@ -134,17 +134,18 @@ function cut(row, t) {
   return cells.join("").replace(/\s+/g, "") === row.replace(/\s+/g, "") ? cells : null;
 }
 
-// the blocks of one example: { line } or { table: names, rows: [[cell]] }; problems lists what could not be read
+// the blocks of one example: { line, n: its line number } or { table: names, rows: [[cell]], at: where each column
+// starts, n: each row's line number }; problems lists what could not be read
 function split(lines) {
   const out = [], problems = [];
   for (let k = 0; k < lines.length;) {
     const l = lines[k], t = BY_HEAD.get(l.trimEnd());
-    if (!t) { if (looksLikeHead(l) || alignedHead(l, lines[k + 1])) problems.push(`a table heading that tools/iostables.js does not list: "${l}"`); out.push({ line: l }); k++; continue; }
-    if (t.plain) { out.push({ line: l }); k++; continue; }
+    if (!t) { if (looksLikeHead(l) || alignedHead(l, lines[k + 1])) problems.push(`a table heading that tools/iostables.js does not list: "${l}"`); out.push({ line: l, n: k }); k++; continue; }
+    if (t.plain) { out.push({ line: l, n: k }); k++; continue; }
     let j = k + 1;
     for (const m of t.more || []) { if ((lines[j] || "").trim() !== m.trim()) problems.push(`"${l}" should go on with "${m}"`); j++; }
     if (isRule(lines[j] || "")) j++;
-    const rows = [];
+    const rows = [], at = [];
     for (; j < lines.length; j++) {
       const r = lines[j];
       if (!r.trim() || BY_HEAD.has(r.trimEnd()) || /^\S+[#>]/.test(r) || /^\*\w{3} /.test(r) || /^Total /.test(r) || /^%/.test(r) || isRule(r)) break;
@@ -152,9 +153,9 @@ function split(lines) {
       if (rows.length && !r.slice(0, t.at[t.at.length - 1]).trim()) { const last = rows[rows.length - 1]; last[last.length - 1] = [last[last.length - 1], r.trim()].filter(Boolean).join(", "); continue; }
       const cells = cut(r, t);
       if (!cells) { problems.push(`a row of "${l.trim().split(/\s{2,}/)[0]}…" that does not fit its columns: "${r}"`); rows.push(null); continue; }
-      rows.push(cells);
+      rows.push(cells); at.push(j);
     }
-    out.push({ table: t.at.map((_, n) => nameOf(t, n)), rows: rows.filter(Boolean) });
+    out.push({ table: t.at.map((_, n) => nameOf(t, n)), rows: rows.filter(Boolean), at: t.at, n: at });
     k = j;
   }
   return { blocks: out, problems };

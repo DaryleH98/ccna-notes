@@ -2,13 +2,14 @@
 const KEY = "ccna_cli_v1";
 const ST = store(KEY, {});
 ST.items = ST.items || {}; ST.sel = ST.sel || Object.fromEntries(DAY_IDS.map(d => [d, d <= tracker().done && DAYS[d][1] !== "B" ? 1 : 0]));
-ST.kinds = ST.kinds || { type: 1, output: 1, build: 1, lab: 1, recall: 1, fault: 1 };
+ST.kinds = ST.kinds || { type: 1, output: 1, build: 1, lab: 1, recall: 1, fault: 1, which: 1 };
 if (!("fault" in ST.kinds)) ST.kinds.fault = 1;   // progress saved before find-the-fault labs existed
+if (!("which" in ST.kinds)) ST.kinds.which = 1;   // and before the Which command? drills
 ST.train = ST.train || { best: {}, runs: {} };
 ST.topic = ST.topic || "v2"; wholeDays(ST.items);
 const save = () => put(KEY, ST);
-const KIND = { type: "Type the command", output: "Read the output", build: "Build the config", lab: "Packet Tracer labs", recall: "Command cards", fault: "Find the fault" };
-ITEMS.forEach(it => it.obj = objOf(it.day, it.kind === "type" ? it.task + " " + it.ans : it.kind === "output" ? it.x + " " + it.q + " " + it.o.join(" ") : it.kind === "recall" ? it.q + " " + it.a : (it.f || it.task) + " " + (it.g || "") + " " + it.s.map(s => s[1]).join(" ")));
+const KIND = { type: "Type the command", output: "Read the output", build: "Build the config", lab: "Packet Tracer labs", recall: "Command cards", fault: "Find the fault", which: "Which command?" };
+ITEMS.forEach(it => it.obj = it.kind === "which" ? it.obj : objOf(it.day, it.kind === "type" ? it.task + " " + it.ans : it.kind === "output" ? it.x + " " + it.q + " " + it.o.join(" ") : it.kind === "recall" ? it.q + " " + it.a : (it.f || it.task) + " " + (it.g || "") + " " + it.s.map(s => s[1]).join(" ")));
 ITEMS.forEach(it => it.id = it.id || it.kind[0] + it.day + "_" + hash(JSON.stringify(it.kind === "lab" ? it.f : it.kind === "output" ? it.x + it.q : it.kind === "recall" ? it.q : it.task)));
 // several study guide configs share one task line ("Study guide config, Day 42: ..."): number the repeats so each drill
 // has its own schedule. The first keeps its old id, so progress already saved stays with it.
@@ -25,7 +26,7 @@ if (ST.rounds === undefined) ST.rounds = 1;         // learn new typed drills in
 ST.stage = ST.stage || {};
 const typedNow = it => it.kind === "recall" && !!it.typed && !!ST.typeCards;
 // drills where you type: with "Typing practice only" on, Study and Cram give only these
-const needsTyping = it => ["type", "build", "lab", "fault"].includes(it.kind) || typedNow(it);
+const needsTyping = it => ["type", "build", "lab", "fault", "which"].includes(it.kind) || typedNow(it);
 const S = id => ST.items[id];
 const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && topicOk(it, ST.topic) && (!ST.typeOnly || needsTyping(it)));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
@@ -45,14 +46,14 @@ function build() {
   built = todayKey(); next();
 }
 let built = "";
-onReturn(() => { if (mode === "study" && (!cur || (built !== todayKey() && !run.lines.length && !run.done && run.pick == null && !run.flipped))) { renderTop(); build(); } });
-function steps(it) { return typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
+onReturn(() => { if (mode === "study" && (!cur || (built !== todayKey() && !run.lines.length && !run.done && run.pick == null && !run.dv && !run.flipped))) { renderTop(); build(); } });
+function steps(it) { return it.kind === "which" ? [[(run && run.dv ? run.dv.at : it.at[0]) + "#", it.a, ""]] : typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
 // typed drills: command cards, sequences, builds, labs and fault fixes (not output questions or flashcards)
-const typedDrill = it => !!it && it.kind !== "output" && it.kind !== "recall" || (!!it && typedNow(it));
+const typedDrill = it => !!it && it.kind !== "output" && it.kind !== "recall" && it.kind !== "which" || (!!it && typedNow(it));
 const roundFor = it => mode === "study" && typedDrill(it) ? learnRound(ST.stage, it.id, !!S(it.id), ST.rounds) : 3;
 function next() {
   cur = queue.shift() || null;
-  run = cur ? { dev: steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0])), steps(cur).map(x => x[0])) : null, step: 0, lines: [], help: null, draft: "", hist: [], hi: null, miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" ? cur.o.map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
+  run = cur ? { dev: cur.kind === "which" ? WHICHLAB.start(cur) : steps(cur) && steps(cur).length && cur.kind !== "output" ? DEV.create(steps(cur)[0][0], steps(cur).map(x => sampleOf(alts(x[1])[0])), steps(cur).map(x => x[0])) : null, step: 0, lines: [], help: null, draft: "", hist: [], hi: null, miss: 0, missed: new Set(), wrong: null, done: false, pick: null, flipped: false, order: cur.kind === "output" || cur.kind === "fault" || cur.kind === "which" ? (cur.o || cur.f).map((_, i) => i).sort(() => Math.random() - .5) : null } : null;
   if (run) { run.round = roundFor(cur); run.peeked = new Set(); run.asked = new Set(); run.secs = 0; run.lineT = Date.now(); }
   render();
 }
@@ -65,7 +66,7 @@ function learnAgain(n) {
 // another tab studied: drop what it already did from this queue, and move on if it did the card shown here
 const waiting = x => mode === "cram" ? !cramState(ST).seen[x.id] : !S(x.id) || S(x.id).r === 1 || S(x.id).due <= now();
 const catchUp = () => { const got = pull(); if (got) queue = queue.filter(waiting); return got; };
-const pull = follow(KEY, ST, () => { queue = queue.filter(waiting); renderTop(); renderPicker(); if (isPage()) render(); else if (cur && (run.done || run.lines.length || waiting(cur))) { renderCounts(); renderLedger(); } else next(); });
+const pull = follow(KEY, ST, () => { queue = queue.filter(waiting); renderTop(); renderPicker(); if (isPage()) render(); else if (cur && (run.done || run.lines.length || run.dv || waiting(cur))) { renderCounts(); renderLedger(); } else next(); });
 function rate(r) {
   if (!cur) return;
   catchUp();
@@ -101,6 +102,7 @@ function implicitExit(val) {
   return j > run.step && j < s.length && modeOf(s[j][0]) === "config" && acceptsFilled(val, s[j][1]) ? j : null;
 }
 function submitLine(val) {
+  if (cur.kind === "which") return submitWhich(val);
   let st = steps(cur)[run.step], from = null;
   if (!val.trim()) return;
   if (!acceptsFilled(val, st[1])) { const j = implicitExit(val); if (j != null) {
@@ -154,11 +156,41 @@ function histMove(dir) {
   el.value = v; run.draft = v; run.help = null;
   el.focus(); el.setSelectionRange(v.length, v.length);
 }
-function peek() { const st = steps(cur)[run.step]; if (run.round !== 3 || run.retry) return; if (run.peeked) run.peeked.add(run.step); if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } const a = alts(st[1])[0]; run.wrong = { v: "(peeked)", want: hasBlank(a) ? `${a}   (for example: ${sampleOf(a)})` : a }; render(true); }
-const typedResult = () => suggestTyped({ miss: run.miss, lines: steps(cur).length, fault: cur.kind === "fault", asked: run.asked ? run.asked.size : 0, secs: run.secs || 0 });
+function peek() { if (cur.kind === "which") { run.miss += 2; run.told = true; run.tries.push({ v: "(peeked)" }); return render(true); } const st = steps(cur)[run.step]; if (run.round !== 3 || run.retry) return; if (run.peeked) run.peeked.add(run.step); if (!run.missed.has(run.step)) { run.missed.add(run.step); run.miss++; } const a = alts(st[1])[0]; run.wrong = { v: "(peeked)", want: hasBlank(a) ? `${a}   (for example: ${sampleOf(a)})` : a }; render(true); }
+const typedResult = () => cur.kind === "which" ? (run.miss ? suggestTyped({ miss: run.miss, lines: 3 }) : run.asked.size ? { r: 2, why: "you used ? to find the command" } : { r: 3, why: "" }) : suggestTyped({ miss: run.miss, lines: steps(cur).length, fault: cur.kind === "fault", asked: run.asked ? run.asked.size : 0, secs: run.secs || 0 });
 function suggest() { if (cur.kind === "output") return run.pick === cur.c ? 3 : 1; return typedResult().r; }
 // find the fault: a wrong diagnosis counts as one miss, then the fix is typed at the prompts
 function pickFault(i) { if (run.pick != null) return; run.pick = i; if (i !== cur.c) run.miss++; render(true); }
+// Which command? (which.js): the device, then the command, then the field. The day and the topic wait for the end, and no
+// step shows a later answer: the right command is printed only after two wrong tries or Peek
+const whichField = i => cur.f[i][0];
+function pickDevice(d) { if (run.dv) return; run.dv = WHICHLAB.device(cur, d); run.tries = []; if (!run.dv.ok) run.miss++; render(true); }
+function submitWhich(val) {
+  if (!val.trim() || !run.dv || run.cmd) return;
+  if (run.hist[run.hist.length - 1] !== val.trim()) run.hist.push(val.trim());
+  run.hi = null; run.help = null; run.draft = "";
+  let j; try { j = WHICHLAB.judge(cur, run.dev, run.dv.at, val); } catch (e) { j = { why: "It does not settle this clue." }; }
+  if (j.ok) { const main = alts(cur.a).find(a => matchOne(val, a)), full = main || expandLine(val.trim(), "exec"); run.cmd = { v: val.trim(), full, lines: j.lines, marks: j.marks }; }
+  else { run.tries.push({ v: val.trim(), ...j }); if (!j.free && !run.told) { run.miss++; if (run.tries.filter(t => !t.free).length >= 2) run.told = true; } }
+  render(true);
+}
+function pickField(i) { if (!run.cmd || run.pick != null) return; run.pick = i; if (i !== 0) run.miss++; run.done = true; render(true); }
+function whichTicks(it) {
+  const d = run.dv, c = run.cmd, n = run.tries ? run.tries.filter(t => !t.free).length : 0, row = (ok, k, v) => `<li class="${ok ? "yes" : "no"}"><span>${k}:</span> ${v}</li>`, t = s => abbrify(esc(s));
+  return !d ? "" : `<ul class="ticks">${row(d.ok, "Device", d.far ? `<b>${esc(d.far)}</b> is reasonable, now check the far end: <b>${esc(d.at)}</b>.` : d.ok ? `<b>${esc(d.at)}</b>` : `<b>${esc(d.was)}</b>. ${t(d.why)} Check <b>${esc(d.at)}</b>.`)}${
+    c ? row(!run.told, "Command", `<code>${esc(c.full)}</code>${run.told ? " (shown to you)" : n ? " (second try)" : ""}`) : ""}${
+    run.pick != null ? row(run.pick === 0, "Field", run.pick === 0 ? `<b>${esc(whichField(0))}</b>` : `<b>${esc(whichField(run.pick))}</b>. ${t(it.f[run.pick][1])} It is <b>${esc(whichField(0))}</b>.`) : ""}</ul>`;
+}
+function whichStep(it) {
+  const ask = s => `<p class="q step">${s}</p>`, opts = (list, attr) => `<div class="opts">${list.map(([v, n], k) => `<button class="btn opt" ${attr}="${esc(v)}"><span class="key">${"ABCD"[k]}</span>${esc(n)}</button>`).join("")}</div>`;
+  if (!run.dv) return ask("1. Which device do you check first?") + opts(it.dev.map(d => [d, d]), "data-dev");
+  if (!run.cmd) return ask(`2. What do you type at ${esc(run.dv.at)}?`) + termHTML(it);
+  if (!run.done) return ask("3. Which part of the output decides it?") + opts(run.order.map(i => [i, whichField(i)]), "data-field");
+  const r = typedResult();
+  return `<p class="typed"><span class="pr">${esc(run.dv.at)}#</span> ${esc(run.cmd.v)}${run.cmd.v.toLowerCase() === run.cmd.full.toLowerCase() ? "" : ` <span class="foot">= ${esc(run.cmd.full)}</span>`}</p>${exhibitHTML(run.cmd.lines.join("\n"), "out", run.cmd.marks)}<p><b>Why:</b> ${abbrify(esc(it.why))}</p>${r.why ? `<p class="foot">Hard suggested: ${esc(r.why)}.</p>` : ""}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
+}
+// the answer on the Browse and Today pages, where you ask to see it
+const whichAnswer = it => `<p>Device: <b>${esc(it.at.join(" or "))}</b></p><pre class="term">${esc(alts(it.a)[0])}</pre><p>Field: <b>${esc(it.f[0][0])}</b>. ${abbrify(esc(it.why))}</p>`;
 const rateKeys = sug => `<div class="rate">${RATES.map(([k, l, r]) => `<button class="btn ${k}${r === sug ? " suggest" : ""}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(cur.id), r).i)}</small></button>`).join("")}</div>`;
 
 function termHTML(it) {
@@ -166,12 +198,14 @@ function termHTML(it) {
   const hist = run.lines.map(l => `<span class="pr">${esc(l.p)}</span>${esc(l.v)}${l.canon ? `   <span class="dim">= ${esc(l.canon)}</span>` : ""}${l.out && l.out.length ? `\n<span class="devout${l.table ? "" : " devmsg"}">${l.table ? wrapLines(l.out.join("\n")) : esc(l.out.join("\n"))}</span>` : ""}${l.implicit ? `\n<span class="cmdinfo">! ${esc(l.implicit)}</span>` : ""}${l.info ? `\n<span class="cmdinfo">! ${esc(l.info.text)}${l.info.day ? ` (Day ${l.info.day})` : ""}</span>` : ""}`).join("\n");
   const curP = run.done ? "" : all[run.step][0];
   const w = run.wrong, why = w && w.why;
-  const iosErr = why && why.ios ? why.ios.map(l => `<span class="err">${esc(l.startsWith(" ") || l === "^" ? " ".repeat(curP.length) + l : l)}</span>`).join("\n") + "\n" : "";
+  const caret = (ios, p) => ios.map(l => `<span class="err">${esc(l.startsWith(" ") || l === "^" ? " ".repeat(p.length) + l : l)}</span>`).join("\n");
+  const tries = it.kind !== "which" ? "" : run.tries.map(t => `<span class="pr">${esc(curP)}</span>${esc(t.v)}${t.ios ? "\n" + caret(t.ios, curP) : ""}${t.free || t.why ? `\n<span class="hint-line">${esc(t.free || t.why)}</span>` : ""}`).join("\n") + (run.told ? `\n<span class="dim">It is: </span><span class="ok">${esc(alts(it.a)[0])}</span>` : run.tries.some(t => !t.free) ? `\n<span class="hint-line">One more try.</span>` : "");
+  const iosErr = why && why.ios ? caret(why.ios, curP) + "\n" : "";
   const hint = why && (why.hint || why.msg) ? `<span class="hint-line">${esc(why.hint || why.msg)}</span>\n` : "";
   const help = run.help ? `<span class="pr">${esc(curP)}</span>${esc(run.help.v)}\n<span class="helpout">${run.help.lines.map(l => { const c = (l.match(/^ *\S+ {2,}(?=\S)/) || [""])[0].length; return c ? `<span class="hl" style="--c:${c}ch">${esc(l)}</span>` : esc(l); }).join("\n")}</span>\n` : "";
-  return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${w ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(w.v)}</span>\n${iosErr}${hint}<span class="dim">% expected: </span><span class="ok">${esc(w.want)}</span>\n` : ""}${help}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : it.kind === "fault" ? "Fixed" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}${run.asked && run.asked.size ? ` · ? on ${run.asked.size} of ${all.length}` : ""}${run.secs ? ` · ${fmtSecs(run.secs)}` : ""}</span>${run.round !== 1 && typedResult().why ? `\n<span class="dim">Hard suggested: ${esc(typedResult().why)}.</span>` : ""}` : hist || run.wrong || run.help ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."} ? lists what can come next, Tab finishes a word.</span>`}</pre>
-  ${run.done ? "" : roundCue(it)}${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong ? "type it correctly to continue" : "type the command"}"><span class="cmdkeys"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="button" id="histup" title="Previous command (Up arrow or Ctrl+P)" aria-label="Previous command"${run.hist.length ? "" : " disabled"}>↑</button><button class="btn small" type="button" id="histdown" title="Next command (Down arrow or Ctrl+N)" aria-label="Next command"${run.hist.length ? "" : " disabled"}>↓</button><button class="btn small" type="submit" aria-label="Enter">↵</button></span></form>
-  <div class="row foot">${all.length > 1 ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}${run.round === 3 && !run.retry ? `<button class="btn small" id="peek" type="button">Peek</button>` : ""}${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
+  return `<div class="termbox"><pre class="term" id="term">${hist}${hist ? "\n" : ""}${tries}${tries ? "\n" : ""}${w ? `<span class="pr">${esc(curP)}</span><span class="bad">${esc(w.v)}</span>\n${iosErr}${hint}<span class="dim">% expected: </span><span class="ok">${esc(w.want)}</span>\n` : ""}${help}${run.done ? `<span class="ok">✓ ${it.kind === "type" ? "Correct" : it.kind === "fault" ? "Fixed" : "Config complete"}${run.miss ? ` · ${run.miss} line${run.miss > 1 ? "s" : ""} missed` : " · no misses"}${run.asked && run.asked.size ? ` · ? on ${run.asked.size} of ${all.length}` : ""}${run.secs ? ` · ${fmtSecs(run.secs)}` : ""}</span>${run.round !== 1 && typedResult().why ? `\n<span class="dim">Hard suggested: ${esc(typedResult().why)}.</span>` : ""}` : hist || tries || run.wrong || run.help ? "" : `<span class="dim">${it.kind === "lab" ? "Start the lab at the prompt below." : "Type at the prompt below."} ? lists what can come next, Tab finishes a word.</span>`}</pre>
+  ${run.done ? "" : roundCue(it)}${run.done ? "" : `<form id="cmdform" class="cmdrow" autocomplete="off"><span class="pr">${esc(curP)}</span><input id="cmd" class="cmd" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type the command at ${esc(curP)}" placeholder="${run.wrong || run.told ? "type it correctly to continue" : "type the command"}"><span class="cmdkeys"><button class="btn small" type="button" id="qhelp" title="Show what can come next (?)" aria-label="Help: what can come next">?</button><button class="btn small" type="button" id="tabkey" title="Finish the word (Tab)" aria-label="Tab: finish the word">Tab</button><button class="btn small" type="button" id="histup" title="Previous command (Up arrow or Ctrl+P)" aria-label="Previous command"${run.hist.length ? "" : " disabled"}>↑</button><button class="btn small" type="button" id="histdown" title="Next command (Down arrow or Ctrl+N)" aria-label="Next command"${run.hist.length ? "" : " disabled"}>↓</button><button class="btn small" type="submit" aria-label="Enter">↵</button></span></form>
+  <div class="row foot">${all.length > 1 ? `Line ${run.step + 1} of ${all.length}${memory ? " · from memory" : ""}` : ""}${run.round === 3 && !run.retry && !run.told ? `<button class="btn small" id="peek" type="button">Peek</button>` : ""}${!memory && it.kind !== "type" ? "" : ""}</div>`}</div>`;
 }
 // what the round shows above the prompt: the command to copy, its purpose, or a reminder that this line was peeked
 function roundCue(it) {
@@ -304,6 +338,7 @@ function fitTerm(typing) {
 }
 addEventListener("resize", () => fitTerm(false));
 function render(focus) {
+  $("cotd").hidden = !!cur && cur.kind === "which" && !run.done && !!cotdCmd && accepts(cotdCmd, cur.a);   // the command of the day can be the answer
   renderCounts(); renderLedger();
   const st = $("stage");
   if (mode === "tools") { renderTools(st); return; }
@@ -318,12 +353,13 @@ function render(focus) {
       return `<div class="panel"><h3>${notesAnchor(d, `Day ${d} · ${esc(DAYS[d][0])}`)}</h3>${rows ? `<table class="ref">${rows}</table>` : ""}
       ${ds.filter(i => i.kind === "build" || i.kind === "lab").map(i => `<details><summary>${i.kind === "lab" ? "Lab: " + esc(i.f) : esc(i.task)}</summary>${i.g ? `<p class="foot">${esc(i.g)}</p>` : ""}${configBlock(i)}</details>`).join("")}
       ${ds.filter(i => i.kind === "fault").map(i => `<details><summary>Fault: ${esc(i.task)}</summary>${exhibitHTML(i.x, "out")}<p><b class="ok">${esc(i.o[i.c])}.</b> ${abbrify(esc(i.why))}</p>${configBlock(i)}</details>`).join("")}
+      ${ds.filter(i => i.kind === "which").map(i => `<details><summary>Which command? ${esc(i.task)}</summary>${whichAnswer(i)}</details>`).join("")}
       ${ds.filter(i => i.kind === "output").map(i => `<details><summary>Output: ${esc(i.q)}</summary>${exhibitHTML(i.x, "out")}<p><b class="ok">${esc(i.o[i.c])}</b>${i.why ? " " + esc(i.why) : ""}</p></details>`).join("")}</div>`; }).join("") || "<p>Select at least one day.</p>";
     return;
   }
   if (mode === "today") {
     const tk = new Date().toDateString(), done = ITEMS.filter(i => S(i.id) && new Date(S(i.id).t).toDateString() === tk), weak = done.filter(i => S(i.id).r <= 2).sort((a, b) => S(a.id).r - S(b.id).r);   /* Again first, as in Anki */
-    st.innerHTML = `<div class="panel"><h3>Today: ${done.length} drills · ${weak.length} to drill again</h3><div class="list">${weak.map(i => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(i.id).r === 1 ? "again" : "hard"})">${S(i.id).r === 1 ? "Again" : "Hard"} · D${i.day}</span>${esc(i.kind === "lab" ? i.f : i.kind === "output" ? i.q : i.kind === "recall" ? i.q : i.task)}</summary>${i.kind === "lab" || i.kind === "build" || i.kind === "fault" ? configBlock(i) : i.kind === "type" ? `<pre class="term"><span class="pr">${esc(i.p)}</span>${esc(alts(i.ans)[0])}</pre>` : i.kind === "output" ? `<pre class="out">${esc(i.x)}</pre><p class="ok">${esc(i.o[i.c])}</p>` : `<code>${esc(i.a)}</code>`}</details>`).join("") || `<p class="foot">Nothing missed today.</p>`}</div></div>`;
+    st.innerHTML = `<div class="panel"><h3>Today: ${done.length} drills · ${weak.length} to drill again</h3><div class="list">${weak.map(i => `<details><summary><span class="eyebrow" style="margin-right:8px;color:var(--${S(i.id).r === 1 ? "again" : "hard"})">${S(i.id).r === 1 ? "Again" : "Hard"} · D${i.day}</span>${esc(i.kind === "lab" ? i.f : i.kind === "output" ? i.q : i.kind === "recall" ? i.q : i.task)}</summary>${i.kind === "lab" || i.kind === "build" || i.kind === "fault" ? configBlock(i) : i.kind === "type" ? `<pre class="term"><span class="pr">${esc(i.p)}</span>${esc(alts(i.ans)[0])}</pre>` : i.kind === "output" ? `<pre class="out">${esc(i.x)}</pre><p class="ok">${esc(i.o[i.c])}</p>` : i.kind === "which" ? whichAnswer(i) : `<code>${esc(i.a)}</code>`}</details>`).join("") || `<p class="foot">Nothing missed today.</p>`}</div></div>`;
     return;
   }
   if (!cur) {
@@ -340,7 +376,7 @@ function render(focus) {
     return;
   }
   const it = cur, isNew = !S(it.id);
-  const meta = `<div class="meta"><span style="color:var(--dom-${DAYS[it.day][1]},${DOMAINS[DAYS[it.day][1]][1]})">Day ${it.day} · ${esc(DAYS[it.day][0])}</span><span>${objTag(it)} <span class="tag">${KIND[it.kind]}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>`;
+  const meta = it.kind === "which" && !run.done ? `<div class="meta"><span></span><span><span class="tag">${KIND.which}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>` : `<div class="meta"><span style="color:var(--dom-${DAYS[it.day][1]},${DOMAINS[DAYS[it.day][1]][1]})">Day ${it.day} · ${esc(DAYS[it.day][0])}</span><span>${objTag(it)} <span class="tag">${KIND[it.kind]}</span> ${mode === "cram" ? "Cram" : isNew ? "New" : "Review"}</span></div>`;
   let body = "", foot = "";
   // two halves side by side on a wide screen (what to read, then where to answer); on anything narrower one below the other
   const two = (cls, a, b) => a && b ? `<div class="two ${cls}"><div>${a}</div><div>${b}</div></div>` : a + b;
@@ -352,6 +388,8 @@ function render(focus) {
     body = topo ? two("lab", head + topo, termHTML(it) + stepList(it)) : head + termHTML(it) + stepList(it);
     if (run.done && typedNow(it)) foot = `<p class="foot">Command card · ${esc(it.sec || "")}. Answer: <code>${esc(it.a)}</code></p>${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
     else if (run.done) foot = `${it.why ? `<p class="foot">${abbrify(esc(it.why))}</p>` : ""}${it.kind !== "type" ? `<details><summary class="foot">Full config</summary>${configBlock(it)}</details>` : ""}${guideBox(it.day)}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
+  } else if (it.kind === "which") {
+    body = two("read", `<p class="q${run.done ? " said" : ""}">${abbrify(emph(esc(it.task)))}</p>${whichTicks(it)}`, whichStep(it));
   } else if (it.kind === "fault") {
     const opts = `<p class="q" style="font-size:1.05rem">${abbrify(esc(it.q))}</p><div class="opts${run.pick != null ? " picked" : ""}">${run.order.map((i, k) => `<button class="btn opt${run.pick != null ? (i === it.c ? " right" : i === run.pick ? " wrong" : "") : ""}" data-f="${i}" ${run.pick != null ? "disabled" : ""}><span class="key">${"ABCD"[k]}</span>${abbrify(esc(it.o[i]))}</button>`).join("")}</div>`;
     body = `<p class="q">${abbrify(emph(esc(it.task)))}</p><p class="foot">${abbrify(emph(esc(it.sym)))}</p>`;
@@ -373,8 +411,8 @@ function render(focus) {
   // Ask Claude: the drill, what it showed, its answer, and how it went
   if (asking) bindAsk(st, () => {
     const lines = steps(it) ? steps(it).map(x => x[0] + " " + sampleOf(alts(x[1])[0])).join("\n") : "";
-    const answer = it.kind === "output" ? `${it.o[it.c]}. ${it.why || ""}` : it.kind === "fault" ? `${it.o[it.c]}. Fix:\n${lines}\n${it.why || ""}` : it.kind === "recall" && !typedNow(it) ? it.a : `${lines}${it.why ? "\n" + it.why : ""}`;
-    return askClaudePrompt({ app: "CCNA CLI lab", day: it.day, title: DAYS[it.day][0], obj: it.obj && it.obj !== OFF ? it.obj : "", q: [it.task, it.sym, it.q].filter(Boolean).join(" "), out: it.x, a: answer,
+    const answer = it.kind === "which" ? `On ${it.at.join(" or ")}, ${alts(it.a)[0]}. ${it.f[0][0]}. ${it.why}` : it.kind === "output" ? `${it.o[it.c]}. ${it.why || ""}` : it.kind === "fault" ? `${it.o[it.c]}. Fix:\n${lines}\n${it.why || ""}` : it.kind === "recall" && !typedNow(it) ? it.a : `${lines}${it.why ? "\n" + it.why : ""}`;
+    return askClaudePrompt({ app: "CCNA CLI lab", day: it.day, title: DAYS[it.day][0], obj: it.obj && it.obj !== OFF ? it.obj : "", q: [it.task, it.sym, it.q].filter(Boolean).join(" "), out: it.kind === "which" ? run.cmd && run.cmd.lines.join("\n") : it.x, a: answer,
       note: run.miss ? `I missed ${run.miss} time${run.miss > 1 ? "s" : ""} on this drill.` : "" });
   });
   const fl = $("flip"); if (fl) fl.onclick = () => { run.flipped = true; render(); };
@@ -398,6 +436,8 @@ function render(focus) {
   const r2 = $("round2"); if (r2) r2.onclick = () => learnAgain(2);
   st.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { run.pick = +b.dataset.o; render(); });
   st.querySelectorAll("[data-f]").forEach(b => b.onclick = () => pickFault(+b.dataset.f));
+  st.querySelectorAll("[data-dev]").forEach(b => b.onclick = () => pickDevice(b.dataset.dev));
+  st.querySelectorAll("[data-field]").forEach(b => b.onclick = () => pickField(+b.dataset.field));
   st.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(+b.dataset.r));
   fitTerm(focus);
   const term = $("term"); if (term) term.scrollTop = term.scrollHeight;
@@ -416,13 +456,16 @@ document.addEventListener("keydown", e => {
   if (run.done && !inField && ["1", "2", "3", "4"].includes(e.key)) rate(+e.key);
   else if (!inField && cur.kind === "output" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) { run.pick = run.order["abcd".indexOf(e.key.toLowerCase())]; render(); }
   else if (!inField && cur.kind === "fault" && run.pick == null && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) pickFault(run.order["abcd".indexOf(e.key.toLowerCase())]);
+  else if (!inField && cur.kind === "which" && !run.done && "abcd".includes(e.key.toLowerCase()) && e.key.length === 1) { const k = "abcd".indexOf(e.key.toLowerCase()); if (!run.dv) { if (cur.dev[k]) pickDevice(cur.dev[k]); } else if (run.cmd) pickField(run.order[k]); }
   else if (!inField && cur.kind === "recall" && !typedNow(cur) && !run.flipped && (e.code === "Space" || e.key === "Enter")) { e.preventDefault(); run.flipped = true; render(); }
 });
 /* command of the day */
+let cotdCmd = "";
 function renderCotd() {
   const it = commandOfDay(ITEMS, tracker().done, todayKey(), x => x.obj !== OFF && (x.kind === "type" || x.typed));
   if (!it) { $("cotd").innerHTML = ""; return; }
   const cmd = it.kind === "type" ? alts(it.ans)[0] : it.a.split("\n")[0];
+  cotdCmd = cmd;
   $("cotd").innerHTML = `<div class="cotd"><div><span class="eyebrow">Command of the day · ${notesAnchor(it.day, "Day " + it.day)}</span><code>${esc(cmd)}</code><span class="foot">${abbrify(esc(it.kind === "type" ? it.task : it.q))}</span></div><button class="btn small" id="cotd-go">Practice it</button></div>`;
   $("cotd-go").onclick = () => practice(it);
 }

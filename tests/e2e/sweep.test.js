@@ -51,6 +51,7 @@ test("CLI lab: every drill can be completed with its own answers, and renders cl
         queue = [it]; next();
         if (it.kind === "output") { run.pick = it.c; render(); if (!run.done) out.push(`${it.id}: not done after the right pick`); continue; }
         if (it.kind === "recall" && !typedNow(it)) { run.flipped = true; render(); continue; }
+        if (it.kind === "which") { pickDevice(it.at[0]); submitLine(alts(it.a)[0]); pickField(0); if (!run.done || run.miss || !document.querySelector(".rate") || !document.querySelector("#stage mark, #stage .hit")) out.push(`${it.id}: its own answers do not finish it cleanly`); continue; }
         if (it.kind === "fault") pickFault(it.c);
         for (const [, ans] of steps(it)) submitLine(sampleOf(alts(ans)[0]));   // blanks (hostname NAME) get an example value
         if (!run.done) out.push(`${it.id} day ${it.day} ${it.kind}: stuck at line ${run.step + 1}`);
