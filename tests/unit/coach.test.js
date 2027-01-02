@@ -202,8 +202,11 @@ test("every day page shows exactly its ★, skim box and weekend lab tag", () =>
     const s = read(C.DAYS[d][2] + ".html");
     if (/class="chip star"/.test(s) !== !!C.STAR[d]) bad.push(`day ${d}: ★`);
     if (/class="skimbox"/.test(s) !== !!C.SKIM[d]) bad.push(`day ${d}: skim box`);
+    const lab = C.SKIM[d] && C.SKIM[d].lab, meta = (s.match(/<div class="labmeta">.*?<\/div>/) || [""])[0];   // a lab on a tested topic says so, on a dropped day too
+    if (/Optional: not on v2\.0/.test(meta) !== (!!C.SKIM[d] && !lab && !!meta) || (lab && !meta.includes(`On v2.0: ${lab}`)) || (lab && /lab and knowledge check below are optional/.test(s))) bad.push(`day ${d}: lab label`);
     if (/class="wk">★ Weekend lab/.test(s) !== C.STAR_LABS.includes(d)) bad.push(`day ${d}: weekend lab`);
   }
+  assert.deepEqual(Object.keys(C.SKIM).filter(d => C.SKIM[d].lab), ["46", "52"]);
   const idx = read("index.html");
   assert.equal((idx.match(/<span class="dt">[^<]+<!--path--><span class="badge star">★<\/span>/g) || []).length, Object.keys(C.STAR).length);
   assert.equal((idx.match(/<span class="badge skim">Skim · 10 min<\/span>/g) || []).length, Object.keys(C.SKIM).length);

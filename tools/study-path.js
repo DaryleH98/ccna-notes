@@ -106,8 +106,8 @@ for (const d of Object.keys(DAYS).map(Number)) {
   if (SKIM[d]) {
     const k = SKIM[d], next = d < 68 ? `<a href="${file(d + 1)}">Next: Day ${d + 1}, ${esc(DAYS[d + 1][0])} →</a>` : "";
     const see = k.see.length ? `<p>Where this is tested: ${k.see.map(x => `<a href="${file(x)}">Day ${x}, ${esc(DAYS[x][0])}</a>`).join(" · ")}.</p>` : "";
-    s = s.replace("</header>", "</header>" + M(`<section class="skimbox" id="skim"><h2><span class="num">Skim</span> 10 minutes: not on the v2.0 exam</h2><p>Cisco dropped this day's topics. Keep only this:</p><ul>${k.keep.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${see}<p class="muted">The full notes, lab and knowledge check below are optional background.</p><p>${next}</p></section>`));
-    s = s.replace(/(<div class="labmeta">)/, m => m + M("<span>Optional: not on v2.0</span>"));
+    s = s.replace("</header>", "</header>" + M(`<section class="skimbox" id="skim"><h2><span class="num">Skim</span> 10 minutes: not on the v2.0 exam</h2><p>Cisco dropped this day's topics. Keep only this:</p><ul>${k.keep.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${see}<p class="muted">${k.lab ? "The full notes and knowledge check below are optional background. The lab is on v2.0: " + esc(k.lab) + "." : "The full notes, lab and knowledge check below are optional background."}</p><p>${next}</p></section>`));
+    s = s.replace(/(<div class="labmeta">)/, m => m + M(`<span>${k.lab ? "On v2.0: " + esc(k.lab) : "Optional: not on v2.0"}</span>`));   // lab: a dropped day whose lab still practices a tested topic
   }
   // a knowledge check question on a topic v2.0 dropped, on a day that is otherwise tested: say so on the question
   // (the same tagger keeps these out of the practice exams; a skim day's whole page is already marked)

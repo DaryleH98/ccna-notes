@@ -535,6 +535,13 @@ const DEV = (() => {
     }
     return lines;
   }
+  // how a switch port really runs. A port left on auto takes the far end's forced speed, but cannot learn its duplex: it
+  // falls back to half at 10 or 100 Mb/s. When the ends differ, the half end counts late collisions, the full end CRC errors
+  function linkRun(d, n) {
+    const i = d.ifs[n], far = d.kind === "switch" && lineUp(d, n) ? peerEnd(d, n) : null, f = far && lineUp(far.dev, far.n) ? far.i : {}, top = /^Fast/.test(n) ? 100 : 1000;
+    const speed = +(i.speed || f.speed || top), side = (a, b) => a.duplex || (b.duplex && speed <= 100 ? "half" : "full"), duplex = side(i, f);
+    return { speed, duplex, late: !!far && f === far.i && duplex === "half" && side(f, i) === "full", crc: !!far && f === far.i && duplex === "full" && side(f, i) === "half" };
+  }
   function showInterface(d, ifn) {
     const n = ifn.long, i = d.ifs[n]; if (!i) return [`                                  ^`, `% Invalid input detected at '^' marker.`];
     const st = !i.up ? "administratively down" : physUp(d, n) ? "up" : "down", up = lineUp(d, n);
@@ -544,14 +551,14 @@ const DEV = (() => {
         "  MTU 17916 bytes, BW 100 Kbit/sec, DLY 50000 usec,", "     reliability 255/255, txload 1/255, rxload 1/255", "  Encapsulation TUNNEL, loopback not set",
         `  Tunnel source ${src && src.ip ? src.ip + " (" + i.tun.src + ")" : "UNKNOWN"}, destination ${(i.tun && i.tun.dst) || "UNKNOWN"}`, "  Tunnel protocol/transport GRE/IP", "  Tunnel transport MTU 1476 bytes"];
     }
-    const fast = /^Fast/.test(n), bw = bwOf(n);
+    const fast = /^Fast/.test(n), L = linkRun(d, n), bw = d.kind === "switch" && /^(Fast|Gig)/.test(n) ? L.speed * 1000 : bwOf(n);
     return [`${n} is ${st}, line protocol is ${yes(up)}${up && d.kind === "switch" && !/^Vlan/.test(n) ? " (connected)" : ""}`,   // a switch port, not an SVI
       /^Loop/.test(n) ? "  Hardware is Loopback" : `  Hardware is ${fast ? "Fast Ethernet" : /^Vlan/.test(n) ? "EtherSVI" : /^Port/.test(n) ? "EtherChannel" : "Gigabit Ethernet"}, address is ${macOf(d, n)} (bia ${biaOf(d, n)})`,
       ...(i.desc ? [`  Description: ${i.desc}`] : []), ...(i.ip ? [`  Internet address is ${i.ip}/${m2p(i.mask)}`] : []),
       /^Loop/.test(n) ? "  MTU 1514 bytes, BW 8000000 Kbit/sec, DLY 5000 usec," : `  MTU ${i.mtu || 1500} bytes, BW ${bw} Kbit/sec, DLY ${/^Serial/.test(n) ? 20000 : fast ? 100 : 10} usec,`,
-      ...(/^(Loop|Vlan|Port)/.test(n) ? [] : [`  ${i.duplex === "half" ? "Half" : "Full"}-duplex, ${i.speed ? i.speed + "Mb/s" : fast ? "100Mb/s" : "1000Mb/s"}, media type is ${fast ? "10/100BaseTX" : "10/100/1000BaseTX"}`]),
-      `  5 minute input rate 2000 bits/sec, 3 packets/sec`, `     1523 packets input, 210431 bytes, 0 no buffer`, `     0 runts, 0 giants, 0 throttles`,
-      `     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored`, `     1490 packets output, 198211 bytes, 0 underruns`, `     0 output errors, 0 collisions, 0 interface resets`, `     0 babbles, 0 late collision, 0 deferred`];
+      ...(/^(Loop|Vlan|Port)/.test(n) ? [] : [`  ${L.duplex === "half" ? "Half" : "Full"}-duplex, ${L.speed}Mb/s, media type is ${fast ? "10/100BaseTX" : "10/100/1000BaseTX"}`]),
+      `  5 minute input rate 2000 bits/sec, 3 packets/sec`, `     1523 packets input, 210431 bytes, 0 no buffer`, `     ${L.crc ? 12 : 0} runts, 0 giants, 0 throttles`,
+      `     ${L.crc ? "38 input errors, 26" : "0 input errors, 0"} CRC, 0 frame, 0 overrun, 0 ignored`, `     1490 packets output, 198211 bytes, 0 underruns`, `     0 output errors, ${L.late ? 211 : 0} collisions, 0 interface resets`, `     0 babbles, ${L.late ? 87 : 0} late collision, 0 deferred`];
   }
   function showIntStatus(d) {
     const rows = Object.entries(d.ifs).filter(([n]) => !/^(Vlan|Loopback|Tunnel)/.test(n)).map(([n, i]) => {
@@ -559,7 +566,7 @@ const DEV = (() => {
       const gone = d.vlans && !i.routed && i.mode !== "trunk" && !d.vlans[i.vlan || 1];
       const err = i.err ? "err-disabled" : !i.up ? "disabled" : gone ? "inactive" : i.proto && !farDown(d, n) ? "connected" : "notconnect";
       const vl = i.routed ? "routed" : i.mode === "trunk" ? "trunk" : i.vlan;
-      const live = i.proto && i.up && !i.err && !farDown(d, n), dup = i.duplex ? i.duplex : live ? "a-full" : "auto", spd = i.speed ? i.speed : live ? (/^Fa/.test(short(n)) ? "a-100" : "a-1000") : "auto";
+      const live = i.proto && i.up && !i.err && !farDown(d, n), L = linkRun(d, n), dup = i.duplex ? i.duplex : live ? "a-" + L.duplex : "auto", spd = i.speed ? i.speed : live ? "a-" + L.speed : "auto";
       return `${pad(short(n), 10)}${pad(i.desc.slice(0, 18), 19)}${pad(err, 13)}${pad(vl, 11)}${pad(dup, 7)}${pad(spd, 7)}${/^Fa/.test(short(n)) ? "10/100BaseTX" : /^Po/.test(short(n)) ? "" : "10/100/1000BaseTX"}`.trimEnd();
     });
     return ["Port      Name               Status       Vlan       Duplex  Speed  Type", ...rows];
@@ -581,7 +588,7 @@ const DEV = (() => {
   const type7 = p => { const k = "dsfd;kfoA,.iyewrkldJKDHSUBsgvca69834ncxv9873254k;fg87"; let s = "08"; for (let j = 0; j < p.length; j++) s += ((p.charCodeAt(j) ^ k.charCodeAt((8 + j) % k.length)) & 255).toString(16).toUpperCase().padStart(2, "0"); return s; };
   function showRun(d) {
     const L = ["Building configuration...", "", "Current configuration : 1532 bytes", "!", "version 15.2", "service timestamps log datetime msec"];
-    if (d.pwEnc) L.push("service password-encryption");
+    if (d.pwEnc) L.push("service password-encryption"); if (d.noDhcp) L.push("no service dhcp");
     L.push("!", `hostname ${d.host}`, "!");
     if (d.boot) L.push(`boot system ${d.boot}`);
     if (d.secret) L.push(`enable secret ${d.secret.type || 5} ${fakeHash(d.secret.type || 5, d.secret.pw || "")}`);
@@ -793,7 +800,7 @@ const DEV = (() => {
       return [`${x.n} is ${statusOf(d, x.n)}, line protocol is ${yes(lineUp(d, x.n))}`, `  Internet Address ${x.i.ip}/${m2p(x.i.mask)}, Area ${x.area}, Attached via ${x.how}`,
         `  Process ID ${d.ospf.pid}, Router ID ${d.ospf.active}, Network Type ${t}, Cost: ${ospfCost(d, x.n, x.i)}`,
         ...(t === "LOOPBACK" ? ["  Loopback interface is treated as a stub Host"] : [`  Transmit Delay is 1 sec, State ${t === "POINT_TO_POINT" ? "POINT_TO_POINT" : role === "DROTH" ? "DROTHER" : role}${t === "POINT_TO_POINT" ? "" : ", Priority " + (x.i.ospfPri != null ? x.i.ospfPri : 1)}`,
-          ...(d.ospf.passive.includes(x.n) ? ["  No Hellos (Passive interface)"] : [`  Timer intervals configured, Hello ${h}, Dead ${dd}, Wait ${dd}, Retransmit 5`]), `  Neighbor Count is ${seen}, Adjacent neighbor count is ${nb}`])];
+          `  Timer intervals configured, Hello ${h}, Dead ${dd}, Wait ${dd}, Retransmit 5`, ...(d.ospf.passive.includes(x.n) ? ["    No Hellos (Passive interface)"] : []), `  Neighbor Count is ${seen}, Adjacent neighbor count is ${nb}`])];
     });
   }
   function showOspfBrief(d) {
@@ -1658,15 +1665,42 @@ const DEV = (() => {
   /* a Windows PC */
   function pc(d, t) {
     const c = t.join(" ").toLowerCase(), w = d.w;
-    if (/^ipconfig \/all/.test(c)) return ["Windows IP Configuration", "", "   Host Name . . . . . . . . . . . . : PC1", "", "Ethernet adapter Ethernet0:", "", "   Physical Address. . . . . . . . . : 00-50-79-66-68-10", "   DHCP Enabled. . . . . . . . . . . : Yes", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10(Preferred)", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1", "   DHCP Server . . . . . . . . . . . : 192.168.1.1", "   DNS Servers . . . . . . . . . . . : 8.8.8.8"];
-    if (/^ipconfig \/release/.test(c)) { d.released = true; return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   Connection-specific DNS Suffix  . :", "   Default Gateway . . . . . . . . . :"]; }
-    if (/^ipconfig \/renew/.test(c)) { d.released = false; return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1"]; }
+    // its address: leased (192.168.1.10), typed (netsh), or the one Windows gives itself when no DHCP server answers
+    const A = d.addr = d.addr || { ip: "192.168.1.10", mask: "255.255.255.0", gw: "192.168.1.1", how: "dhcp" };
+    const nic = all => { const tag = all ? "(Preferred)" : "", none = d.released, auto = A.how === "auto";
+      return ["Windows IP Configuration", "", ...(all ? ["   Host Name . . . . . . . . . . . . : PC1", ""] : []), "Ethernet adapter Ethernet0:", "", ...(none || auto ? ["   Connection-specific DNS Suffix  . :"] : []),
+        ...(all ? ["   Physical Address. . . . . . . . . : 00-50-79-66-68-10", `   DHCP Enabled. . . . . . . . . . . : ${A.how === "typed" ? "No" : "Yes"}`, ...(auto ? ["   Autoconfiguration Enabled . . . . : Yes"] : [])] : []),
+        ...(none ? [] : [`   ${auto ? "Autoconfiguration IPv4 Address. . " : "IPv4 Address. . . . . . . . . . . "}: ${A.ip}${tag}`, `   Subnet Mask . . . . . . . . . . . : ${A.mask}`]), `   Default Gateway . . . . . . . . . :${none || auto || !A.gw ? "" : " " + A.gw}`,
+        ...(all && !none && A.how === "dhcp" ? ["   DHCP Server . . . . . . . . . . . : 192.168.1.1"] : []), ...(all && !none && !auto ? ["   DNS Servers . . . . . . . . . . . : 8.8.8.8"] : [])]; };
+    const stats = (ip, got) => ["", `Ping statistics for ${ip}:`, `    Packets: Sent = 4, Received = ${got}, Lost = ${4 - got} (${got ? 0 : 100}% loss),`];
+    if (/^ipconfig \/all/.test(c)) return nic(true);
+    if (/^ipconfig \/release/.test(c)) { if (A.how !== "typed") d.released = true; return nic(false); }
+    if (/^ipconfig \/renew/.test(c)) {
+      if (A.how === "typed") return ["Windows IP Configuration", "", "The operation failed as no adapter is in the state permissible for", "this operation."];
+      const r1 = labDev(w, "R1"), g = r1 && r1.ifs && r1.ifs["GigabitEthernet0/1"]; d.released = false;
+      if (r1 && (r1.noDhcp || (g && !g.up))) { Object.assign(A, { ip: "169.254.10.1", mask: "255.255.0.0", gw: null, how: "auto" });
+        return ["Windows IP Configuration", "", "An error occurred while renewing interface Ethernet0 : unable to contact", "your DHCP server. Request has timed out."]; }
+      Object.assign(A, { ip: "192.168.1.10", mask: "255.255.255.0", gw: "192.168.1.1", how: "dhcp" }); return nic(false);
+    }
+    // netsh interface ip set address "Ethernet0" static IP MASK GATEWAY types an address in; ... dhcp goes back to a lease
+    if (/^netsh interface (ip|ipv4) set address /.test(c)) {
+      const m = c.match(/ (?:name=)?"?ethernet0"? (?:static (\d[\d.]*) (\d[\d.]*)(?: (\d[\d.]*))?|(?:source=)?dhcp)$/); if (!m || (m[1] && ![m[1], m[2], ...(m[3] ? [m[3]] : [])].every(isIp))) return ["The syntax supplied for this command is not valid. Check help for the correct syntax."];
+      d.released = false; Object.assign(A, m[1] ? { ip: m[1], mask: m[2], gw: m[3] || null, how: "typed" } : { ip: "192.168.1.10", mask: "255.255.255.0", gw: "192.168.1.1", how: "dhcp" }); return [];
+    }
+    // what stops a packet before it leaves the PC: no usable address, or a gateway that nobody on the LAN answers for
+    const gwOk = !!A.gw && inNet(A.gw, A.ip, A.mask) && (A.gw === "192.168.1.1" || w.devs.some(x => x.ifs && (Object.values(x.ifs).some(i => i.ip === A.gw) || [x.hsrp, x.vrrp].some(h => JSON.stringify(h || {}).includes(`"${A.gw}"`)))));
+    const stuck = ip => d.released || A.how === "auto" ? "off" : A.how !== "typed" ? null : !inNet(A.ip, "192.168.1.0", "255.255.255.0") ? "far" : inNet(ip, A.ip, A.mask) || gwOk ? null : A.gw ? "far" : "off";
+    if (/^ping /.test(c)) {
+      const q = t[t.length - 1], ip = isIp(q) ? q : "8.8.8.8", why = stuck(ip);
+      if (why && !isIp(q)) return [`Ping request could not find host ${q}. Please check the name and try again.`];
+      if (why) return ["", `Pinging ${q} with 32 bytes of data:`, ...Array(4).fill(why === "off" ? "PING: transmit failed. General failure." : `Reply from ${A.ip}: Destination host unreachable.`), ...stats(q, why === "off" ? 0 : 4)];
+    }
+    if (/^tracert /.test(c) && stuck(isIp(t[1] || "") ? t[1] : "8.8.8.8")) return isIp(t[1] || "") ? ["", `Tracing route to ${t[1]} over a maximum of 30 hops`, "", stuck(t[1]) === "off" ? "Transmit error: code 1231." : `  1  PC1 [${A.ip}]  reports: Destination host unreachable.`, "", "Trace complete."] : [`Unable to resolve target system name ${t[1]}.`];
+    if (/^nslookup /.test(c) && stuck("8.8.8.8")) return ["DNS request timed out.", "    timeout was 2 seconds.", "Server:  UnKnown", "Address:  8.8.8.8", "", "DNS request timed out.", "    timeout was 2 seconds.", "*** Request to UnKnown timed-out"];
     if (/^ipconfig \/flushdns/.test(c)) return ["Windows IP Configuration", "", "Successfully flushed the DNS Resolver Cache."];
     if (/^ipconfig \/displaydns/.test(c)) return ["Windows IP Configuration", "", "    www.example.com", "    ----------------------------------------", "    Record Name . . . . . : www.example.com", "    Record Type . . . . . : 1", "    Time To Live  . . . . : 3412", "    A (Host) Record . . . : 93.184.216.34"];
-    if (/^ipconfig$/.test(c) && d.released) return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   Connection-specific DNS Suffix  . :", "   Default Gateway . . . . . . . . . :"];
-    if (/^ping /.test(c) && d.released) return ["", `Pinging ${t[t.length - 1]} with 32 bytes of data:`, ...Array(4).fill("PING: transmit failed. General failure."), "", `Ping statistics for ${t[t.length - 1]}:`, "    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),"];
-    if (/^ipconfig/.test(c)) return ["Windows IP Configuration", "", "Ethernet adapter Ethernet0:", "", "   IPv4 Address. . . . . . . . . . . : 192.168.1.10", "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", "   Default Gateway . . . . . . . . . : 192.168.1.1"];
-    if (/^arp -a/.test(c)) return ["", "Interface: 192.168.1.10 --- 0x4", "  Internet Address      Physical Address      Type", ...d.arp.map(([ip, mac]) => `  ${pad(ip, 22)}${pad(mac, 22)}dynamic`), "  192.168.1.255         ff-ff-ff-ff-ff-ff     static"];
+    if (/^ipconfig/.test(c)) return nic(false);
+    if (/^arp -a/.test(c)) return ["", `Interface: ${A.ip} --- 0x4`, "  Internet Address      Physical Address      Type", ...d.arp.map(([ip, mac]) => `  ${pad(ip, 22)}${pad(mac, 22)}dynamic`), "  192.168.1.255         ff-ff-ff-ff-ff-ff     static"];
     if (/^arp -d/.test(c)) { d.arp = []; return []; }
     if (/^ping /.test(c)) {
       w.traffic++;
@@ -1700,7 +1734,7 @@ const DEV = (() => {
     if (/^nslookup \d+\.\d+\.\d+\.\d+/.test(c)) { const ip = t[1], rev = ip.split(".").reverse().join(".") + ".in-addr.arpa";
       return PTR[ip] ? [...SRV, `Name:    ${PTR[ip]}`, `Address:  ${ip}`] : nx(rev); }
     if (/^nslookup /.test(c)) { const ip = resolve(d, t[1]); return ip ? [...SRV, "Non-authoritative answer:", `Name:    ${t[1]}`, `Address:  ${ip}`] : nx(t[1]); }
-    if (/^route print|^netstat -r/.test(c)) return ["IPv4 Route Table", "===========================================================================", "Active Routes:", "Network Destination        Netmask          Gateway       Interface  Metric", "          0.0.0.0          0.0.0.0      192.168.1.1     192.168.1.10     25", "      192.168.1.0    255.255.255.0         On-link      192.168.1.10    281", "===========================================================================" ];
+    if (/^route print|^netstat -r/.test(c)) return ["IPv4 Route Table", "===========================================================================", "Active Routes:", "Network Destination        Netmask          Gateway       Interface  Metric", ...(d.released || !A.gw ? [] : [`          0.0.0.0          0.0.0.0${A.gw.padStart(17)}${A.ip.padStart(17)}     25`]), ...(d.released ? [] : [`${n2ip((ip2n(A.ip) & ip2n(A.mask)) >>> 0).padStart(17)}${A.mask.padStart(17)}         On-link ${A.ip.padStart(17)}    281`]), "===========================================================================" ];
     if (/^netstat/.test(c)) return ["", "Active Connections", "", "  Proto  Local Address          Foreign Address        State", "  TCP    192.168.1.10:51544     10.2.2.80:443          ESTABLISHED", "  TCP    192.168.1.10:51552     10.2.2.80:22           ESTABLISHED"];
     return [];
   }
@@ -1929,6 +1963,7 @@ const DEV = (() => {
       d.users = (d.users || []).filter(u => u.name !== t[1]);
       d.users.push({ name: t[1], priv, pw, kind: pk > 0 && kw(t[pk], "password") ? "password" : "secret", type: /^scr/.test(alg) ? 9 : /^sha/.test(alg) ? 8 : 5 });
       return []; }
+    if (match(t, "service dhcp") || match(t, "no service dhcp")) { d.noDhcp = kw(t[0], "no"); return []; }   // the DHCP server and relay, on by default
     if (match(t, "service password-encryption")) { d.pwEnc = true; return []; }
     if (starts(t, "line console") || starts(t, "line con")) { d.line = "con"; return []; }
     if (starts(t, "line vty")) { const a = +(t[2] || 0), b = t[3] != null ? +t[3] : a; d.line = "vty"; d.vtySel = { lo: a <= 4, hi: b >= 5 }; d.vtyHi = d.vtyHi || { acl: null, transport: null, login: null, pw: null }; return []; }

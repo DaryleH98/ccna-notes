@@ -39,6 +39,15 @@ test("the far end is reasonable and costs nothing; a wrong command gets one more
   await p.click('[data-r="1"]'); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("ccna_cli_v1")).items.w26_ospfempty.miss), 3);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
+test("another right command: step 3 says which output it reads, and that output is shown with its field marked", async () => {
+  const { ctx, p } = await open();
+  await go(p, "w26_ospfempty"); await p.click('[data-dev="R1"]'); await type(p, "sh ip proto");
+  assert.match(await seen(p), /That answers it too\. The choices below are parts of show ip ospf interface/);
+  await p.click('[data-field="0"]'); assert.match(await p.textContent("#stage"), /Hello 10, Dead 40[^]*No Hellos \(Passive interface\)/); assert.ok(await p.locator(".rate .good.suggest").count());
+  await go(p, "w67_gateway"); assert.doesNotMatch(await seen(p), /C:\\>/); await p.click('[data-dev="PC1"]'); assert.match(await seen(p), /C:\\>/);
+  await type(p, "show ip route"); assert.match(await seen(p), /This is a Windows PC/); await type(p, "ipconfig"); await p.click('[data-field="0"]'); assert.match(await p.textContent("#stage"), /192\.168\.1\.11/);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
 test("on for progress saved before it existed; keys a to d; Browse and Today hold the answers; fits sideways and on a PC", async () => {
   const { ctx, p } = await open();
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("ccna_cli_v1") || "{}"); s.kinds = { type: 1, output: 0, fault: 1 }; localStorage.setItem("ccna_cli_v1", JSON.stringify(s)); }); await p.reload(); await p.waitForSelector("#stage .card");

@@ -47,7 +47,7 @@ function build() {
 }
 let built = "";
 onReturn(() => { if (mode === "study" && (!cur || (built !== todayKey() && !run.lines.length && !run.done && run.pick == null && !run.dv && !run.flipped))) { renderTop(); build(); } });
-function steps(it) { return it.kind === "which" ? [[(run && run.dv ? run.dv.at : it.at[0]) + "#", it.a, ""]] : typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
+function steps(it) { return it.kind === "which" ? [[WHICHLAB.promptOf(run && run.dv ? run.dv.at : it.at[0]), it.a, ""]] : typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
 // typed drills: command cards, sequences, builds, labs and fault fixes (not output questions or flashcards)
 const typedDrill = it => !!it && it.kind !== "output" && it.kind !== "recall" && it.kind !== "which" || (!!it && typedNow(it));
 const roundFor = it => mode === "study" && typedDrill(it) ? learnRound(ST.stage, it.id, !!S(it.id), ST.rounds) : 3;
@@ -170,7 +170,7 @@ function submitWhich(val) {
   if (run.hist[run.hist.length - 1] !== val.trim()) run.hist.push(val.trim());
   run.hi = null; run.help = null; run.draft = "";
   let j; try { j = WHICHLAB.judge(cur, run.dev, run.dv.at, val); } catch (e) { j = { why: "It does not settle this clue." }; }
-  if (j.ok) { const main = alts(cur.a).find(a => matchOne(val, a)), full = main || expandLine(val.trim(), "exec"); run.cmd = { v: val.trim(), full, lines: j.lines, marks: j.marks }; }
+  if (j.ok) { const main = alts(cur.a).find(a => matchOne(val, a)), full = main || expandLine(val.trim(), "exec"); run.cmd = { v: val.trim(), full, lines: j.lines, marks: j.marks, via: j.via }; }
   else { run.tries.push({ v: val.trim(), ...j }); if (!j.free && !run.told) { run.miss++; if (run.tries.filter(t => !t.free).length >= 2) run.told = true; } }
   render(true);
 }
@@ -185,9 +185,9 @@ function whichStep(it) {
   const ask = s => `<p class="q step">${s}</p>`, opts = (list, attr) => `<div class="opts">${list.map(([v, n], k) => `<button class="btn opt" ${attr}="${esc(v)}"><span class="key">${"ABCD"[k]}</span>${esc(n)}</button>`).join("")}</div>`;
   if (!run.dv) return ask("1. Which device do you check first?") + opts(it.dev.map(d => [d, d]), "data-dev");
   if (!run.cmd) return ask(`2. What do you type at ${esc(run.dv.at)}?`) + termHTML(it);
-  if (!run.done) return ask("3. Which part of the output decides it?") + opts(run.order.map(i => [i, whichField(i)]), "data-field");
+  if (!run.done) return (run.cmd.via ? `<p class="foot">That answers it too. The choices below are parts of <code>${esc(run.cmd.via)}</code>.</p>` : "") + ask("3. Which part of the output decides it?") + opts(run.order.map(i => [i, whichField(i)]), "data-field");
   const r = typedResult();
-  return `<p class="typed"><span class="pr">${esc(run.dv.at)}#</span> ${esc(run.cmd.v)}${run.cmd.v.toLowerCase() === run.cmd.full.toLowerCase() ? "" : ` <span class="foot">= ${esc(run.cmd.full)}</span>`}</p>${exhibitHTML(run.cmd.lines.join("\n"), "out", run.cmd.marks)}<p><b>Why:</b> ${abbrify(esc(it.why))}</p>${r.why ? `<p class="foot">Hard suggested: ${esc(r.why)}.</p>` : ""}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
+  return `<p class="typed"><span class="pr">${esc(WHICHLAB.promptOf(run.dv.at))}</span> ${esc(run.cmd.via || run.cmd.v)}${run.cmd.via || run.cmd.v.toLowerCase() === run.cmd.full.toLowerCase() ? "" : ` <span class="foot">= ${esc(run.cmd.full)}</span>`}</p>${exhibitHTML(run.cmd.lines.join("\n"), "out", run.cmd.marks)}<p><b>Why:</b> ${abbrify(esc(it.why))}</p>${r.why ? `<p class="foot">Hard suggested: ${esc(r.why)}.</p>` : ""}${notesAnchor(it.day, `Day ${it.day} notes →`)}`;
 }
 // the answer on the Browse and Today pages, where you ask to see it
 const whichAnswer = it => `<p>Device: <b>${esc(it.at.join(" or "))}</b></p><pre class="term">${esc(alts(it.a)[0])}</pre><p>Field: <b>${esc(it.f[0][0])}</b>. ${abbrify(esc(it.why))}</p>`;

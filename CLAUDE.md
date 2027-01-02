@@ -142,6 +142,19 @@ history (before January 2, 2027).
 - After changing the wiring, compare with the lab drawings (tools/labnets.js) and replay the labs.
 - **The command of the day is a command**: a card that asks for a mask value (252) was picked. Guard: opens-on-card.test.js.
 
+- **Which command? drills** (cli-lab/which.js, tests/unit/which.test.js): the clue, the device, the command, the field. Every field offered
+  in step 3 must be in the output shown. The output is always the simulator's. Seven clues wait because it cannot show their answer yet:
+
+  | Clue | What the simulator needs first |
+  |---|---|
+  | OSPF stuck in ExStart | `mtu` on an interface, printed by show interfaces and compared by OSPF |
+  | A port shut by BPDU Guard | the event in `show logging` |
+  | What happened, and how bad | the lab's own events in `show logging`, each with its severity |
+  | Traffic blocked by mistake | match counts that rise on the access list line a ping hits |
+  | The address works, the name does not | MX and CNAME records, and a server that lacks one |
+  | What is plugged in where | `show lldp neighbors detail` |
+  | ARP fails after a security change | DAI drops that follow trust and the binding table |
+
 ### Study schedule and saved progress
 - **Due means a day, not a minute.** A card rated "1d" at 9 pm stayed hidden until 9 pm the next day, so a morning session missed it.
   Cards come due at 4 am local time (`dueAt` in core.js), also across clock changes, and so do lab redos (`redoAt` in coach.js: the same
