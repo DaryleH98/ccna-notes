@@ -348,6 +348,8 @@ const HINTS = {"k29_k10mfy":["Three chunks: who made it, a tag, the group in hex
 "k20_f9i5lg":["Look at the Role column for Gi0/2.","A backup path to the root that stays blocked: what does it do if the root port fails?"],
 "k20_i7qvxk":["Round 1, cost to the root, already tied. What do you compare next, about the switch at the other end?","If that ties too, compare a number about the neighbor's port."],
 "k20_lbfzt7":["The low 12 bits of the priority field are taken by the VLAN ID. So what step size is left?","A value shown by show spanning-tree includes the VLAN number, so it is not one you type."],
+"k21_1yi1jep":["Read the end of the Type column: Inc means inconsistent. What is the word before it?","The link is up, yet the port blocks. What did it stop hearing, and what could forwarding anyway cause?"],
+"k21_1ecb77u":["One column says what shut the port. Which one, and which feature does it name?","The port trips again if the cause is still there. So what has to happen before you touch the port?"],
 "k21_12bfqrh":["A desk port should never hear a BPDU. Which feature acts the moment one arrives?","What does it do to the port: block it, or shut it down?"],
 "k21_15zhu4w":["Two parts: the role and the state. Altn is a role, BLK a state.","This port is a backup path to the root. What happens if the root port fails?"],
 "k21_1h38vjx":["The log names the feature and the port. Which feature acts on a BPDU at a PortFast port?","What state does it put the port in, and what was probably plugged in?"],

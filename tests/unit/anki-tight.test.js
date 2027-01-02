@@ -52,6 +52,15 @@ test("the speed and duplex table follows the autonegotiation rules, and never na
   assert.equal(D.run("DIAG_BLANK.duplexerr"), undefined, "a covered table on a find the cause card would be a hint");
 });
 
+test("the three guards: the table agrees with the cards and is never covered on a which feature card", () => {
+  const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "cards.js"]), html = D.run("guardChart()"), blank = D.run("guardChart(true)");
+  const rows = [...html.matchAll(/<b class="k">([^<]+)<\/b><span class="cb \w+">([^<]+)<\/span><span class="cb \w+">([^<]+)<\/span><span class="cb \w+">([^<]+)</g)].map(m => m.slice(1).join("|"));
+  assert.deepEqual(rows, ["Root guard|Better BPDU|Root inconsistent|Yes", "BPDU guard|Any BPDU|Err disabled|No, by hand", "Loop guard|BPDUs stop|Loop inconsistent|Yes"]);
+  assert.equal((blank.match(/data-v=/g) || []).length, 9); assert.doesNotMatch(blank.replace(/data-\w="[^"]*"/g, ""), /inconsistent|disabled|better|any|stop|by hand/i, "nothing given away");
+  const on = k => D.run(`BUILT_IN.filter(c => c.diag === '${k}').length`); assert.equal(on("guards"), 2); assert.equal(on("guardsans"), 8);
+  for (const w of ["err-disabled", "*ROOT_Inc", "*LOOP_Inc"]) { assert.ok(html.includes(`<mark>${w}</mark>`), w); assert.ok(!blank.includes(w), w); assert.ok(D.run(`BUILT_IN.some(c => c.day === 21 && (c.out || "").includes(${JSON.stringify(w)}))`), `a Day 21 card shows ${w} as the switch prints it`); } assert.equal(D.run("DIAG_BLANK.guardsans"), undefined);
+});
+
 test("the fiber table agrees with the glossary and sits on every Day 2 fiber choice card", () => {
   const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "glossary.js", "cards.js"]), html = D.run("fiberChart()"), G = D.get("GLOSSARY");
   const keys = [...html.matchAll(/<b class="k">(\w+)<\/b>/g)].map(m => m[1]), v = [...html.matchAll(/<span class="cb \w+">([^<]+)<\/span>/g)].map(m => m[1]), rows = keys.map((k, i) => [k, v[i], v[i + 5], v[i + 10]]);

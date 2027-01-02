@@ -126,6 +126,14 @@ test("speed and duplex card: tap to check, then the whole table; a find the caus
   await ctx.close();
 });
 
+test("guards card: tap to check, then the whole table; a which feature card shows it only with the answer", async () => {
+  const { ctx, p } = await open(), go = q => p.evaluate(q => { cur = CARDS.find(c => c.q.startsWith(q)); flipped = false; render(); }, q);
+  await go("Root Guard vs BPDU Guard"); await p.click(".work summary"); await p.click('.work [aria-label^="Loop guard, set off by"]'); assert.equal(await p.textContent(".work .cb.free"), "BPDUs stop");
+  await p.click("#show"); assert.match(await p.textContent(".diag .gd"), /BPDU guardAny BPDUErr disabledNo, by hand/); assert.ok(await p.$eval(".diag", e => e.scrollWidth <= e.clientWidth));
+  await go("Stop a downstream switch"); assert.equal(await p.locator(".work, .gd").count(), 0); await p.click("#show"); assert.equal(await p.locator(".diag .gd").count(), 1);
+  await ctx.close();
+});
+
 test("fiber card: say the fiber, light and distance, tap to check, then the whole table with nm explained", async () => {
   const { ctx, p } = await open();
   await p.evaluate(() => { cur = CARDS.find(c => c.q.startsWith("A new 10G link has SFP+ SR")); flipped = false; render(); });

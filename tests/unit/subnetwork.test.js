@@ -367,6 +367,13 @@ test("no card or drill depends on another one it cannot show", () => {
   assert.ok(re.test("Same plan: after LAN A at .0/25, give LAN B, LAN C and the link."), "the old Day 15 card would fail");
 });
 
+test("a Cost column in show spanning-tree does not make a question about cost", () => {
+  const out = "\nInterface           Role Sts Cost      Prio.Nbr Type\nGi0/2               Desg BKN*4         128.2    P2p *ROOT_Inc", has = q => SW.tasks(q + out, { day: 21, sub: false }).some(t => t.kind === "stpcost");
+  assert.equal(has("From show spanning-tree. What does ROOT_Inc mean on Gi0/2?"), false); assert.equal(has("What is the STP cost of Gi0/2?"), true);
+  const D = load("anki", ["core.js", "subnetwork.js", "cards.js"]), stray = D.run(`BUILT_IN.filter(c => /^guards/.test(c.diag || "") && /Show the math/.test(SW.html(c.q + (c.out ? "\\n" + c.out : ""), { sub: !!c.sub, day: c.day }))).map(c => c.q)`);
+  assert.equal(stray.length, 0, "a guard card gets no cost or election lesson: " + stray.join(" | "));
+});
+
 test("STP: tie breaker questions get the election rounds and the speed and cost table", () => {
   const h = SW.html("A non root switch has two equal cost paths to the root. Tie breakers for its root port?", { day: 20, sub: false });
   const txt = strip(h);
