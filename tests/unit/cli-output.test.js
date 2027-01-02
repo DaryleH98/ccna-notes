@@ -752,3 +752,12 @@ test("a lab's premise holds: the far network it pings, the LAN its HSRP group is
   ({ go } = lab([["SW1(config)#", "lldp run"], ["SW1#", "show lldp neighbors"]]));
   assert.match(go("SW1#", "show lldp neighbors"), /% LLDP is not enabled/, "a drill that teaches lldp run starts without it");
 });
+
+test("the device runs the command every command card asks for: no switch command at a router's prompt", () => {
+  const bad = JSON.parse(load("cli-lab", ["core.js", "match.js", "help.js", "ios.js", "iostables.js", "devsim.js", "drills.js"]).run(`JSON.stringify((() => { const db = buildIosDb(ITEMS), out = []; let n = 0;
+    for (const it of ITEMS) { const st = it.kind === "recall" ? typedSteps(it, db) : null; if (!st) continue; n++;
+      const line = s => { const a = alts(s[1])[0]; return hasBlank(a) ? sampleOf(a) : a; }, dev = DEV.create(st[0][0], st.map(line), st.map(s => s[0]));
+      for (const s of st) if (DEV.run(dev, modeOf(s[0]), line(s), s[0]).some(l => /Invalid input|Ambiguous command|Incomplete command/.test(l))) out.push(s[0] + line(s)); }
+    return n > 60 ? out : ["only " + n + " cards checked"]; })())`));
+  assert.deepEqual(bad, []);
+});

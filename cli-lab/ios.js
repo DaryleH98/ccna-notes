@@ -278,7 +278,7 @@ function typedSteps(it, db) {
   if (parts.some(x => !/^[a-z]/.test(x))) return null;   // commands start lower case; "VLAN 1" is a fact, not a command
   // which device: the question says router or switch; otherwise switch words mean a switch
   const qa = it.q + " " + a;
-  const dev = /\bR1\b|\brouter\b|subinterface|dot1q/i.test(it.q) ? "R1" : /switch|\bvlan\b|switchport|\bsw\b|spanning|portfast|bpdu|trunk|\bvtp\b|\bdtp\b|\bf0\//i.test(qa) ? "SW1" : "R1";
+  const dev = /\bR1\b|\brouter\b|subinterface|dot1q/i.test(it.q) ? "R1" : /switch|mac address-table|interfaces status|\bvlan\b|switchport|\bsw\b|spanning|portfast|bpdu|trunk|\bvtp\b|\bdtp\b|\bf0\//i.test(qa) ? "SW1" : "R1";
   const steps = []; let prev = null;
   for (const cmd of parts) {
     const sample = sampleOf(cmd);
