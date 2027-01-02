@@ -386,6 +386,15 @@ const DEV = (() => {
   }
   const timersOk = (d, n, i) => { const a = timersOf(i), b = peerTimers(d, n); return a.hello === b.hello && a.dead === b.dead; };
   // the neighbor's side of the link, when it is in the lab: its OSPF interface (if OSPF runs there) and its router ID
+  // the address of the router at the far end of G0/0: the one typed there, or else the example's. Either must be in this router's own
+  // subnet: after an address is typed here, the example's 10.0.12.0/24 is gone, and the far end is the subnet's first other host
+  function peerIpOf(d) {
+    const n = "GigabitEthernet0/0", me = (d.ifs || {})[n] || {}, pe = peerEnd(d, n), ex = d.peerIp || `10.0.12.${d.peer}`;
+    if (!me.ip || !me.mask) return ex;
+    const ok = ip => ip && ip !== me.ip && inNet(ip, me.ip, me.mask);
+    if (ok(pe && pe.i.ip)) return pe.i.ip; if (ok(ex)) return ex;
+    const first = (ip2n(me.ip) & ip2n(me.mask)) >>> 0; return [1, 2].map(k => n2ip(first + k)).find(ok) || ex;
+  }
   function peerOspf(d, n) {
     const pe = peerEnd(d, n);
     if (!pe) {
@@ -430,8 +439,8 @@ const DEV = (() => {
       // on a broadcast link two routers that may not be DR or BDR (priority 0 at both ends) elect neither: they see each
       // other (2WAY) but never exchange databases, so they never go FULL
       const mine = priOf(x.i);
-      if (!p2p && mine === 0 && their === 0) return { n: x.n, rid: nbrRid(d, x.n), ip: d.peerIp || `10.0.12.${d.peer}`, pri: 0, state: "2WAY/DROTHER", full: false };
-      return { n: x.n, rid: nbrRid(d, x.n), ip: /^Tunnel/.test(x.n) ? n2ip(ip2n(x.i.ip) + 1) : d.peerIp || `10.0.12.${d.peer}`, pri: their, state: `${stuck || "FULL"}/${role}`, full: !stuck };
+      if (!p2p && mine === 0 && their === 0) return { n: x.n, rid: nbrRid(d, x.n), ip: peerIpOf(d), pri: 0, state: "2WAY/DROTHER", full: false };
+      return { n: x.n, rid: nbrRid(d, x.n), ip: /^Tunnel/.test(x.n) ? n2ip(ip2n(x.i.ip) + 1) : peerIpOf(d), pri: their, state: `${stuck || "FULL"}/${role}`, full: !stuck };
     });
   }
   // DR election: priority 0 never; then the higher priority; then the higher router ID (the neighbor's priority is 1).
@@ -451,7 +460,7 @@ const DEV = (() => {
     if (!d.eigrp) return [];
     const n = "GigabitEthernet0/0", i = d.ifs[n];
     if (!i || !i.ip || !lineUp(d, n) || d.eigrp.passive.includes(n) || !d.eigrp.nets.some(x => wcMatch(i.ip, x.net, x.wc))) return [];
-    return [{ n, ip: d.peerIp || `10.0.12.${d.peer}` }];
+    return [{ n, ip: peerIpOf(d) }];
   }
 
   /* VLANs and trunks */
@@ -680,9 +689,10 @@ const DEV = (() => {
     for (const l of d.snmp || []) L.push(l);
     L.push("!", "line con 0");
     if (d.linePw.con) L.push(d.pwEnc ? ` password 7 ${type7(d.linePw.con)}` : ` password ${d.linePw.con}`);
-    if (d.logsync) L.push(" logging synchronous");
+    const idle = v => v ? [` exec-timeout ${v}`] : [];   // the default, 10 0, is not printed
+    L.push(...idle(d.conIdle)); if (d.logsync) L.push(" logging synchronous");
     if (d.conLogin) L.push(d.conLogin === "local" ? " login local" : " login");
-    const vtyLines = (v, pw) => [...(v.acl ? [` access-class ${v.acl} in`] : []), ...(pw ? [d.pwEnc ? ` password 7 ${type7(pw)}` : ` password ${pw}`] : []),
+    const vtyLines = (v, pw) => [...(v.acl ? [` access-class ${v.acl} in`] : []), ...idle(v.idle), ...(pw ? [d.pwEnc ? ` password 7 ${type7(pw)}` : ` password ${pw}`] : []),
       v.login === "local" ? " login local" : v.login === "none" ? " no login" : " login", ...(v.transport ? [` transport input ${v.transport}`] : [])];
     const hi = d.vtyHi || { acl: null, transport: null, login: null, pw: null };
     L.push("line vty 0 4", ...vtyLines(d.vty, d.linePw.vty), "line vty 5 15", ...vtyLines(hi, hi.pw));
@@ -1286,7 +1296,7 @@ const DEV = (() => {
     const s = d.kind === "switch", n = s ? d.up[0] : "GigabitEthernet0/0";
     const far = peerEnd(d, n);
     if (d.ifs[n] && (d.ifs[n].nocdp || !lineUp(d, n) || (far && (!far.dev.cdp || far.i.nocdp)))) return detail ? [] : ["Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge", "                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone", "", "Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID"];
-    const peer = s ? `SW${d.n === 1 ? 2 : 1}` : `R${d.peer}`, peerIp = s ? `192.168.1.${d.n === 1 ? 3 : 2}` : d.peerIp || `10.0.12.${d.peer}`;
+    const peer = s ? `SW${d.n === 1 ? 2 : 1}` : `R${d.peer}`, peerIp = s ? `192.168.1.${d.n === 1 ? 3 : 2}` : peerIpOf(d);
     if (detail) return ["-------------------------", `Device ID: ${peer}`, "Entry address(es):", `  IP address: ${peerIp}`, `Platform: ${s ? "cisco WS-C2960-24TT-L" : "Cisco CISCO2911/K9"},  Capabilities: ${s ? "Switch IGMP" : "Router Switch IGMP"}`,
       `Interface: ${n},  Port ID (outgoing port): ${n}`, "Holdtime : 151 sec", "", "Version :", s ? "Cisco IOS Software, C2960 Software (C2960-LANBASEK9-M), Version 15.0(2)SE11, RELEASE SOFTWARE (fc3)" : "Cisco IOS Software, C2900 Software (C2900-UNIVERSALK9-M), Version 15.2(4)M5, RELEASE SOFTWARE (fc2)", "", "Native VLAN: 1", "Duplex: full"];
     return ["Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge", "                  S - Switch, H - Host, I - IGMP, r - Repeater, P - Phone", "", "Device ID        Local Intrfce     Holdtme    Capability  Platform  Port ID",
@@ -1356,7 +1366,7 @@ const DEV = (() => {
     ["show vtp status", d => ["VTP Version capable             : 1 to 3", "VTP version running             : 2", `VTP Domain Name                 : ${d.vtp.domain}`, "VTP Pruning Mode                : Disabled", `VTP Operating Mode              : ${d.vtp.mode[0].toUpperCase() + d.vtp.mode.slice(1)}`, `Number of existing VLANs        : ${Object.keys(d.vlans).length + 4}`, `Configuration Revision          : ${d.vtp.mode === "transparent" ? 0 : d.vtp.rev}`]],
     ["show etherchannel summary", d => showEtherchannel(d)],
     ["show logging", d => showLogging(d)],
-    ["show ip ssh", d => d.ssh.key ? [`SSH Enabled - version ${d.ssh.ver === 2 ? "2.0" : "1.99"}`, "Authentication timeout: 120 secs; Authentication retries: 3", "Minimum expected Diffie Hellman key size : 2048 bits"] : ["SSH Disabled - version 1.99", "%Please create RSA keys to enable SSH (and of atleast 768 bits for SSH v2)."]]
+    ["show ip ssh", d => d.ssh.key ? [`SSH Enabled - version ${d.ssh.ver === 2 ? "2.0" : "1.99"}`, "Authentication timeout: 120 secs; Authentication retries: 3", "Minimum expected Diffie Hellman key size : 2048 bits"] : [`SSH Disabled - version ${d.ssh.ver === 2 ? "2.0" : "1.99"}`, "%Please create RSA keys to enable SSH (and of atleast 768 bits for SSH v2)."]]
   ];
   const SWITCH_ONLY = /^show (ip dhcp snooping binding|vlan|mac address-table|spanning-tree|interfaces status|interfaces trunk|interfaces <if> switchport|vtp|etherchannel|port-security|ip dhcp snooping|ip arp inspection|power inline)/;
   function show(d, toks) {
@@ -1501,7 +1511,7 @@ const DEV = (() => {
     if (match(t, "debug ip ospf hello") && d.kind === "router") {
       const out = ["OSPF hello debugging is on"];
       for (const x of (d.ospf && d.ospf.on ? ospfIfs(d) : []).filter(x => nbrFacing(d, x.n) && lineUp(d, x.n) && !d.ospf.passive.includes(x.n))) {
-        const me = timersOf(x.i), them = peerTimers(d, x.n), ip = d.peerIp || `10.0.12.${d.peer}`, sn = short(x.n), po = peerOspf(d, x.n);
+        const me = timersOf(x.i), them = peerTimers(d, x.n), ip = peerIpOf(d), sn = short(x.n), po = peerOspf(d, x.n);
         if (po && (!po.x || po.passive)) continue;
         out.push(`${now()}: OSPF-${d.ospf.pid} HELLO ${sn}: Rcv hello from ${nbrRid(d, x.n)} area ${po ? po.x.area : x.area} ${ip}`);
         if (me.hello !== them.hello || me.dead !== them.dead) out.push(`${now()}: OSPF-${d.ospf.pid} HELLO ${sn}: Mismatched hello parameters from ${ip}`,
@@ -1636,7 +1646,7 @@ const DEV = (() => {
     const conn = Object.entries(r1.ifs).find(([n, i]) => i.ip && inNet(ip, i.ip, i.mask) && lineUp(r1, n));
     const eg = conn || (canReach(r1, ip) ? ["GigabitEthernet0/0", r1.ifs["GigabitEthernet0/0"]] : null);
     if (eg && eg[1] && eg[1].acl && eg[1].acl.out && !aclPermits(r1, eg[1].acl.out, pkt)) return { deny: gw, hop: 2 };
-    if (eg && eg[0] === "GigabitEthernet0/0" && !conn && pathBlocked(r1, ip, src, pkt)) return { deny: r1.peerIp || `10.0.12.${r1.peer}`, hop: 2 };
+    if (eg && eg[0] === "GigabitEthernet0/0" && !conn && pathBlocked(r1, ip, src, pkt)) return { deny: peerIpOf(r1), hop: 2 };
     const rep = { proto, src: ip, dst: src, sport: dport, dport: 50000, icmp: "echo-reply" };
     if (eg && eg[1] && eg[1].acl && eg[1].acl.in && !aclPermits(r1, eg[1].acl.in, rep)) return { drop: true };
     if (gi.acl && gi.acl.out && !aclPermits(r1, gi.acl.out, rep)) return { drop: true };
@@ -1783,9 +1793,9 @@ const DEV = (() => {
   const NEEDS = [["switchport access vlan", 4], ["switchport voice vlan", 4], ["switchport trunk native vlan", 5], ["switchport trunk allowed vlan", 5], ["switchport mode", 3], ["router ospf", 3], ["router eigrp", 3], ["ipv6 router ospf", 4],
     ["auto-cost reference-bandwidth", 3], ["ntp server", 3], ["clock timezone", 4], ["ip dhcp pool", 4], ["ip dhcp excluded-address", 4], ["ip default-gateway", 3], ["ip name-server", 3], ["ip host", 4], ["ip route", 5], ["ip nat inside source static", 7],
     ["ip nat inside source list", 8], ["ip nat pool", 8], ["enable secret", 3], ["ip helper-address", 3], ["ip access-group", 4], ["ip ospf cost", 4], ["ip ospf priority", 4], ["ip ospf hello-interval", 4], ["ip ospf dead-interval", 4], ["ip mtu", 3], ["logging trap", 3], ["policy-map", 2],
-    ["spanning-tree mode", 3], ["channel-group", 4], ["vtp domain", 3], ["ip ssh version", 4], ["tunnel source", 3], ["tunnel destination", 3], ["encapsulation dot1q", 3], ["ip dhcp snooping vlan", 5], ["ip arp inspection vlan", 5], ["ip dhcp snooping limit rate", 6]];
+    ["spanning-tree mode", 3], ["channel-group", 4], ["vtp domain", 3], ["ip ssh version", 4], ["exec-timeout", 2], ["tunnel source", 3], ["tunnel destination", 3], ["encapsulation dot1q", 3], ["ip dhcp snooping vlan", 5], ["ip arp inspection vlan", 5], ["ip dhcp snooping limit rate", 6]];
   const RANGES = [["switchport access vlan", 3, 1, 4094], ["switchport voice vlan", 3, 1, 4094], ["switchport trunk native vlan", 4, 1, 4094], ["vlan", 1, 1, 4094], ["encapsulation dot1q", 2, 1, 4094], ["router ospf", 2, 1, 65535], ["router eigrp", 2, 1, 65535],
-    ["auto-cost reference-bandwidth", 2, 1, 4294967], ["ip ospf cost", 3, 1, 65535], ["ip ospf priority", 3, 0, 255], ["ip ospf hello-interval", 3, 1, 65535], ["ip ospf dead-interval", 3, 1, 65535], ["switchport port-security maximum", 3, 1, 8192]];
+    ["auto-cost reference-bandwidth", 2, 1, 4294967], ["ip ospf cost", 3, 1, 65535], ["ip ospf priority", 3, 0, 255], ["ip ospf hello-interval", 3, 1, 65535], ["ip ospf dead-interval", 3, 1, 65535], ["switchport port-security maximum", 3, 1, 8192], ["exec-timeout", 1, 0, 35791]];
   function refused(d, mode, t) {
     const raw = String(d.rawLine || t.join(" ")), caret = k => { let at = 0, n = -1; raw.replace(/\S+/g, (w, i) => { if (++n === k) at = i; return w; }); return [" ".repeat(`${d.host}(${mode})#`.length + at) + "^", "% Invalid input detected at '^' marker.", ""]; };
     if (!/\b(remark|description|banner|hostname|password|secret|key|username)\b/i.test(raw)) { const k = t.findIndex(x => /^\d+\.\d+\.\d+\.\d+$/.test(x) && x.split(".").some(o => +o > 255)); if (k >= 0) return caret(k); }
@@ -1850,6 +1860,7 @@ const DEV = (() => {
       if (is("login")) { if (d.line === "vty") return vty("login", kw(u[1] || "", "local") ? null : "none"); d.conLogin = null; return []; }
       if (is("transport input")) return vty("transport", null); if (is("access-class")) return vty("acl", null);
       if (is("logging synchronous")) { d.logsync = false; return []; }
+      if (is("exec-timeout")) { if (d.line === "vty") return vty("idle", "0 0"); d.conIdle = "0 0"; return []; }   // no exec-timeout: never log out
     }
     if (/^config-(router|rtr)$/.test(mode)) { const o = mode === "config-rtr" ? d.ospf3 : d.rp === "eigrp" ? d.eigrp : d.ospf; if (!o) return null;
       if (is("router-id") || is("eigrp router-id")) { o.rid = null; return []; }
@@ -2092,6 +2103,8 @@ const DEV = (() => {
       const bits = (t.find((x, k) => kw(t[k - 1] || "", "modulus")) || null), was = d.ssh.key; d.ssh.key = true;
       return [`The name for the keys will be: ${d.host}.${d.domain}`, ...(bits ? [""] : ["Choose the size of the key modulus in the range of 360 to 4096 for your", "  General Purpose Keys. Choosing a key modulus greater than 512 may take", "  a few minutes.", "", "How many bits in the modulus [512]: 2048"]), `% The key modulus size is ${bits || 2048} bits`, `% Generating ${bits || 2048} bit RSA keys, keys will be non-exportable...`, "[OK] (elapsed time was 1 seconds)", "", ...(was ? [] : [`${now()}: %SSH-5-ENABLED: SSH 1.99 has been enabled`])];
     }
+    if (starts(t, "crypto key zeroize rsa")) { const was = d.ssh.key; d.ssh.key = false; if (!was) return ["% No Signature RSA Keys found in configuration."];
+      return ["% All keys will be removed.", "% All router certs issued using these keys will also be removed.", "Do you really want to remove these keys? [yes/no]: yes", `${now()}: %SSH-5-DISABLED: SSH ${d.ssh.ver === 2 ? "2.0" : "1.99"} has been disabled`]; }
     if (starts(t, "ip ssh version")) { d.ssh.ver = +t[3]; d.sshSet = true; return []; }
     // enable secret: hashed; IOS 15.2(4)M makes an MD5 (type 5) hash unless an algorithm is named (scrypt 9, sha256 8)
     if (starts(t, "enable secret") || starts(t, "enable algorithm-type")) { const a = t.find((x, k) => kw(t[k - 1] || "", "algorithm-type")) || "";
@@ -2114,6 +2127,7 @@ const DEV = (() => {
     if (match(t, "login local") && mode === "config-line") { if (d.line === "vty") vtySet("login", "local"); else d.conLogin = "local"; return []; }
     if (starts(t, "transport input") && mode === "config-line") { vtySet("transport", t[2]); return []; }
     if (starts(t, "access-class") && mode === "config-line") { vtySet("acl", t[1]); return []; }
+    if (starts(t, "exec-timeout") && mode === "config-line") { const v = `${+t[1]} ${+(t[2] || 0)}`, kept = v === "10 0" ? null : v; if (d.line === "vty") vtySet("idle", kept); else d.conIdle = kept; return []; }
     if (starts(t, "logging synchronous")) { d.logsync = true; return []; }
     if (starts(t, "aaa new-model")) { d.aaa = d.aaa || { lines: [], servers: [] }; return []; }
     // storm control: a rising (and optional falling) level in percent of the bandwidth, per traffic type; action trap or shutdown
@@ -2207,7 +2221,7 @@ const DEV = (() => {
     if (starts(t, "router eigrp")) { d.rp = "eigrp"; if (!d.eigrp || d.eigrp.seed) d.eigrp = { as: +t[2], nets: [], passive: [] }; return []; }
     if (starts(t, "network") && mode === "config-router" && isIp(t[1])) {
       if (d.rp === "eigrp" && d.eigrp) { const before = eigrpNbrs(d).length; d.eigrp.nets.push({ net: t[1], wc: isIp(t[2]) ? t[2] : classfulWc(t[1]) });
-        if (!before && eigrpNbrs(d).length) { d.routes.push({ code: "D", net: "172.16.2.0", p: 24, ad: 90, metric: 3072, via: d.peerIp || `10.0.12.${d.peer}`, out: "GigabitEthernet0/0", proto: "eigrp" }); const x = eigrpNbrs(d)[0]; return [`${now()}: %DUAL-5-NBRCHANGE: EIGRP-IPv4 ${d.eigrp.as}: Neighbor ${x.ip} (${x.n}) is up: new adjacency`]; }
+        if (!before && eigrpNbrs(d).length) { d.routes.push({ code: "D", net: "172.16.2.0", p: 24, ad: 90, metric: 3072, via: peerIpOf(d), out: "GigabitEthernet0/0", proto: "eigrp" }); const x = eigrpNbrs(d)[0]; return [`${now()}: %DUAL-5-NBRCHANGE: EIGRP-IPv4 ${d.eigrp.as}: Neighbor ${x.ip} (${x.n}) is up: new adjacency`]; }
         return []; }
       if (d.rp === "rip" || (!d.rp && !t[4])) return [];   // not an OSPF network line
       const before = ospfNbrs(d).map(x => x.n); d.ospf.on = true; d.ospf.nets.push({ net: t[1], wc: t[2], area: t[4] || "0" });

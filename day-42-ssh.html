@@ -219,45 +219,47 @@ SW1#show ip interface brief
 <span class="tl">GigabitEthernet0/2     unassigned      YES unset  down                  down</span>
 <span class="tl">Vlan1                  192.168.1.2     YES manual up                    up</span></pre><p class="devex-n">A Layer 2 switch is managed through an SVI (interface vlan 1). Without ip default-gateway it answers only its own subnet: replies to other subnets have nowhere to go. Where the values come from: 192.168.1.2/24 (mask 255.255.255.0) is a free address in R1's LAN, 192.168.1.0/24, given to the switch; 192.168.1.1 is R1, the LAN's router, so it is the switch's default gateway.</p></details></section><!--/path-->
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>ip domain name lab.local</code></td><td>needed before the RSA key</td></tr><tr><td><code>crypto key generate rsa modulus 2048</code></td><td>creates keys and enables SSH</td></tr><tr><td><code>ip ssh version 2</code></td><td>SSHv2 only</td></tr><tr><td><code>username admin secret PASS</code></td><td>local account</td></tr><tr><td><code>line vty 0 15</code></td><td>remote access lines</td></tr><tr><td><code>login local</code></td><td>use local usernames</td></tr><tr><td><code>transport input ssh</code></td><td>SSH only</td></tr><tr><td><code>access-class 1 in</code></td><td>ACL on vty lines</td></tr><tr><td><code>exec-timeout 5 0</code></td><td>idle timeout 5 minutes</td></tr><tr><td><code>ip default-gateway 10.0.99.1</code></td><td>gateway for a Layer 2 switch</td></tr><tr><td><code>show ip ssh</code></td><td>SSH status and version</td></tr><tr><td><code>show ssh</code></td><td>active SSH sessions</td></tr></tbody></table></section>
-<section class="lab" id="lab"><h2><span class="num">Lab</span> Secure remote management for a switch</h2>
-    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 30 minutes</span><span>CLI Lab app: lab d42</span><!--path--><a class="cllink" href="cli-lab/?lab=d42">Open in the CLI lab →</a><!--/path--></div>
-    <p class="goal">Give a switch a management address, enable SSHv2 only, restrict it to the admin subnet and prove Telnet is refused.</p>
-    <figure class="topo"><svg viewBox="0 43 501 88" style="max-width:501px" role="img" aria-label="Admin PC in VLAN 10, switch managed in VLAN 99"><line x1="60" y1="75" x2="240" y2="75" class="t-link"/><line x1="240" y1="75" x2="440" y2="75" class="t-link"/><rect x="44" y="60" width="32" height="22" rx="2" class="i-pc"/><path d="M51 88h18M60 82v6" class="i-dark"/><circle cx="240" cy="75" r="20" class="i-router"/><path d="M229 71h22M246 66l5 5-5 5M251 79h-22M234 74l-5 5 5 5" class="i-line"/><rect x="416" y="61" width="48" height="28" rx="4" class="i-switch"/><path d="M426 70h28M449 66l5 4-5 4M454 80h-28M431 76l-5 4 5 4" class="i-line"/><text x="194" y="70" class="t-port">G0/0</text><text x="286" y="70" class="t-port">G0/1</text><text x="394" y="70" class="t-port">F0/24</text><text x="60" y="109" class="t-name">Admin</text><text x="60" y="123" class="t-sub">10.0.10.10</text><text x="240" y="109" class="t-name">R1</text><text x="240" y="123" class="t-sub">.10.1 / .99.1</text><text x="440" y="109" class="t-name">SW1</text><text x="440" y="123" class="t-sub">SVI 99 10.0.99.5</text></svg><figcaption>Admin PC in VLAN 10, switch managed in VLAN 99</figcaption></figure>
-    <div class="setup"><p>R1 G0/0 is 10.0.10.1/24, G0/1 is 10.0.99.1/24. SW1 F0/24 is an access port in VLAN 99.</p></div>
-    <ol class="tasks"><li class="task"><div class="tq">Give SW1 a management IP and default gateway.</div>
+<section class="lab" id="lab"><h2><span class="num">Lab</span> SSH to a branch router and switch, for the Ops subnet only</h2>
+    <div class="labmeta"><span>Packet Tracer or the CLI Lab app</span><span>About 40 minutes</span><span>CLI Lab app: lab d42</span><!--path--><a class="cllink" href="cli-lab/?lab=d42">Open in the CLI lab →</a><!--/path--></div>
+    <p class="goal">Make a switch and a router reachable by SSH alone, let in only the Ops subnet, and prove both halves: who gets in and who does not.</p>
+    <figure class="topo"><svg viewBox="-20 26 510 230" style="max-width:510px" role="img" aria-label="The Ops PC and ASW1 are in VLAN 30; the Guest PC is on R1's other network"><line x1="60" y1="60" x2="210" y2="60" class="t-link"/><line x1="210" y1="60" x2="410" y2="60" class="t-link"/><line x1="410" y1="60" x2="210" y2="190" class="t-link"/><rect x="44" y="45" width="32" height="22" rx="2" class="i-pc"/><path d="M51 73h18M60 67v6" class="i-dark"/><rect x="186" y="46" width="48" height="28" rx="4" class="i-switch"/><path d="M196 55h28M219 51l5 4-5 4M224 65h-28M201 61l-5 4 5 4" class="i-line"/><circle cx="410" cy="60" r="20" class="i-router"/><path d="M399 56h22M416 51l5 5-5 5M421 64h-22M404 59l-5 5 5 5" class="i-line"/><rect x="194" y="175" width="32" height="22" rx="2" class="i-pc"/><path d="M201 203h18M210 197v6" class="i-dark"/><text x="166" y="53" class="t-port">F0/1</text><text x="254" y="75" class="t-port">G0/1</text><text x="355" y="53" class="t-port">G0/0 .1</text><text x="310" y="35" class="t-note">172.16.30.0/24</text><text x="333" y="114" class="t-port">G0/1 .1</text><text x="318" y="153" class="t-note">172.16.60.0/24</text><text x="60" y="90" class="t-name">Ops PC</text><text x="60" y="104" class="t-sub">172.16.30.25</text><text x="210" y="90" class="t-name">ASW1</text><text x="210" y="104" class="t-sub">VLAN 30 172.16.30.2</text><text x="410" y="94" class="t-name">R1</text><text x="210" y="220" class="t-name">Guest PC</text><text x="210" y="234" class="t-sub">172.16.60.25</text></svg><figcaption>The Ops PC and ASW1 are in VLAN 30; the Guest PC is on R1's other network</figcaption></figure>
+    <div class="setup"><p>R1 G0/0 is 172.16.30.1/24 and G0/1 is 172.16.60.1/24, both up. Each PC uses R1's address on its own network as its gateway. On ASW1, F0/1 and G0/1 are access ports in VLAN 30.</p></div>
+    <ol class="tasks" data-set="2"><li class="task"><div class="tq">Give ASW1 a management address in VLAN 30 and a default gateway. The Ops PC is in the same subnet, so what is the gateway for?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>vlan 99
-interface f0/24
+    <details class="sol"><summary>Show the answer</summary><div><pre>vlan 30
+interface range f0/1, g0/1
  switchport mode access
- switchport access vlan 99
-interface vlan 99
- ip address 10.0.99.5 255.255.255.0
+ switchport access vlan 30
+interface vlan 30
+ ip address 172.16.30.2 255.255.255.0
  no shutdown
-ip default-gateway 10.0.99.1</pre></div></details>
-    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Try <code>crypto key generate rsa</code> before setting a domain name. What does IOS say?</div>
+ip default-gateway 172.16.30.1</pre><p>ASW1 needs the gateway only to answer hosts in other subnets, such as the Guest PC. Without it the Ops PC still gets in, which hides the mistake.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Set up SSH version 2 on ASW1 with domain <code>branch.example</code>, a 2048 bit key and user <code>ops</code>. Name the things IOS needs before it can make the key. Then say why you also need <code>enable secret</code>.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><p>It refuses: you need a hostname (not the default) and a domain name first.</p></div></details>
-    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Finish the SSH configuration with user admin and a 2048 bit key, SSHv2 only, Telnet blocked.</div>
-    
-    <details class="sol"><summary>Show the answer</summary><div><pre>hostname SW1
-ip domain name lab.local
+    <details class="sol"><summary>Show the answer</summary><div><pre>hostname ASW1
+ip domain name branch.example
 crypto key generate rsa modulus 2048
 ip ssh version 2
-username admin secret StrongPass1
+username ops secret Ops-Login-42
+enable secret Br4nch-Enable
 line vty 0 15
  login local
- transport input ssh</pre></div></details>
-    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">From the Admin PC run <code>ssh -l admin 10.0.99.5</code>, then <code>telnet 10.0.99.5</code>.</div>
+ transport input ssh</pre><p>The key takes its name from the hostname and the domain name, so both come first. An SSH login starts in user EXEC (ASW1&gt;), and IOS does not let a remote session use enable when no enable secret or password is set.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Do the same on R1. From the Ops PC try <code>ssh -l ops 172.16.30.2</code>, <code>ssh -l ops 172.16.30.1</code> and <code>telnet 172.16.30.1</code>.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><p>SSH logs in. Telnet is refused.</p></div></details>
-    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Allow logins only from 10.0.10.0/24 and set a 5 minute idle timeout.</div>
+    <details class="sol"><summary>Show the answer</summary><div><p>Both SSH logins work and Telnet fails: transport input ssh means the VTY lines accept SSH and nothing else.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Let only the Ops subnet in, on both devices, with a named ACL, and log out idle sessions after 3 minutes. Test from both PCs. On R1, why is it not enough to think about 172.16.30.1?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>access-list 1 permit 10.0.10.0 0.0.0.255
+    <details class="sol"><summary>Show the answer</summary><div><pre>ip access-list standard MGMT
+ permit 172.16.30.0 0.0.0.255
 line vty 0 15
- access-class 1 in
- exec-timeout 5 0</pre></div></details>
-    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol><!--path--><details class="verify"><summary>Verify it: what to check when you are done</summary><ul class="vlist"><li><code class="vcmd">SW1# show ip interface brief</code><p>Vlan99 10.0.99.5 up/up.</p></li><li><code class="vcmd">SW1# show ip ssh</code><p>SSH Enabled - version 2.0.</p></li><li><code class="vcmd">SW1# show running-config | section line vty</code><p>access-class 1 in, exec-timeout 5 0, login local and transport input ssh on line vty 0 15.</p></li><li><code class="vcmd">Admin PC C:\&gt; telnet 10.0.99.5</code><p>Refused, while ssh -l admin 10.0.99.5 logs in.</p></li></ul><p class="foot">Run each check on the device named. If Packet Tracer rejects a command, practise that line in the <a href="cli-lab/?lab=d42">CLI lab</a>.</p></details><!--/path-->
-    <h3>Check that it worked</h3><div><p>show ip ssh shows "SSH Enabled - version 2.0" and the Admin PC can log in with SSH only.</p></div>
+ access-class MGMT in
+ exec-timeout 3 0</pre><p>The Ops PC still gets in and the Guest PC is refused. R1 answers SSH on every address it has, so the Guest PC could also try 172.16.60.1. access-class covers both: it checks where the session comes from, not which of R1's addresses it asks for.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">From ASW1's console, run <code>crypto key zeroize rsa</code> and answer yes. Predict what the Ops PC sees, find the command that shows why, and repair it.</div>
+    
+    <details class="sol"><summary>Show the answer</summary><div><p>New SSH logins fail: without an RSA key IOS turns the SSH server off. <code>show ip ssh</code> says SSH Disabled. Telnet does not help, as the lines accept only SSH, so the console is the way in. Repair it with <code>crypto key generate rsa modulus 2048</code>; the users, ACL and lines are still there.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol><!--path--><details class="verify"><summary>Verify it: what to check when you are done</summary><ul class="vlist"><li><code class="vcmd">ASW1# show ip interface brief</code><p>Vlan30 172.16.30.2 up/up.</p></li><li><code class="vcmd">ASW1# show ip ssh</code><p>SSH Enabled - version 2.0. Check R1 as well.</p></li><li><code class="vcmd">ASW1# show running-config | section line vty</code><p>access-class MGMT in, exec-timeout 3 0, login local and transport input ssh on every VTY line.</p></li><li><code class="vcmd">Ops PC C:\&gt; ssh -l ops 172.16.30.1</code><p>Asks for the password and logs in to R1&gt;, while telnet 172.16.30.1 is refused.</p></li><li><code class="vcmd">Guest PC C:\&gt; ssh -l ops 172.16.60.1</code><p>Refused, although the address is on the PC's own network.</p></li></ul><p class="foot">Run each check on the device named. If Packet Tracer rejects a command, practise that line in the <a href="cli-lab/?lab=d42">CLI lab</a>.</p></details><!--/path-->
+    <h3>Check that it worked</h3><div><p>The Ops PC reaches ASW1 and R1 by SSH only, the Guest PC reaches neither, and show ip ssh says SSH Enabled - version 2.0 on both.</p></div>
     
   </section>
 <section class="quiz" id="check"><h2><span class="num">Check</span> Knowledge check</h2>
@@ -316,11 +318,11 @@ line vty 0 15
   if (!day) return;
 
   // lab task checkboxes
-  var tasks = store.get('lab.' + day) || {};
+  var set = document.querySelector('ol.tasks[data-set]'), labKey = 'lab.' + day + (set ? '.' + set.getAttribute('data-set') : ''), tasks = store.get(labKey) || {};   // a rewritten lab starts with no ticks
   document.querySelectorAll('input[data-task]').forEach(function (cb) {
     var i = cb.getAttribute('data-task'), li = cb.closest('.task');
     cb.checked = !!tasks[i]; li.classList.toggle('isdone', cb.checked);
-    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set('lab.' + day, tasks); });
+    cb.addEventListener('change', function () { tasks[i] = cb.checked; li.classList.toggle('isdone', cb.checked); store.set(labKey, tasks); });
   });
 
   // knowledge check

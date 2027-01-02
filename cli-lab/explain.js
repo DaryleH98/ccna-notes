@@ -100,6 +100,7 @@ const CFG_RULES = [
   ["if", /^switchport port-security maximum (\d+)/, "Up to $1 MAC addresses may use this port", 49],
   ["if", /^switchport port-security violation (\S+)/, "On a violation: $1", 49],
   ["if", /^switchport port-security mac-address sticky/, "Learned MAC addresses are saved into the running config", 49],
+  ["if", /^no ip ospf dead-interval/, "The dead timer is back at its default: 4 times the hello, 40 seconds on Ethernet", 28],
   ["if", /^no switchport/, "A routed (layer 3) port", 18],
   ["if", /^encapsulation dot1q (\d+) native/i, "This subinterface handles VLAN $1 as the native VLAN: its frames go untagged on the trunk", 18],
   ["if", /^encapsulation dot1q (\d+)/i, "This subinterface handles VLAN $1 (frames tagged with VLAN $1)", 17],

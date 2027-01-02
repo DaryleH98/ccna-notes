@@ -14,7 +14,7 @@ const VERIFY = require("./verify-src.js");
 {
   const { load, CLI } = require("../tests/lib/load"), sim = load("cli-lab", [...CLI, "devsim.js"]), bad = [];
   for (const [d, checks] of Object.entries(VERIFY)) for (const [dev, cmd] of checks) {
-    if (/^(PC|Admin)/i.test(dev)) continue;
+    if (/^(PC|Admin|Ops|Guest)/i.test(dev)) continue;
     // an interface the lab creates (a subinterface, a tunnel) exists by the time you verify: create it first, quietly
     const made = (cmd.match(/\b(g\d\/\d\.\d+|tunnel \d+)\b/i) || [])[1], pre = made ? [["config", "interface " + made], ...(/\./.test(made) ? [["config-subif", "encapsulation dot1q " + made.split(".")[1]]] : [])] : [];
     const out = sim.run(`(() => { const p = ${JSON.stringify(dev + "#")}, h = ${JSON.stringify(dev)}; const x = DEV.create(p, [${JSON.stringify(cmd)}], [p]);
@@ -26,7 +26,7 @@ const VERIFY = require("./verify-src.js");
   if (bad.length) throw new Error("verify sheets:\n  " + bad.join("\n  "));
 }
 const verifyHTML = d => VERIFY[d] ? M(`<details class="verify"><summary>Verify it: what to check when you are done</summary><ul class="vlist">${VERIFY[d].map(([dev, cmd, see]) =>
-  `<li><code class="vcmd">${esc(/^(PC|Admin)/i.test(dev) ? dev + " C:\\> " : dev + "# ")}${esc(cmd)}</code><p>${esc(see)}</p></li>`).join("")}</ul>` +
+  `<li><code class="vcmd">${esc(/^(PC|Admin|Ops|Guest)/i.test(dev) ? dev + " C:\\> " : dev + "# ")}${esc(cmd)}</code><p>${esc(see)}</p></li>`).join("")}</ul>` +
   `<p class="foot">Run each check on the device named. If Packet Tracer rejects a command, practise that line in the <a href="cli-lab/?lab=d${d}">CLI lab</a>.</p></details>`) : "";
 const { load } = require("../tests/lib/load");
 const DAYS = load("anki", ["core.js"]).get("DAYS");

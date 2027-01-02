@@ -48,7 +48,7 @@ const IOS_HELP = {
   "ipv6 route": "Add an IPv6 static route", "ipv6 router": "Start an IPv6 routing protocol", "ipv6 unicast-routing": "Turn on IPv6 routing",
   "line con": "Console line", "line console": "Console line", "line vty": "Virtual terminal lines (Telnet and SSH)", "lldp run": "Turn on LLDP for the whole device",
   "logging buffered": "Keep messages in RAM", "logging facility": "Syslog facility", "logging host": "Send messages to a syslog server",
-  "logging synchronous": "Stop messages breaking up what you type", "logging trap": "Lowest severity sent to the syslog server", "login local": "Check the local user accounts",
+  "exec-timeout": "Log out an idle session: minutes, then seconds", "logging synchronous": "Stop messages breaking up what you type", "logging trap": "Lowest severity sent to the syslog server", "login local": "Check the local user accounts",
   "match dscp": "Match a DSCP marking", "mls qos": "Turn on QoS on the switch", "no auto-summary": "Do not summarize at classful boundaries",
   "no cdp": "Turn CDP off", "no ip": "Remove an IP command", "no shutdown": "Turn this interface on", "no switchport": "Make this a routed (layer 3) port",
   "ntp authenticate": "Only trust authenticated NTP servers", "ntp authentication-key": "Define an NTP key", "ntp master": "Act as an NTP server with its own clock",
