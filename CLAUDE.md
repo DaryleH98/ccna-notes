@@ -117,6 +117,9 @@ history (before January 2, 2027).
   them (`table.byos`). notes-ac.js turns a wide table into a card per row.
 - A table and its notes stay in one column: WebKit split one in two. Guard: anki-looks.test.js, every row name in the first column.
 - exam.html and the day pages' styles are generated: edit tools/study-path.js, then look for the fix in the built page.
+- **Do each lab from devices fresh out of the box, in order.** Day 2 waited for green links on router ports nobody had turned on, and named 100 m
+  for 10GBASE-T without the cable it needs (Cat 6a). A lab step added later takes the next free data-task number, so saved ticks stay with
+  their steps. Guard: tests/unit/cable-facts.test.js.
 
 ### CLI lab: the simulator teaches, so wrong output teaches wrong facts
 - Output is worked out from the configuration, never a stand in that looks right in one case. Probe a feature on both ends of a link, in the
