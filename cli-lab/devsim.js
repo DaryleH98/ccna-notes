@@ -352,7 +352,7 @@ const DEV = (() => {
     const via = nb.ifs["GigabitEthernet0/0"].ip, myCost = ospfCost(d, "GigabitEthernet0/0", d.ifs["GigabitEthernet0/0"]), out = [];
     for (const x of ospfIfs(nb)) {
       if (x.n === "GigabitEthernet0/0" || !lineUp(nb, x.n)) continue;
-      const lo = /^Loopback/.test(x.n), p = lo ? 32 : m2p(x.i.mask);
+      const lo = ospfType(x.n, x.i) === "LOOPBACK", p = lo ? 32 : m2p(x.i.mask);
       out.push({ code: "O", net: lo ? x.i.ip : netOf(x.i.ip, x.i.mask), p, ad: 110, metric: myCost + ospfCost(nb, x.n, x.i), via, out: "GigabitEthernet0/0", proto: "ospf" });
     }
     out.push({ code: "O", net: nb.n === 1 ? "10.1.1.0" : "10.2.2.0", p: 24, ad: 110, metric: myCost + 1, via, out: "GigabitEthernet0/0", proto: "ospf" });
@@ -379,7 +379,7 @@ const DEV = (() => {
   const nbrFacing = (d, n) => n === "GigabitEthernet0/0" || /^Tunnel/.test(n);
   // a serial link (HDLC) and a tunnel are point to point by default, Ethernet is broadcast; ip ospf network overrides it
   const netDefault = n => /^(Serial|Tunnel)/.test(n || "") ? "point-to-point" : "broadcast";
-  const ospfType = (n, i) => /^Loopback/.test(n) ? "LOOPBACK" : (i.ospfNet || netDefault(n)) === "point-to-point" ? "POINT_TO_POINT" : "BROADCAST";
+  const ospfType = (n, i) => /^Loopback/.test(n) && i.ospfNet !== "point-to-point" ? "LOOPBACK" : (i.ospfNet || netDefault(n)) === "point-to-point" ? "POINT_TO_POINT" : "BROADCAST";
   const ospfCost = (d, n, i) => i.ospfCost || (/^Loopback/.test(n) ? 1 : Math.max(1, Math.floor(d.ospf.ref * 1000 / bwOf(n))));
   const timersOf = i => ({ hello: (i && i.hello) || 10, dead: (i && i.dead) || ((i && i.hello) || 10) * 4 });
   function peerTimers(d, n) {

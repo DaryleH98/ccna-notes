@@ -40,3 +40,16 @@ test("deleting the RSA key turns SSH off, and a new key turns it on again", () =
   const C = "SW1(config)#", o = play([[C, "crypto key generate rsa modulus 2048"], [C, "ip ssh version 2"], [C, "crypto key zeroize rsa"], [C, "do show ip ssh"], [C, "crypto key zeroize rsa"], [C, "crypto key generate rsa modulus 2048"], [C, "do show ip ssh"]]).map(x => x[1]);
   assert.match(o[2], /%SSH-5-DISABLED/); assert.match(o[3], /^SSH Disabled/); assert.match(o[4], /No Signature RSA Keys/); assert.match(o[6], /^SSH Enabled - version 2\.0/);
 });
+
+test("Day 28: R1 learns R2's Loopback0 as a /32 host route, and as its real /24 once it is an OSPF point to point network", () => {
+  const o = play(labs.find(l => l.day === 28).s), routes = o.filter(x => /show ip route 172\.20\.40\.1/.test(x[0])).map(x => x[1]);
+  assert.equal(routes.length, 2); assert.match(routes[0], /Routing entry for 172\.20\.40\.1\/32\n.*ospf 1/); assert.match(routes[1], /Routing entry for 172\.20\.40\.0\/24\n.*ospf 1/);
+  const L = "R2(config-if)#", lo = [["R2(config)#", "router ospf 1"], ["R2(config)#", "interface loopback0"], [L, "ip address 172.20.40.1 255.255.255.0"], [L, "ip ospf 1 area 0"]], show = [L, "do show ip ospf interface loopback0"];
+  assert.match(play([...lo, show]).at(-1)[1], /Network Type LOOPBACK[\s\S]*treated as a stub Host/);
+  const p2p = play([...lo, [L, "ip ospf network point-to-point"], show]).at(-1)[1]; assert.match(p2p, /Network Type POINT_TO_POINT/); assert.doesNotMatch(p2p, /stub Host/);
+});
+
+test("Day 42: the running config shows who has level 15 and who has the default", () => {
+  const o = play(labs.find(l => l.day === 42).s).find(x => /show running-config/.test(x[0]))[1];
+  assert.match(o, /^username ops secret /m); assert.match(o, /^username netadmin privilege 15 secret /m);
+});
