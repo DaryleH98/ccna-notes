@@ -266,7 +266,7 @@ interface range f0/3 , f0/24
     <details class="sol"><summary>Show the answer</summary><div><p>PC1 reaches PC2 (same VLAN). PC1 cannot reach PC3 yet: different VLAN and no router.</p></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Configure R1 G0/0 as 192.168.10.1/24 and G0/1 as 192.168.20.1/24. Ping PC3 from PC1 again.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/0
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">interface g0/0
  ip address 192.168.10.1 255.255.255.0
  no shutdown
 interface g0/1

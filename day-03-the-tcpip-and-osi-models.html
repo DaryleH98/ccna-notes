@@ -156,11 +156,16 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 3 Network      ───  Internet
 2 Data Link    ┐
 1 Physical     ┘──  Link (Network Access)</pre></section><section><h2>Encapsulation</h2><p>When a host sends, data goes down the stack and each layer wraps it in its own header.</p>
-<pre>Application data:                              [ DATA ]
-Transport adds ports:                [TCP hdr][ DATA ]            = segment
-Network adds IP addresses:   [IP hdr][TCP hdr][ DATA ]            = packet
-Data Link adds MACs + trailer: [Eth hdr][IP hdr][TCP hdr][ DATA ][FCS]  = frame
-Physical sends it as bits:  10110100...</pre>
+<pre>Application data
+  [ DATA ]
+Transport adds ports = segment
+  [TCP hdr][ DATA ]
+Network adds IP addresses = packet
+  [IP hdr][TCP hdr][ DATA ]
+Data Link adds MACs + trailer = frame
+  [Eth hdr][IP hdr][TCP hdr][ DATA ][FCS]
+Physical sends it as bits
+  10110100...</pre>
 <p>The receiver de-encapsulates: each layer reads its own header, removes it and passes the rest up. Layer 2 is the only layer that adds a trailer (the FCS, used to detect damaged frames).</p>
 <p>Two more terms: adjacent-layer interaction is a layer serving the one above it on the same host (TCP serving HTTP). Same-layer interaction is a layer talking to the same layer on the other host (the receiving TCP reads the sending TCP's header).</p></section><section><h2>Which device works at which layer</h2><table><tbody><tr><td>Hub, cable, repeater</td><td>Layer 1</td></tr><tr><td>Switch, bridge, NIC MAC</td><td>Layer 2</td></tr><tr><td>Router, Layer 3 switch</td><td>Layer 3</td></tr><tr><td>Firewall (traditional)</td><td>Layers 3 and 4, NGFW up to 7</td></tr></tbody></table></section></main>
 <section class="exam" id="exam"><h2>Exam focus</h2><!--path--><p class="v2note">These were this day's points on the v1.1 exam. v2.0 dropped the topic: read them as background (see the box at the top for the one or two things to keep).</p><!--/path--><ul><li>Know all seven layers in order and the PDU at 4, 3 and 2: segment, packet, frame.</li><li>Layer 2 adds a header and a trailer (FCS). Every other layer adds only a header.</li><li>Switches are Layer 2 devices (MAC addresses). Routers are Layer 3 devices (IP addresses).</li><li>TCP and UDP are Layer 4. IP is Layer 3. Ethernet is Layer 2. HTTP, DNS, DHCP, SSH are application layer.</li><li>Same-layer interaction means peers at the same layer on different hosts. Adjacent-layer interaction means neighbors on the same host.</li></ul></section>

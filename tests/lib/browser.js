@@ -21,6 +21,9 @@ const B = BROWSERS[NAME];
 async function setup() {
   const server = await start();
   const browser = await pw[B.type].launch({ ...B.launch, ...(B.type === "chromium" ? { args: ["--ignore-certificate-errors"] } : {}) });
+  // every page a test opens accepts the test server's own certificate: a test that opened its page without this passed in
+  // Chromium (told so at launch) and failed in WebKit on GitHub
+  const newContext = browser.newContext.bind(browser); browser.newContext = o => newContext({ ignoreHTTPSErrors: true, ...o });
   const problems = [];
   // COVERAGE=<dir> (Chromium only): every page records which of the app's code ran, written as V8 coverage on close
   const COV = B.type === "chromium" && process.env.COVERAGE, covPages = new Set();

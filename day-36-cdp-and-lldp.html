@@ -211,7 +211,7 @@ Capability Codes: R - Router, T - Trans Bridge, B - Source Route Bridge
 ! or: show cdp entry R1</pre></div></details>
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Disable CDP everywhere and enable LLDP on all devices. How long until <code>show lldp neighbors</code> is populated?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>no cdp run
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">no cdp run
 lldp run
 ! up to about 30 seconds (plus the 2 s reinitialisation delay)</pre></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">On R1 G0/0 (toward the ISP) stop LLDP in both directions.</div>

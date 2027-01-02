@@ -141,8 +141,9 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <main id="notes"><section><h2>Why trunks</h2><p>With access ports, two switches sharing 20 VLANs would need 20 cables. A trunk carries all of them on one link. Each frame crossing the trunk gets a tag so the far switch knows which VLAN it belongs to, then removes the tag and delivers the frame only to ports in that VLAN.</p>
 <div class="think"><p>One highway carries cars from several companies, each with its logo on the door (the tag). At the end, each car takes its company's exit. The native VLAN is the one company whose cars have no logo.</p></div></section><section><h2>The 802.1Q tag</h2><pre>| Dest MAC | Src MAC | 802.1Q tag (4 bytes) | Type | Data | FCS |
                       TPID 0x8100 | PCP 3 bits | DEI 1 bit | VLAN ID 12 bits</pre>
-<ul><li>12 bit VLAN ID: 4096 values, 0 and 4095 reserved, so VLANs 1 to 4094.</li><li>PCP carries the Layer 2 QoS priority (CoS, Day 47).</li><li>ISL was Cisco's old trunking protocol. It is obsolete; 802.1Q is the standard.</li></ul></section><section><h2>Configuring a trunk</h2><pre>SW1(config)# interface g0/1
-SW1(config-if)# switchport trunk encapsulation dot1q   ! only on switches that also support ISL
+<ul><li>12 bit VLAN ID: 4096 values, 0 and 4095 reserved, so VLANs 1 to 4094.</li><li>PCP carries the Layer 2 QoS priority (CoS, Day 47).</li><li>ISL was Cisco's old trunking protocol. It is obsolete; 802.1Q is the standard.</li></ul></section><section><h2>Configuring a trunk</h2><pre class="wl">SW1(config)# interface g0/1
+! only on switches that also support ISL
+SW1(config-if)# switchport trunk encapsulation dot1q
 SW1(config-if)# switchport mode trunk
 SW1(config-if)# switchport trunk allowed vlan 10,20
 SW1(config-if)# switchport trunk native vlan 99</pre>
@@ -303,7 +304,7 @@ interface f0/2
  switchport access vlan 20</pre></div></details>
     <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Make SW1 G0/1 and SW2 G0/1 a trunk allowing only VLANs 10 and 20. Ping PC3 from PC1.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/1
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">interface g0/1
  switchport mode trunk
  switchport trunk allowed vlan 10,20
 ! PC1 reaches PC3: same VLAN across the trunk</pre></div></details>

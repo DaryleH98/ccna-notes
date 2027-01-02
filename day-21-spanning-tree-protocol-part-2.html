@@ -139,9 +139,12 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <main id="notes"><section><h2>Port states and timers (802.1D)</h2><table><thead><tr><th>State</th><th>Sends data?</th><th>Learns MACs?</th><th>Time</th></tr></thead><tbody>
 <tr><td>Blocking</td><td>no</td><td>no</td><td>up to max age, 20 s</td></tr><tr><td>Listening</td><td>no</td><td>no</td><td>forward delay, 15 s</td></tr>
 <tr><td>Learning</td><td>no</td><td>yes</td><td>forward delay, 15 s</td></tr><tr><td>Forwarding</td><td>yes</td><td>yes</td><td></td></tr></tbody></table>
-<p>Timers come from the root: hello 2 s, forward delay 15 s, max age 20 s. Worst case from blocking to forwarding is 20 + 15 + 15 = 50 seconds. A newly connected port takes 30 seconds (listening + learning).</p></section><section><h2>Choosing the root</h2><pre>SW1(config)# spanning-tree vlan 10 root primary     ! priority 24576, or lower if needed
-SW2(config)# spanning-tree vlan 10 root secondary   ! priority 28672
-SW1(config)# spanning-tree vlan 20 priority 4096    ! set by hand, multiple of 4096</pre>
+<p>Timers come from the root: hello 2 s, forward delay 15 s, max age 20 s. Worst case from blocking to forwarding is 20 + 15 + 15 = 50 seconds. A newly connected port takes 30 seconds (listening + learning).</p></section><section><h2>Choosing the root</h2><pre class="wl">! priority 24576, or lower if needed
+SW1(config)# spanning-tree vlan 10 root primary
+! priority 28672
+SW2(config)# spanning-tree vlan 10 root secondary
+! set by hand, multiple of 4096
+SW1(config)# spanning-tree vlan 20 priority 4096</pre>
 <p>Because PVST+ runs a tree per VLAN, you can make SW1 root for VLAN 10 and SW2 root for VLAN 20 so both uplinks carry traffic (load balancing).</p>
 <p>root primary and root secondary are macros that run once when you type them. They pick a priority from the current root and write a fixed number into the config. If another switch is later set to a lower priority, your switch will not react and loses the root role. Setting the priority by hand avoids this surprise.</p></section><section><h2>The protection features</h2><table><thead><tr><th>Feature</th><th>Where</th><th>What it does</th><th>Result</th></tr></thead><tbody>
 <tr><td>PortFast</td><td>ports to end devices</td><td>skips listening and learning</td><td>port forwards immediately</td></tr>
