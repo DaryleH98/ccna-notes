@@ -26,7 +26,7 @@ if (ST.rounds === undefined) ST.rounds = 1;         // learn new typed drills in
 ST.stage = ST.stage || {};
 const typedNow = it => it.kind === "recall" && !!it.typed && !!ST.typeCards;
 // drills where you type: with "Typing practice only" on, Study and Cram give only these
-const needsTyping = it => ["type", "build", "lab", "fault", "which"].includes(it.kind) || typedNow(it);
+const needsTyping = it => ["type", "build", "lab", "fault"].includes(it.kind) || typedNow(it);
 const S = id => ST.items[id];
 const pool = () => ITEMS.filter(it => ST.sel[it.day] && ST.kinds[it.kind] && topicOk(it, ST.topic) && (!ST.typeOnly || needsTyping(it)));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule

@@ -603,12 +603,12 @@ function abbrify(html) {
 // device output: a line whose columns are lined up with spaces stays whole (.tl); any other, such as a long log line, wraps (pre.wl)
 const wrapLines = (t, draw = esc) => String(t).split("\n").map((l, i) => /\S {2,}\S|-{4,}|^ {12,}\S/.test(l) ? `<span class="tl">${draw(l, i)}</span>` : draw(l, i)).join("\n");
 // one line of output with its marked parts in <mark>: marks is [{ i: line, a, b: from and to }]
-const markLine = marks => (l, i) => { let out = "", p = 0; for (const m of (marks || []).filter(m => m.i === i)) { out += esc(l.slice(p, m.a)) + `<mark>${esc(l.slice(m.a, m.b))}</mark>`; p = m.b; } return out + esc(l.slice(p)); };
+const markLine = marks => (l, i) => { let out = "", p = 0; for (const m of (marks || []).filter(m => m.i === i)) { out += esc(l.slice(p, m.a).padEnd(m.a - p)) + `<mark>${/\S/.test(l.slice(m.a, m.b)) ? esc(l.slice(m.a, m.b)) : "&nbsp;".repeat(m.b - m.a)}</mark>`; p = m.b; } return out + esc(l.slice(p)); };
 function exhibitHTML(text, cls, marks) {
   const t = String(text == null ? "" : text), pre = c => `<pre class="${c}${/[\u2500-\u257f]/.test(t) ? "" : " wl"}">${/[\u2500-\u257f]/.test(t) ? esc(t) : wrapLines(t, markLine(marks))}</pre>`;
   if (typeof IOSTABLES === "undefined" || /[\u2500-\u257f]/.test(t)) return pre(cls);
   const r = IOSTABLES.split(t.split("\n")); if (r.problems.length) return pre(cls);
-  const phone = r.blocks.map(b => b.table ? `<div class="dt">${b.rows.map((row, r) => `<div class="dr">${row.map((c, k) => c ? `<span class="dc${(marks || []).some(m => m.i === b.n[r] && m.a < (b.at[k + 1] ?? 1e9) && m.b > b.at[k]) ? " hit" : ""}"><i>${esc(b.table[k])}</i> ${esc(c)}</span>` : "").join("")}</div>`).join("")}</div>`
+  const phone = r.blocks.map(b => b.table ? `<div class="dt">${b.rows.map((row, r) => `<div class="dr">${row.map((c, k) => { const hit = (marks || []).some(m => m.i === b.n[r] && m.a < (b.at[k + 1] ?? 1e9) && m.b > b.at[k]); return c || hit ? `<span class="dc${hit ? " hit" : ""}"><i>${esc(b.table[k])}</i> ${c ? esc(c) : "(empty)"}</span>` : ""; }).join("")}</div>`).join("")}</div>`
     : `<div class="dl">${markLine(marks)(b.line, b.n) || "&nbsp;"}</div>`).join("");
   return `<div class="xh"><label class="x-sw"><input type="checkbox"> As printed on the device</label><div class="x-p">${phone}</div>${pre(cls + " x-t")}</div>`;
 }

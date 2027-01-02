@@ -760,7 +760,7 @@ const DEV = (() => {
     const v = vlan || 1, { r, rootPort, cost, ports } = stpPorts(d, v), me = prioOf(d, v) + v;
     return [`VLAN${String(v).padStart(4, "0")}`, `  Spanning tree enabled protocol ${d.stp.mode === "rapid-pvst" ? "rstp" : "ieee"}`,
       `  Root ID    Priority    ${r.prio + v}`, `             Address     ${r.mac}`, ...(r.me ? ["             This bridge is the root"] : [`             Cost        ${cost}`, `             Port        ${stpNum(d, rootPort)} (${rootPort})`]),
-      `             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec`, "", `  Bridge ID  Priority    ${me}  (priority ${me - v} sys-id-ext ${v})`, `             Address     ${bridgeMac(d)}`, "",
+      `             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec`, "", `  Bridge ID  Priority    ${me}  (priority ${me - v} sys-id-ext ${v})`, `             Address     ${bridgeMac(d)}`, `             Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec`, `             Aging Time  300 sec`, "",
       "Interface           Role Sts Cost      Prio.Nbr Type", "------------------- ---- --- --------- -------- --------------------------------",
       ...ports.map(p => `${pad(short(p.n), 20)}${pad(p.role, 5)}${p.sts.length > 3 ? p.sts : pad(p.sts, 4)}${pad(p.cost, 10)}${pad(p.id, 9)}P2p${p.edge ? " Edge" : ""}${p.inc ? " *ROOT_Inc" : ""}`)];
   }
@@ -768,10 +768,12 @@ const DEV = (() => {
     const t = Object.entries(d.ifs).filter(([n, i]) => (!only || n === only) && i.mode === "trunk" && !i.routed && i.up && i.proto && !i.chan).map(([n, i]) => [short(n), i]);
     if (!t.length) return [];
     const active = i => new Set([...allowedSet(i)].filter(v => d.vlans[v]));
+    // a VLAN that spanning tree blocks on a port is missing from that port's last line
+    const forwarding = (s, i) => new Set([...active(i)].filter(v => !stpPorts(d, v).ports.some(p => short(p.n) === s && p.sts !== "FWD")));
     return ["Port        Mode             Encapsulation  Status        Native vlan", ...t.map(([s, i]) => `${pad(s, 12)}${pad(i.admin === "trunk" ? "on" : i.admin === "dynamic desirable" ? "desirable" : i.admin === "dynamic auto" ? "auto" : "on", 17)}${pad("802.1q", 15)}${pad("trunking", 14)}${i.native || 1}`), "",
       "Port        Vlans allowed on trunk", ...t.map(([s, i]) => `${pad(s, 12)}${i.allowed ? vlanText(i.allowed) : "1-4094"}`), "",
       "Port        Vlans allowed and active in management domain", ...t.map(([s, i]) => `${pad(s, 12)}${vlanText(active(i))}`), "",
-      "Port        Vlans in spanning tree forwarding state and not pruned", ...t.map(([s, i]) => `${pad(s, 12)}${vlanText(active(i))}`)];
+      "Port        Vlans in spanning tree forwarding state and not pruned", ...t.map(([s, i]) => `${pad(s, 12)}${vlanText(forwarding(s, i))}`)];
   }
   // the best route for one address, as show ip route A.B.C.D prints it
   function routeFor(d, ip) {

@@ -55,6 +55,8 @@ test("on for progress saved before it existed; keys a to d; Browse and Today hol
   await go(p, "w17_trunkvlan"); await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press("c"); assert.match(await seen(p), /at SW2\?/);
   await type(p, "sh int trunk"); await p.evaluate(() => document.activeElement.blur()); const k = await p.evaluate(() => "abcd"[run.order.indexOf(1)]); await p.keyboard.press(k); assert.match(await seen(p), /Native VLAN/);
   for (const [width, height] of [[926, 428], [390, 844], [1897, 950], [1080, 1780]]) { await p.setViewportSize({ width, height }); assert.ok(await env.overflow(p) <= 0, width + " wide"); }
+  // Typing only leaves them out, since they open with a choice; their own filter still holds them
+  assert.deepEqual(await p.evaluate(() => { ST.typeOnly = true; const all = () => ITEMS.forEach(i => { ST.sel[i.day] = 1; }); const keep = { ...ST.sel }; all(); const off = pool().filter(i => i.kind === "which").length; ST.typeOnly = false; const on = pool().filter(i => i.kind === "which").length; ST.sel = keep; return [off, on]; }), [0, 21]);
   await p.click('[data-r="2"]'); await p.click("#m-today"); assert.match(await p.evaluate(() => document.querySelector("#stage").textContent), /SW1 or SW2[^]*show interfaces trunk/);
   await p.evaluate(() => { ST.sel[17] = 1; }); await p.click("#m-browse"); assert.match(await p.evaluate(() => document.querySelector("#stage").textContent), /Which command\? SW1 and SW2 connect/);
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);

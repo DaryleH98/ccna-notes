@@ -41,7 +41,7 @@ test("other commands that truly answer are right, and ones that do not are wrong
     w16_wrongvlan: ["SW1", ["sh vlan br", "sh vlan", "sh int status", "sh run int f0/2", "sh int f0/2 switchport"], ["sh run int f0/1", "sh int tr", "sh int f0/1 switchport"]],
     w18_svidown: ["SW1", ["sh vlan br", "sh vlan", "sh int status"], ["sh ip int br", "sh int vlan 30", "sh ip ro", "sh run int vlan 30"]],
     w18_norouting: ["SW1", ["sh ip ro", "sh run | inc routing"], ["sh ip int br", "sh vlan br", "sh run int f0/1"]],
-    w20_blocked: ["SW3", ["sh spanning-tree vlan 10", "sh span"], ["sh spanning-tree vlan 20", "sh int tr", "sh int status", "sh cdp nei"]],
+    w20_blocked: ["SW3", ["sh spanning-tree vlan 10", "sh span", "sh int tr", "sh int g0/1 trunk"], ["sh spanning-tree vlan 20", "sh int status", "sh cdp nei"]],
     w23_bundle: ["SW1", ["sh etherchannel sum", "sh int status", "sh int g0/2", "sh run int g0/2"], ["sh int g0/1", "sh int tr", "sh ip int br"]],
     w24_path: ["R1", ["sh ip ro 10.1.1.55", "sh ip ro", "sh ip ro static", "sh run | inc ip route"], ["sh ip int br", "sh ip ro 10.1.2.55", "sh ip proto"]],
     w11_mask: ["R1", ["sh ip ro static", "sh ip ro", "sh run | inc ip route", "sh ip ro 10.50.0.3"], ["sh ip ro 10.50.0.50", "sh ip int br", "sh ip proto"]],
@@ -77,6 +77,16 @@ test("show ip protocols answers the passive interface drill, which then reads sh
   const t = j.lines.join("\n"); assert.match(t, /Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5\n +No Hellos \(Passive interface\)/); assert.match(marked(j), /No Hellos/);
 });
 test("a command this lab cannot show costs no try", () => { assert.ok(judge("w17_trunkvlan", "SW1", ["show interfaces"])[0].free); });
+test("only the deciding cells are marked: the wrong VLAN and its port, the VLAN with its empty Ports cell", () => {
+  assert.equal(marked(judge("w16_wrongvlan", "SW1", ["show vlan brief"])[0]), "20 / Fa0/2");
+  const [j] = judge("w18_svidown", "SW1", ["show vlan brief"]), head = j.lines.find(l => /^VLAN/.test(l)); assert.equal(marked(j).trim(), "30 /"); assert.equal(j.marks[1].a, head.indexOf("Ports"));
+});
+test("the blocked port drill prints Rapid PVST+ and both halves of the bridge IDs, and the trunk output leaves the blocked VLAN out of its last line", () => {
+  const [s, t] = judge("w20_blocked", "SW3", ["show spanning-tree vlan 10", "show interfaces trunk"]), x = s.lines.join("\n");
+  assert.match(x, /enabled protocol rstp/); assert.match(x, /Bridge ID[^]*Hello Time   2 sec  Max Age 20 sec  Forward Delay 15 sec\n +Aging Time  300 sec\n\nInterface/); assert.ok(t.ok);
+  const k = JSON.parse(L.run(`JSON.stringify((() => { const d = WHICHLAB.start(WHICH.find(x => x.id === "w20_blocked")); return WHICHLAB.show(d, "SW3", "show interfaces trunk").lines; })())`)), part = h => k.slice(k.findIndex(l => l.includes(h)) + 1).find(l => /^Gi0\/1 /.test(l)) || "";
+  assert.match(part("allowed and active"), /\b10\b/); assert.doesNotMatch(part("forwarding state").replace(/^Gi0\/1/, ""), /\b10\b/);
+});
 test("neither the clue nor a reason gives away the command or the field", () => {
   const COMMON = /^(show|ip|ipv6|vlans?|ospf|on|the|g0\/\d|a|of|and|in|no|id|after|all|each|10|30|address|static|\d+)$/, words = s => s.toLowerCase().match(/[a-z0-9\/]+/g);
   for (const w of WHICH) {

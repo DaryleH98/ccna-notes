@@ -5,14 +5,15 @@
      dev   the devices to choose from; at: those whose output shows the deciding field; far: the healthy end of a fault
            seen from one end only ("reasonable, now check the far end"); no: why each other device is not first
      a     the command to learn, with its other spellings
-     ev    what the deciding field looks like, for each kind of output that shows it. Any command whose output shows it is right
+     ev    what the deciding field looks like, for each kind of output that shows it. Any command whose output shows it is right.
+           Each captured part is marked; empty: a heading whose blank cell is marked too
      near  why a likely wrong command does not answer the clue
      also  commands that answer it on real IOS by what they leave out, or that this lab cannot print in full
      f     four fields, the right one first: [name, what rules it out, its words in the output]. All four are in the output
            of every command in a. When a right answer shows only some of them, step 3 uses the first command in a instead */
 const WHICH = [
   { id: "w17_trunkvlan", kind: "which", day: 17, obj: "2.1",
-    task: "SW1 and SW2 connect on G0/1. PC1 on SW1 and PC2 on SW2 are both in VLAN 10, but cannot ping each other. Each can ping the VLAN 10 PCs on its own switch. VLAN 20 works between the switches, and neither switch has logged an error.",
+    task: "SW1 and SW2 connect on G0/1. PC1 on SW1 and PC2 on SW2 are both in VLAN 10, but cannot ping each other. No VLAN 10 PC on one switch can ping one on the other, though all share a subnet and reach the PCs on their own switch. VLAN 20 works between the switches, and neither switch has logged an error.",
     dev: ["PC1", "SW1", "SW2", "R1"], at: ["SW1", "SW2"],
     no: { PC1: "It reaches the VLAN 10 PCs on its own switch, so its address and port are fine.", R1: "Both PCs are in one VLAN, so no router is involved." },
     pre: [["SW1(config)#", "interface g0/1"], ["SW1(config-if)#", "switchport mode trunk"], ["SW1(config-if)#", "switchport trunk allowed vlan 20"], ["SW1(config)#", "interface g0/2"], ["SW1(config-if)#", "shutdown"],
@@ -47,7 +48,7 @@ const WHICH = [
     why: "R1's G0/0 is passive, so it sends no hellos and forms no neighbor." },
 
   { id: "w45_natinside", kind: "which", day: 45, obj: "4.3",
-    task: "Two LANs on R1 share its one public address. PCs on the G0/2 LAN reach the internet. PC1 and the rest of the G0/1 LAN do not: the ISP sees their packets arrive from 192.168.1.x. The access list permits both LANs.",
+    task: "Two LANs on R1 share its one public address. PCs on the G0/2 LAN reach the internet. PC1 and the rest of the G0/1 LAN do not: the ISP sees their packets arrive from 192.168.1.x. R1 has one access list, and it permits both LANs.",
     dev: ["PC1", "R1", "ISP"], at: ["R1"],
     no: { PC1: "Its packets reach the ISP, so its address and gateway work.", ISP: "It only receives what R1 sends. R1 should have changed the source address." },
     pre: [["R1(config)#", "no router ospf 1"], ["R1(config)#", "interface g0/0"], ["R1(config-if)#", "description to ISP"], ["R1(config-if)#", "ip address 203.0.113.2 255.255.255.252"], ["R1(config-if)#", "ip nat outside"],
@@ -81,7 +82,7 @@ const WHICH = [
     why: "F0/3 is disabled: someone typed shutdown on it. A dead cable would read notconnect." },
 
   { id: "w09_duplex", kind: "which", day: 9, obj: "1.1",
-    task: "SW1 and SW2 connect on G0/1. Last night SW2's end was set by hand to 100 Mb/s and SW1's end was left alone. The link has stayed up since, but copies across it crawl, and the busier it gets the worse it is.",
+    task: "SW1 and SW2 connect on G0/1. Last night SW2's end was taken off auto and fixed by hand for 100 Mb/s. SW1's end is still on auto. The link stays up, but copies across it crawl, though traffic never passes 20 Mb/s. A new cable changed nothing.",
     dev: ["SW1", "SW2", "PC1"], at: ["SW1"], far: ["SW2"],
     no: { PC1: "Every copy across the link is slow, so look at the link." },
     pre: [["SW2(config)#", "interface g0/1"], ["SW2(config-if)#", "speed 100"], ["SW2(config-if)#", "duplex full"], ["SW1(config)#", "interface g0/1"], ["SW1(config-if)#", "no shutdown"]],
@@ -96,7 +97,7 @@ const WHICH = [
     why: "SW2 was fixed at full duplex, so SW1 on auto could not negotiate and fell back to half. The half end counts late collisions." },
 
   { id: "w39_apipa", kind: "which", day: 39, obj: "1.7",
-    task: "PC1 was switched on this morning and reaches nothing, not even R1. Its link light is on. PCs that have been on since last week still work, on the same switch and in the same VLAN.",
+    task: "PC1 is new, still set up as it left the factory, and was plugged in this morning. It reaches nothing, not even R1. Its link light is on. PCs that have been on since last week still work, on the same switch and in the same VLAN. SW1 filters nothing.",
     dev: ["PC1", "SW1", "R1"], at: ["PC1"],
     no: { SW1: "The light is on and the other PCs work through it. Start at the one that fails.", R1: "The other PCs reach it. Start at the one that fails." },
     pre: [["R1(config)#", "no service dhcp"], ["C:\\>", "ipconfig /renew"]],
@@ -107,7 +108,7 @@ const WHICH = [
     why: "169.254.x.x means Windows asked for a lease and nobody answered, so it made up an address. Next, check the DHCP server. The PCs that work still hold old leases." },
 
   { id: "w39_relay", kind: "which", day: 39, obj: "1.7",
-    task: "The DHCP server sits behind R2 and has a pool for each of R1's two LANs. PCs on R1's G0/1 LAN get addresses. PCs on its G0/2 LAN get none, yet one given an address by hand pings the server. R1 filters nothing.",
+    task: "The DHCP server sits behind R2 and has a pool for each of R1's two LANs. PCs on R1's G0/1 LAN get addresses. PCs on its G0/2 LAN get none, yet one given an address by hand pings the server. R1 and SW1 filter nothing, and both pools have free addresses.",
     dev: ["SW1", "R1", "R2"], at: ["R1"],
     no: { SW1: "The PC with a typed address gets through it.", R2: "The G0/1 LAN gets its addresses through R2, so that path works." },
     pre: [["R1(config)#", "interface g0/1"], ["R1(config-if)#", "ip address 192.168.1.1 255.255.255.0"], ["R1(config-if)#", "ip helper-address 10.0.12.2"], ["R1(config)#", "interface g0/2"], ["R1(config-if)#", "ip address 192.168.2.1 255.255.255.0"], ["R1(config-if)#", "no shutdown"]],
@@ -122,7 +123,7 @@ const WHICH = [
     why: "A DHCP request is a broadcast, and a router does not forward those. G0/2 has no helper address, so the request stops at R1." },
 
   { id: "w67_gateway", kind: "which", day: 67, obj: "1.6",
-    task: "PC1 pings every other PC on its LAN but cannot ping 10.2.2.80, a server on another network. PC2 beside it, on the same switch and in the same VLAN, reaches the server. PC1's address was typed in by hand.",
+    task: "PC1 pings every other PC on its LAN but cannot ping 10.2.2.80, a server on another network. PC2 beside it, on the same switch and in the same VLAN, reaches the server. PC1 was set up by hand. R1 filters nothing.",
     dev: ["PC1", "SW1", "R1"], at: ["PC1"],
     no: { SW1: "PC1 reaches its whole LAN through it.", R1: "PC2 reaches the server through it." },
     pre: [["R1(config)#", "interface g0/1"], ["R1(config-if)#", "ip address 192.168.1.1 255.255.255.0"], ["C:\\>", "netsh interface ip set address \"Ethernet0\" static 192.168.1.10 255.255.255.0 192.168.1.11"]],
@@ -133,29 +134,29 @@ const WHICH = [
     why: "PC1 sends everything for other networks to 192.168.1.11. The router is 192.168.1.1." },
 
   { id: "w16_wrongvlan", kind: "which", day: 16, obj: "2.2",
-    task: "PC1 is on SW1 F0/1 and PC2 is on SW1 F0/2. Both belong to Sales, 10.0.10.0/24, and both have a correct address and a link light. PC1 reaches every other Sales PC on SW1. PC2 reaches none of them.",
+    task: "PC1 is on SW1 F0/1 and PC2 is on SW1 F0/2. Both belong to Sales, 10.0.10.0/24, and both have a correct address and a link light. PC1 reaches every other Sales PC on SW1. PC2 reaches none of them. SW1 has no security or filters set.",
     dev: ["PC2", "SW1", "R1"], at: ["SW1"],
     no: { PC2: "Its address is correct and its light is on. Look at where it is plugged in.", R1: "They share one subnet, so no router is involved." },
     pre: [["SW1(config)#", "interface f0/2"], ["SW1(config-if)#", "switchport access vlan 20"]],
     a: "show vlan brief | show vlan",
-    ev: [{ re: /^(20 +HR +active +Fa0\/2),/ }, { re: /^Fa0\/2 +connected +(20) / }, { re: /^(Access Mode VLAN: 20.*)$/ }, { block: /^interface FastEthernet0\/2$/, has: /^ +(switchport access vlan 20)$/ }],
+    ev: [{ re: /^(20) +HR +active +(Fa0\/2),/ }, { re: /^Fa0\/2 +connected +(20) / }, { re: /^(Access Mode VLAN: 20.*)$/ }, { block: /^interface FastEthernet0\/2$/, has: /^ +(switchport access vlan 20)$/ }],
     also: "show mac address-table",
     near: [["show interfaces trunk", "Both PCs are on SW1, so no trunk is involved."],
       ["show ip interface brief", "That shows up or down. Both lights are on."],
       ["show spanning-tree | show spanning-tree vlan 10", "Both PCs' ports forward. Find out who each one can reach."],
       ["show cdp neighbors | show cdp neighbors detail", "PCs do not speak CDP."],
-      ["show port-security", "Both links are up, so nothing was shut for security."]],
+      ["show port-security", "The clue says SW1 has no security set."]],
     f: [["Ports in each VLAN", "", "Ports"], ["VLAN status", "Sales is active: PC1 uses it.", "Status"], ["VLAN name", "It is a label. Frames carry the number.", "Name"], ["VLANs 1002 to 1005", "Old defaults on every switch. No PC uses them.", "1002"]],
     why: "F0/2 is in VLAN 20 (HR), so PC2 is cut off from Sales in VLAN 10." },
 
   { id: "w18_svidown", kind: "which", day: 18, obj: "2.1",
-    task: "SW1 is a Layer 3 switch with a gateway address on interface Vlan10 and one on interface Vlan30. Vlan10 is up. Vlan30 is up, line protocol down, although it was never shut and VLAN 30 exists. SW1 is not connected to another switch.",
+    task: "SW1 is a Layer 3 switch with a gateway address on interface Vlan10 and one on interface Vlan30. Vlan10 is up. Vlan30 is up, line protocol down, although it was never shut and VLAN 30 exists. The PCs meant for it are plugged in with their lights on. SW1 is not connected to another switch.",
     dev: ["SW1", "R1", "PC1"], at: ["SW1"],
     no: { R1: "Vlan30 lives on SW1.", PC1: "The gateway is down on SW1 itself." },
     pre: [["SW1(config)#", "ip routing"], ["SW1(config)#", "vlan 30"], ["SW1(config-vlan)#", "name LAB"], ["SW1(config)#", "interface g0/1"], ["SW1(config-if)#", "shutdown"], ["SW1(config)#", "interface vlan 10"], ["SW1(config-if)#", "ip address 10.0.10.1 255.255.255.0"], ["SW1(config-if)#", "no shutdown"],
       ["SW1(config)#", "interface vlan 30"], ["SW1(config-if)#", "ip address 10.0.30.1 255.255.255.0"], ["SW1(config-if)#", "no shutdown"]],
     a: "show vlan brief | show vlan",
-    ev: [{ re: /^(30 +LAB +active) *$/ }],
+    ev: [{ re: /^(30) +LAB +active *$/, empty: "Ports" }],
     also: "show interfaces status | show running-config | show vlan id 30",
     near: [["show ip interface brief | show interfaces vlan 30 | show ip interface vlan 30", "That repeats the clue: up, line protocol down."],
       ["show running-config interface vlan 30", "The clue clears it: an address, and never shut."],
@@ -182,24 +183,23 @@ const WHICH = [
     why: "A switch that routes lists C and L routes here. This host table means ip routing is off." },
 
   { id: "w20_blocked", kind: "which", day: 20, obj: "2.5",
-    task: "SW1, SW2 and SW3 form a triangle and every link is up. VLAN 10 frames cross between SW1 and SW2 and between SW2 and SW3, but never between SW1 and SW3. SW1's end of that link is forwarding.",
+    task: "SW1, SW2 and SW3 form a triangle and every link is up. Both ends of every trunk allow VLAN 10. PC traffic in VLAN 10 crosses the SW1 to SW2 link and the SW2 to SW3 link, but never the SW1 to SW3 link. SW1's end of that link is forwarding.",
     dev: ["SW1", "SW2", "SW3"], at: ["SW3"],
     no: { SW1: "Its end is forwarding.", SW2: "Both of its links carry VLAN 10." },
-    pre: [["SW2(config)#", "spanning-tree vlan 10 priority 4096"], ["SW1(config)#", "spanning-tree vlan 10 priority 24576"], ["SW3(config)#", "spanning-tree vlan 10 priority 32768"]],
+    pre: [["SW1(config)#", "spanning-tree mode rapid-pvst"], ["SW2(config)#", "spanning-tree mode rapid-pvst"], ["SW3(config)#", "spanning-tree mode rapid-pvst"], ["SW2(config)#", "spanning-tree vlan 10 priority 4096"], ["SW1(config)#", "spanning-tree vlan 10 priority 24576"], ["SW3(config)#", "spanning-tree vlan 10 priority 32768"]],
     a: "show spanning-tree vlan 10 | show spanning-tree",
     ev: [{ from: /^VLAN0010$/, re: /^Gi0\/1 +(Altn BLK)/ }],
-    also: "show spanning-tree blockedports | show spanning-tree interface g0/1",
+    also: "show spanning-tree blockedports | show spanning-tree interface g0/1 | show interfaces trunk | show interfaces g0/1 trunk",
     near: [["show interfaces status | show ip interface brief", "Every link is up. This one is held back on purpose."],
-      ["show interfaces trunk", "VLAN 10 is allowed on it. Find the protocol that holds it back."],
       ["show vlan brief | show vlan", "That lists access ports, not the links between switches."],
-      ["show mac address-table | show mac address-table vlan 10", "No frames arrive there, so nothing is learned. That is the result."],
+      ["show mac address-table | show mac address-table vlan 10", "Nothing is learned there. That is the result."],
       ["show cdp neighbors | show cdp neighbors detail", "CDP crosses a blocked link too. It only says who is there."],
       ["show etherchannel summary", "Each link of the triangle stands alone."]],
     f: [["Role and Sts", "", "Role Sts"], ["Root ID", "That says which switch is the root, not which port waits.", "Root ID"], ["Hello Time", "All three switches take it from the root.", "Hello Time"], ["Link type", "P2p only means a full duplex link.", "Type"]],
     why: "SW3's G0/1 is the alternate port (Altn) and is blocking (BLK). STP closes one link of the triangle to stop a loop." },
 
   { id: "w23_bundle", kind: "which", day: 23, obj: "2.1",
-    task: "SW1 and SW2 join two 1 Gb/s cables into one link with LACP. It works, but never carries more than 1 Gb/s, even with many users. Both cables have a link light. Someone worked on SW1 last night.",
+    task: "SW1 and SW2 join two 1 Gb/s cables into one link with LACP. It carried close to 2 Gb/s until someone worked on SW1 last night. Now it still works but never passes 1 Gb/s, with the same users and the same load balancing. Both cables have a link light.",
     dev: ["SW1", "SW2", "PC1"], at: ["SW1"], far: [],
     no: { SW2: "Nobody touched it. Start where the work was done.", PC1: "Every user is limited, so look at the link." },
     pre: [["SW1(config)#", "interface range g0/1 - 2"], ["SW1(config-if-range)#", "channel-group 1 mode active"], ["SW1(config)#", "interface g0/2"], ["SW1(config-if)#", "speed 100"], ["SW2(config)#", "interface range g0/1 - 2"], ["SW2(config-if-range)#", "channel-group 1 mode active"]],
@@ -216,7 +216,7 @@ const WHICH = [
     why: "G0/2 is suspended (s), so only G0/1 (P) carries traffic. Its speed no longer matches G0/1's." },
 
   { id: "w24_path", kind: "which", day: 24, obj: "3.1",
-    task: "R1 reaches 10.1.0.0/16 through R2 at 10.0.12.2. Traffic for most of it gets there. Traffic for the server 10.1.1.55 leaves R1 toward 192.168.1.2 on the LAN side and dies. Both paths were typed in by hand.",
+    task: "R1 reaches 10.1.0.0/16 through R2 at 10.0.12.2. Traffic for most of it gets there. Traffic for the server 10.1.1.55 leaves R1 toward 192.168.1.2 on the LAN side and dies. Both paths were typed in by hand, and R1 has no traffic policies.",
     dev: ["R1", "R2", "SW1"], at: ["R1"],
     no: { R2: "The server's traffic never gets to it.", SW1: "It delivers what R1 sends. R1 picks the direction." },
     pre: [["R1(config)#", "ip route 10.1.0.0 255.255.0.0 10.0.12.2"], ["R1(config)#", "ip route 10.1.1.0 255.255.255.0 192.168.1.2"]],
@@ -241,7 +241,7 @@ const WHICH = [
     why: "The line was typed with 255.255.255.248, a /29. It covers 10.50.0.0 to 10.50.0.7, so .50 falls outside." },
 
   { id: "w27_timers", kind: "which", day: 27, obj: "3.3",
-    task: "R1 and R2 ping each other, and both run OSPF on that link in area 0. A capture shows OSPF packets arriving from both ends, yet neither lists the other. R1 has factory settings. R2 was tuned last night to notice a failure sooner.",
+    task: "R1 and R2 ping each other, and both run OSPF on that link in area 0. A capture shows OSPF packets arriving from both ends, yet neither lists the other. They were neighbors until last night, when R2 was tuned to notice a failure sooner. Nothing else changed, and R1 has factory settings.",
     dev: ["R1", "R2", "SW1"], at: ["R2"], far: ["R1"],
     no: { SW1: "OSPF packets from both ends cross it." },
     pre: [["R1(config)#", "router ospf 1"], ["R1(config-router)#", "network 10.0.12.0 0.0.0.255 area 0"], ["R2(config)#", "router ospf 1"], ["R2(config-router)#", "network 10.0.12.0 0.0.0.255 area 0"], ["R2(config)#", "interface g0/0"], ["R2(config-if)#", "ip ospf hello-interval 5"]],
@@ -251,11 +251,11 @@ const WHICH = [
     near: [["show ip ospf neighbor | show ip ospf neighbor detail", "You know that one is empty. Find out why."], ["show ip ospf interface brief", "That lists area, cost and state. The clue settles the area."],
       ["show ip protocols | show ip ospf", "That shows the whole process. The setting is on the link."], ["show ip ospf database", "Nothing was exchanged. That is the result, not the cause."],
       ["show ip route | show ip route ospf", "No neighbor, so no OSPF routes. That is the result, not the cause."], ["show ip interface brief", "The link works: pings cross it."], ["show running-config | section ospf", "The setting was typed on the link, not under the process."]],
-    f: [["Hello and dead timers", "", "Hello 5, Dead 20"], ["Area", "Both ends are in area 0.", "Area 0"], ["Router ID", "The two must differ, and they do.", "Router ID"], ["Cost", "Each end may have its own.", "Cost"]],
+    f: [["Hello and dead timers", "", "Hello 5, Dead 20"], ["Router priority", "It decides the DR, not whether they become neighbors.", "Priority 1"], ["Router ID", "The two must differ, and they do.", "Router ID"], ["Cost", "Each end may have its own.", "Cost"]],
     why: "R2 says hello every 5 seconds and waits 20. R1 uses 10 and 40. They must match, or no neighbor forms." },
 
   { id: "w27_samerid", kind: "which", day: 27, obj: "3.3",
-    task: "R2 was built by pasting in R1's configuration and then correcting its addresses. The two ping each other and both run OSPF in area 0 with factory timers, but neither lists the other. R1 is the original and is correct.",
+    task: "R2 was built by pasting in R1's configuration and then correcting its addresses. The two ping each other. Both run OSPF on that link in area 0 with factory timers, and hellos arrive at both ends, but neither lists the other. R1 is the original and is correct.",
     dev: ["R1", "R2", "SW1"], at: ["R2"],
     no: { R1: "It is the original and is correct. Check the copy.", SW1: "Pings cross it." },
     pre: [["R1(config)#", "router ospf 1"], ["R1(config-router)#", "router-id 1.1.1.1"], ["R1(config-router)#", "network 10.0.12.0 0.0.0.255 area 0"], ["R2(config)#", "router ospf 1"], ["R2(config-router)#", "router-id 1.1.1.1"], ["R2(config-router)#", "network 10.0.12.0 0.0.0.255 area 0"]],
@@ -268,7 +268,7 @@ const WHICH = [
     why: "R2 still calls itself 1.1.1.1, and so does R1. Two OSPF routers with one ID never become neighbors." },
 
   { id: "w33_nexthop", kind: "which", day: 33, obj: "3.2",
-    task: "R1 and R2 share 2001:DB8:0:12::/64, where R1 is ::1 and R2 is ::2. One line was typed on R1 to reach 2001:DB8:2::/64, the LAN behind R2. R1 pings R2's ::2, but nothing for that LAN ever arrives at R2.",
+    task: "R1 and R2 share 2001:DB8:0:12::/64, where R1 is ::1 and R2 is ::2. One line was typed on R1 to reach 2001:DB8:2::/64, the LAN behind R2. R1 pings R2's ::2, but nothing for that LAN ever arrives at R2. R1 filters nothing.",
     dev: ["R1", "R2", "SW1"], at: ["R1"],
     no: { R2: "Nothing for that LAN gets to it. R1 is sending it somewhere.", SW1: "R1 pings R2 through it." },
     pre: [["R1(config)#", "ipv6 unicast-routing"], ["R1(config)#", "ipv6 route 2001:DB8:2::/64 2001:DB8:0:12::22"]],
@@ -281,7 +281,7 @@ const WHICH = [
     why: "The line sends the LAN's traffic to ::22, a neighbor that does not exist. R2 is ::2." },
 
   { id: "w29_preempt", kind: "which", day: 29, obj: "3.4",
-    task: "R1 and R2 share gateway 192.168.1.254 with HSRP. R1 has the higher priority and was in charge until it restarted. It has been back for an hour, and R2 is still in charge.",
+    task: "R1 and R2 share gateway 192.168.1.254 with HSRP. R1 was in charge until it restarted. It has been back for an hour and still has the higher priority, yet R2 is in charge.",
     dev: ["R1", "R2", "PC1"], at: ["R1"], far: ["R2"],
     no: { PC1: "Its gateway answers. It cannot tell which router replies." },
     pre: [["R1(config)#", "interface g0/1"], ["R1(config-if)#", "ip address 192.168.1.2 255.255.255.0"], ["R1(config-if)#", "standby 1 ip 192.168.1.254"], ["R1(config-if)#", "standby 1 priority 120"], ["R2(config)#", "interface g0/1"], ["R2(config-if)#", "ip address 192.168.1.3 255.255.255.0"], ["R2(config-if)#", "standby 1 ip 192.168.1.254"],
@@ -293,9 +293,9 @@ const WHICH = [
     why: "No P: R1 is not set to preempt, so its higher priority does not take the role back from R2." },
 
   { id: "w42_sshrefused", kind: "which", day: 42, obj: "4.1",
-    task: "The admin PC cannot open SSH to SW1: refused at once. Telnet from the same PC logs in with the username admin. SW1 has its keys, and SSH version 2 is on.",
+    task: "The admin PC cannot open SSH to SW1: refused at once. Telnet from the same PC logs in with the username admin. SW1 has its keys, SSH version 2 is on, and no filter on the way looks at the application.",
     dev: ["SW1", "R1", "PC1"], at: ["SW1"],
-    no: { R1: "Telnet crosses it from the same PC.", PC1: "Telnet works from it, so it reaches SW1." },
+    no: { R1: "Telnet crosses it from the same PC, and nothing filters by application.", PC1: "Telnet works from it, so it reaches SW1." },
     pre: [["SW1(config)#", "ip domain-name lab.local"], ["SW1(config)#", "username admin secret Cisco123"], ["SW1(config)#", "crypto key generate rsa modulus 2048"], ["SW1(config)#", "ip ssh version 2"], ["SW1(config)#", "access-list 10 permit 192.168.1.0 0.0.0.255"],
       ["SW1(config)#", "line vty 0 15"], ["SW1(config-line)#", "access-class 10 in"], ["SW1(config-line)#", "login local"], ["SW1(config-line)#", "transport input telnet"]],
     a: "show running-config | section vty | show running-config | section line vty",
@@ -333,13 +333,16 @@ const WHICHLAB = (() => {
     return d;
   }
   const show = (dev, host, line) => { const out = DEV.run(dev, mode(promptOf(host)), line, promptOf(host)); return { lines: text(out), known: !(out && out.sim === false) }; };
-  const span = (l, i, re) => { const m = l.match(re), a = m.index + m[0].indexOf(m[1] || m[0]); return { i, a, b: a + (m[1] || m[0]).length }; };
+  // the parts of a line a pattern captures, each marked on its own
+  const span = (l, i, re) => { const m = l.match(re); let p = m.index; return (m.length > 1 ? m.slice(1) : [m[0]]).filter(Boolean).map(g => { const a = l.indexOf(g, p); p = a + g.length; return { i, a, b: p }; }); };
+  // a cell that is empty: its place under the heading named
+  const gap = (lines, i, name) => { const h = lines.slice(0, i).reverse().find(l => l.includes(name)), a = h.indexOf(name); return [{ i, a, b: a + name.length }]; };
   // where the deciding field is in some output: [{ i: line, a, b: from and to }], or null when it is not there
   function find(it, lines) {
     for (const e of it.ev) {
       if (e.block && e.has) {   // a line of one interface
         const i = lines.findIndex(l => e.block.test(l)); if (i < 0) continue;
-        for (let j = i + 1; j < lines.length && /^ +\S/.test(lines[j]); j++) if (e.has.test(lines[j])) return [span(lines[j], j, e.has)];
+        for (let j = i + 1; j < lines.length && /^ +\S/.test(lines[j]); j++) if (e.has.test(lines[j])) return span(lines[j], j, e.has);
         continue;
       }
       if (e.block) {   // a setting that is missing: the interface's own lines, when the output would have shown it
@@ -348,9 +351,9 @@ const WHICHLAB = (() => {
         if (lines.slice(i + 1, j).some(l => e.lacks.test(l)) || (j === i + 1 && !lines.some(l => e.lacks.test(l)))) continue;
         return lines.slice(i, j).map((l, k) => ({ i: i + k, a: l.search(/\S/), b: l.length }));
       }
-      if (!e.after) { const from = e.from ? lines.findIndex(l => e.from.test(l)) : 0; if (from < 0) continue; const i = lines.findIndex((l, k) => k >= from && e.re.test(l)); if (i >= 0) return [span(lines[i], i, e.re)]; continue; }
+      if (!e.after) { const from = e.from ? lines.findIndex(l => e.from.test(l)) : 0; if (from < 0) continue; const i = lines.findIndex((l, k) => k >= from && e.re.test(l)); if (i >= 0) return [...span(lines[i], i, e.re), ...(e.empty ? gap(lines, i, e.empty) : [])]; continue; }
       const h = lines.findIndex(l => e.after.test(l)); if (h < 0) continue;
-      for (let i = h + 1; i < lines.length && lines[i].trim() && !e.after.test(lines[i]); i++) if (e.re.test(lines[i])) return [span(lines[h], h, e.after), span(lines[i], i, e.re)];
+      for (let i = h + 1; i < lines.length && lines[i].trim() && !e.after.test(lines[i]); i++) if (e.re.test(lines[i])) return [...span(lines[h], h, e.after), ...span(lines[i], i, e.re)];
     }
     return null;
   }
