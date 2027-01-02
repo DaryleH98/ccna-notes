@@ -54,7 +54,7 @@ first screen: use the page height above for that.
   It runs the unit tests and five browsers: Chromium, Chrome, Edge, Brave and WebKit.
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
-- **The owner has studied Days 1 to 33** (January 2, 2027). Audit order: 36 to 38, 11 to 29, 39 to 68, then 1 to 10 and 30 to 35. A
+- **The owner has studied Days 1 to 33** (January 2, 2027). The side by side audit of all 68 days was finished that day. A
   correction on a studied day is reported as "you may have learned this wrong: old, new". A card's wording changes, its id never does.
 - **Finished work is published without asking** (the owner's standing rule, January 2, 2027: no pull requests to open, review or merge by hand).
   When work the owner asked for is finished and every test passes, merge it into main and push. Then confirm `tools/live.sh` prints LIVE and

@@ -93,7 +93,7 @@ const WHICH = [
       ["show cdp neighbors | show cdp neighbors detail", "That reports SW2's end. Look at how SW1's end runs."],
       ["show spanning-tree | show spanning-tree vlan 1 | show spanning-tree vlan 10", "A blocked link carries nothing. This one is slow."],
       ["show mac address-table", "Addresses are learned. The link is slow, not broken."]],
-    f: [["Duplex and late collisions", "", "late collision"], ["Speed", "Both ends run at 100 Mb/s, or the link would be down.", "100Mb/s"], ["CRC errors", "They climb at the full duplex end. This end has none.", "CRC"], ["MTU", "It limits the size of a frame, not how busy the link can get.", "MTU"]],
+    f: [["Duplex and late collisions", "", "late collision"], ["Speed", "Both ends run at 100 Mb/s, or the link would be down.", "100Mb/s"], ["CRC errors", "They climb at the full duplex end. This end has none.", "CRC"], ["MTU", "It limits the size of a packet, not how busy the link can get.", "MTU"]],
     why: "SW2 was fixed at full duplex, so SW1 on auto could not negotiate and fell back to half. The half end counts late collisions." },
 
   { id: "w39_apipa", kind: "which", day: 39, obj: "1.7",

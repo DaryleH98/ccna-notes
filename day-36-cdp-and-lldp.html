@@ -219,9 +219,12 @@ lldp run
     <details class="sol"><summary>Show the answer</summary><div><pre>interface g0/0
  no lldp transmit
  no lldp receive</pre></div></details>
-    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Turn CDP back on. Change the native VLAN on one side of the SW1 to SW2 trunk. What does CDP report?</div>
+    <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Turn CDP back on everywhere except R1 G0/0 (toward the ISP). Change the native VLAN on one side of the SW1 to SW2 trunk. What does CDP report?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><p>%CDP-4-NATIVE_VLAN_MISMATCH messages on both switches.</p></div></details>
+    <details class="sol"><summary>Show the answer</summary><div><pre>cdp run
+! on R1 only
+interface g0/0
+ no cdp enable</pre><p>cdp run also turned CDP on toward the ISP, so R1 G0/0 needs its own line. CDP reports %CDP-4-NATIVE_VLAN_MISMATCH messages on both switches.</p></div></details>
     <label class="done"><input type="checkbox" data-task="4"> Done</label></li></ol><!--path--><details class="verify"><summary>Verify it: what to check when you are done</summary><ul class="vlist"><li><code class="vcmd">SW1# show cdp neighbors</code><p>R1 on local Gig 0/1 and SW2 on local Gig 0/2, with the far ports in the Port ID column.</p></li><li><code class="vcmd">SW1# show cdp neighbors detail</code><p>R1's IP address, platform and IOS version.</p></li><li><code class="vcmd">SW1# show lldp neighbors</code><p>The same neighbors after lldp run, which can take up to about 30 seconds to fill.</p></li></ul><p class="foot">Run each check on the device named. If Packet Tracer rejects a command, practise that line in the <a href="cli-lab/?lab=d36">CLI lab</a>.</p></details><!--/path-->
     <h3>Check that it worked</h3><div><p>You drew the full topology from discovery output alone, and R1 G0/0 sends no discovery traffic to the ISP.</p></div>
     
