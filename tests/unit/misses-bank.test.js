@@ -139,3 +139,38 @@ test("found in review: no exhibit gives its answer away, every explanation fits 
     assert.equal(uniq, ips, `rid seed ${s}: every interface has its own address`);
   }
 });
+
+test("every question shows its working, and neither hint holds the answer", () => {
+  // a hint that is the answer, or the values the answer is picked from, is allowed only for the order and the five distances
+  const COMPUTED = ["rid", "wildcard", "eui64", "vlsm", "trunk", "arp", "rootport", "stptimers", "stpcost", "bridgeprio", "subnetting", "addrvsroute", "ttl", "ihl", "classes", "addrtype"];
+  for (const tp of MISS_TOPICS) for (let s = 1; s <= N; s++) {
+    const q = make(tp, s), where = `${tp.id} seed ${s}`, steps = q.work.filter(w => !w.pre);
+    assert.ok(q.more && q.more !== q.hint, `${where}: a second hint`);
+    assert.ok(steps.length >= 2, `${where}: at least two steps`);
+    for (const t of [q.more, q.hint, ...steps]) {
+      assert.doesNotMatch(t, /undefined|NaN|\[object|Infinity|(?<![\w.])\d+\.\d{5,}(?![\w.])/, where + ": " + t);
+      assert.doesNotMatch(t.replace(/`[^`]*`/g, ""), /[A-Za-z0-9]-[A-Za-z]|\s-\s/, where + ": no hyphens: " + t);
+      // every sum shown is right
+      for (const [, e, r] of t.matchAll(/((?:\d+ [+×÷−] )+\d+) = (\d+)/g)) {
+        const n = e.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+        assert.equal(Function("return " + n)(), +r, `${where}: ${e} = ${r}`);
+      }
+    }
+    for (const w of q.work.filter(x => x.pre)) for (const l of w.pre.split("\n")) assert.ok(l.length <= 36, `${where}: too wide for a phone: ${l}`);
+    if (COMPUTED.includes(tp.id)) for (const o of q.opts.filter(x => x.ok)) {
+      const a = o.t.replace(/`/g, "").replace(/ seconds$/, "").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+      assert.doesNotMatch(tp.id === "ttl" || tp.id === "stpcost" ? "" : q.hint + " " + q.more, new RegExp(`(^|[^\\d.])${a}(?![\\d.]*\\d)`), `${where}: the hint gives away ${o.t}`);
+    }
+  }
+});
+
+test("wildcard: the bits shown and the range agree with each interface", () => {
+  for (let s = 1; s <= N; s++) {
+    const q = make(byId.wildcard, s), rows = q.work.find(w => w.pre).pre.split("\n").map(l => l.match(/^(\d+) +([01]+) ([01]+) {2}(.*)$/));
+    for (const [, n, a, b] of rows) assert.equal(parseInt(a + b, 2), +n, `seed ${s}`);
+    const net = rows.find(r => r[4] === "network");
+    for (const r of rows.filter(x => /^G0/.test(x[4]))) assert.equal(r[2] === net[2], / match$/.test(r[4]) && !/no match/.test(r[4]), `seed ${s}: ${r[0]}`);
+    const hits = rows.filter(x => /^G0/.test(x[4]) && !/no match/.test(x[4])).map(x => x[4].split(" ")[0]).join(" and ");
+    assert.equal(q.opts.find(o => o.ok).t, hits, `seed ${s}`);
+  }
+});

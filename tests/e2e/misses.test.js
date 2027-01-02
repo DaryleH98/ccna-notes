@@ -23,7 +23,8 @@ test("a first session: 15 questions, Priority 1 first, a hint and a guess record
     assert.equal(await p.locator(".mopt").count(), 4);
     assert.deepEqual(await p.locator(".mopt b").allTextContents(), ["a)", "b)", "c)", "d)"]);
     assert.equal(await p.locator("#sure").count(), 0, "Sure and Guess wait for an answer");
-    if (k === 0) { await p.click("#hint"); assert.match(await p.textContent(".mhint"), /^Hint: /); }
+    if (k === 0) { await p.click("#hint"); assert.match(await p.textContent(".mhint"), /^Hint: /); assert.doesNotMatch(await p.textContent(".mhint"), /First step/);
+      await p.click("#hint"); assert.match(await p.textContent(".mhint"), /First step: /); assert.equal(await p.locator("#hint").count(), 0, "two hints, no more"); }
     const two = await p.evaluate(() => cur.q.two);
     // the first question is answered right (with the hint), the second wrong with a guess, the rest right and sure
     const want = await p.evaluate(k => { const r = cur.order.filter(i => cur.q.opts[i].ok === (k !== 1)); return r.map(i => cur.order.indexOf(i)); }, k);
@@ -36,8 +37,10 @@ test("a first session: 15 questions, Priority 1 first, a hint and a guess record
     const txt = await p.textContent(".mq");
     assert.match(txt, /Your answer: [a-d]\)/); assert.match(txt, /Right answer: [a-d]\)/);
     const why = await p.locator(".mwhy li").allTextContents();
-    assert.equal(why.length, two ? 2 : 3, "every wrong option is listed");
-    assert.ok(why.every(w => /(Your logged mistake|Not one of your logged mistakes): /.test(w)), "each says which mistake leads to it");
+    assert.equal(why.length, k === 1 ? 2 : two ? 2 : 3, "the other wrong options are listed; the one picked has its reason under it");
+    assert.equal(await p.locator(".mwrong").count(), k === 1 ? 1 : 0, "a wrong pick is explained right under it");
+    assert.ok(await p.locator(".mwork li").count() >= 2, "the working is shown, step by step");
+    assert.doesNotMatch(txt, /logged mistake/, "no label about the log in the way of the reason");
     await p.click("#next");
   }
   assert.ok(seen.slice(0, 10).every(s => / · Priority 1$/.test(s)), "Priority 1 first: " + seen.slice(0, 10).join(" | "));

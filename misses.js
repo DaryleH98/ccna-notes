@@ -1,5 +1,6 @@
 /* The misses drill page (misses.html): a session of up to 15 topics from the learner's own misses, one question at a
-   time. Hint behind a tap, answer, Sure or Guess, then the result with the mistake behind each wrong option.
+   time. Two hints behind taps (the method, then the first step with this question's numbers), answer, Sure or Guess, then the
+   result: why your pick was wrong, the full working, and the mistake behind each other option.
    Questions come from misses-bank.js (fresh values every time), the schedule from MISS_SCHED there. Saved under
    ccna_misses_v1, which Back up everything includes; nothing else is touched. */
 const MKEY = "ccna_misses_v1";
@@ -29,7 +30,7 @@ function fresh(tp) {
   return q;
 }
 function next() {
-  while (at < ses.length) { const tp = ses[at], q = fresh(tp); if (q) { cur = { tp, q, order: shuffleIdx(4), hint: false, picks: [], sure: null }; view = "q"; return render(); } at++; }
+  while (at < ses.length) { const tp = ses[at], q = fresh(tp); if (q) { cur = { tp, q, order: shuffleIdx(4), hint: 0, picks: [], sure: null }; view = "q"; return render(); } at++; }
   view = "done"; render();
 }
 const shuffleIdx = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -75,9 +76,13 @@ function questionHTML() {
   return `<section class="mq"><p class="kicker">${at + 1} of ${ses.length} · ${esc(cur.tp.name)} · Priority ${cur.tp.pri}</p>
     ${two(q, `<p class="qt">${fmt(q.q)}</p>
     <div class="mopts">${order.map((oi, k) => `<button class="mopt" data-k="${k}" aria-pressed="${picks.includes(oi)}"${sure !== null ? " disabled" : ""}><b>${LETTERS[k]})</b> ${fmt(q.opts[oi].t)}</button>`).join("")}</div>
-    ${hint ? `<p class="mhint">Hint: ${fmt(q.hint)}</p>` : '<button class="linkbtn" id="hint">Show a hint</button>'}
+    ${hint ? `<p class="mhint"><b>Hint:</b> ${fmt(q.hint)}${hint > 1 ? `<br><b>First step:</b> ${fmt(q.more)}` : ""}</p>` : ""}${hint < 2 ? `<button class="linkbtn" id="hint">${hint ? "Show the first step" : "Show a hint"}</button>` : ""}
     ${chosen ? `<div class="msure"><p>${q.two ? "Both chosen. " : ""}How sure are you?</p><button class="check" id="sure">Sure</button> <button class="check alt" id="guess">Guess</button></div>` : q.two ? `<p class="muted small">Choose two.</p>` : ""}`)}</section>`;
 }
+// the working: numbered steps, and a small table sits under the step it belongs to
+const workHTML = w => `<div class="mwork"><h3>Work it out</h3>${w[0].pre ? `<pre>${esc(w[0].pre)}</pre>` : ""}<ol>${w.map((x, i) => x.pre ? "" : `<li>${fmt(x)}${w[i + 1] && w[i + 1].pre ? `<pre>${esc(w[i + 1].pre)}</pre>` : ""}</li>`).join("")}</ol></div>`;
+// why an option is wrong, in the learner's words: marked only when it is a mistake from their log
+const whyHTML = o => { const m = o.why.match(/^(Your logged mistake|Not one of your logged mistakes): (.)([^]*)$/); return m ? `${m[1][0] === "Y" ? '<b class="mine">You have made this mistake before.</b> ' : ""}${fmt(/^(reads|lets|treats|picks|flips|takes|puts|skips|swaps|forgets|splits|overlaps|jumps|counts|uses|blames|says)\b/.test(m[2] + m[3]) ? "This " + m[2] + m[3] : m[2].toUpperCase() + m[3])}` : fmt(o.why); };
 function resultHTML() {
   const { q, order, picks } = cur, right = q.opts.map((o, i) => i).filter(i => q.opts[i].ok), ok = picks.length === right.length && picks.every(i => q.opts[i].ok);
   const letter = i => LETTERS[order.indexOf(i)];
@@ -85,8 +90,10 @@ function resultHTML() {
     <p class="mverdict ${ok ? "ok" : "bad"}">${ok ? "Right" : "Not this time"}${cur.hint ? " · hint used" : ""}${cur.sure ? "" : " · a guess"}</p>
     ${two(q, `<p class="qt">${fmt(q.q)}</p>
     <p><b>Your answer:</b> ${picks.map(i => `${letter(i)}) ${fmt(q.opts[i].t)}`).join("; ")}</p>
+    ${picks.filter(i => !q.opts[i].ok).map(i => `<p class="mwrong"><b>${q.two ? letter(i) + ") is wrong" : "Why it is wrong"}:</b> ${whyHTML(q.opts[i])}</p>`).join("")}
     <p><b>Right answer:</b> ${(t => /[.?!]$/.test(t) ? t : t + ".")(right.map(i => `${letter(i)}) ${fmt(q.opts[i].t)}`).join("; "))} ${right.map(i => fmt(q.opts[i].why)).join(" ")}</p>
-    <ul class="mwhy">${order.filter(i => !q.opts[i].ok).map(i => `<li><b>${letter(i)})</b> ${fmt(q.opts[i].t)}<br><span class="muted">${fmt(q.opts[i].why)}</span></li>`).join("")}</ul>
+    ${workHTML(q.work)}
+    <h3>The other options</h3><ul class="mwhy">${order.filter(i => !q.opts[i].ok && !picks.includes(i)).map(i => `<li><b>${letter(i)})</b> ${fmt(q.opts[i].t)}<br><span class="muted">${whyHTML(q.opts[i])}</span></li>`).join("")}</ul>
     <button class="check" id="next">${at + 1 < ses.length ? "Next question" : "Finish"}</button>`)}</section>`;
 }
 function doneHTML() {
@@ -99,7 +106,7 @@ function render() {
   m.innerHTML = view === "q" ? questionHTML() : view === "result" ? resultHTML() : view === "done" ? doneHTML() : homeHTML();
   const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
   on("go", () => start(false)); on("extra", () => start(true)); on("home", () => { view = "home"; render(); scrollTo(0, 0); });
-  on("hint", () => { cur.hint = true; render(); });
+  on("hint", () => { cur.hint++; render(); });
   m.querySelectorAll(".mopt").forEach(b => b.onclick = () => {
     const oi = cur.order[+b.dataset.k], need = cur.q.two ? 2 : 1;
     cur.picks = need === 1 ? [oi] : cur.picks.includes(oi) ? cur.picks.filter(x => x !== oi) : cur.picks.length < need ? [...cur.picks, oi] : cur.picks;
@@ -109,8 +116,8 @@ function render() {
   const answer = sure => {
     cur.sure = sure;
     const ok = cur.picks.length === cur.q.opts.filter(o => o.ok).length && cur.picks.every(i => cur.q.opts[i].ok);   // choose two: both, or no credit
-    mpull(); MISS_SCHED.record(MS.t, cur.tp.id, ok, cur.hint, sure, Date.now()); msave();
-    ses.results.push({ id: cur.tp.id, ok, hint: cur.hint, sure });
+    mpull(); MISS_SCHED.record(MS.t, cur.tp.id, ok, cur.hint > 0, sure, Date.now()); msave();
+    ses.results.push({ id: cur.tp.id, ok, hint: cur.hint > 0, sure });
     view = "result"; render();
     const c = document.querySelector(".mq"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start" });   /* the verdict is at the top of the card */
   };

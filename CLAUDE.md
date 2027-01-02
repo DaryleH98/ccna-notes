@@ -121,6 +121,11 @@ history (before January 2, 2027).
   notes-facts.test.js: add a row for each new one.
 - A test can pin a wrong fact: one required a NAT line IOS never prints. Check the fact against Cisco, not against the test.
 
+### Questions: the answer must teach the method
+- Give the full working with the question's own numbers, and say why the pick was wrong right under it. The owner found a wildcard question
+  that named the range but not how to get it. In the misses drill every generator returns `hint`, `more` (first step) and `work` (each step).
+- A hint that repeats the rule is no help. Hint one: the method. Hint two: the first step, worked. Neither may hold the answer.
+
 ### CLI lab: the simulator teaches, so wrong output teaches wrong facts
 - Output is worked out from the configuration, never a stand in that looks right in one case. Probe a feature on both ends of a link, in the
   failure and in the recovery, before writing its example. Guards: tests/unit/cli-output.test.js, tests/unit/ios-behaviors.test.js.
