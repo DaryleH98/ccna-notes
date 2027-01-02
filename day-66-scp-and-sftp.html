@@ -220,7 +220,7 @@ R1(config)# ip scp server enable</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>Use a scp:// URL with the username, server and file name.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> SSH logins to R1 work, but SCP copies to R1 fail. ip scp server enable is configured. What is likely missing?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>crypto key generate rsa</span></button><button class="opt" data-i="1"><span class="key">B</span><span>aaa authorization exec default local</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip domain name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>transport input ssh</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>crypto key generate rsa modulus 2048</span></button><button class="opt" data-i="1"><span class="key">B</span><span>aaa authorization exec default local</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip domain name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>transport input ssh</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>SCP writes to flash, so the router must know the user's privilege level. aaa authorization exec is what hands it over at login. Plain SSH works without it.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">6.</span> You copy a backup file into running-config. What happens?</p>
@@ -228,11 +228,11 @@ R1(config)# ip scp server enable</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>Copying into running-config merges. Use configure replace for a full replacement.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">7.</span> After copying a new IOS image to flash, what should you do before setting boot system?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Reload</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Verify the file's hash, for example with verify /md5</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Erase startup-config</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disable SSH</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Reload</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Verify the file's hash, for example with verify /md5</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Erase startup-config, so the old boot settings are gone</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disable SSH</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>A matching hash proves the image is complete and genuine.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">8.</span> Why is TFTP a poor choice for backing up configs across a network?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It is too slow for text files</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It has no login and sends data in clear text</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It needs TCP 22</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It only works with IPv6</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It is too slow for text files of more than a few lines</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It has no login and sends data in clear text</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It needs TCP 22</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It only works with IPv6</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>TFTP has no authentication or encryption, so anyone capturing the traffic can read the config.</p></div></div></section>
 <nav class="pager"><a href="day-65-storm-control-and-ra-guard.html">← Day 65: Storm Control and RA Guard</a><a href="index.html">All days</a><a href="day-67-troubleshooting-toolkit.html">Day 67: Troubleshooting Toolkit →</a></nav>
@@ -314,4 +314,4 @@ R1(config)# ip scp server enable</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

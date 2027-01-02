@@ -202,7 +202,7 @@ interface tunnel 0
       
       <div class="why" hidden><p class="verdict"></p><p>TLS works through almost any firewall, because it uses TCP 443 like a web site. Clients such as Cisco Secure Client (AnyConnect) use it. IPsec is the usual choice between two sites.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">4.</span> Why use GRE over IPsec?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>To avoid NAT</span></button><button class="opt" data-i="1"><span class="key">B</span><span>GRE is faster than IPsec</span></button><button class="opt" data-i="2"><span class="key">C</span><span>To carry multicast and routing protocols with encryption</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To use MPLS labels</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>To avoid NAT</span></button><button class="opt" data-i="1"><span class="key">B</span><span>GRE is faster than IPsec, because it does not encrypt the packets</span></button><button class="opt" data-i="2"><span class="key">C</span><span>To carry multicast and routing protocols with encryption</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To use MPLS labels</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Plain IPsec carries unicast only. GRE adds multicast support and IPsec adds security.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">5.</span><!--path--><span class="badge bgq">Background, not on v2.0</span><!--/path--> A site has two links to one ISP. This is:</p>
@@ -299,4 +299,4 @@ interface tunnel 0
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

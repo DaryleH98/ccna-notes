@@ -306,7 +306,7 @@ Max Addresses limit in System (excluding one mac per port) : 4096</pre><p class=
       
       <div class="why" hidden><p class="verdict"></p><p>Port security needs a static access or trunk mode.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">6.</span> What does mac-address sticky do?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Learns MACs and writes them into the running-config</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Sets MACs statically from a file</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Prevents MAC aging</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Blocks all MACs</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Learns MACs and writes them into the running-config</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Learns MACs and forgets them each time the link goes down</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Prevents MAC aging</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Blocks all MACs</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Sticky entries survive a reload if the config is saved.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">7.</span> How do you recover a port err-disabled by port security manually?</p>
@@ -314,7 +314,7 @@ Max Addresses limit in System (excluding one mac per port) : 4096</pre><p class=
       
       <div class="why" hidden><p class="verdict"></p><p>Bounce the interface after removing the cause.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">8.</span> Which command enables automatic recovery from port security violations?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>errdisable recovery cause psecure-violation</span></button><button class="opt" data-i="1"><span class="key">B</span><span>spanning-tree recovery</span></button><button class="opt" data-i="2"><span class="key">C</span><span>errdisable detect psecure</span></button><button class="opt" data-i="3"><span class="key">D</span><span>port-security auto-recover</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>errdisable recovery cause psecure-violation</span></button><button class="opt" data-i="1"><span class="key">B</span><span>spanning-tree recovery</span></button><button class="opt" data-i="2"><span class="key">C</span><span>errdisable detect psecure</span></button><button class="opt" data-i="3"><span class="key">D</span><span>switchport port-security violation auto-recover</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The recovery interval defaults to 300 seconds.</p></div></div></section>
 <nav class="pager"><a href="day-48-security-fundamentals.html">← Day 48: Security Fundamentals</a><a href="index.html">All days</a><a href="day-50-dhcp-snooping.html">Day 50: DHCP Snooping →</a></nav>
@@ -395,4 +395,4 @@ Max Addresses limit in System (excluding one mac per port) : 4096</pre><p class=
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

@@ -279,7 +279,7 @@ line vty 0 15
       
       <div class="why" hidden><p class="verdict"></p><p>SSH is TCP 22 and encrypts the session. Telnet is TCP 23 and does not.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">2.</span> Which must be configured before generating RSA keys?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A VLAN 1 SVI</span></button><button class="opt" data-i="1"><span class="key">B</span><span>An enable secret</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A hostname and a domain name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A default gateway</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>An IP address on the SVI of VLAN 1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>An enable secret</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A hostname and a domain name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A default gateway</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The key name is built from the hostname and domain name.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">3.</span> Which VTY line command allows SSH sessions and blocks Telnet?</p>
@@ -295,7 +295,7 @@ line vty 0 15
       
       <div class="why" hidden><p class="verdict"></p><p>access-class is the vty equivalent of ip access-group.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">6.</span> What does login local do on vty lines?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Uses usernames configured on the device</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Uses the line password</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Uses a RADIUS server</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disables login</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Uses usernames configured on the device</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Uses the password that is set on the vty line itself</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Uses a RADIUS server</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disables login</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>It checks credentials against the local username database.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">7.</span> What is the minimum RSA modulus for SSH version 2?</p>
@@ -303,7 +303,7 @@ line vty 0 15
       
       <div class="why" hidden><p class="verdict"></p><p>SSHv2 needs at least 768 bits. 2048 is recommended.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">8.</span> Why is Telnet insecure?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It cannot use passwords</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It uses UDP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It only works on the console</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It sends data including passwords in clear text</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It cannot use passwords</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It uses UDP, so a session can be taken over unnoticed</span></button><button class="opt" data-i="2"><span class="key">C</span><span>It only works on the console</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It sends data including passwords in clear text</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Anyone capturing the traffic can read it.</p></div></div></section>
 <nav class="pager"><a href="day-41-syslog.html">← Day 41: Syslog</a><a href="index.html">All days</a><a href="day-43-ftp-and-tftp.html">Day 43: FTP and TFTP →</a></nav>
@@ -384,4 +384,4 @@ line vty 0 15
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>

@@ -143,6 +143,9 @@ history (before January 2, 2027).
 - Give the full working with the question's own numbers, and say why the pick was wrong right under it. The owner found a wildcard question
   that named the range but not how to get it. In the misses drill every generator returns `hint`, `more` (first step) and `work` (each step).
 - A hint that repeats the rule is no help. Hint one: the method. Hint two: the first step, worked. Neither may hold the answer.
+- **The right option must not stand out.** It was the longest in 45% of the exam bank (83% of the output questions), often because it carried its own
+  explanation. Explanations go in `why`; wrong options are believable mistakes of a similar length. Aim for the longest about 1 time in 4, and
+  do not make it the shortest instead. Guard: tests/unit/giveaway.test.js.
 - Exam arithmetic gets its steps and a reason for each wrong option in tools/worked.js. An explanation that repeats the answer ("Reflection.")
   is no explanation: say what the term means or what the other options are. Guard: worked.test.js.
 
@@ -189,8 +192,9 @@ history (before January 2, 2027).
   first version put 400 of 840 cards on one day, let Easy come back sooner than Good, and made each draw 10 times slower. For a rule
   over many cards, test the spread, the order of the ratings and the time it takes, with the whole deck.
 - **Random use finds what scripted tests do not** (the Undo fault). Run it on a study screen after changing its queue.
-- **Practice by topic** (exam.html) keeps its own record, `ccna_practice_v1`: it never changes the readiness gate, the exam history or which
-  questions a mock picks. The rules are in coach.js (`practicePick`). Guard: practice.test.js, unit and e2e.
+- **Practice by topic** (exam.html) keeps its own record, `ccna_practice_v1`: its scores never change the readiness gate or the exam history. A mock
+  does read it, to pick questions never practiced first, then those practiced longest ago (`buildExam`): a mock of questions just practiced
+  measures memory. The rules are in coach.js (`practicePick`). Guard: practice.test.js, unit and e2e.
 - **Two tabs**: a second tab wrote an old copy over newer progress. Any app that saves uses `follow()` and calls what it returns first.
 
 ### Screens

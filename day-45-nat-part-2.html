@@ -232,11 +232,11 @@ ip nat inside source list 20 interface g0/2 overload</pre><p>S1 shows 198.51.100
       
       <div class="why" hidden><p class="verdict"></p><p>overload lets many inside hosts share one address.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">2.</span> What does the ACL in "ip nat inside source list 1 pool P" do?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Blocks traffic</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Selects which inside addresses are translated</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Lists outside hosts</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Defines the pool</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Blocks traffic from every host that it does not list</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Selects which inside addresses are translated</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Lists outside hosts</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Defines the pool</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>It is a match list, not a filter.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">3.</span> A dynamic NAT pool has 5 addresses and 6 hosts try to go out at once. What happens?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The router adds an address</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The 6th host fails until an address is freed</span></button><button class="opt" data-i="2"><span class="key">C</span><span>All succeed</span></button><button class="opt" data-i="3"><span class="key">D</span><span>NAT switches to PAT</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The router adds a 6th address to the pool by itself</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The 6th host fails until an address is freed</span></button><button class="opt" data-i="2"><span class="key">C</span><span>All succeed</span></button><button class="opt" data-i="3"><span class="key">D</span><span>NAT switches to PAT</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Dynamic NAT is one to one.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">4.</span> How does PAT tell sessions apart?</p>
@@ -256,7 +256,7 @@ ip nat inside source list 20 interface g0/2 overload</pre><p>S1 shows 198.51.100
       
       <div class="why" hidden><p class="verdict"></p><p>Dynamic NAT entries last 24 hours by default if idle.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">8.</span> Which command clears all dynamic translations?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>clear ip nat translation *</span></button><button class="opt" data-i="1"><span class="key">B</span><span>no ip nat</span></button><button class="opt" data-i="2"><span class="key">C</span><span>clear nat all</span></button><button class="opt" data-i="3"><span class="key">D</span><span>reset nat</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>clear ip nat translation *</span></button><button class="opt" data-i="1"><span class="key">B</span><span>no ip nat inside source</span></button><button class="opt" data-i="2"><span class="key">C</span><span>clear ip nat statistics all</span></button><button class="opt" data-i="3"><span class="key">D</span><span>reset nat</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>clear ip nat translation * removes dynamic entries.</p></div></div></section>
 <nav class="pager"><a href="day-44-nat-part-1.html">← Day 44: NAT (part 1)</a><a href="index.html">All days</a><a href="day-46-qos-part-1.html">Day 46: QoS (part 1) →</a></nav>
@@ -337,4 +337,4 @@ ip nat inside source list 20 interface g0/2 overload</pre><p>S1 shows 198.51.100
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

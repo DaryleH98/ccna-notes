@@ -205,7 +205,7 @@ ip arp inspection filter STATIC vlan 1</pre></div></details>
     <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
     <div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">1.</span> Which table does DAI use to validate ARP messages?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>CAM aging table</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Routing table</span></button><button class="opt" data-i="2"><span class="key">C</span><span>DHCP snooping binding table</span></button><button class="opt" data-i="3"><span class="key">D</span><span>MAC address table</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>CAM aging table</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Routing table</span></button><button class="opt" data-i="2"><span class="key">C</span><span>DHCP snooping binding table</span></button><button class="opt" data-i="3"><span class="key">D</span><span>MAC address table of the switch</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>DAI compares IP to MAC pairs with the snooping bindings.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">2.</span> Which ports does DAI inspect?</p>
@@ -213,7 +213,7 @@ ip arp inspection filter STATIC vlan 1</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>Trusted ports skip inspection.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">3.</span> A server with a static IP cannot communicate after DAI is enabled. What fixes it?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Increase the rate limit</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Disable DHCP snooping</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Trust its port or add an ARP ACL entry</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Set a static MAC</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Increase the rate limit for ARP on its port</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Disable DHCP snooping</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Trust its port or add an ARP ACL entry</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Set a static MAC</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Static hosts have no binding, so an ARP ACL permits them (trusting the port also works but is less secure).</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">4.</span> What is the default DAI rate limit on untrusted ports?</p>
@@ -314,4 +314,4 @@ ip arp inspection filter STATIC vlan 1</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

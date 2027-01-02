@@ -185,7 +185,7 @@ test("trunk encapsulation: the 3560 and 2960 fault drills play through, and Ask 
   await p.click("#askclaude");
   const sent = await p.evaluate(() => window.__copied[0]);
   assert.match(sent, /The trunk on a 3560 will not come up/); assert.match(sent, /Output on the card:\nSW1\(config\)#interface g0\/1/);
-  assert.match(sent, /Answer on the card: The switch supports both 802\.1Q and ISL/);
+  assert.match(sent, /Answer on the card: The trunk encapsulation has not been set yet/); assert.match(sent, /only happens on a switch that knows two \(802\.1Q and ISL\)/, "the reason is in the explanation");
   await drill(p, 'i.kind === "fault" && /fails on a 2960/.test(i.task)');
   assert.match(await p.textContent("#stage"), /\^\s*% Invalid input detected/);
   await p.evaluate(() => pickFault(cur.c));

@@ -273,7 +273,7 @@ R2(config)# interface g0/0
       
       <div class="why" hidden><p class="verdict"></p><p>Priority ties are broken by the highest router ID (assuming they start together).</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">2.</span> What does ip ospf priority 0 do?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Disables OSPF</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Prevents the router from becoming DR or BDR</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Makes the router DR</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Sets cost to 0</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Disables OSPF</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Prevents the router from becoming DR or BDR</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Makes the router DR, because the lowest priority wins</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Sets cost to 0</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Priority 0 removes the router from the election.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">3.</span> A router with a higher priority joins a segment with an existing DR. What happens?</p>
@@ -378,4 +378,4 @@ R2(config)# interface g0/0
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>

@@ -22,6 +22,16 @@ test("missed comes first, then not seen, then got right, longest ago first; fewe
   assert.equal(C.practicePick(pool, 10, past, rng()).length, 10);
   for (const i of C.practicePick(pool, 10, {}, rng())) assert.deepEqual([...i.order].sort(), BY[i.id].o.map((_, k) => k), "every choice is offered");
 });
+test("a mock takes questions never practiced first, then the ones practiced longest ago; other exams are picked as before", () => {
+  const at = (q, i) => q.dom === 5 ? null : i + 1, past = {}; EXAM_BANK.forEach((q, i) => { if (at(q, i)) past[q.id] = { miss: 1, at: at(q, i) }; });
+  const some = EXAM_BANK.filter(q => q.dom === 1).slice(-3).map(q => q.id); some.forEach(id => delete past[id]);
+  const mock = C.buildExam(EXAM_BANK, "mock", 68, {}, rng(), null, past).map(i => BY[i.id]);
+  assert.equal(mock.length, 100); for (const d of [1, 2, 3, 4, 5]) assert.equal(mock.filter(q => q.dom === d).length, C.WEIGHTS[d], "the exam's weights hold");
+  const one = mock.filter(q => q.dom === 1).map(q => q.id); assert.ok(some.every(id => one.includes(id)), "never practiced: in");
+  const oldest = EXAM_BANK.filter(q => q.dom === 1 && past[q.id]).slice(0, 22).map(q => q.id); assert.deepEqual(one.filter(id => past[id]).sort(), oldest.sort(), "then the 22 practiced longest ago");
+  const seen = { [some[0]]: 9 }; assert.ok(C.buildExam(EXAM_BANK, "mock", 68, seen, rng(), null, past).some(i => i.id === some[0]), "practice comes before how often a question was in an exam");
+  assert.deepEqual(C.buildExam(EXAM_BANK, "mock", 68, seen, rng(), null, {}), C.buildExam(EXAM_BANK, "mock", 68, seen, rng()), "nothing practiced: as before");
+});
 test("the score is by topic, and a day outside the five topics counts under its domain", () => {
   const one = d => EXAM_BANK.find(q => q.day === d), qs = [one(13), one(14), one(27), one(39)], items = qs.map(q => ({ id: q.id }));
   const s = C.practiceScore(items, { [qs[0].id]: qs[0].a, [qs[3].id]: qs[3].a }, BY);

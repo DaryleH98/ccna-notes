@@ -265,7 +265,7 @@ SW3: vtp domain LAB / vtp mode client</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>The highest revision number wins, so an old lab switch can wipe production VLANs.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">7.</span> Why is DTP considered a security risk?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It disables STP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It floods ARP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>An attacker can negotiate a trunk and access all VLANs</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It sends passwords in clear text</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It disables STP on every port that negotiates, so loops form</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It floods ARP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>An attacker can negotiate a trunk and access all VLANs</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It sends passwords in clear text</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Negotiated trunks enable VLAN hopping. Hard-set modes and nonegotiate prevent it.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">8.</span> Which command shows whether a port is operationally a trunk?</p>
@@ -350,4 +350,4 @@ SW3: vtp domain LAB / vtp mode client</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

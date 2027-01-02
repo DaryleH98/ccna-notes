@@ -214,7 +214,7 @@ Total Mac Addresses for this criterion: 0</pre><p class="devex-n">The switch lea
       
       <div class="why" hidden><p class="verdict"></p><p>Learning always uses the source MAC and the port the frame arrived on.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">2.</span> A frame arrives for a destination MAC that is not in the table. What does the switch do?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Sends it to the router</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Sends it back to the sender</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Floods it out all ports except the incoming port</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Drops it</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Sends it to the router, which finds the right port for it</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Sends it back out the port it came in on</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Floods it out all ports except the incoming port</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Drops it until the MAC is added to the table</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Unknown unicast frames are flooded in the VLAN, never back out the incoming port.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">3.</span> What is the default MAC address table aging time on a Cisco switch?</p>
@@ -222,7 +222,7 @@ Total Mac Addresses for this criterion: 0</pre><p class="devex-n">The switch lea
       
       <div class="why" hidden><p class="verdict"></p><p>Dynamic entries are removed after 300 seconds of inactivity. (4 hours is the default ARP timeout on routers.)</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">4.</span> What does the FCS field do?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Detects errors so damaged frames can be dropped</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Identifies the VLAN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Encrypts the frame</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Retransmits lost frames</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Detects errors so damaged frames can be dropped</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Identifies which VLAN the frame belongs to</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Encrypts the frame so it cannot be read on the wire</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Asks the sender to resend frames that were lost</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The FCS is a CRC. A mismatch means the frame is corrupt and is discarded. Nothing is retransmitted at Layer 2.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> Which EtherType value means the payload is an IPv4 packet?</p>
@@ -319,4 +319,4 @@ Total Mac Addresses for this criterion: 0</pre><p class="devex-n">The switch lea
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

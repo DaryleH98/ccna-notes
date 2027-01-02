@@ -214,7 +214,7 @@ SW1(config-if)# ipv6 nd raguard attach-policy ROUTERS</pre></div></details>
     <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
     <div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">1.</span> What does storm control measure?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Outgoing traffic on all ports combined</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Incoming broadcast, multicast or unicast traffic on an interface</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The number of MAC addresses on a port</span></button><button class="opt" data-i="3"><span class="key">D</span><span>CPU load on the switch</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Outgoing traffic on all ports combined</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Incoming broadcast, multicast or unicast traffic on an interface</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The number of MAC addresses that a port has learned in the last second</span></button><button class="opt" data-i="3"><span class="key">D</span><span>CPU load on the switch</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Storm control measures traffic arriving on each interface, per traffic type.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">2.</span> storm-control broadcast level 20.00 10.00 is configured. When does the switch start forwarding broadcasts again after blocking them?</p>
@@ -222,9 +222,9 @@ SW1(config-if)# ipv6 nd raguard attach-policy ROUTERS</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>20% is the rising threshold. Forwarding resumes below the falling threshold, 10%.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">3.</span> What is the default storm control action when the threshold is exceeded?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Shut down the port</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Send an SNMP trap only</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Filter (drop) the excess traffic</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disable STP on the port</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Shut down the port until an administrator resets it</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Send an SNMP trap only</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Drop the excess traffic</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Disable STP on the port</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>By default the switch drops the excess traffic and the port stays up.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>By default the switch filters (drops) the excess traffic and the port stays up.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">4.</span> Which feature prevents Layer 2 loops, as opposed to limiting their damage?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Storm control</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Spanning Tree Protocol</span></button><button class="opt" data-i="2"><span class="key">C</span><span>RA guard</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Port security</span></button></div>
       
@@ -324,4 +324,4 @@ SW1(config-if)# ipv6 nd raguard attach-policy ROUTERS</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

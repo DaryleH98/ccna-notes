@@ -333,11 +333,11 @@ O*E2  0.0.0.0/0 [110/1] via 10.0.12.1, GigabitEthernet0/0</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>Area Border Routers have interfaces in the backbone and another area.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">4.</span> What does default-information originate do?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Disables passive interfaces</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Advertises the router's existing default route into OSPF</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Sets the default cost</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Creates a default route</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Disables passive interfaces</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Advertises the router's existing default route into OSPF</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Sets the default cost</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Creates a default route that points to the nearest OSPF neighbor</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>It shares an existing default route, and the router becomes an ASBR.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> What does passive-interface g0/1 do under router ospf?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Shuts g0/1 down</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Stops hellos on g0/1 but still advertises its network</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Removes g0/1's network from OSPF</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Makes g0/1 the DR</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Shuts g0/1 down</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Stops hellos on g0/1 but still advertises its network</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Stops hellos on g0/1 and removes its network from OSPF</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Makes g0/1 the DR</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>No neighbors form on a passive interface, but its subnet is still advertised.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">6.</span> Which algorithm does OSPF use to calculate best paths?</p>
@@ -430,4 +430,4 @@ O*E2  0.0.0.0/0 [110/1] via 10.0.12.1, GigabitEthernet0/0</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>

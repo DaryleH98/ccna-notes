@@ -230,7 +230,7 @@ interface g0/1
       
       <div class="why" hidden><p class="verdict"></p><p>Everything starts untrusted.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">3.</span> With DHCP snooping, which port should be trusted?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The port toward the legitimate DHCP server</span></button><button class="opt" data-i="1"><span class="key">B</span><span>All access ports</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Unused ports</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Ports to PCs</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The port toward the legitimate DHCP server</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Every access port that has a DHCP client on it</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Unused ports</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Ports to PCs</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Trust the path to the real server and switch uplinks.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">4.</span> What two commands are needed to activate snooping for VLAN 20?</p>
@@ -238,7 +238,7 @@ interface g0/1
       
       <div class="why" hidden><p class="verdict"></p><p>Two steps: ip dhcp snooping turns the feature on for the switch, and ip dhcp snooping vlan 20 says where it works. With only one of them, nothing is checked.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> What does the DHCP snooping binding table record?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>VLAN names</span></button><button class="opt" data-i="1"><span class="key">B</span><span>MAC, IP, lease, VLAN and port of each client</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ARP replies</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Server addresses</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The name of each VLAN that has snooping turned on</span></button><button class="opt" data-i="1"><span class="key">B</span><span>MAC, IP, lease, VLAN and port of each client</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ARP replies</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Server addresses</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>DAI and IP Source Guard use it.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">6.</span> Which attack does a DHCP rate limit help stop?</p>
@@ -246,7 +246,7 @@ interface g0/1
       
       <div class="why" hidden><p class="verdict"></p><p>Floods of DHCP requests err-disable the port.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">7.</span> Why might a lab need no ip dhcp snooping information option?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>To allow rogue servers</span></button><button class="opt" data-i="1"><span class="key">B</span><span>To enable the binding table</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Some servers reject requests containing option 82 inserted by the switch</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To trust ports</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>To allow rogue servers</span></button><button class="opt" data-i="1"><span class="key">B</span><span>To enable the binding table, which the switch keeps only without option 82</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Some servers reject requests containing option 82 inserted by the switch</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To trust ports</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Option 82 can cause the server to drop requests.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">8.</span> A rogue DHCP server gives clients its own address as the gateway. What type of attack is this?</p>
@@ -331,4 +331,4 @@ interface g0/1
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

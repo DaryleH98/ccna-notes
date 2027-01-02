@@ -363,7 +363,7 @@ interface range g0/1 - 2
       
       <div class="why" hidden><p class="verdict"></p><p>auto waits for the other side to ask. Two waiting sides never form a bundle.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">4.</span> What does (P) mean next to a port in show etherchannel summary?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Port is PAgP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Port is bundled in the port-channel</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Port is suspended</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Port is passive</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Port uses PAgP to negotiate the bundle</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Port is bundled in the port-channel</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Port is suspended</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Port is passive</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>P means bundled. s means suspended, D down, I stand-alone.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">5.</span> Why does STP not block EtherChannel member links?</p>
@@ -371,7 +371,7 @@ interface range g0/1 - 2
       
       <div class="why" hidden><p class="verdict"></p><p>STP runs on the port-channel, not the individual members.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">6.</span> Which settings must match on every member port?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Port number</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Description only</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Speed, duplex, switchport mode and VLAN settings</span></button><button class="opt" data-i="3"><span class="key">D</span><span>MAC address</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Port number</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Description only</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Speed, duplex, switchport mode and VLAN settings</span></button><button class="opt" data-i="3"><span class="key">D</span><span>MAC address, so the bundle looks like a single port</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Mismatched members are suspended from the bundle.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">7.</span> How many active links can an LACP EtherChannel have?</p>
@@ -460,4 +460,4 @@ interface range g0/1 - 2
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>

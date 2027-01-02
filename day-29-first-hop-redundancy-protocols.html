@@ -268,7 +268,7 @@ R2(config-if)# standby 1 ip 10.1.1.254</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>Default priority is 100. Highest wins.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">7.</span> Why does the new active router send a gratuitous ARP?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>So switches update their MAC tables for the virtual MAC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>To find the hosts' MACs</span></button><button class="opt" data-i="2"><span class="key">C</span><span>To renew DHCP leases</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To elect a new standby</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>So switches update their MAC tables for the virtual MAC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>To find the hosts' MACs, because its own ARP table is empty</span></button><button class="opt" data-i="2"><span class="key">C</span><span>To renew DHCP leases</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To elect a new standby</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The virtual MAC moved to a new switch port, so the switches must learn the new location.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">8.</span> Which prefix identifies an HSRPv1 virtual MAC?</p>
@@ -353,4 +353,4 @@ R2(config-if)# standby 1 ip 10.1.1.254</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>

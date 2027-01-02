@@ -238,7 +238,7 @@ Success rate is 100 percent (5/5)</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>The destination is on another network, so the frame must go to the gateway. PC1 needs the gateway's MAC.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">4.</span> A router's first ping to a new neighbor shows .!!!!. What is the most likely reason?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>An ACL blocked one packet</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The neighbor is overloaded</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A duplex mismatch</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The first echo timed out during ARP resolution</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>An ACL blocked the first packet but let the rest through</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The neighbor is overloaded</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A duplex mismatch corrupted the first packet</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The first echo timed out during ARP resolution</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>The router has to resolve the MAC before it can send. One timeout at the start is normal.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> Which protocol does ping use?</p>
@@ -250,7 +250,7 @@ Success rate is 100 percent (5/5)</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>arp -a lists the cache on Windows. show arp is the IOS command.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">7.</span> What does a U in Cisco ping output mean?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The packet was too big</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The request timed out</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A reply was received</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A device reported the destination unreachable</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The packet was too big and could not be fragmented</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The request timed out with no answer</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A reply was received</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A device reported the destination unreachable</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>U means an ICMP unreachable came back, often because a router has no route to the destination.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">8.</span> How many echo requests does a Cisco router send with a plain ping?</p>
@@ -335,4 +335,4 @@ Success rate is 100 percent (5/5)</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--><!--path--><script src="pt-labs.js?v=7689c650"></script><!--/path--></body></html>

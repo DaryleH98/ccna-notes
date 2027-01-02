@@ -95,13 +95,15 @@ function quotas(n, have) {
   }
   return out;
 }
-// pick an exam: the questions you have seen least come first, so mocks vary; option order is shuffled. formats (optional) is
+// pick an exam: the questions you have seen least come first, so mocks vary; option order is shuffled. practiced (optional, mocks) is
+// { id: { at } }, the last practice answers: questions never practiced come first, then the ones practiced longest ago, so a mock
+// measures what you know more than what you remember. formats (optional) is
 // the bank of the exam's other formats (format-bank.js): an exam whose spec has formats takes that many from it, by domain
-function buildExam(bank, kind, done, seen, rng, formats) {
-  const spec = EXAMS[kind]; seen = seen || {};
+function buildExam(bank, kind, done, seen, rng, formats, practiced) {
+  const spec = EXAMS[kind], at = q => ((practiced || {})[q.id] || {}).at || 0; seen = seen || {};
   const inRange = b => kind === "diag" ? b.filter(q => q.day <= Math.max(1, done)) : b.slice();
   const haveOf = pool => { const h = {}; pool.forEach(q => h[q.dom] = (h[q.dom] || 0) + 1); return h; };
-  const take = (pool, want) => Object.keys(want).map(Number).flatMap(d => shuffled(pool.filter(q => q.dom === d), rng).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)).slice(0, Math.max(0, want[d])));
+  const take = (pool, want) => Object.keys(want).map(Number).flatMap(d => shuffled(pool.filter(q => q.dom === d), rng).sort((a, b) => at(a) - at(b) || (seen[a.id] || 0) - (seen[b.id] || 0)).slice(0, Math.max(0, want[d])));
   const base = inRange(bank), more = spec.formats && formats ? inRange(formats) : [];
   // the format questions: an even mix of formats (choose two, drag and drop, ordering, simlet, lab), least seen first
   const mix = (pool, n) => {

@@ -64,6 +64,15 @@ test("leave and resume: closed after an answer, left by the button, and a new st
   await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
 });
 
+test("a mock leaves out what was just practiced, and a practice score never reaches the gate", async () => {
+  const { ctx, p } = await open(); await p.click('[data-pt="ospf"]'); await p.click('[data-pn="10"]'); await p.click("#pracgo");
+  const done = []; for (let k = 0; k < 10; k++) { done.push((await give(p, true)).id); await p.click("#nextq"); } await p.click("#tohome");
+  const gateWas = await p.innerText(".gatebox");
+  for (let k = 0; k < 5; k++) { const ids = await p.evaluate(() => { EX.current = null; start("mock"); return EX.current.items.map(i => i.id); }); assert.equal(ids.length, 100); assert.deepEqual(ids.filter(id => done.includes(id)), [], "not in the mock"); }
+  await p.evaluate(() => { EX.current = null; saveEx(); view = "home"; render(); }); assert.equal(await p.innerText(".gatebox"), gateWas);
+  await ctx.close(); assert.deepEqual(env.problems.splice(0), []);
+});
+
 test("on a keyboard: a letter picks, Enter checks, Enter goes on", async () => {
   const { ctx, p } = await open({ viewport: { width: 1897, height: 950 }, hasTouch: false, isMobile: false }); await p.click("#pracgo");
   const need = (await now(p)).a.length; for (const k of "abc".slice(0, need)) await p.keyboard.press(k);

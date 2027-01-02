@@ -340,7 +340,7 @@ R2(config-if)# standby 10 ip 10.1.1.1</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>OSPFv3 is turned on per interface. There is no network command.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">2.</span> show ipv6 route ospf shows a route via FE80::2, GigabitEthernet0/0. What does this mean?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The neighbor is misconfigured</span></button><button class="opt" data-i="1"><span class="key">B</span><span>OSPFv3 normally uses the neighbor's link local address as the next hop</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The route is a static route</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IPv6 unicast routing is disabled</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The neighbor is misconfigured</span></button><button class="opt" data-i="1"><span class="key">B</span><span>OSPFv3 normally uses the neighbor's link local address as the next hop</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The route is a static route that someone added by hand with FE80::2 as its next hop</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IPv6 unicast routing is disabled</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>OSPFv3 forms adjacencies over link local addresses, so the next hop is a link local address plus the exit interface.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">3.</span> An IPv6 only router has no IPv4 addresses. OSPFv3 will not start. What is missing?</p>
@@ -446,4 +446,4 @@ R2(config-if)# standby 10 ip 10.1.1.1</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

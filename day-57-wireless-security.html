@@ -172,7 +172,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
     <div class="score"><span id="scoreTxt">0 of 8 answered</span><button id="resetQuiz" class="linkbtn">Start again</button></div>
     <div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">1.</span> Which encryption protocol does WPA2 use?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TKIP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>RC4</span></button><button class="opt" data-i="2"><span class="key">C</span><span>GCMP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>CCMP (AES)</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TKIP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>RC4</span></button><button class="opt" data-i="2"><span class="key">C</span><span>GCMP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>CCMP</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>CCMP is built on AES. TKIP came with the first WPA and is weak, WEP is broken, and GCMP comes with WPA3.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">2.</span> What does WPA3-Personal use instead of a plain PSK handshake?</p>
@@ -188,7 +188,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
       
       <div class="why" hidden><p class="verdict"></p><p>It relays EAP between the client and RADIUS.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">5.</span> What does PMF protect against?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Rogue DHCP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>MAC flooding</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Password guessing</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Forged management frames such as deauthentication</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Rogue DHCP servers that hand out a false default gateway</span></button><button class="opt" data-i="1"><span class="key">B</span><span>MAC flooding</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Password guessing</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Forged management frames such as deauthentication</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>PMF is short for Protected Management Frames. Without it, an attacker can forge a deauthentication frame and throw a client off the network.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">6.</span> Which uses a PAC to build a tunnel?</p>
@@ -281,4 +281,4 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

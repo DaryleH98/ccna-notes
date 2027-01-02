@@ -297,11 +297,11 @@ Session 1
       
       <div class="why" hidden><p class="verdict"></p><p>Reachability by IP works, so the problem is name resolution.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> R1 can ping SRV1, but pings from PC1's subnet fail. Which test proves the far end lacks a return route?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ping SRV1 repeat 100</span></button><button class="opt" data-i="1"><span class="key">B</span><span>An extended ping sourced from R1's LAN interface</span></button><button class="opt" data-i="2"><span class="key">C</span><span>traceroute from SRV1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show ip interface brief</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A ping from R1 to SRV1 with a repeat count of 100</span></button><button class="opt" data-i="1"><span class="key">B</span><span>An extended ping sourced from R1's LAN interface</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A traceroute from SRV1 to its own gateway</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show ip interface brief</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Sourcing the ping from the LAN interface makes the reply go to PC1's subnet, testing the return path.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">6.</span> An IOS ping returns U.U.U. What does it mean?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Replies received</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Timeouts</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A router sent back destination unreachable</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Packet too big</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Replies received</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Every request timed out without any answer at all</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A router sent back destination unreachable</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Packet too big</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>U means an ICMP unreachable came back, often from a router with no route or an ACL.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">7.</span> A capture shows PC1 sending TCP SYNs to port 443 with no reply at all. What is the most likely cause?</p>
@@ -391,4 +391,4 @@ Session 1
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>

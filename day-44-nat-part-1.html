@@ -209,15 +209,15 @@ ip nat inside source static 192.168.1.10 203.0.113.5</pre></div></details>
       
       <div class="why" hidden><p class="verdict"></p><p>Inside local is the real address assigned to the inside host.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">3.</span> What is the inside global address?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The inside host's private address</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The outside server's real address</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The inside host's address as seen from the internet</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The DNS server</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The inside host's private address</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The outside server's real address, before any translation</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The inside host's address as seen from the internet</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The DNS server</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Inside global is the translated, public address.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">4.</span> Why is static NAT used for servers?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It saves addresses</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It load balances</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The permanent mapping lets outside hosts start connections</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It encrypts traffic</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It saves addresses, because all the servers can share one public IP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It load balances</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The permanent mapping lets outside hosts start connections</span></button><button class="opt" data-i="3"><span class="key">D</span><span>It encrypts traffic</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>Outside users need a fixed public address to reach the server.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">5.</span> Static NAT is configured but nothing is translated. What is the most likely mistake?</p>
-      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Missing ip nat inside/outside on the interfaces</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Wrong VLAN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Missing overload</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Missing ACL</span></button></div>
+      <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Missing ip nat inside/outside on the interfaces</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Wrong VLAN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Missing the overload keyword at the end of the command</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Missing ACL</span></button></div>
       
       <div class="why" hidden><p class="verdict"></p><p>NAT only works between interfaces marked inside and outside.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">6.</span> Which command shows current NAT entries?</p>
@@ -310,4 +310,4 @@ ip nat inside source static 192.168.1.10 203.0.113.5</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=b756a5d4"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=a7f38973"></script><script src="notes-ac.js?v=060a6574"></script><!--/path--></body></html>
