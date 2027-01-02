@@ -13,6 +13,7 @@ Contents: 1 Map of the project · 2 The owner's screens · 3 How we work · 4 Be
 |---|---|---|
 | Anki | anki/cards.js, anki/memorize.js (Must memorize), anki/hints.js, anki/app.js | |
 | Day notes | the 68 day pages (day-01 to day-68), notes-ac.js (dotted words) | on each page: skim boxes, stars and the wide layout, from tools/study-path.js |
+| Packet Tracer checklists | pt-labs.js (one row a lab; Finished adds a run to the day's lab tracker) | |
 | CLI lab | cli-lab/drills.js, cli-lab/devsim.js (the device), cli-lab/ios.js (the command line), cli-lab/app.js | cli-lab/topologies.js, from tools/topos.js and tools/labnets.js |
 | Device examples | tools/examples-src.js, tools/iostables.js | anki/examples.js, anki/iostables.js and their CLI lab copies |
 | Exams | exam.js, scenario-bank.js, format-bank.js, exam-lab.js, tools/v2-questions.js | exam.html, exam-bank.js |

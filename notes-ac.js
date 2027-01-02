@@ -188,4 +188,5 @@
     box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { set(CARDS, get(CARDS, []).filter(c => c.id !== b.dataset.rm)); draw(); box.querySelector(".lt-wrong").open = true; });
   }
   draw();
+  document.addEventListener("labrun", draw);   // a Packet Tracer checklist (pt-labs.js) added or took back a run
 })();
