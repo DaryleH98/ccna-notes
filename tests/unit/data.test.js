@@ -254,3 +254,12 @@ test("every v2.0 topic has at least 10 practice questions across the banks, and 
     assert.ok(q.a.every(i => q.o[i] != null) && q.why.length > 40, q.id);
   }
 });
+
+test("notes: a code line too long for the PC column wraps instead of hiding its end", () => {
+  const bad = [];
+  for (const f of fs.readdirSync(ROOT).filter(f => /^day-.*\.html$/.test(f))) for (const [, attrs, body] of fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/<pre\b([^>]*)>([\s\S]*?)<\/pre>/g)) {
+    if (/\bwl\b/.test(attrs)) continue;
+    for (const l of body.replace(/<[^>]+>/g, "").replace(/&(?:#\d+|\w+);/g, "x").split(/\r?\n/)) if (l.length > 115) bad.push(`${f}: ${l.length} ${l.slice(0, 60)}`);
+  }
+  assert.deepEqual(bad, [], 'give the box class="wl"');
+});

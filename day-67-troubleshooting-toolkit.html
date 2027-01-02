@@ -148,7 +148,7 @@ Set DF bit in IP header? [no]: yes</pre><p>Why the source matters: a plain ping 
   1 10.0.12.2 1 msec 1 msec 1 msec
   2 10.0.23.3 2 msec 2 msec 1 msec
   3  *  *  *
-  4  *  *  *</pre><p>The path breaks after 10.0.23.3. Look at that router's route to 10.2.2.2, the next hop's route back, and any ACL on the way.</p></section><section><h2>Logs and packet capture</h2><p><code>show logging</code> lists recent events. Messages read <code>%FACILITY-SEVERITY-MNEMONIC</code>, for example:</p><pre>%LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
+  4  *  *  *</pre><p>The path breaks after 10.0.23.3. Look at that router's route to 10.2.2.2, the next hop's route back, and any ACL on the way.</p></section><section><h2>Logs and packet capture</h2><p><code>show logging</code> lists recent events. Messages read <code>%FACILITY-SEVERITY-MNEMONIC</code>, for example:</p><pre class="wl">%LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
 %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/1, changed state to down
 %OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/0 from FULL to DOWN, Neighbor Down: Dead timer expired
 %CDP-4-DUPLEX_MISMATCH: duplex mismatch discovered on GigabitEthernet0/2 (not full duplex), with SW2 GigabitEthernet0/1 (full duplex).</pre><p>Embedded Packet Capture on IOS XE captures on the device itself:</p><pre>R1# monitor capture CAP interface g0/0 both

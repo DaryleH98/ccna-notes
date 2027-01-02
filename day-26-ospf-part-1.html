@@ -296,7 +296,7 @@ R1(config-router)# network 192.168.1.0 0.0.0.255 area 0
 ! R2 and R3 the same idea with their own links and LAN</pre></div></details>
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">On R2 and R3 make the LAN interface (G0/2) passive. Check <code>show ip protocols</code>. Why does R1's loopback not need it?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>router ospf 1
+    <details class="sol"><summary>Show the answer</summary><div><pre class="wl">router ospf 1
  passive-interface g0/2
 ! show ip protocols lists G0/2 under &quot;Passive Interface(s)&quot;. A loopback never sends hellos out of the router, so it needs no passive command.</pre></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">On R1 add <code>default-information originate</code>. What does R2 show for 0.0.0.0?</div>
