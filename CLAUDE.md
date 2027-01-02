@@ -117,6 +117,9 @@ history (before January 2, 2027).
   them (`table.byos`). notes-ac.js turns a wide table into a card per row.
 - A table and its notes stay in one column: WebKit split one in two. Guard: anki-looks.test.js, every row name in the first column.
 - exam.html and the day pages' styles are generated: edit tools/study-path.js, then look for the fix in the built page.
+- Read a page against its own examples: Day 33 said IOS refuses a route that its example installs. Corrected facts are pinned in
+  notes-facts.test.js: add a row for each new one.
+- A test can pin a wrong fact: one required a NAT line IOS never prints. Check the fact against Cisco, not against the test.
 
 ### CLI lab: the simulator teaches, so wrong output teaches wrong facts
 - Output is worked out from the configuration, never a stand in that looks right in one case. Probe a feature on both ends of a link, in the

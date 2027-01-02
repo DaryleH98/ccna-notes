@@ -233,9 +233,9 @@ interface g0/1
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Test: PC1 and PC2 ping the server. Then run <code>show access-lists</code>.</div>
     
     <details class="sol"><summary>Show the answer</summary><div><p>PC1 succeeds, PC2 fails. The deny line shows matches.</p></div></details>
-    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Remove the permit any line and test again. What happened?</div>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Remove only the permit any line: <code>ip access-list standard 1</code>, then <code>no 20</code>. Test again. What happened?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><p>PC1 is blocked too. Only the deny line is left, and the implicit deny drops everything else.</p></div></details>
+    <details class="sol"><summary>Show the answer</summary><div><p>PC1 is blocked too. Only the deny line is left, and the implicit deny drops everything else. Trap: <code>no access-list 1 permit any</code> deletes the whole list, not one line.</p></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Rebuild it as a named ACL called SERVERS, then insert line 5 to permit host 192.168.1.51 above the deny and view the result.</div>
     
     <details class="sol"><summary>Show the answer</summary><div><pre>ip access-list standard SERVERS

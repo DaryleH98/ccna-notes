@@ -1251,7 +1251,7 @@ const DEV = (() => {
   function showIpInt(d, only) {
     return ifEntries(d).filter(([n]) => !only || n === only).flatMap(([n, i]) => [`${n} is ${statusOf(d, n)}, line protocol is ${yes(lineUp(d, n))}`,
       ...(i.ip ? [`  Internet address is ${i.ip}/${m2p(i.mask)}`, `  Broadcast address is 255.255.255.255`, "  MTU is 1500 bytes", i.helper ? `  Helper address is ${i.helper}` : "  Helper address is not set",
-        `  Outgoing access list is ${(i.acl && i.acl.out) || "not set"}`, `  Inbound  access list is ${(i.acl && i.acl.in) || "not set"}`, "  Proxy ARP is enabled", ...(i.nat ? [`  IP NAT ${i.nat}`] : [])] : ["  Internet protocol processing disabled"])]);
+        `  Outgoing access list is ${(i.acl && i.acl.out) || "not set"}`, `  Inbound  access list is ${(i.acl && i.acl.in) || "not set"}`, "  Proxy ARP is enabled", ...(i.nat ? [`  Network address translation is enabled, interface in domain ${i.nat}`] : [])] : ["  Internet protocol processing disabled"])]);
   }
   const noCdp = d => ["% CDP is not enabled"];
   function showCdp(d, detail) {
@@ -1983,6 +1983,11 @@ const DEV = (() => {
     }
     if (starts(t, "ip helper-address") && cur) { cur.helper = t[2]; return []; }
     // ACLs
+    // no access-list 1 ... deletes the whole numbered list, even with a line after the number: one line goes with no <sequence number>
+    if (kw(t[0], "no") && starts(t.slice(1), "access-list") && /^\d+$/.test(t[2] || "")) { delete d.acls[t[2]]; return []; }
+    // IOS has no port keyword for SSH or HTTPS: eq ssh is refused at the word, eq 22 is not
+    const badPort = !/\bremark\b/i.test(String(d.rawLine)) && /access-list|nacl/.test(`${t[0]} ${mode}`) && /\b(?:eq|neq|gt|lt|range(?:\s+\S+)?)\s+(ssh|https|http)\b/i.exec(String(d.rawLine));
+    if (badPort) return [" ".repeat(`${d.host}(${mode})#`.length + badPort.index + badPort[0].length - badPort[1].length) + "^", "% Invalid input detected at '^' marker."];
     if (starts(t, "access-list") && /^\d+$/.test(t[1] || "")) {
       const nm = t[1], ext = (+nm >= 100 && +nm <= 199) || (+nm >= 2000 && +nm <= 2699), a = d.acls[nm] = d.acls[nm] || { type: ext ? "Extended" : "Standard", lines: [] };
       const rem = kw(t[2] || "", "remark"), last = a.lines.filter(l => !l.remark).map(l => l.seq).pop() || 0;

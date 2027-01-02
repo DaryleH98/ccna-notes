@@ -190,7 +190,7 @@ rows("switch features from both switches and every port state", [
 rows("router interfaces and services", [
   ["IPv6 not enabled on an interface", [["R1#", "show ipv6 interface g0/1"]], /^GigabitEthernet0\/1 is up, line protocol is up\n  IPv6 is not enabled$/],
   ["no IPv4 address: IP processing disabled", [[R, "interface g0/2"], [RI, "no shutdown"], ["R1#", "show ip interface g0/2"]], /^  Internet protocol processing disabled$/m],
-  ["NAT inside shown on the interface", [[R, "interface g0/1"], [RI, "ip nat inside"], ["R1#", "show ip interface g0/1"]], /^  IP NAT inside$/m],
+  ["NAT inside shown on the interface", [[R, "interface g0/1"], [RI, "ip nat inside"], ["R1#", "show ip interface g0/1"]], /^  Network address translation is enabled, interface in domain inside$/m],
   ["CDP off: neighbors and the global settings both say so", [[R, "no cdp run"], ["R1#", "show cdp"]], /^% CDP is not enabled$/],
   ["CDP global settings", [["R1#", "show cdp"]], /^Global CDP information:\n {8}Sending CDP packets every 60 seconds\n {8}Sending a holdtime value of 180 seconds\n {8}Sending CDPv2 advertisements is  enabled$/],
   ["no ip domain-name removes the domain", [[R, "no ip domain-name lab.local"], ["R1#", "show hosts"]], /^Default domain is not set$/m],
@@ -432,4 +432,16 @@ rows("found rereading the examples: what the output leaves out, or gets wrong, a
   ["... and one that is not there says so", [[R, "no ipv6 route 2001:db8:77::/64 2001:db8:0:12::2"]], /^%No matching route to delete$/m],
   ["ping with a source names the address the packets carry", [["R1#", "ping 10.2.2.80 source g0/1"]], /^Sending 5, .*\nPacket sent with a source address of 192\.168\.1\.1 \n!!!!!$/m],
   ["... and a plain ping does not", [["R1#", "ping 10.2.2.80"]], ["not", /Packet sent with a source/]],
+]);
+
+rows("ACLs: deleting a list, and the ports that have a name", [
+  ["no access-list 1 permit any deletes the whole numbered list, not one line",
+    [[R, "access-list 1 deny host 192.168.1.50"], [R, "access-list 1 permit any"], [R, "no access-list 1 permit any"], ["R1#", "show access-lists"]], ["not", /list 1|deny|permit/]],
+  ["no 20 inside the list deletes that line alone",
+    [[R, "access-list 1 deny host 192.168.1.50"], [R, "access-list 1 permit any"], [R, "ip access-list standard 1"], ["R1(config-std-nacl)#", "no 20"], ["R1#", "show access-lists"]], /10 deny   192\.168\.1\.50/, ["not", /permit any/]],
+  ["IOS has no keyword for SSH: eq ssh is refused, the marker under the word",
+    [[R, "access-list 101 permit tcp any any eq ssh", "typed"]], new RegExp(`^ {${"R1(config)#access-list 101 permit tcp any any eq ".length}}\\^\\n% Invalid input detected`)],
+  ["eq 22 is accepted and shown as a number",
+    [[R, "access-list 101 permit tcp any any eq 22"], ["R1#", "show access-lists"]], /10 permit tcp any any eq 22$/m],
+  ["a remark may say anything", [[R, "access-list 101 remark allow eq ssh"], [R, "access-list 101 permit tcp any any eq 22"], ["R1#", "show access-lists"]], /eq 22/],
 ]);

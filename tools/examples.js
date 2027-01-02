@@ -111,7 +111,8 @@ function build() {
     const lines = tx.flat(), ph = IOSTABLES.split(lines);
     ph.problems.forEach(x => problems.push(`${where}: ${x}`));
     // p: the phone layout, a plain line as a string, a table as { h: headings, r: rows of values }
-    out[ex.key] = { title: ex.title, day: ex.day, dev: host, kind: KIND[host[0]] || "device", note: ex.note || "", lines,
+    const at = ex.steps[0][0], pc = /^[A-Z]:\\/.test(at) ? ["PC1", "Windows"] : /\$\s*$/.test(at) ? ["PC2", "Linux"] : null;   // a PC's prompt names a drive or a user, not the device
+    out[ex.key] = { title: ex.title, day: ex.day, dev: pc ? pc[0] : host, kind: pc ? pc[1] : KIND[host[0]] || "device", note: ex.note || "", lines,
       p: ph.blocks.map(b => b.table ? { h: b.table, r: b.rows } : b.line) };
     for (const id of ex.cards || []) (byCard[id] = byCard[id] || []).push(ex.key);
     (byDay[ex.day] = byDay[ex.day] || []).push(ex.key);
