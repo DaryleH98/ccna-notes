@@ -249,7 +249,7 @@ SW3: vtp domain LAB / vtp mode client</pre></div></details>
       <p class="qt"><span class="qn">3.</span> Which command stops a port sending DTP frames?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>spanning-tree portfast</span></button><button class="opt" data-i="1"><span class="key">B</span><span>switchport nonegotiate</span></button><button class="opt" data-i="2"><span class="key">C</span><span>no dtp</span></button><button class="opt" data-i="3"><span class="key">D</span><span>switchport mode access dtp off</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>switchport nonegotiate disables DTP on the port.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>nonegotiate stops the frames that DTP (Dynamic Trunking Protocol) sends to offer a trunk. It needs a fixed mode first: switchport mode access or switchport mode trunk.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">4.</span> What is the default VTP mode?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Client</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Transparent</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Off</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Server</span></button></div>
       

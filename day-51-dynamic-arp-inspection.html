@@ -217,11 +217,11 @@ ip arp inspection filter STATIC vlan 1</pre></div></details>
       <p class="qt"><span class="qn">4.</span> What is the default DAI rate limit on untrusted ports?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>5 pps</span></button><button class="opt" data-i="1"><span class="key">B</span><span>None</span></button><button class="opt" data-i="2"><span class="key">C</span><span>15 pps</span></button><button class="opt" data-i="3"><span class="key">D</span><span>100 pps</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>15 ARP packets per second.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>15 ARP packets each second on an untrusted port. Trusted ports have no limit by default.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">5.</span> What happens when the DAI rate limit is exceeded?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Packets are queued</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The VLAN is disabled</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A log is sent only</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The port is err-disabled</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>The port goes err-disabled.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>Going over the limit looks like an attack, so the switch err disables the port. Bring it back with shutdown and no shutdown, or with errdisable recovery.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">6.</span> Which attack does DAI prevent?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>MAC flooding</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ARP spoofing</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Telnet brute force</span></button><button class="opt" data-i="3"><span class="key">D</span><span>DHCP starvation</span></button></div>
       
@@ -233,7 +233,7 @@ ip arp inspection filter STATIC vlan 1</pre></div></details>
       <p class="qt"><span class="qn">8.</span> Which optional check compares the Ethernet source MAC with the ARP sender MAC?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip</span></button><button class="opt" data-i="1"><span class="key">B</span><span>src-mac</span></button><button class="opt" data-i="2"><span class="key">C</span><span>sender</span></button><button class="opt" data-i="3"><span class="key">D</span><span>dst-mac</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>validate src-mac.</p></div></div></section>
+      <div class="why" hidden><p class="verdict"></p><p>src-mac compares the sender MAC inside the ARP message with the source MAC of the frame. dst-mac checks the target in replies, and ip checks for invalid addresses.</p></div></div></section>
 <nav class="pager"><a href="day-50-dhcp-snooping.html">← Day 50: DHCP Snooping</a><a href="index.html">All days</a><a href="day-52-lan-architectures.html">Day 52: LAN Architectures →</a></nav>
 <footer>CCNA 200-301 v2.0 study notes, day 51 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. Original notes by @waisghaussi.</p></footer>
 </div><script>(function () {

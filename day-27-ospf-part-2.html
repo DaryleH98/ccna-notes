@@ -301,7 +301,7 @@ interface g0/1
       <p class="qt"><span class="qn">8.</span> Which interface command enables OSPF process 1 in area 0?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip ospf 1 area 0</span></button><button class="opt" data-i="1"><span class="key">B</span><span>network area 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>router ospf 1 area 0</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ospf 1 area 0</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>ip ospf &lt;process-id&gt; area &lt;area-id&gt; in interface configuration.</p></div></div></section>
+      <div class="why" hidden><p class="verdict"></p><p>The process ID comes first, then the area: ip ospf 1 area 0. It goes under the interface, so it needs no wildcard.</p></div></div></section>
 <nav class="pager"><a href="day-26-ospf-part-1.html">← Day 26: OSPF (part 1)</a><a href="index.html">All days</a><a href="day-28-ospf-part-3.html">Day 28: OSPF (part 3) →</a></nav>
 <footer>CCNA 200-301 v2.0 study notes, day 27 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. Original notes by @waisghaussi.</p></footer>
 </div><script>(function () {

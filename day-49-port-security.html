@@ -285,7 +285,7 @@ Max Addresses limit in System (excluding one mac per port) : 4096</pre><p class=
       <p class="qt"><span class="qn">1.</span> What is the default maximum number of MACs with port security?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Unlimited</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1</span></button><button class="opt" data-i="2"><span class="key">C</span><span>2</span></button><button class="opt" data-i="3"><span class="key">D</span><span>5</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>One MAC address by default.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>The default maximum is 1, so a second MAC address on the port is a violation. switchport port-security maximum 2 allows a phone and a PC.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">2.</span> Which violation mode err-disables the port?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>restrict</span></button><button class="opt" data-i="1"><span class="key">B</span><span>protect</span></button><button class="opt" data-i="2"><span class="key">C</span><span>All of them</span></button><button class="opt" data-i="3"><span class="key">D</span><span>shutdown</span></button></div>
       
@@ -293,11 +293,11 @@ Max Addresses limit in System (excluding one mac per port) : 4096</pre><p class=
       <p class="qt"><span class="qn">3.</span> Which mode drops traffic and logs it but keeps the port up?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>sticky</span></button><button class="opt" data-i="1"><span class="key">B</span><span>shutdown</span></button><button class="opt" data-i="2"><span class="key">C</span><span>protect</span></button><button class="opt" data-i="3"><span class="key">D</span><span>restrict</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Restrict drops, logs and counts.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>restrict drops the frames, writes a log message and raises the violation count, and the port stays up. protect drops in silence. shutdown err disables the port.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">4.</span> Which mode drops traffic without logging or counting?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>shutdown</span></button><button class="opt" data-i="1"><span class="key">B</span><span>disable</span></button><button class="opt" data-i="2"><span class="key">C</span><span>restrict</span></button><button class="opt" data-i="3"><span class="key">D</span><span>protect</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Protect is silent.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>protect only drops, so nothing tells you it happened. restrict also logs and counts. shutdown err disables the port.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> Why is switchport port-security rejected on a port with default settings?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The port is in VLAN 1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The port is in dynamic DTP mode</span></button><button class="opt" data-i="2"><span class="key">C</span><span>No MAC is configured</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The port is shut down</span></button></div>
       

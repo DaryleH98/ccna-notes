@@ -324,7 +324,7 @@ O*E2  0.0.0.0/0 [110/1] via 10.0.12.1, GigabitEthernet0/0</pre></div></details>
       <p class="qt"><span class="qn">2.</span> What is OSPF's administrative distance?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>120</span></button><button class="opt" data-i="1"><span class="key">B</span><span>100</span></button><button class="opt" data-i="2"><span class="key">C</span><span>90</span></button><button class="opt" data-i="3"><span class="key">D</span><span>110</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>OSPF AD is 110.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>OSPF is 110. That is trusted less than EIGRP (90) and a static route (1), and more than RIP (120).</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">3.</span><!--path--><span class="badge bgq">Background, not on v2.0</span><!--/path--> Which router type connects area 0 to another area?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ASBR</span></button><button class="opt" data-i="1"><span class="key">B</span><span>DR</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Internal router</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ABR</span></button></div>
       
@@ -340,7 +340,7 @@ O*E2  0.0.0.0/0 [110/1] via 10.0.12.1, GigabitEthernet0/0</pre></div></details>
       <p class="qt"><span class="qn">6.</span> Which algorithm does OSPF use to calculate best paths?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Bellman-Ford</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Dijkstra SPF</span></button><button class="opt" data-i="2"><span class="key">C</span><span>DUAL</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Hash based</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>OSPF runs Dijkstra's shortest path first algorithm.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>Each router holds the same map of the area and runs Dijkstra's shortest path first (SPF) on it, with itself as the starting point. Distance vector protocols such as RIP only know what neighbors tell them.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">7.</span> Which command enables OSPF on an interface with address 10.5.5.1/24?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>network 10.5.5.0 255.255.255.0 area 0</span></button><button class="opt" data-i="1"><span class="key">B</span><span>network 10.5.5.0 0.0.0.255 area 0</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ospf network 10.5.5.0/24</span></button><button class="opt" data-i="3"><span class="key">D</span><span>network 10.5.5.1 area 0</span></button></div>
       

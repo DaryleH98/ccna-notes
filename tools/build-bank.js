@@ -43,12 +43,22 @@ function build() {
   const plan = Object.entries({ lookup: 12, install: 6, fail: 4, read: 2, lookup6: 6, fail6: 3, read6: 3 }).flatMap(([kind, n]) => Array(n).fill(kind));
   plan.forEach((kind, k) => {
     const r = RT.question(makeRng(9001 + k), kind), day = /^lookup6|^read6/.test(kind) ? 33 : kind === "fail6" ? 33 : kind === "fail" || kind === "install" ? 24 : 11;   // Day 33: IPv6 static routes
-    bank.push({ id: `rt-${k + 1}`, day, dom: +r.obj[0], obj: r.obj, src: "route", q: esc(r.q), x: r.x, o: r.opts.map(esc), a: [r.opts.indexOf(r.a)], why: esc(r.why) });
+    bank.push({ id: `rt-${k + 1}`, day, dom: +r.obj[0], obj: r.obj, src: "route", q: esc(r.q), x: r.x, o: r.opts.map(esc), a: [r.opts.indexOf(r.a)], why: esc(r.why), ...(w => w ? { steps: w.map(esc) } : {})(require("./worked.js").steps(r)) });
   });
   // questions written for the v2.0 topics the knowledge checks cover thinly (tools/v2-questions.js)
   const { V2_QUESTIONS } = require("./v2-questions.js");
   for (const [obj, list] of Object.entries(V2_QUESTIONS)) list.forEach(([day, q, x, o, a, why], k) =>
     bank.push({ id: `v-${obj}-${k + 1}`, day, dom: +obj[0], obj, src: "v2", q: esc(q), x, o: o.map(esc), a: Array.isArray(a) ? a : [a], why: esc(why) }));
+  // the working for the arithmetic questions (tools/worked.js); a reason whose option is gone stops the build
+  const { WORKED } = require("./worked.js"), by = Object.fromEntries(bank.map(q => [q.id, q]));
+  for (const [id, [steps, wrong]] of Object.entries(WORKED)) {
+    const q = by[id]; if (!q) throw new Error("worked.js: no question " + id);
+    q.steps = steps.map(esc);
+    if (!wrong) continue;
+    for (const t of Object.keys(wrong)) if (!q.o.some((o, i) => stripTags(o) === t && !q.a.includes(i))) throw new Error(`worked.js ${id}: no wrong option "${t}" in ${q.o.map(stripTags).join(" | ")}`);
+    q.wo = q.o.map((o, i) => q.a.includes(i) ? "" : esc(wrong[stripTags(o)] || ""));
+    if (q.wo.some((w, i) => !w && !q.a.includes(i))) throw new Error(`worked.js ${id}: a wrong option has no reason`);
+  }
   return { bank, dropped };
 }
 function text() {

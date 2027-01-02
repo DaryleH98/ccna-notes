@@ -254,7 +254,7 @@ ip dhcp pool LAN-A
       <p class="qt"><span class="qn">1.</span> What is the correct order of DHCP messages?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Request, Offer, Discover, Ack</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Discover, Offer, Request, Ack</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Discover, Request, Offer, Ack</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Offer, Discover, Ack, Request</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>DORA: Discover, Offer, Request, Ack.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>DORA. Discover: is there a server? Offer: take this address. Request: I accept it. Ack: it is yours.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">2.</span> Which DHCP message does the client send as a broadcast to say which offer it accepts?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Discover</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Ack</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Offer</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Request</span></button></div>
       
@@ -274,15 +274,15 @@ ip dhcp pool LAN-A
       <p class="qt"><span class="qn">6.</span> Which command keeps the gateway address from being handed out?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip dhcp pool exclude</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip dhcp excluded-address</span></button><button class="opt" data-i="2"><span class="key">C</span><span>no network</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip dhcp reserve</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Excluded addresses are never offered.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>The server never offers an address in the excluded range, so the gateway's address cannot be given to a PC. It is a global command, typed outside the pool.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">7.</span> Which command makes a router interface get its address from DHCP?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>dhcp enable</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip address dhcp</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip address auto</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip dhcp client</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>ip address dhcp on the interface.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>ip address dhcp goes on the interface and makes the router a DHCP client, common on the link to a provider.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">8.</span> Which command lists the addresses a router's DHCP server has leased?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>show ip dhcp pool</span></button><button class="opt" data-i="1"><span class="key">B</span><span>show dhcp lease</span></button><button class="opt" data-i="2"><span class="key">C</span><span>show ip interface brief</span></button><button class="opt" data-i="3"><span class="key">D</span><span>show ip dhcp binding</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>show ip dhcp binding lists each client and its address.</p></div></div></section>
+      <div class="why" hidden><p class="verdict"></p><p>Binding is the tie between a client and its address. The output lists each address, the client's MAC and when the lease ends.</p></div></div></section>
 <nav class="pager"><a href="day-38-dns.html">← Day 38: DNS</a><a href="index.html">All days</a><a href="day-40-snmp.html">Day 40: SNMP →</a></nav>
 <footer>CCNA 200-301 v2.0 study notes, day 39 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. Original notes by @waisghaussi.</p></footer>
 </div><script>(function () {

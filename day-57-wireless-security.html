@@ -172,7 +172,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
       <p class="qt"><span class="qn">1.</span> Which encryption protocol does WPA2 use?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TKIP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>RC4</span></button><button class="opt" data-i="2"><span class="key">C</span><span>GCMP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>CCMP (AES)</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>WPA2 uses CCMP with AES.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>CCMP is built on AES. TKIP came with the first WPA and is weak, WEP is broken, and GCMP comes with WPA3.</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">2.</span> What does WPA3-Personal use instead of a plain PSK handshake?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>TKIP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>LEAP</span></button><button class="opt" data-i="2"><span class="key">C</span><span>WEP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>SAE</span></button></div>
       
@@ -188,7 +188,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
       <p class="qt"><span class="qn">5.</span> What does PMF protect against?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Rogue DHCP</span></button><button class="opt" data-i="1"><span class="key">B</span><span>MAC flooding</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Password guessing</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Forged management frames such as deauthentication</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Protected Management Frames stop forced disconnects.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>PMF is short for Protected Management Frames. Without it, an attacker can forge a deauthentication frame and throw a client off the network.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">6.</span> Which uses a PAC to build a tunnel?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>EAP-FAST</span></button><button class="opt" data-i="1"><span class="key">B</span><span>EAP-TLS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>WEP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>PEAP</span></button></div>
       

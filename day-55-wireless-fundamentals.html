@@ -178,7 +178,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
       <p class="qt"><span class="qn">1.</span> Which 2.4 GHz channels do not overlap?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>1, 6, 11</span></button><button class="opt" data-i="1"><span class="key">B</span><span>1, 5, 9</span></button><button class="opt" data-i="2"><span class="key">C</span><span>2, 7, 12</span></button><button class="opt" data-i="3"><span class="key">D</span><span>1, 7, 13</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>1, 6 and 11 in most regions.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>A channel is about 20 MHz wide, but the channel numbers are only 5 MHz apart. So channels must be 5 numbers apart to stay clear: 1, 6, 11.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">2.</span> Which media access method does Wi-Fi use?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>CSMA/CA</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Full duplex</span></button><button class="opt" data-i="2"><span class="key">C</span><span>CSMA/CD</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Token passing</span></button></div>
       
@@ -186,11 +186,11 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
       <p class="qt"><span class="qn">3.</span> What identifies a BSS?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Channel</span></button><button class="opt" data-i="1"><span class="key">B</span><span>SSID</span></button><button class="opt" data-i="2"><span class="key">C</span><span>VLAN</span></button><button class="opt" data-i="3"><span class="key">D</span><span>BSSID (AP radio MAC)</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>The BSSID is the MAC of the AP radio.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>The BSSID is a MAC address, one for each SSID on an AP radio. The SSID is only the name, and many APs can share it.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">4.</span> Several APs share one SSID so users can roam. This is a:</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>MBSS</span></button><button class="opt" data-i="1"><span class="key">B</span><span>BSS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ESS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IBSS</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Extended Service Set.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>ESS is short for Extended Service Set: several APs, one SSID. A BSS is a single AP and its clients.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> Which standard is Wi-Fi 6?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>802.11ac</span></button><button class="opt" data-i="1"><span class="key">B</span><span>802.11ax</span></button><button class="opt" data-i="2"><span class="key">C</span><span>802.11g</span></button><button class="opt" data-i="3"><span class="key">D</span><span>802.11n</span></button></div>
       
@@ -202,11 +202,11 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
       <p class="qt"><span class="qn">7.</span> Signal bouncing off a metal surface is called:</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Absorption</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Diffraction</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Reflection</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Refraction</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Reflection.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>Reflection is a signal bouncing off something, such as metal. Refraction bends it as it passes through, absorption weakens it, and scattering breaks it up in many directions.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">8.</span> Clients communicating directly with no AP form a:</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Mesh</span></button><button class="opt" data-i="1"><span class="key">B</span><span>BSS</span></button><button class="opt" data-i="2"><span class="key">C</span><span>IBSS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ESS</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Independent BSS, ad hoc mode.</p></div></div></section>
+      <div class="why" hidden><p class="verdict"></p><p>IBSS is short for Independent Basic Service Set, also called ad hoc: clients talk directly. With an AP it would be a BSS.</p></div></div></section>
 <nav class="pager"><a href="day-54-virtualization-and-cloud.html">← Day 54: Virtualization and Cloud</a><a href="index.html">All days</a><a href="day-56-wireless-architectures.html">Day 56: Wireless Architectures →</a></nav>
 <footer>CCNA 200-301 v2.0 study notes, day 55 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. Original notes by @waisghaussi.</p></footer>
 </div><script>(function () {

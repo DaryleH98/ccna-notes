@@ -220,7 +220,7 @@ R1(config)# ip scp server enable</pre></div></details>
       <p class="qt"><span class="qn">5.</span> SSH logins to R1 work, but SCP copies to R1 fail. ip scp server enable is configured. What is likely missing?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>crypto key generate rsa</span></button><button class="opt" data-i="1"><span class="key">B</span><span>aaa authorization exec default local</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip domain name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>transport input ssh</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>The SCP server needs AAA exec authorization.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>SCP writes to flash, so the router must know the user's privilege level. aaa authorization exec is what hands it over at login. Plain SSH works without it.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">6.</span> You copy a backup file into running-config. What happens?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>The running config is replaced</span></button><button class="opt" data-i="1"><span class="key">B</span><span>The backup merges with the running config</span></button><button class="opt" data-i="2"><span class="key">C</span><span>The router reloads</span></button><button class="opt" data-i="3"><span class="key">D</span><span>The startup config is overwritten</span></button></div>
       

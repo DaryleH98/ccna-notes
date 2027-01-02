@@ -257,7 +257,7 @@ ip name-server 10.0.2.53
       <p class="qt"><span class="qn">1.</span> Which DNS record maps a name to an IPv6 address?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>AAAA</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PTR</span></button><button class="opt" data-i="2"><span class="key">C</span><span>CNAME</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>AAAA is IPv6. A is IPv4.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>An A record holds a 32 bit IPv4 address. An IPv6 address is 128 bits, four times as long, which is how to remember four As.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">2.</span> Which record is used for reverse lookups (IP to name)?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>MX</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PTR</span></button><button class="opt" data-i="2"><span class="key">C</span><span>NS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A</span></button></div>
       
@@ -277,7 +277,7 @@ ip name-server 10.0.2.53
       <p class="qt"><span class="qn">6.</span> What does a CNAME record do?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Makes one name an alias for another</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Lists the name servers</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Maps an IP to a name</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Names the mail server</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>CNAME is a canonical name alias.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>CNAME is short for canonical name: www.example.com can point to web1.example.com. Change web1's address once and both names follow.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">7.</span> Which Windows command clears the DNS cache?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>nslookup /clear</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ipconfig /flushdns</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ipconfig /release</span></button><button class="opt" data-i="3"><span class="key">D</span><span>arp -d</span></button></div>
       
@@ -285,7 +285,7 @@ ip name-server 10.0.2.53
       <p class="qt"><span class="qn">8.</span> Which record identifies a domain's mail server?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>MX</span></button><button class="opt" data-i="1"><span class="key">B</span><span>SOA</span></button><button class="opt" data-i="2"><span class="key">C</span><span>NS</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>MX = mail exchanger.</p></div></div></section>
+      <div class="why" hidden><p class="verdict"></p><p>MX is short for mail exchanger. A sending server looks up the domain's MX record to learn which server takes its mail.</p></div></div></section>
 <nav class="pager"><a href="day-37-ntp.html">← Day 37: NTP</a><a href="index.html">All days</a><a href="day-39-dhcp.html">Day 39: DHCP →</a></nav>
 <footer>CCNA 200-301 v2.0 study notes, day 38 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. Original notes by @waisghaussi.</p></footer>
 </div><script>(function () {

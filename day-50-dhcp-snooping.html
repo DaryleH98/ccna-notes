@@ -234,7 +234,7 @@ interface g0/1
       <p class="qt"><span class="qn">4.</span> What two commands are needed to activate snooping for VLAN 20?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip dhcp snooping and ip dhcp snooping vlan 20</span></button><button class="opt" data-i="1"><span class="key">B</span><span>dhcp snooping enable 20</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip dhcp snooping trust and vlan 20</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip dhcp pool 20 snooping</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Global and per VLAN.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>Two steps: ip dhcp snooping turns the feature on for the switch, and ip dhcp snooping vlan 20 says where it works. With only one of them, nothing is checked.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span> What does the DHCP snooping binding table record?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>VLAN names</span></button><button class="opt" data-i="1"><span class="key">B</span><span>MAC, IP, lease, VLAN and port of each client</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ARP replies</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Server addresses</span></button></div>
       

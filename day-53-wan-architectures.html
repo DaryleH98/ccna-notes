@@ -198,7 +198,7 @@ interface tunnel 0
       <p class="qt"><span class="qn">3.</span> Which protocol is typically used for remote access VPNs?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>HDLC</span></button><button class="opt" data-i="1"><span class="key">B</span><span>GRE</span></button><button class="opt" data-i="2"><span class="key">C</span><span>PPP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>TLS</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>TLS based clients such as AnyConnect.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>TLS works through almost any firewall, because it uses TCP 443 like a web site. Clients such as Cisco Secure Client (AnyConnect) use it. IPsec is the usual choice between two sites.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">4.</span> Why use GRE over IPsec?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>To avoid NAT</span></button><button class="opt" data-i="1"><span class="key">B</span><span>GRE is faster than IPsec</span></button><button class="opt" data-i="2"><span class="key">C</span><span>To carry multicast and routing protocols with encryption</span></button><button class="opt" data-i="3"><span class="key">D</span><span>To use MPLS labels</span></button></div>
       
@@ -214,7 +214,7 @@ interface tunnel 0
       <p class="qt"><span class="qn">7.</span> Which technology lets branch sites build tunnels directly to each other on demand?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>VPLS</span></button><button class="opt" data-i="1"><span class="key">B</span><span>DMVPN</span></button><button class="opt" data-i="2"><span class="key">C</span><span>HDLC</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Leased lines</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Dynamic Multipoint VPN.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>DMVPN is short for Dynamic Multipoint VPN. Branches register with a hub, then build direct tunnels to each other when they need them, so their traffic does not pass through the hub.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">8.</span><!--path--><span class="badge bgq">Background, not on v2.0</span><!--/path--> A site connects with one link to each of two different ISPs. This is:</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Collapsed</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Multihomed</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Single-homed</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Dual-homed</span></button></div>
       

@@ -188,7 +188,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
       <p class="qt"><span class="qn">4.</span> What must exist before you map a WLAN to VLAN 30?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>A RADIUS server</span></button><button class="opt" data-i="1"><span class="key">B</span><span>A virtual interface</span></button><button class="opt" data-i="2"><span class="key">C</span><span>A LAG</span></button><button class="opt" data-i="3"><span class="key">D</span><span>A dynamic interface for VLAN 30</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>The WLAN maps to a dynamic interface.</p></div></div><div class="q" data-a="1" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>A dynamic interface is the WLC's own address and VLAN tag for client traffic. Without one for VLAN 30, the WLAN has nowhere to put its clients.</p></div></div><div class="q" data-a="1" data-multi="0">
       <p class="qt"><span class="qn">5.</span><!--path--><span class="badge bgq">Background, not on v2.0</span><!--/path--> Which WLC interface is used for DHCP relay and web authentication?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Service port</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Virtual</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Dynamic</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Management</span></button></div>
       
@@ -200,7 +200,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
       <p class="qt"><span class="qn">7.</span> Where is WPA2 with PSK selected in the WLAN settings?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>General tab</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Security tab</span></button><button class="opt" data-i="2"><span class="key">C</span><span>QoS tab</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Advanced tab</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Layer 2 security on the Security tab.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>Encryption and keys are on the Security tab, under Layer 2: WPA2 policy, AES, and the PSK. The General tab holds the name, the status and the interface.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">8.</span><!--path--><span class="badge bgq">Background, not on v2.0</span><!--/path--> Which interface do lightweight APs use to join the WLC?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Service port</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Redundancy</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Management</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Virtual</span></button></div>
       

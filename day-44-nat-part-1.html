@@ -229,7 +229,7 @@ ip nat inside source static 192.168.1.10 203.0.113.5</pre></div></details>
       <p class="qt"><span class="qn">8.</span> How many public addresses does static NAT use per inside host?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>None</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Shared by all</span></button><button class="opt" data-i="2"><span class="key">C</span><span>One</span></button><button class="opt" data-i="3"><span class="key">D</span><span>One per port</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Static NAT is a one to one mapping.</p></div></div></section>
+      <div class="why" hidden><p class="verdict"></p><p>One public address is tied to one inside host for good, so 10 servers need 10 public addresses. PAT shares one address between many hosts.</p></div></div></section>
 <nav class="pager"><a href="day-43-ftp-and-tftp.html">← Day 43: FTP and TFTP</a><a href="index.html">All days</a><a href="day-45-nat-part-2.html">Day 45: NAT (part 2) →</a></nav>
 <footer>CCNA 200-301 v2.0 study notes, day 44 of 68.<p class="tip-line">Unofficial study notes made to go with <a href="https://www.youtube.com/@JeremysITLab">Jeremy's IT Lab</a>. Original notes by @waisghaussi.</p></footer>
 </div><script>(function () {

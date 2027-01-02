@@ -235,7 +235,7 @@ ip nat inside source list 1 interface g0/1 overload</pre></div></details>
       <p class="qt"><span class="qn">5.</span> Which command configures PAT using the router's outside interface address?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>ip nat pool overload g0/1</span></button><button class="opt" data-i="1"><span class="key">B</span><span>ip nat inside source list 1 interface g0/1 overload</span></button><button class="opt" data-i="2"><span class="key">C</span><span>ip nat outside source list 1 overload</span></button><button class="opt" data-i="3"><span class="key">D</span><span>ip nat inside source static interface g0/1</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>list, interface, overload.</p></div></div><div class="q" data-a="0" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>Three parts: list 1 says who is translated, interface g0/1 says which address is used, and overload lets them all share it by port number.</p></div></div><div class="q" data-a="0" data-multi="0">
       <p class="qt"><span class="qn">6.</span> Which NAT type lets outside hosts start connections to an inside server?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Static NAT</span></button><button class="opt" data-i="1"><span class="key">B</span><span>PAT</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Dynamic NAT</span></button><button class="opt" data-i="3"><span class="key">D</span><span>None</span></button></div>
       

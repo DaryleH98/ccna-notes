@@ -227,7 +227,7 @@ interface g0/1
       <p class="qt"><span class="qn">2.</span> Which is a valid shortening of 2001:0db8:0000:0000:0000:0000:0000:0001?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>2001:db8::0001::</span></button><button class="opt" data-i="1"><span class="key">B</span><span>2001:db8:0::0:1::</span></button><button class="opt" data-i="2"><span class="key">C</span><span>2001:db8:::1</span></button><button class="opt" data-i="3"><span class="key">D</span><span>2001:db8::1</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>One :: replaces all six zero groups.</p></div></div><div class="q" data-a="2" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>One :: replaces all five groups of zeros in the middle. It can be used only once, and the leading zeros of 0db8 and 0001 are dropped.</p></div></div><div class="q" data-a="2" data-multi="0">
       <p class="qt"><span class="qn">3.</span> Why can :: appear only once?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>It is reserved for multicast</span></button><button class="opt" data-i="1"><span class="key">B</span><span>It marks the prefix length</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Otherwise you could not tell how many zero groups each one stands for</span></button><button class="opt" data-i="3"><span class="key">D</span><span>IOS rejects colons</span></button></div>
       
