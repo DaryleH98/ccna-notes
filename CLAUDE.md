@@ -55,7 +55,15 @@ first screen: use the page height above for that.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
 - **The owner has studied Days 1 to 33** (January 2, 2027). Audit order: 36 to 38, 11 to 29, 39 to 68, then 1 to 10 and 30 to 35. A
   correction on a studied day is reported as "you may have learned this wrong: old, new". A card's wording changes, its id never does.
-- **The owner sees the diff and says yes before any push to main.**
+- **Finished work is published without asking** (the owner's standing rule, January 2, 2027: no pull requests to open, review or merge by hand).
+  When work the owner asked for is finished and every test passes, merge it into main and push. Then confirm `tools/live.sh` prints LIVE and
+  GitHub's tests pass, and say in a few lines what changed. Stop and ask first only if:
+  - a test fails, or one would have to be loosened or removed
+  - a merge conflict cannot be resolved safely
+  - it would delete saved progress or study content
+  - a CCNA fact is not certain
+  - the owner said "show me first"
+- If GitHub's tests fail after publishing, revert that change and say so. **Never force push.**
 - `npm run coverage` measures the site's scripts (unit and Chromium e2e merged): a change must not lower it (95.3% of blocks, 98.5% of
   lines on January 1, 2027; the target is close to 100% of blocks). Lines alone flatter this code, whose handlers are long single
   lines. Service workers (sw.js) are not measured.
