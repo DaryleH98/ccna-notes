@@ -1500,6 +1500,12 @@ const DEV = (() => {
     if (ip && k >= 0 && / to [\d.]+,/.test(out[k])) out.splice(k + 1, 0, `Packet sent with a source address of ${ip} `);
     return out;
   }
+  // an IPv6 destination whose best route names only an Ethernet interface: no router answers for it there (no proxy ND)
+  function attachedOnly(d, ip) {
+    if (!/:/.test(ip || "") || Object.values(d.ifs).some(i => (i.v6 || []).some(a => v6net(a.a, a.p) === v6net(ip, a.p)))) return false;
+    const best = (d.v6routes || []).filter(r => v6net(r.net, r.p) === v6net(ip, r.p)).sort((a, b) => b.p - a.p || (a.ad || 1) - (b.ad || 1))[0];
+    return !!best && !best.via && /^(Gigabit|Fast)?Ethernet/.test(best.out || "");
+  }
   function pingLines(d, t) {
     const target = t.slice(1).find(x => !/^(source|repeat|size|df-bit|timeout|\d+$)/i.test(x)) || t[1];
     const name = !isIp(target) && !/:/.test(target) ? target : null, ip = name ? resolve(d, name) : target;
@@ -1508,7 +1514,7 @@ const DEV = (() => {
     // with ip domain lookup off, the router does not ask a DNS server: no "Translating" line
     if (name) { if (!ip) return [...(d.lookup === false ? [] : [`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"})`]), `% Unrecognized host or address, or protocol not running.`]; { const local = d.hosts && Object.keys(d.hosts).some(h => h.toLowerCase() === name.toLowerCase());   // ip host: no DNS query
       if (!local) out.push(`Translating "${name}"...domain server (${d.ns[0] || "255.255.255.255"}) [OK]`, ""); } }
-    let ok = d.kind !== "router" || !isIp(ip) || canReach(d, ip), mark = ok ? "!" : ".", first = "";
+    let ok = d.kind !== "router" || (isIp(ip) ? canReach(d, ip) : !attachedOnly(d, ip)), mark = ok ? "!" : ".", first = "";
     const srcIf = t.find((x, k) => kw(t[k - 1] || "", "source")), sf = srcIf && ifName(srcIf), src = sf && d.ifs[sf.long] && d.ifs[sf.long].ip ? d.ifs[sf.long].ip : (d.ifs["GigabitEthernet0/0"] || {}).ip;
     if (ok && isIp(ip) && d.kind === "router") { const back = Object.entries(d.ifs).find(([n, i]) => i.ip && inNet(ip, i.ip, i.mask)) || (lanOf(d, ip) ? null : ["GigabitEthernet0/0", d.ifs["GigabitEthernet0/0"]]);
       if (back && back[1] && back[1].acl && back[1].acl.in && !aclPermits(d, back[1].acl.in, { proto: "icmp", icmp: "echo-reply", src: ip, dst: src })) { ok = false; mark = "."; } }
@@ -1559,7 +1565,7 @@ const DEV = (() => {
     return [null, 0];
   }
   function aclPermits(d, name, pkt) {
-    const a = (d.acls || {})[name]; if (!a) return true;
+    const a = (d.acls || {})[name]; if (!a || !a.lines.some(l => !l.remark)) return true;   // a list that does not exist, or is empty, filters nothing
     for (const l of a.lines) {
       const w = String(l.typed || l.text).replace(/, wildcard bits/, "").replace(/^\d+\s+/, "").trim().split(/\s+/), act = w[0].toLowerCase();
       if (act !== "permit" && act !== "deny") continue;
@@ -1983,6 +1989,12 @@ const DEV = (() => {
     }
     if (starts(t, "ip helper-address") && cur) { cur.helper = t[2]; return []; }
     // ACLs
+    // these take a dotted mask (or wildcard): IOS refuses 192.168.1.1/24 at the slash (Day 8)
+    if (["ip address", "ip route", "network", "access-list", "no ip route", "no network"].some(c => starts(t, c))) {
+      const m = /\b\d+\.\d+\.\d+\.\d+(?=\/\d+(?:\s|$))/.exec(String(d.rawLine || "")); if (m && mode !== "dhcp-config") return [" ".repeat(`${d.host}(${mode})#`.length + m.index + m[0].length) + "^", "% Invalid input detected at '^' marker."];
+    }
+    // no access-list N ... deletes the whole numbered list, even with one line after the number: a single line goes with no <sequence number>
+    if (kw(t[0], "no") && starts(t.slice(1), "access-list") && /^\d+$/.test(t[2] || "")) { delete d.acls[t[2]]; return []; }
     if (starts(t, "access-list") && /^\d+$/.test(t[1] || "")) {
       const nm = t[1], ext = (+nm >= 100 && +nm <= 199) || (+nm >= 2000 && +nm <= 2699), a = d.acls[nm] = d.acls[nm] || { type: ext ? "Extended" : "Standard", lines: [] };
       const rem = kw(t[2] || "", "remark"), last = a.lines.filter(l => !l.remark).map(l => l.seq).pop() || 0;

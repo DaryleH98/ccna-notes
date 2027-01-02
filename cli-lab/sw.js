@@ -1,6 +1,6 @@
 // Offline cache for CCNA CLI lab. The build script changes VERSION whenever a file changes.
-const VERSION = "cli-lab-98e4d8987c";
-const ASSETS = ["./","index.html","style.css?v=245555d8","modes.js?v=8f92247d","core.js?v=d9bbc50d","objectives.js?v=89f660aa","notes.js?v=eb6e1391","glossary.js?v=0293b98b","match.js?v=ca787376","help.js?v=d5dce7bf","ios.js?v=a9b519f1","netmath.js?v=81872ecd","explain.js?v=76b1ec97","routes.js?v=a169a6ba","trainer.js?v=6c5927d4","refs.js?v=a600f77c","drills.js?v=2fbfa8b1","subnetwork.js?v=c6394ba4","cmdinfo.js?v=8def18ad","devsim.js?v=9b957e14","topologies.js?v=2af79492","iostables.js?v=fdd52213","examples.js?v=aa11e696","app.js?v=294f026c","manifest.json"];
+const VERSION = "cli-lab-bc0930cca4";
+const ASSETS = ["./","index.html","style.css?v=245555d8","modes.js?v=8f92247d","core.js?v=d9bbc50d","objectives.js?v=89f660aa","notes.js?v=eb6e1391","glossary.js?v=bc9b4e98","match.js?v=ca787376","help.js?v=d5dce7bf","ios.js?v=a9b519f1","netmath.js?v=81872ecd","explain.js?v=76b1ec97","routes.js?v=a169a6ba","trainer.js?v=6c5927d4","refs.js?v=a600f77c","drills.js?v=2fbfa8b1","subnetwork.js?v=c6394ba4","cmdinfo.js?v=8def18ad","devsim.js?v=c58e6b02","topologies.js?v=2af79492","iostables.js?v=fdd52213","examples.js?v=61148105","app.js?v=294f026c","manifest.json"];
 // this version's own copy first: right after an update the old copies still exist for a moment, and a plain caches.match finds the oldest
 const mine = (req, opts) => caches.open(VERSION).then(c => c.match(req, opts)).then(hit => hit || caches.match(req, opts));
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));

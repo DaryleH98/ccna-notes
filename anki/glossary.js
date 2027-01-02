@@ -221,6 +221,7 @@ const GLOSSARY = {
  "NBAR":["Network Based Application Recognition","Cisco feature that identifies applications for QoS.",47],
  "NBI":["Northbound Interface","How apps and scripts talk to an SDN controller, usually a REST API.",59],
  "NBMA":["Non Broadcast Multi Access","Network type such as Frame Relay; OSPF timers 30/120.",27],
+ "ND":["Neighbor Discovery","Short for NDP. Proxy ND would be a router answering a neighbor solicitation for a remote address, as proxy ARP does in IPv4; a Cisco router does not.",33],
  "NDP":["Neighbor Discovery Protocol","IPv6's replacement for ARP and router discovery (NS, NA, RS, RA).",33],
  "NETCONF":["Network Configuration Protocol","API protocol that configures devices with XML over SSH.",59],
  "NGFW":["Next Generation Firewall","Firewall that also inspects applications and blocks intrusions.",1],

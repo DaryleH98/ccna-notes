@@ -154,7 +154,7 @@ const EXAMPLES = [
     // the example network has a default route through R2: left out, so the table shows only what is typed here
     setup: [["R1(config)#", "no ipv6 route ::/0 2001:db8:0:12::2"]],
     steps: [["R1#", "configure terminal"], ["R1(config)#", "ipv6 route 2001:db8:7::/64 g0/0"], ["R1(config)#", "end"], ["R1#", "show ipv6 route static"]],
-    note: "With no next hop the route is directly attached: the router treats the prefix as reachable straight out G0/0. Where the values come from: 2001:db8:7::/64 is a remote prefix chosen for the example (2001:db8::/32 is reserved for documentation, so it appears in examples)." },
+    note: "With no next hop the route is directly attached: the router treats the prefix as reachable straight out G0/0. IOS accepts and installs it, but on Ethernet it does not reach a remote network: R1 asks for each destination itself on that link, and no router answers for it (IPv6 has no proxy ND). So give a next hop. Where the values come from: 2001:db8:7::/64 is a remote prefix chosen for the example (2001:db8::/32 is reserved for documentation, so it appears in examples)." },
   { key: "ipv6-neighbors", day: 33, title: "NDP's neighbor table, IPv6's ARP table",
     cards: ["k33_k5q13o", "k33_108gi5y"],
     steps: [["R1#", "show ipv6 neighbors"]],

@@ -53,6 +53,9 @@ first screen: use the page height above for that.
   It runs the unit tests and five browsers: Chromium, Chrome, Edge, Brave and WebKit.
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
+- **The owner has studied Days 1 to 33** (January 2, 2027). Audit order: 36 to 38, 11 to 29, 39 to 68, then 1 to 10 and 30 to 35. A
+  correction on a studied day is reported as "you may have learned this wrong: old, new". A card's wording changes, its id never does.
+- **The owner sees the diff and says yes before any push to main.**
 - `npm run coverage` measures the site's scripts (unit and Chromium e2e merged): a change must not lower it (95.3% of blocks, 98.5% of
   lines on January 1, 2027; the target is close to 100% of blocks). Lines alone flatter this code, whose handlers are long single
   lines. Service workers (sw.js) are not measured.
@@ -120,6 +123,9 @@ history (before January 2, 2027).
 - **Do each lab from devices fresh out of the box, in order.** Day 2 waited for green links on router ports nobody had turned on, and named 100 m
   for 10GBASE-T without the cable it needs (Cat 6a). A lab step added later takes the next free data-task number, so saved ticks stay with
   their steps. Guard: tests/unit/cable-facts.test.js.
+- **A day must not disagree with itself.** Day 33 called a route "not allowed" while its own example showed IOS taking it; Day 8 said IOS refuses
+  /24 while the simulator took it. Read one day's claims on a subject side by side with `node tests/lib/day-text.js 34 "access-list"`. A new claim that
+  IOS refuses something needs its proof in CLAIMS, and a fact stated twice belongs in FACTS. Guard: tests/unit/day-agrees.test.js.
 
 ### CLI lab: the simulator teaches, so wrong output teaches wrong facts
 - Output is worked out from the configuration, never a stand in that looks right in one case. Probe a feature on both ends of a link, in the
