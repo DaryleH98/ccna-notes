@@ -131,6 +131,8 @@ history (before January 2, 2027).
 ### CLI lab: the simulator teaches, so wrong output teaches wrong facts
 - Output is worked out from the configuration, never a stand in that looks right in one case. Probe a feature on both ends of a link, in the
   failure and in the recovery, before writing its example. Guards: tests/unit/cli-output.test.js, tests/unit/ios-behaviors.test.js.
+- A new simulator command needs three things: its line in show running-config, a no form that puts the default back, and a refusal when its value is
+  missing or out of range. Check more than the drill's answer: people also type no, half a command and wild numbers. Guard: tests/unit/ios-no.test.js.
 - Both ends of a cable count: `peerEnd()` finds the far device; `peerOspf()` assumes known defaults when it is not in the lab. When a
   feature elects across routers, take each router's interface down and up again.
 - Outputs that describe one fact (an address, a name, a counter) must agree.

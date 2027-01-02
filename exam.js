@@ -8,7 +8,8 @@ const bankFor = kind => { const b = EXAMS[kind] && EXAMS[kind].bank; return b ==
 let EX = loadEx(), view = "home", pick = [], draft = null, term = null, tick = null;
 function loadEx() {
   const ex = store(EXAM_KEY, {});
-  ex.history = Array.isArray(ex.history) ? ex.history : []; ex.seen = ex.seen && typeof ex.seen === "object" ? ex.seen : {};
+  ex.history = Array.isArray(ex.history) ? ex.history.filter(h => h && h.dom) : [];   // a damaged record never stops the page from opening
+  ex.seen = ex.seen && typeof ex.seen === "object" ? ex.seen : {};
   // an exam in progress whose questions are no longer in the bank cannot be finished fairly: drop it
   if (ex.current && !(Array.isArray(ex.current.items) && ex.current.items.length && ex.current.items.every(i => BY_ID[i.id]))) ex.current = null;
   if (ex.current) clockRecover(ex.current);

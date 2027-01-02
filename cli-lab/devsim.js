@@ -598,6 +598,12 @@ const DEV = (() => {
     for (const name of (d.dhcp || {}).order || []) { const p = d.dhcp.pools[name]; L.push("!", `ip dhcp pool ${name}`); if (p.net) L.push(` network ${p.net} ${p.mask}`); if (p.gw) L.push(` default-router ${p.gw}`); if (p.dns) L.push(` dns-server ${p.dns}`); if (p.domain) L.push(` domain-name ${p.domain}`); if (p.lease) L.push(` lease ${p.lease}`); }
     if (d.v6routingSet) L.push("ipv6 unicast-routing");
     if (d.kind === "switch") { for (const [v, n] of Object.entries(d.vlans)) if (+v !== 1) L.push("!", `vlan ${v}`, ` name ${n}`); if (d.stp.mode === "rapid-pvst") L.push("spanning-tree mode rapid-pvst"); for (const [v, p] of Object.entries(d.stp.prio)) L.push(`spanning-tree vlan ${v} priority ${p}`); }
+    if (d.stp && d.stp.pfDefault) L.push("spanning-tree portfast default"); if (d.stp && d.stp.bpduDefault) L.push("spanning-tree portfast bpduguard default");
+    if (d.vtp && /^(transparent|off)$/.test(d.vtp.mode)) L.push(`vtp domain ${d.vtp.domain}`, `vtp mode ${d.vtp.mode}`);   // in the other modes VTP lives in vlan.dat
+    if (d.snoop && !d.snoop.seed) { if (d.snoop.vlans.length) L.push(`ip dhcp snooping vlan ${vlanText(new Set(d.snoop.vlans))}`); if (!d.snoop.opt82) L.push("no ip dhcp snooping information option"); if (d.snoop.on) L.push("ip dhcp snooping"); }
+    if (d.dai && !d.dai.seed) { if (d.dai.vlans.length) L.push(`ip arp inspection vlan ${vlanText(new Set(d.dai.vlans))}`); if (d.dai.validate.length) L.push(`ip arp inspection validate ${d.dai.validate.join(" ")}`); }
+    for (const [n, c] of Object.entries(d.qos.cmaps)) { L.push("!", `class-map ${c.type} ${n}`); if (c.match) L.push(` match ${c.match}`); }
+    for (const [n, x] of Object.entries(d.qos.pmaps)) { L.push("!", `policy-map ${n}`); for (const c of x.classes) L.push(` class ${c.name}`, ...c.actions.map(a => "  " + a)); }
     L.push("!");
     for (const [n, i] of ifEntries(d)) {
       L.push(`interface ${n}`); if (i.desc) L.push(` description ${i.desc}`);
@@ -607,8 +613,8 @@ const DEV = (() => {
         if (i.routed) L.push(" no switchport");
         else if (i.mode === "trunk" || i.admin) {
           if (i.encap) L.push(" switchport trunk encapsulation dot1q");
-          if (i.mode === "trunk") { if (i.native && i.native !== 1) L.push(` switchport trunk native vlan ${i.native}`); if (i.allowed) L.push(` switchport trunk allowed vlan ${vlanText(i.allowed)}`); }
-          if (i.mode === "access" && i.vlan !== 1) L.push(` switchport access vlan ${i.vlan}`);
+          { if (i.native && i.native !== 1) L.push(` switchport trunk native vlan ${i.native}`); if (i.allowed) L.push(` switchport trunk allowed vlan ${vlanText(i.allowed)}`); }
+          if (i.vlan && i.vlan !== 1) L.push(` switchport access vlan ${i.vlan}`);
           if (i.voice) L.push(` switchport voice vlan ${i.voice}`);
           L.push(` switchport mode ${i.admin === "trunk" ? "trunk" : i.admin && i.admin.startsWith("dynamic") ? i.admin : "access"}`);
           if (i.noneg) L.push(" switchport nonegotiate");
@@ -616,6 +622,9 @@ const DEV = (() => {
         if (i.ps) { if (i.ps.max > 1) L.push(` switchport port-security maximum ${i.ps.max}`); if (i.ps.viol !== "shutdown") L.push(` switchport port-security violation ${i.ps.viol}`);
           if (i.ps.on !== false) L.push(" switchport port-security"); for (const m of i.ps.macs || []) L.push(` switchport port-security mac-address ${m}`);
           if (i.ps.sticky) { L.push(" switchport port-security mac-address sticky"); if (i.up && i.proto && !i.err && !(i.ps.macs || []).length) L.push(` switchport port-security mac-address sticky ${hostMac(d, n)}`); } }
+        if (i.ps && i.ps.aging) L.push(` switchport port-security aging time ${i.ps.aging}`);
+        for (const [v, c] of Object.entries(i.stpCost || {})) L.push(` spanning-tree vlan ${v} cost ${c}`);
+        if (i.daiTrust) L.push(" ip arp inspection trust"); if (i.daiRate) L.push(` ip arp inspection limit rate ${i.daiRate}`); if (i.snoopTrust) L.push(" ip dhcp snooping trust"); if (i.snoopRate) L.push(` ip dhcp snooping limit rate ${i.snoopRate}`);
         if (i.chan) L.push(` channel-group ${i.chan.g} mode ${i.chan.mode}`);
       }
       for (const ty of ["broadcast", "multicast", "unicast"]) if (i.storm && i.storm[ty]) L.push(` storm-control ${ty} level ${i.storm[ty].up.toFixed(2)}${i.storm[ty].down !== i.storm[ty].up ? " " + i.storm[ty].down.toFixed(2) : ""}`);
@@ -632,6 +641,13 @@ const DEV = (() => {
       if (i.ll) L.push(` ipv6 address ${i.ll} link-local`);
       if (i.ospfArea != null) L.push(` ip ospf ${d.ospf.pid} area ${i.ospfArea}`);
       for (const [g, h] of Object.entries(d.hsrp[n] || {})) { if (d.hsrpVer[n]) L.push(` standby version ${d.hsrpVer[n]}`); if (h.vip) L.push(` standby ${g} ip ${h.vip}`); if (h.pri) L.push(` standby ${g} priority ${h.pri}`); if (h.pre) L.push(` standby ${g} preempt`); }
+      if (i.v6en) L.push(" ipv6 enable"); if (i.ospf3Area != null) L.push(` ipv6 ospf ${(d.ospf3 || { pid: 1 }).pid} area ${i.ospf3Area}`);
+      if (i.ospfNet && i.ospfNet !== netDefault(n)) L.push(` ip ospf network ${i.ospfNet}`);
+      if (i.hello && i.hello !== 10) L.push(` ip ospf hello-interval ${i.hello}`); if (i.dead && i.dead !== 4 * (i.hello || 10)) L.push(` ip ospf dead-interval ${i.dead}`);
+      if (i.ospfPri != null && i.ospfPri !== 1) L.push(` ip ospf priority ${i.ospfPri}`); if (i.ospfCost) L.push(` ip ospf cost ${i.ospfCost}`);
+      for (const [g, v] of Object.entries(d.vrrp[n] || {})) { if (v.vip) L.push(` vrrp ${g} ip ${v.vip}`); if (v.pre === false) L.push(` no vrrp ${g} preempt`); if (v.pri) L.push(` vrrp ${g} priority ${v.pri}`); }
+      if (i.duplex) L.push(` duplex ${i.duplex}`); if (i.speed) L.push(` speed ${i.speed}`); if (i.nocdp) L.push(" no cdp enable");
+      if (i.policy) L.push(` service-policy ${i.policy.dir} ${i.policy.name}`); for (const x of i.extra || []) L.push(" " + x);
       if (!i.up) L.push(" shutdown");
       L.push("!");
     }
@@ -644,7 +660,9 @@ const DEV = (() => {
     for (const r of (d.v6routes || []).filter(r => !r.seed)) L.push(`ipv6 route ${v6(r.net)}/${r.p}${r.out ? " " + r.out : ""}${r.via ? " " + v6(r.via) : ""}${r.ad && r.ad !== 1 ? " " + r.ad : ""}`);
     for (const [name, a] of Object.entries(d.acls || {})) { if (a.seed) continue; if (a.named) { L.push(`ip access-list ${a.type.toLowerCase()} ${name}`, ...a.lines.map(l => ` ${l.typed}`)); } else L.push(...a.lines.map(l => `access-list ${name} ${l.typed}`)); }
     for (const sv of (d.aaa && d.aaa.servers) || []) L.push("!", `${sv.kind} server ${sv.name}`, ...sv.lines.map(l => ` ${l.startsWith("key") && d.pwEnc ? "key 7 " + type7(l.split(" ").pop()) : l}`));
-    if (d.scp) L.push("ip scp server enable");
+    if (d.ospf3) { L.push("!", `ipv6 router ospf ${d.ospf3.pid}`); if (d.ospf3.rid) L.push(` router-id ${d.ospf3.rid}`); d.ospf3.passive.forEach(x => L.push(` passive-interface ${x}`)); }
+    if (d.scp) L.push("ip scp server enable"); if (d.sshSet && d.ssh.ver) L.push(`ip ssh version ${d.ssh.ver}`);
+    if (d.cdp === false) L.push("no cdp run"); if (d.lldp && d.lldpSet) L.push("lldp run"); for (const x of d.extra || []) L.push(x);
     for (const [name, pol] of Object.entries(d.raguard || {})) L.push("!", `ipv6 nd raguard policy ${name}`, ` device-role ${pol.role}`);
     for (const [n2, sn] of Object.entries(d.span || {})) { for (const x of sn.src) L.push(`monitor session ${n2} source interface ${x.n}${x.dir !== "both" ? " " + x.dir : ""}`); if (sn.dst) L.push(`monitor session ${n2} destination interface ${sn.dst}`); }
     // logging to a server and SNMP, where IOS prints them: after the routes and ACLs, before the lines
@@ -658,7 +676,7 @@ const DEV = (() => {
     if (d.logsync) L.push(" logging synchronous");
     if (d.conLogin) L.push(d.conLogin === "local" ? " login local" : " login");
     const vtyLines = (v, pw) => [...(v.acl ? [` access-class ${v.acl} in`] : []), ...(pw ? [d.pwEnc ? ` password 7 ${type7(pw)}` : ` password ${pw}`] : []),
-      v.login === "local" ? " login local" : " login", ...(v.transport ? [` transport input ${v.transport}`] : [])];
+      v.login === "local" ? " login local" : v.login === "none" ? " no login" : " login", ...(v.transport ? [` transport input ${v.transport}`] : [])];
     const hi = d.vtyHi || { acl: null, transport: null, login: null, pw: null };
     L.push("line vty 0 4", ...vtyLines(d.vty, d.linePw.vty), "line vty 5 15", ...vtyLines(hi, hi.pw));
     L.push("!");
@@ -1463,7 +1481,9 @@ const DEV = (() => {
     if (starts(t, "copy")) return copy(d, String(line).trim().split(/\s+/));
     if (match(t, "reload")) return [...(d.modified ? ["System configuration has been modified. Save? [yes/no]: no"] : []), "Proceed with reload? [confirm]"];
     if (match(t, "erase startup-config") || match(t, "write erase")) { d.saved = false; d.startupSnap = null; return ["Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]", "[OK]", "Erase of nvram: complete"]; }
+    if (kw(t[0], "ping") && !t[1]) return ["Protocol [ip]: ", "Target IP address: ", "% Bad IP address"];
     if (starts(t, "ping")) { d.w.traffic++; return ping(d, t); }
+    if (kw(t[0], "traceroute") && !t[1]) return ["Protocol [ip]: ", "Target IP address: ", "% Bad IP address"];
     if (starts(t, "traceroute") && isIp(t[1] || "") && d.kind === "router" && pathBlocked(d, t[1], (d.ifs["GigabitEthernet0/0"] || {}).ip, { proto: "udp", src: (d.ifs["GigabitEthernet0/0"] || {}).ip, dst: t[1], sport: 49152, dport: 33434 })) {
       d.w.traffic++; return ["Type escape sequence to abort.", `Tracing the route to ${t[1]}`, "VRF info: (vrf in name/id, vrf out name/id)", `  1 ${d.peerIp || "10.0.12." + (d.peer || 2)} !A  *  !A `]; }
     if (starts(t, "traceroute")) { d.w.traffic++; return ["Type escape sequence to abort.", `Tracing the route to ${t[1]}`, "VRF info: (vrf in name/id, vrf out name/id)", `  1 ${d.peerIp || "10.0.12." + (d.peer || 2)} 1 msec 1 msec 0 msec`, `  2 ${t[1]} 1 msec 1 msec *`]; }
@@ -1715,12 +1735,128 @@ const DEV = (() => {
     return ospfNbrs(d).filter(x => !before.includes(x.n) && !(d.ospfUp || []).includes(x.n)).map(x => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`);
   }
   // configuration: change the model; print only what IOS prints
+  /* What IOS refuses: a command with its value missing, a number out of range, and an address with an octet over 255. */
+  const NEEDS = [["switchport access vlan", 4], ["switchport voice vlan", 4], ["switchport trunk native vlan", 5], ["switchport trunk allowed vlan", 5], ["switchport mode", 3], ["router ospf", 3], ["router eigrp", 3], ["ipv6 router ospf", 4],
+    ["auto-cost reference-bandwidth", 3], ["ntp server", 3], ["clock timezone", 4], ["ip dhcp pool", 4], ["ip dhcp excluded-address", 4], ["ip default-gateway", 3], ["ip name-server", 3], ["ip host", 4], ["ip route", 5], ["ip nat inside source static", 7],
+    ["ip nat inside source list", 8], ["ip nat pool", 8], ["enable secret", 3], ["ip helper-address", 3], ["ip access-group", 4], ["ip ospf cost", 4], ["ip ospf priority", 4], ["ip ospf hello-interval", 4], ["ip ospf dead-interval", 4], ["ip mtu", 3], ["logging trap", 3], ["policy-map", 2],
+    ["spanning-tree mode", 3], ["channel-group", 4], ["vtp domain", 3], ["ip ssh version", 4], ["tunnel source", 3], ["tunnel destination", 3], ["encapsulation dot1q", 3], ["ip dhcp snooping vlan", 5], ["ip arp inspection vlan", 5], ["ip dhcp snooping limit rate", 6]];
+  const RANGES = [["switchport access vlan", 3, 1, 4094], ["switchport voice vlan", 3, 1, 4094], ["switchport trunk native vlan", 4, 1, 4094], ["vlan", 1, 1, 4094], ["encapsulation dot1q", 2, 1, 4094], ["router ospf", 2, 1, 65535], ["router eigrp", 2, 1, 65535],
+    ["auto-cost reference-bandwidth", 2, 1, 4294967], ["ip ospf cost", 3, 1, 65535], ["ip ospf priority", 3, 0, 255], ["ip ospf hello-interval", 3, 1, 65535], ["ip ospf dead-interval", 3, 1, 65535], ["switchport port-security maximum", 3, 1, 8192]];
+  function refused(d, mode, t) {
+    const raw = String(d.rawLine || t.join(" ")), caret = k => { let at = 0, n = -1; raw.replace(/\S+/g, (w, i) => { if (++n === k) at = i; return w; }); return [" ".repeat(`${d.host}(${mode})#`.length + at) + "^", "% Invalid input detected at '^' marker.", ""]; };
+    if (!/\b(remark|description|banner|hostname|password|secret|key|username)\b/i.test(raw)) { const k = t.findIndex(x => /^\d+\.\d+\.\d+\.\d+$/.test(x) && x.split(".").some(o => +o > 255)); if (k >= 0) return caret(k); }
+    for (const [c, n] of NEEDS) if (starts(t, c) && t.length < n && !(c === "switchport voice vlan" && t[3])) return ["% Incomplete command."];
+    if (starts(t, "network") && mode === "config-router" && (t.length < 2 || (d.rp === "ospf" && t.length < 5))) return ["% Incomplete command."];
+    if (/^service-/i.test(t[0]) && starts(t, "service-policy") && !t[2]) return ["% Incomplete command."];
+    if (starts(t, "spanning-tree vlan") && kw(t[3] || "", "cost") && !t[4]) return ["% Incomplete command."];
+    if (starts(t, "storm-control") && kw(t[2] || "", "level")) { if (!t[3]) return ["% Incomplete command."]; for (const k of [3, 4]) if (t[k] != null && !(+t[k] >= 0 && +t[k] <= 100)) return caret(k); }
+    if ((kw(t[0], "standby") || kw(t[0], "vrrp")) && /^\d+$/.test(t[1] || "")) { if (kw(t[2] || "", "priority")) { if (!t[3]) return ["% Incomplete command."]; const lo = kw(t[0], "vrrp") ? 1 : 0, hi = lo ? 254 : 255; if (!/^\d+$/.test(t[3]) || +t[3] < lo || +t[3] > hi) return caret(3); } else if (!t[2]) return ["% Incomplete command."]; }
+    for (const [c, k, lo, hi] of RANGES) if (starts(t, c) && /^\d+$/.test(t[k] || "") && (+t[k] < lo || +t[k] > hi)) return caret(k);
+    return null;
+  }
+  /* no <command>: the setting goes back to its default. The forms with side effects of their own (no ip route, no router ospf, no vlan...)
+     stay with their command in config(). tests/unit/ios-no.test.js types no before every command the app teaches. */
+  function undo(d, mode, t, tg) {
+    const u = t.slice(1), is = c => starts(u, c), only = c => match(u, c), inIf = /^config-(if|subif|if-range)$/.test(mode), cur = d.cur && d.ifs[d.cur], arg = u[u.length - 1];
+    const each = f => { tg().forEach(([n, i]) => f(i, n)); return []; }, drop = k => each(i => { delete i[k]; });
+    if (is("interface") && u[1]) { const f = ifName(u.slice(1).join("")); if (!f || !d.ifs[f.long]) return [];
+      if (!/^(Loopback|Tunnel|Vlan|Port-channel)/.test(f.long) && !/\./.test(f.long)) return ["% Removal of physical interfaces is not permitted."];
+      const was = lineUp(d, f.long); delete d.ifs[f.long]; delete d.hsrp[f.long]; delete d.vrrp[f.long]; if (d.cur === f.long) d.cur = null;
+      if (/\./.test(f.long)) return ["% Not all config may be removed and may reappear after reactivating the sub-interface"];
+      return /^Loopback/.test(f.long) && was ? [`${now()}: %LINK-5-CHANGED: Interface ${f.long}, changed state to administratively down`, `${now()}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${f.long}, changed state to down`] : []; }
+    if (inIf && cur) {
+      if (is("ip address")) { if (isIp(u[2]) && u[2] !== cur.ip) return ["% Invalid address"]; return each(i => { i.ip = null; i.mask = null; delete i.dhcp; }); }
+      if (is("ipv6 address")) { const a = (u[2] || "").split("/")[0]; if (!a || (kw(u[3] || "", "link-local") && cur.ll === v6(a))) delete cur.ll; if (!kw(u[3] || "", "link-local")) cur.v6 = (cur.v6 || []).filter(x => a && !(v6(x.a) === v6(a) || (kw(a, "autoconfig") && x.eui))); return []; }
+      if (only("ipv6 enable")) return drop("v6en");
+      if (is("description")) return each(i => { i.desc = ""; });
+      if (is("speed")) return each(i => { i.speed = null; }); if (is("duplex")) return each(i => { i.duplex = null; });
+      if (is("switchport trunk encapsulation")) return drop("encap");
+      if (is("switchport mode")) { each((i, n) => { i.admin = "dynamic auto"; i.mode = dtpMode(d, n); }); if (d.w) settleDtp(d.w); return []; }
+      if (only("switchport nonegotiate")) { drop("noneg"); if (d.w) settleDtp(d.w); return []; }
+      if (is("switchport access vlan")) return each(i => { i.vlan = 1; }); if (is("switchport voice vlan")) return drop("voice");
+      if (is("switchport trunk native vlan")) return each(i => { i.native = 1; });
+      if (is("switchport port-security")) return each(i => { const w = u.slice(2); if (!i.ps) return;
+        if (!w.length) i.ps.on = false; else if (kw(w[0], "maximum")) i.ps.max = 1; else if (kw(w[0], "violation")) i.ps.viol = "shutdown"; else if (kw(w[0], "aging")) i.ps.aging = 0;
+        else if (kw(w[1] || "", "sticky")) i.ps.sticky = false; else if (kw(w[0], "mac-address")) i.ps.macs = (i.ps.macs || []).filter(m => m !== (w[1] || "").toLowerCase());
+        if (!i.ps.on && i.ps.max === 1 && i.ps.viol === "shutdown" && !i.ps.sticky && !i.ps.aging && !(i.ps.macs || []).length) delete i.ps; });
+      if (is("spanning-tree portfast")) return each(i => { i.portfast = false; });
+      if (is("spanning-tree vlan")) return each(i => { if (i.stpCost) delete i.stpCost[+u[2]]; });
+      if (is("channel-group")) return each((i, n) => { if (i.chan && d.chan[i.chan.g]) d.chan[i.chan.g].ports = d.chan[i.chan.g].ports.filter(x => x !== n); delete i.chan; });
+      if (is("ip ospf cost")) return drop("ospfCost"); if (is("ip ospf priority")) return drop("ospfPri"); if (is("ip ospf network")) return drop("ospfNet");
+      if (is("ip ospf") && kw(u[3] || "", "area")) return drop("ospfArea"); if (is("ipv6 ospf") && kw(u[3] || "", "area")) return drop("ospf3Area");
+      if (is("standby version")) { delete d.hsrpVer[d.cur]; return []; }
+      if ((kw(u[0], "standby") || (kw(u[0], "vrrp") && !kw(u[2] || "", "preempt"))) && /^\d+$/.test(u[1] || "")) { const all = kw(u[0], "standby") ? d.hsrp : d.vrrp, gs = all[d.cur] || {}, g = gs[u[1]]; if (!g) return [];
+        if (!u[2]) delete gs[u[1]]; else if (kw(u[2], "ip")) delete g.vip; else if (kw(u[2], "priority")) delete g.pri; else if (kw(u[2], "preempt")) delete g.pre;
+        if (gs[u[1]] && g.vip == null && g.pri == null && g.pre == null) delete gs[u[1]]; if (!Object.keys(gs).length) delete all[d.cur]; return []; }
+      if (only("ip nat inside") || only("ip nat outside")) { if (cur.nat === (kw(u[2], "inside") ? "inside" : "outside")) delete cur.nat; return []; }
+      if (is("storm-control") && u[1]) return each(i => { if (!i.storm) return; if (kw(u[1], "action")) delete i.storm.action; else delete i.storm[u[1].toLowerCase()]; if (!Object.keys(i.storm).length) delete i.storm; });
+      if (is("ipv6 nd raguard")) return drop("raguard"); if (is("power inline")) return config(d, mode, ["power", "inline", "auto"]);
+      if (is("tunnel source") && cur.tun) { delete cur.tun.src; return []; } if (is("tunnel destination") && cur.tun) { delete cur.tun.dst; return []; }
+      if (is("encapsulation dot1q")) { delete cur.dot1q; delete cur.native; return []; }
+      if (only("cdp enable") && !cur.nocdp) return null;
+      if (is("service-policy")) return drop("policy");
+      if (only("ip dhcp snooping trust")) return drop("snoopTrust"); if (is("ip dhcp snooping limit rate")) return drop("snoopRate");
+      if (only("ip arp inspection trust")) return drop("daiTrust"); if (is("ip arp inspection limit")) return drop("daiRate");
+    }
+    if (mode === "config-line") {
+      const lo = !d.vtySel || d.vtySel.lo, hi = !!d.vtySel && d.vtySel.hi, vty = (k, v) => { if (lo) d.vty[k] = v; if (hi) d.vtyHi[k] = v; return []; };
+      if (is("password")) { if (d.line !== "vty" || lo) delete d.linePw[d.line || "con"]; if (d.line === "vty" && hi) d.vtyHi.pw = null; return []; }
+      if (is("login")) { if (d.line === "vty") return vty("login", kw(u[1] || "", "local") ? null : "none"); d.conLogin = null; return []; }
+      if (is("transport input")) return vty("transport", null); if (is("access-class")) return vty("acl", null);
+      if (is("logging synchronous")) { d.logsync = false; return []; }
+    }
+    if (/^config-(router|rtr)$/.test(mode)) { const o = mode === "config-rtr" ? d.ospf3 : d.rp === "eigrp" ? d.eigrp : d.ospf; if (!o) return null;
+      if (is("router-id") || is("eigrp router-id")) { o.rid = null; return []; }
+      if (is("passive-interface") && mode === "config-rtr") { const f = ifName(u[1] || ""); if (f) o.passive = o.passive.filter(n => n !== f.long); return []; }
+      if (is("auto-cost")) { o.ref = 100; return []; } if (is("default-information originate")) { o.def = false; return []; } }
+    if (/^config-(std|ext)-nacl$/.test(mode) && d.curAcl && /^(permit|deny|remark)/i.test(u[0] || "")) { const a = d.acls[d.curAcl], x = aceText(u, a.type === "Extended"); a.lines = a.lines.filter(l => l.text !== x); return []; }
+    if (mode === "dhcp-config" && d.curPool) { const p = d.dhcp.pools[d.curPool]; if (is("network")) { delete p.net; delete p.mask; return []; } for (const [c, k] of [["default-router", "gw"], ["dns-server", "dns"], ["domain-name", "domain"], ["lease", "lease"]]) if (is(c)) { delete p[k]; return []; } }
+    if (mode === "config-cmap" && is("match") && d.curCmap) { d.qos.cmaps[d.curCmap].match = ""; return []; }
+    if (/^config-pmap/.test(mode) && d.curPmap && is("class")) { const p = d.qos.pmaps[d.curPmap]; p.classes = p.classes.filter(c => c.name !== u[1]); return []; }
+    if (mode === "config-pmap-c" && d.curClass) { d.curClass.actions = d.curClass.actions.filter(a => a !== u.join(" ")); return []; }
+    if (mode === "config-vlan" && is("name") && d.curVlan) { d.vlans[d.curVlan] = "VLAN" + String(d.curVlan).padStart(4, "0"); return []; }
+    if (/^config-(server-tacacs|radius-server)$/.test(mode) && d.curServer) { for (const k of ["address", "key"]) if (is(k)) { d.curServer.lines = d.curServer.lines.filter(x => !x.startsWith(k)); return []; } }
+    if (mode === "config-nd-raguard" && is("device-role") && d.curRag) { d.raguard[d.curRag].role = "host"; return []; }
+    // global commands
+    if (is("hostname")) { d.host = d.kind === "switch" ? "Switch" : "Router"; if (!d.names.includes(d.host)) d.names.push(d.host); return []; }
+    if (is("enable secret")) { d.secret = false; return []; } if (is("enable password")) { d.enablePw = null; return []; }
+    if (is("username") && u[1]) { d.users = (d.users || []).filter(x => x.name !== u[1]); return ["This operation will remove all username related configurations with same name.Do you want to continue? [confirm]"]; }
+    if (only("service password-encryption")) { d.pwEnc = false; return []; }
+    if (is("crypto key generate rsa")) return ["% Use 'crypto key zeroize rsa' to delete signature keys."];
+    if (is("ip ssh version")) { d.ssh.ver = null; return []; }
+    if (only("ipv6 unicast-routing")) { d.v6routing = false; d.v6routingSet = false; return []; } if (is("ipv6 router ospf")) { delete d.ospf3; for (const i of Object.values(d.ifs)) delete i.ospf3Area; return []; }
+    if (is("router eigrp") && d.kind === "router") { d.eigrp = null; d.routes = d.routes.filter(x => x.proto !== "eigrp"); return []; }
+    if (only("ip routing") && d.kind === "switch") { d.routing = false; return []; } if (is("ip default-gateway")) { d.gw = null; d.gwSet = false; return []; }
+    if (is("spanning-tree portfast bpduguard")) { d.stp.bpduDefault = false; return []; } if (is("spanning-tree portfast default")) { d.stp.pfDefault = false; return []; }
+    if (is("spanning-tree mode") && d.stp) { d.stp.mode = "pvst"; return []; } if (is("spanning-tree vlan") && d.stp && u[3]) { for (const v of parseVlans(u[2])) delete d.stp.prio[v]; return []; }
+    if (is("vtp mode") && d.vtp) { d.vtp.mode = "server"; return ["Resetting device to VTP SERVER mode."]; }
+    if (is("clock timezone")) { d.tz = null; return []; } if (only("ip dns server")) { d.dnsServer = false; return []; }
+    if (is("ip name-server")) { d.ns = u[2] ? d.ns.filter(x => !u.slice(2).includes(x)) : []; d.nsSet = d.ns.length > 0; return []; } if (is("ip host")) { delete d.hosts[u[2]]; return []; }
+    if (is("ip dhcp excluded-address")) { d.dhcp.excl = d.dhcp.excl.filter(([a, b]) => !(a === u[3] && (b || null) === (u[4] || null))); return []; }
+    if (is("ip dhcp pool") && u[3]) { delete d.dhcp.pools[u[3]]; d.dhcp.order = d.dhcp.order.filter(x => x !== u[3]); return []; }
+    if (is("ip access-list") && u[3]) { delete d.acls[u[3]]; return []; }
+    if (is("ip nat inside source static") && d.nat) { d.nat.statics = d.nat.statics.filter(x => !(x.local === u[5] && x.global === u[6])); return []; } if (is("ip nat pool") && d.nat) { delete d.nat.pools[u[3]]; return []; }
+    if (only("ip scp server enable")) { d.scp = false; return []; } if (is("boot system")) { d.boot = null; return []; }
+    if (only("aaa new-model")) { d.aaa = null; return []; } if (is("aaa") && d.aaa && u[1]) { const head = u.slice(0, 4).join(" "); d.aaa.lines = d.aaa.lines.filter(x => !x.startsWith(head)); return []; }
+    if ((is("tacacs server") || is("radius server")) && d.aaa) { const k = kw(u[0], "tacacs") ? "tacacs" : "radius"; d.aaa.servers = (d.aaa.servers || []).filter(x => !(x.kind === k && x.name === u[2])); return []; }
+    if (is("ipv6 nd raguard policy") && d.raguard) { delete d.raguard[u[4]]; return []; } if (is("monitor session") && d.span) { delete d.span[u[2]]; return []; }
+    if (is("logging buffered")) { d.log.buffered = null; return []; } if (is("logging trap")) { d.log.trap = "informational"; return []; } if (only("logging console")) { d.log.console = null; return []; }
+    if (is("logging host") || (kw(u[0], "logging") && isIp(u[1]))) { d.log.hosts = d.log.hosts.filter(x => x !== arg); return []; }
+    if (is("class-map")) { delete d.qos.cmaps[arg]; return []; } if (is("policy-map")) { delete d.qos.pmaps[arg]; return []; }
+    if (only("ip dhcp snooping") && d.snoop) { d.snoop.on = false; return []; } if (is("ip dhcp snooping vlan") && d.snoop) { const x = new Set(parseVlans(u[4])); d.snoop.vlans = d.snoop.vlans.filter(v => !x.has(v)); return []; }
+    if (is("ip arp inspection vlan") && d.dai) { const x = new Set(parseVlans(u[4])); d.dai.vlans = d.dai.vlans.filter(v => !x.has(v)); return []; } if (is("ip arp inspection validate") && d.dai) { d.dai.validate = []; return []; }
+    const kept = KEEP.find(k => starts(u, k)); if (kept) { const gone = (kept + " " + u.slice(kept.split(" ").length).join(" ")).trim().toLowerCase(); for (const b of inIf ? tg().map(([, i]) => i) : [d]) b.extra = (b.extra || []).filter(x => !x.toLowerCase().startsWith(gone)); return []; }
+    return null;
+  }
+  const KEEP = ["ntp source", "ntp update-calendar", "ntp authenticate", "ntp authentication-key", "ntp trusted-key", "errdisable recovery cause", "errdisable recovery interval", "ip ftp username", "ip ftp password", "logging facility",
+    "mls qos trust", "mls qos", "port-channel load-balance", "arp access-list", "ip arp inspection filter"];
   function config(d, mode, t) {
     if (/^config-(if|if-range)$/.test(mode) && !d.cur && d.ifs) d.cur = defaultIf(d);
     const one = ifOf(t), rng = rangeOf(t);
     // the interfaces the next commands apply to: the one selected, or every port in an interface range
     const tg = () => (d.range && mode === "config-if-range" ? d.range : d.cur ? [d.cur] : []).map(n => [n, d.ifs[n]]).filter(([, i]) => i);
     const cur = d.cur && d.ifs[d.cur];
+    { const bad = refused(d, mode, kw(t[0], "no") ? ["no"] : t) || (kw(t[0], "no") && t[1] ? undo(d, mode, t, tg) : null); if (bad) return bad; }
     if (starts(t, "hostname") && t[1]) { d.host = t[1]; if (!d.names.includes(t[1])) d.names.push(t[1]); return []; }
     if (rng) { d.range = rng; rng.forEach(n => { d.ifs[n] = d.ifs[n] || newIf(d, n); }); d.cur = rng[0]; return []; }
     if (one) {
@@ -1910,7 +2046,7 @@ const DEV = (() => {
       const bits = (t.find((x, k) => kw(t[k - 1] || "", "modulus")) || null), was = d.ssh.key; d.ssh.key = true;
       return [`The name for the keys will be: ${d.host}.${d.domain}`, ...(bits ? [""] : ["Choose the size of the key modulus in the range of 360 to 4096 for your", "  General Purpose Keys. Choosing a key modulus greater than 512 may take", "  a few minutes.", "", "How many bits in the modulus [512]: 2048"]), `% The key modulus size is ${bits || 2048} bits`, `% Generating ${bits || 2048} bit RSA keys, keys will be non-exportable...`, "[OK] (elapsed time was 1 seconds)", "", ...(was ? [] : [`${now()}: %SSH-5-ENABLED: SSH 1.99 has been enabled`])];
     }
-    if (starts(t, "ip ssh version")) { d.ssh.ver = +t[3]; return []; }
+    if (starts(t, "ip ssh version")) { d.ssh.ver = +t[3]; d.sshSet = true; return []; }
     // enable secret: hashed; IOS 15.2(4)M makes an MD5 (type 5) hash unless an algorithm is named (scrypt 9, sha256 8)
     if (starts(t, "enable secret") || starts(t, "enable algorithm-type")) { const a = t.find((x, k) => kw(t[k - 1] || "", "algorithm-type")) || "";
       d.secret = { type: /^sc/i.test(a) ? 9 : /^sh/i.test(a) ? 8 : 5, pw: t[t.length - 1] }; return []; }
@@ -2016,11 +2152,13 @@ const DEV = (() => {
       const was = ospfNbrs(d); Object.assign(d.ospf, { on: false, nets: [], passive: [], rid: null }); for (const i of Object.values(d.ifs)) delete i.ospfArea;
       return was.map(x => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from FULL to DOWN, Neighbor Down: Interface down or detached`); }
     if (starts(t, "router ospf") && d.kind === "router") { d.rp = "ospf"; d.ospfSet = true; if (!d.ospf.on) { d.ospf.on = true; d.ospf.pid = +t[2]; d.ospf.active = d.ospf.rid || bestRid(d); } return []; }
+    if (starts(t, "router rip")) { d.rp = "rip"; return []; }
     if (starts(t, "router eigrp")) { d.rp = "eigrp"; if (!d.eigrp || d.eigrp.seed) d.eigrp = { as: +t[2], nets: [], passive: [] }; return []; }
     if (starts(t, "network") && mode === "config-router" && isIp(t[1])) {
       if (d.rp === "eigrp" && d.eigrp) { const before = eigrpNbrs(d).length; d.eigrp.nets.push({ net: t[1], wc: isIp(t[2]) ? t[2] : classfulWc(t[1]) });
         if (!before && eigrpNbrs(d).length) { d.routes.push({ code: "D", net: "172.16.2.0", p: 24, ad: 90, metric: 3072, via: d.peerIp || `10.0.12.${d.peer}`, out: "GigabitEthernet0/0", proto: "eigrp" }); const x = eigrpNbrs(d)[0]; return [`${now()}: %DUAL-5-NBRCHANGE: EIGRP-IPv4 ${d.eigrp.as}: Neighbor ${x.ip} (${x.n}) is up: new adjacency`]; }
         return []; }
+      if (d.rp === "rip" || (!d.rp && !t[4])) return [];   // not an OSPF network line
       const before = ospfNbrs(d).map(x => x.n); d.ospf.on = true; d.ospf.nets.push({ net: t[1], wc: t[2], area: t[4] || "0" });
       return ospfNbrs(d).filter(x => !before.includes(x.n)).map(x => `${now()}: %OSPF-5-ADJCHG: Process ${d.ospf.pid}, Nbr ${x.rid} on ${x.n} from LOADING to FULL, Loading Done`);
     }
@@ -2086,7 +2224,7 @@ const DEV = (() => {
     // CDP, LLDP
     if (match(t, "no cdp run")) { d.cdp = false; return []; } if (match(t, "cdp run")) { d.cdp = true; return []; }
     if (match(t, "no cdp enable") && cur) { cur.nocdp = true; return []; }
-    if (match(t, "lldp run")) { d.lldp = true; return []; } if (match(t, "no lldp run")) { d.lldp = false; return []; }
+    if (match(t, "lldp run")) { d.lldp = true; d.lldpSet = true; return []; } if (match(t, "no lldp run")) { d.lldp = false; return []; }
     // NTP and the clock
     if (starts(t, "ntp server")) { d.ntp.seed = false; if (!d.ntp.servers.includes(t[2])) d.ntp.servers.push(t[2]); return []; }
     if (starts(t, "ntp master")) { d.ntp.seed = false; d.ntp.master = /^\d+$/.test(t[2] || "") ? +t[2] : 8; d.ntp.masterSet = !!t[2]; return []; }
@@ -2123,6 +2261,10 @@ const DEV = (() => {
     if (starts(t, "ip arp inspection validate") && d.dai) { d.dai.validate = t.slice(4).map(x => x.toLowerCase()); d.dai.seed = false; return []; }
     if (starts(t, "ip arp inspection limit rate") && cur) { tg().forEach(([, i]) => { i.daiRate = +t[5]; }); return []; }
     if (starts(t, "boot system")) { d.boot = t.slice(2).join(" "); return []; }
+    // commands that only need to be kept: show running-config lists them, and no takes them out
+    if (mode === "config-arp-nacl" && d.curArp) { const at = d.extra.indexOf(d.curArp); if (at >= 0) d.extra.splice(at + 1, 0, " " + t.join(" ")); return []; }
+    const kept = KEEP.find(k => starts(t, k)), box = kept && (/^config-(if|subif|if-range)$/.test(mode) ? tg().map(([, i]) => i) : mode === "config" ? [d] : []);
+    if (kept) { const typed = String(d.rawLine || "").trim().split(/\s+/), line = [kept, ...typed.slice(kept.split(" ").length)].join(" "); for (const b of box) b.extra = [...(b.extra || []).filter(x => x !== line), line]; if (kept === "arp access-list") d.curArp = line; }
     return [];   // most configuration commands print nothing on a real device
   }
   // ip address dhcp: an address from a DHCP server in the drill (through a relay if need be), otherwise from the ISP

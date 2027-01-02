@@ -34,7 +34,7 @@ const fileDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() +
 /* storage: one object per app, plus the course tracker shared by both apps on the same site */
 function store(key, fallback) {
   let v; try { v = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { v = null; }
-  return v && typeof v === "object" ? v : fallback;
+  return v && typeof v === "object" && (fallback === null || Array.isArray(v) === Array.isArray(fallback)) ? v : fallback;
 }
 /* Backup copies. In an iPhone Home Screen app, localStorage is written to disk a moment after a change; closing the
    app from the app switcher can freeze it first, and the change is lost (the course day went back to 17). So every

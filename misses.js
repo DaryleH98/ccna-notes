@@ -5,7 +5,9 @@
    ccna_misses_v1, which Back up everything includes; nothing else is touched. */
 const MKEY = "ccna_misses_v1";
 const MS = store(MKEY, {});
-MS.t = MS.t || {}; MS.used = MS.used || {};
+// a damaged record (a topic with no history list) is dropped, so it cannot stop the page
+function tidy() { MS.t = MS.t || {}; MS.used = MS.used || {}; for (const id in MS.t) if (!MS.t[id] || !Array.isArray(MS.t[id].hist)) delete MS.t[id]; for (const id in MS.used) if (!Array.isArray(MS.used[id])) delete MS.used[id]; }
+tidy();
 const msave = () => put(MKEY, MS), mpull = follow(MKEY, MS, () => { if (view === "home") render(); });
 // the topic ids, for the home page's due count (it does not load the questions)
 const IDS = MISS_TOPICS.map(t => t.id);
@@ -128,4 +130,4 @@ function render() {
 let shownDay = todayKey();
 onReturn(() => { if (view === "home" && shownDay !== todayKey()) { shownDay = todayKey(); render(); } });
 render();
-recoverAndRedraw([MKEY], () => { Object.assign(MS, store(MKEY, {})); MS.t = MS.t || {}; MS.used = MS.used || {}; render(); });
+recoverAndRedraw([MKEY], () => { Object.assign(MS, store(MKEY, {})); tidy(); render(); });
