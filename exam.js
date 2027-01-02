@@ -20,6 +20,22 @@ const saveEx = () => put(EXAM_KEY, EX);
 // so its result is not written over; an exam in progress there opens instead of being replaced
 const resumed = () => { EX = loadEx(); if (!EX.current) return false; view = "home"; render(); return true; };
 addEventListener("storage", e => { if (e.key !== EXAM_KEY || EX.current || view !== "home") return; const ex = loadEx(); if (!ex.current) { EX = ex; render(); } });
+/* practice has its own record, so the readiness gate, the exam history and the mocks' choice of questions never see it */
+const PRACTICE_KEY = "ccna_practice_v1";
+let PR = loadPr(), prRaw = localStorage.getItem(PRACTICE_KEY);
+if (PR.cur && !PR.cur.left) view = "practice";   // closed in the middle: open where you stopped
+function loadPr() {
+  const p = store(PRACTICE_KEY, {}), obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, known = s => s && Array.isArray(s.items) && s.items.length && s.items.every(i => i && BY_ID[i.id] && Array.isArray(i.order)) ? { ...s, answers: obj(s.answers) } : null;
+  const topics = (Array.isArray(p.topics) ? p.topics : []).filter(k => k === "all" || PRACTICE_TOPICS[k]), cur = known(p.cur);
+  return { past: obj(p.past), topics: topics.length ? topics : ["all"], n: PRACTICE_SIZES.includes(p.n) ? p.n : 20, cur: cur && cur.items[cur.idx] ? cur : null, last: known(p.last) };
+}
+const savePr = () => { put(PRACTICE_KEY, PR); prRaw = localStorage.getItem(PRACTICE_KEY); };
+// another tab went on with the practice: show its place instead of writing an older copy over it
+function prFresh() {
+  if (localStorage.getItem(PRACTICE_KEY) === prRaw) return true;
+  PR = loadPr(); prRaw = localStorage.getItem(PRACTICE_KEY); pick = []; view = PR.cur && !PR.cur.left ? "practice" : "home"; render(); return false;
+}
+addEventListener("storage", e => { if (e.key === PRACTICE_KEY && !EX.current && view !== "result") prFresh(); });
 const dayLink = d => `<a href="${DAYS[d][2]}.html">Day ${d} · ${esc(DAYS[d][0])}${STAR[d] ? " ★" : ""}</a>`;
 // a scenario's topology, drawn above its exhibits
 const topology = q => q.topo ? `<p class="exlabel">Topology</p>${exhibit(q.topo)}${q.x ? `<p class="exlabel">Exhibit</p>` : ""}` : "";
@@ -38,6 +54,8 @@ function render() {
   const m = $("exam");
   if (view === "result" && EX.last) return renderResult(m);
   if (EX.current) return renderQuestion(m);
+  if (view === "practice" && PR.cur) return renderPractice(m);
+  if (view === "practiced" && PR.last) return renderPracticed(m);
   renderHome(m);
 }
 
@@ -47,9 +65,11 @@ function renderHome(m) {
   m.innerHTML = `<section class="gatebox ${g.met ? "met" : ""}"><h2>${g.met ? "Ready: book or keep your exam date" : "Readiness gate"}</h2>
     <p>Pass two full mocks in a row with <b>${PASS.overall}% or more overall</b> and <b>no domain under ${PASS.domain}%</b>. Cisco does not publish the pass mark; this leaves you margin.</p>
     <p class="muted">${mocks.length ? `Full mocks taken: ${mocks.length}. In a row at the bar: ${g.streak} of 2.` : "No full mock yet. Start with a diagnostic, then take a full mock when you are past about Day 40."}</p></section>
+  ${practiceBox(t)}
   ${Object.entries(EXAMS).filter(([k]) => k !== "retake").map(([k, e]) => `<section class="examcard"><h2>${e.name}</h2><p>${e.about}</p>${k === "diag" ? `<p class="muted small">Covers Days 1 to ${t.done}, your course day${t.daySet ? "" : " (not set yet: set it on the home page)"}. Some questions are from the days' knowledge checks, so a day you just quizzed will feel easy.</p>` : e.bank === "scenario" ? `<p class="muted small">Not counted toward the readiness gate. Questions you have seen least come first, so three sittings cover the whole set.</p>` : e.bank === "ticket" ? `<p class="muted small">Not counted toward the readiness gate. Work it the way you would on the job: start at Layer 1 (show ip interface brief), then the VLANs and trunks, the routing table, and ACLs and NAT, following the packet.</p>` : e.bank === "format" ? `<p class="muted small">Not counted toward the readiness gate. A lab runs on the same simulator as the CLI lab: type the commands, check your work with show commands, and press Next when it meets the requirement.</p>` : `<p class="muted small">Questions you have seen least come first, so each mock is different.</p>`}<button class="check" data-start="${k}">Start ${e.name.toLowerCase()}</button></section>`).join("")}
   <section><h2>Your results</h2>${EX.history.length ? `<table class="hist"><thead><tr><th>Date</th><th>Exam</th><th>Score</th><th>Weakest</th></tr></thead><tbody>${EX.history.slice().reverse().slice(0, 12).map(h => { const w = Object.entries(h.dom).filter(([, x]) => x.total).sort((a, b) => a[1].pct - b[1].pct)[0]; return `<tr><td>${new Date(h.at).toLocaleDateString(undefined, { year: "2-digit", month: "numeric", day: "numeric" })}</td><td>${EXAMS[h.kind].name}</td><td><b>${h.pct}%</b>${meetsBar(h) ? " ✓" : ""}</td><td>${w ? w[0] + ".0 · " + w[1].pct + "%" : ""}</td></tr>`; }).join("")}</tbody></table>${EX.last ? `<p><button class="linkbtn" id="lastres">Review your last exam</button></p>` : ""}` : `<p class="muted">No exams yet.</p>`}</section>
   <p class="muted small">These questions are written to v2.0's topics, but they are not Cisco's questions. Use the scores as a guide, not a prediction.</p>`;
+  wirePractice(m);
   m.querySelectorAll("[data-start]").forEach(b => b.onclick = () => start(b.dataset.start));
   const lr = $("lastres"); if (lr) lr.onclick = () => { view = "result"; render(); };
 }
@@ -61,6 +81,93 @@ function start(kind) {
   pick = []; draft = null; term = null; saveEx(); render(); scrollTo(0, 0);
 }
 
+/* ---------- practice by topic: the rules are in coach.js ---------- */
+const topicNames = ks => ks.includes("all") ? `Days 1 to ${Math.max(1, tracker().done)}` : Object.keys(PRACTICE_TOPICS).filter(k => ks.includes(k)).map(k => PRACTICE_TOPICS[k][0]).join(", ");
+const qCount = n => `${n} question${n === 1 ? "" : "s"}`;
+function practiceBox(t) {
+  const pool = practicePool(EXAM_BANK, PR.topics, t.done), missed = pool.filter(q => (PR.past[q.id] || {}).miss).length, unseen = pool.filter(q => !PR.past[q.id]).length, c = PR.cur;
+  const chip = (attr, on, text) => `<button class="devbtn${on ? " on" : ""}" type="button" ${attr} aria-pressed="${on}">${text}</button>`;
+  return `<section class="pracbox"><h2>Practice by topic</h2><p>No timer, and the explanation after each answer. Not counted toward the readiness gate or your exam results.</p>
+    ${c ? `<div class="praccont"><p><b>${c.name}</b>: question ${c.idx + 1} of ${c.items.length}</p><button class="check" id="praccont" type="button">Continue practice</button></div>` : ""}
+    <p class="exlabel">Topics</p><div class="devtabs" role="group" aria-label="Topics">${Object.entries(PRACTICE_TOPICS).map(([k, [n, a, b]]) => chip(`data-pt="${k}"`, PR.topics.includes(k), `${n} <span class="small">Days ${a} to ${b}</span>`)).join("")}${chip('data-pt="all"', PR.topics.includes("all"), `All days up to my course day <span class="small">Day ${t.done}</span>`)}</div>
+    <p class="exlabel">Questions</p><div class="devtabs" role="group" aria-label="Number of questions">${PRACTICE_SIZES.map(n => chip(`data-pn="${n}"`, PR.n === n, n)).join("")}</div>
+    <p id="pracsay" role="status">${pool.length < PR.n ? `<b>Only ${qCount(pool.length)} here, so you get ${pool.length}, not ${PR.n}.</b> ` : ""}${qCount(pool.length)}: ${missed} missed last time, ${unseen} not seen yet.</p>
+    <button class="check${c ? " alt" : ""}" id="pracgo" type="button">Start practice</button></section>`;
+}
+function wirePractice(m) {
+  const redraw = sel => { savePr(); renderHome(m); const b = m.querySelector(sel); if (b) b.focus({ preventScroll: true }); };
+  m.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { if (!prFresh()) return;
+    const k = b.dataset.pt, was = PR.topics.filter(x => x !== "all");
+    PR.topics = k === "all" ? ["all"] : was.includes(k) ? was.filter(x => x !== k) : [...was, k];
+    if (!PR.topics.length) PR.topics = ["all"];
+    redraw(`[data-pt="${k}"]`); });
+  m.querySelectorAll("[data-pn]").forEach(b => b.onclick = () => { if (!prFresh()) return; PR.n = +b.dataset.pn; redraw(`[data-pn="${PR.n}"]`); });
+  $("pracgo").onclick = () => { if (!prFresh()) return;
+    if (PR.cur && !confirm(`Start a new practice? You stopped at question ${PR.cur.idx + 1} of ${PR.cur.items.length} in the saved one. Your answers so far still count as seen or missed.`)) return;
+    beginPractice(practicePick(practicePool(EXAM_BANK, PR.topics, tracker().done), PR.n, PR.past, newRng()), topicNames(PR.topics)); };
+  const go = $("praccont"); if (go) go.onclick = () => { if (!prFresh()) return; PR.cur.left = false; savePr(); view = "practice"; render(); scrollTo(0, 0); };
+}
+const newRng = () => seededRng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+function beginPractice(items, name) {
+  if (!items.length) { alert("No questions for these days yet."); return; }
+  if (resumed()) return;   // an exam started in another tab comes first
+  PR.cur = { name, items, answers: {}, idx: 0, left: false }; pick = []; view = "practice"; savePr(); render(); scrollTo(0, 0);
+}
+// the question screen of the exams, without the clock; after the answer it shows what was right and why
+function renderPractice(m) {
+  stopTick();
+  const c = PR.cur, it = c.items[c.idx], q = BY_ID[it.id], need = q.a.length, mine = c.answers[it.id], done = !!mine, right = done && marksFor(q, mine) === 1;
+  const fb = done ? `<div class="pracfb ${right ? "right" : "wrong"}" id="pracfb" role="status"><p><b>${right ? "✓ Right" : "✗ Wrong"}</b></p>${whyHTML(q)}<p>${dayLink(q.day)}</p></div>` : "";
+  m.innerHTML = `<section class="qcard practice"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span>Practice</span></div>
+    <div class="qprog"><i style="width:${c.idx / c.items.length * 100}%"></i></div>
+    ${questionHTML(q, it, done ? mine : pick, done, fb)}
+    <div class="qnav"><button class="linkbtn" id="endx">Leave</button><button class="check" id="nextq" ${done || pick.length === need ? "" : "disabled"}>${!done ? "Check answer" : c.idx + 1 === c.items.length ? "See your score" : "Next"}</button></div>
+    ${keyHint(it)}<p class="muted small">${c.name}. Your place is saved when you leave or close the app.</p></section>`;
+  if (!done) wirePicks(m, need, () => renderPractice(m));
+  markWide(m);
+  $("endx").onclick = () => { if (!prFresh()) return; c.left = true; pick = []; savePr(); view = "home"; render(); scrollTo(0, 0); };
+  $("nextq").onclick = () => { if (!prFresh()) return;
+    if (!done) { if (pick.length !== need) return;
+      c.answers[it.id] = pick.slice(); pick = []; PR.past[it.id] = { miss: marksFor(q, c.answers[it.id]) ? 0 : 1, at: Date.now() }; savePr(); noteStudy();
+      renderPractice(m);
+      // Next in sight when it fits with the explanation; else right or wrong comes first
+      for (const e of [$("nextq"), $("pracfb")]) e.scrollIntoView({ block: "nearest" });
+      return; }
+    c.idx++;
+    if (c.idx >= c.items.length) { PR.last = { name: c.name, items: c.items, answers: c.answers }; PR.cur = null; view = "practiced"; }
+    savePr(); render(); scrollTo(0, 0); };
+}
+function renderPracticed(m) {
+  const { name, items, answers } = PR.last, s = practiceScore(items, answers, BY_ID), missed = items.filter(i => !marksFor(BY_ID[i.id], answers[i.id]));
+  m.innerHTML = `<section class="score-hero"><p class="kicker">Practice · ${name}</p><h2>${s.pct}% <span class="muted">(${s.right} of ${s.total})</span></h2><p>Not counted toward the readiness gate or your exam results.</p>
+    ${missed.length ? `<p><button class="check" id="pracmiss" type="button">Practice only the ${missed.length === 1 ? "question" : missed.length + " questions"} I missed</button></p>` : "<p>Nothing missed. Well done.</p>"}</section>
+  <section><h2>By topic</h2><div class="dbars">${s.topics.map(t => `<div class="dbar"><div class="dl"><span>${t.name}</span><b>${t.pct}%</b></div><div class="track"><i style="width:${t.pct}%"></i></div><span class="muted small">${t.right} of ${t.total} right</span></div>`).join("")}</div></section>
+  ${missed.length ? `<section><h2>Review: ${missed.length} missed</h2>${missed.map((i, k) => reviewMC(BY_ID[i.id], i, answers[i.id] || [], `${k + 1}. `)).join("")}</section>` : ""}
+  <p><button class="check${missed.length ? " alt" : ""}" id="tohome">Back to practice exams</button></p>`;
+  const b = $("pracmiss"); if (b) b.onclick = () => { if (!prFresh()) return; const rng = newRng(); beginPractice(shuffled(missed, rng).map(i => itemFor(BY_ID[i.id], rng)), name); };
+  $("tohome").onclick = () => { view = "home"; render(); scrollTo(0, 0); };
+  m.querySelectorAll("details.rev").forEach(d => d.addEventListener("toggle", () => markWide(d)));
+}
+
+/* ---------- what the exams and practice share: a question with its choices, and its explanation ---------- */
+function questionHTML(q, it, chosen, done = false, after = "") {
+  const cls = oi => done ? (q.a.includes(oi) ? " right" : chosen.includes(oi) ? " wrong" : "") : chosen.includes(oi) ? " picked" : "";
+  const note = oi => done ? `${q.a.includes(oi) ? " ✓" : chosen.includes(oi) ? " ✗ your answer" : ""}${q.wo && q.wo[oi] ? `<span class="wo">${q.wo[oi]}</span>` : ""}` : "";
+  return `<p class="qt">${q.q}${q.a.length > 1 ? ` <em>(Choose ${q.a.length}.)</em>` : ""}</p>${two(topology(q) + exhibit(q.x), `<div class="opts">${it.order.map((oi, k) => `<button class="opt${cls(oi)}" data-oi="${oi}" aria-pressed="${chosen.includes(oi)}"${done ? " disabled" : ""}><span class="key">${"ABCDEFG"[k]}</span><span>${q.o[oi]}${note(oi)}</span></button>`).join("")}</div>${after}`)}`;
+}
+const keyHint = it => `<p class="muted small keyhint">On a keyboard: A to ${"ABCDEFG"[it.order.length - 1]} or 1 to ${it.order.length} picks, Enter goes on.</p>`;
+const whyHTML = q => `<p>${q.why}</p>${q.steps && q.steps.length ? `<p class="exlabel">How to work it</p><ol class="steps">${q.steps.map(s => `<li>${s}</li>`).join("")}</ol>` : ""}`;
+function wirePicks(m, need, redraw) {
+  m.querySelectorAll("[data-oi]").forEach(b => b.onclick = () => {
+    const oi = +b.dataset.oi;
+    if (need === 1) pick = [oi];
+    else if (pick.includes(oi)) pick = pick.filter(x => x !== oi);
+    else if (pick.length < need) pick = [...pick, oi];
+    redraw();
+  });
+}
+const reviewMC = (q, i, yours, lead, cls = "") => `<details class="rev${cls}"><summary>${lead}${q.q}</summary>${topology(q)}${exhibit(q.x)}<ul class="revopts">${i.order.map(oi => `<li class="${q.a.includes(oi) ? "right" : yours.includes(oi) ? "wrong" : ""}">${q.o[oi]}${q.a.includes(oi) ? " ✓" : yours.includes(oi) ? " ✗ your answer" : ""}${q.wo && q.wo[oi] ? `<span class="wo">${q.wo[oi]}</span>` : ""}</li>`).join("")}</ul>${yours.length ? "" : `<p class="muted small">Not answered.</p>`}${whyHTML(q)}<p>${dayLink(q.day)}</p></details>`;
+
 /* ---------- a question: no feedback until the end, and no going back, as in the real exam ---------- */
 function renderQuestion(m) {
   stopTick();   // redrawn on every tap: never leave an old timer running
@@ -70,17 +177,11 @@ function renderQuestion(m) {
   clockStart(c, Date.now()); clockBeat(c, Date.now()); saveEx();
   m.innerHTML = `<section class="qcard"><div class="qmeta"><span>Question ${c.idx + 1} of ${c.items.length}</span><span class="clock" id="clock">${fmtClock(clockLeft(c, Date.now(), c.minutes || spec.minutes))}</span></div>
     <div class="qprog"><i style="width:${c.idx / c.items.length * 100}%"></i></div>
-    <p class="qt">${q.q}${need > 1 ? ` <em>(Choose ${need}.)</em>` : ""}</p>${two(topology(q) + exhibit(q.x), `<div class="opts">${it.order.map((oi, k) => `<button class="opt${pick.includes(oi) ? " picked" : ""}" data-oi="${oi}" aria-pressed="${pick.includes(oi)}"><span class="key">${"ABCDEFG"[k]}</span><span>${q.o[oi]}</span></button>`).join("")}</div>`)}
+    ${questionHTML(q, it, pick)}
     <div class="qnav"><button class="linkbtn" id="endx">End exam</button><button class="check" id="nextq" ${pick.length === need ? "" : "disabled"}>${c.idx + 1 === c.items.length ? "Finish" : "Next"}</button></div>
-    <p class="muted small keyhint">On a keyboard: A to ${"ABCDEFG"[it.order.length - 1]} or 1 to ${it.order.length} picks, Enter goes on.</p>
+    ${keyHint(it)}
     <p class="muted small">${spec.name}. No going back, as in the real exam. Your place is saved if you close the app; the clock stops while it is closed.</p></section>`;
-  m.querySelectorAll("[data-oi]").forEach(b => b.onclick = () => {
-    const oi = +b.dataset.oi;
-    if (need === 1) pick = [oi];
-    else if (pick.includes(oi)) pick = pick.filter(x => x !== oi);
-    else if (pick.length < need) pick = [...pick, oi];
-    renderQuestion(m);
-  });
+  wirePicks(m, need, () => renderQuestion(m));
   markWide(m);
   $("nextq").onclick = () => { if (pick.length !== need) return; answer(c, it, pick.slice()); };
   wireExam(m, c, spec);
@@ -259,7 +360,7 @@ function renderResult(m) {
   <section><h2>Days to revisit</h2>${rec.revisit.length ? `<ol class="revisit">${rec.revisit.slice(0, 10).map(r => `<li>${dayLink(r.day)} <span class="muted">${r.missed} missed</span></li>`).join("")}</ol><p class="muted small">Most missed first. Reread the notes, then redo that day's knowledge check.</p>` : `<p>Nothing missed. Well done.</p>`}</section>
   <section><h2>Review: ${missed.length} missed${scen ? ` of ${items.length}` : ""}</h2>${scen ? `<p class="muted small">Every question is here: the ones you got right too, with the method and a reason for each option.</p>` : ""}${(scen ? items.filter(i => BY_ID[i.id]) : missed).map((i, k) => { const q = BY_ID[i.id], yours = answers[i.id] || [], got = marksFor(q, answers[i.id]) === marksOf(q);
     if (q.type && q.type !== "mc") return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}<span class="muted">${typeName(q)}:</span> ${esc(q.q)}</summary>${reviewFormat(q, i, answers[i.id])}${q.why ? `<p>${esc(q.why)}</p>` : ""}<p>${dayLink(q.day)}</p></details>`;
-    return `<details class="rev${scen ? (got ? " got" : " miss") : ""}"><summary>${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}${q.q}</summary>${topology(q)}${exhibit(q.x)}<ul class="revopts">${i.order.map(oi => `<li class="${q.a.includes(oi) ? "right" : yours.includes(oi) ? "wrong" : ""}">${q.o[oi]}${q.a.includes(oi) ? " ✓" : yours.includes(oi) ? " ✗ your answer" : ""}${q.wo && q.wo[oi] ? `<span class="wo">${q.wo[oi]}</span>` : ""}</li>`).join("")}</ul>${yours.length ? "" : `<p class="muted small">Not answered.</p>`}<p>${q.why}</p>${q.steps && q.steps.length ? `<p class="exlabel">How to work it</p><ol class="steps">${q.steps.map(s => `<li>${s}</li>`).join("")}</ol>` : ""}<p>${dayLink(q.day)}</p></details>`; }).join("") || `<p class="muted">Nothing to review.</p>`}</section>
+    return reviewMC(q, i, yours, `${k + 1}. ${scen ? (got ? "✓ " : "✗ ") : ""}`, scen ? (got ? " got" : " miss") : ""); }).join("") || `<p class="muted">Nothing to review.</p>`}</section>
   ${missed.length ? `<section class="retakebox"><h2>Retake what you missed</h2><p class="muted small">The ${missed.length === 1 ? "question" : missed.length + " questions"} you missed, by v2.0 exam topic. A topic in a 25% domain costs more marks on the real exam than one in the 10% domain.</p>
     <ul class="topics">${missedTopics(missed).map(t => `<li><b>${esc(t.obj || DOMAIN_NAMES[t.dom])}</b>${t.obj && typeof OBJ !== "undefined" && OBJ[t.obj] ? ` ${esc(OBJ[t.obj])}` : ""} <span class="muted">· ${t.n} missed · ${esc(DOMAIN_NAMES[t.dom])}, ${WEIGHTS[t.dom]}% of the exam</span></li>`).join("")}</ul>
     <button class="check" id="retake" type="button">Retake the ${missed.length === 1 ? "question" : missed.length + " questions"} I missed</button><p class="muted small">Same questions, shuffled again, timed like the real exam. Not counted toward the readiness gate.</p></section>` : ""}
@@ -296,7 +397,7 @@ const sameAnswer = (a, b) => a.length === b.length && a.every(x => b.includes(x)
 
 // on a PC: A to G or 1 to 7 picks the option in that place, Enter goes on (only while a question is on screen)
 document.addEventListener("keydown", e => {
-  if (!EX.current || view === "result" || e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest("input,textarea,select"))) return;
+  if (!(EX.current ? view !== "result" : view === "practice" && PR.cur) || e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest("input,textarea,select"))) return;
   const k = e.key.toLowerCase(), opts = document.querySelectorAll("#exam [data-oi]");
   let i = "abcdefg".indexOf(k); if (i < 0 && /^[1-7]$/.test(k)) i = +k - 1;
   if (k.length === 1 && i >= 0 && i < opts.length) { e.preventDefault(); opts[i].click(); }
@@ -307,4 +408,4 @@ function stopTick() { if (tick) clearInterval(tick); tick = null; }
 document.addEventListener("visibilitychange", () => { const c = EX.current; if (!c) return; if (document.hidden) { clockStop(c, Date.now()); saveEx(); } else if (view !== "result") { render(); } });
 addEventListener("pagehide", () => { const c = EX.current; if (c) { clockStop(c, Date.now()); saveEx(); } });
 render();
-recoverAndRedraw([TRACK_KEY, EXAM_KEY], () => { EX = loadEx(); render(); });
+recoverAndRedraw([TRACK_KEY, EXAM_KEY, PRACTICE_KEY], () => { EX = loadEx(); PR = loadPr(); prRaw = localStorage.getItem(PRACTICE_KEY); render(); });

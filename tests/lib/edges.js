@@ -98,6 +98,9 @@ const JOBS = {
         for (let k = 0; EX.current && k < 5000; k++) { const c = EX.current, it = c.items[c.idx], q = BY_ID[it.id]; m(`${kind} ${it.id}`);
           if (!q.type || q.type === "mc") { pick = it.order.slice(0, q.a.length); render(); m(`${kind} ${it.id} picked`); answer(c, it, pick.slice()); } else answer(c, it, null); }
         m(`${kind} result`); view = "home"; render(); m(`${kind} home after`); }
+      // practice: every question with its explanation under it, then the score by topic
+      PR.past = {}; beginPractice(EXAM_BANK.map(q => itemFor(q, Math.random)), "Days 1 to 68");
+      for (let k = 0; PR.cur && k < 5000; k++) { const c = PR.cur, it = c.items[c.idx], q = BY_ID[it.id], wrong = it.order.filter(o => !q.a.includes(o)).concat(q.a).slice(0, q.a.length); c.answers[it.id] = wrong; render(); m(`practice ${it.id} answered`); c.idx++; if (c.idx === c.items.length) { PR.last = { name: c.name, items: c.items, answers: c.answers }; PR.cur = null; view = "practiced"; render(); m("practice result"); } }
       return res; });
   },
   // every misses topic, three fresh questions each: chosen with the hint open, then the result

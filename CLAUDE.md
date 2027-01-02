@@ -189,6 +189,8 @@ history (before January 2, 2027).
   first version put 400 of 840 cards on one day, let Easy come back sooner than Good, and made each draw 10 times slower. For a rule
   over many cards, test the spread, the order of the ratings and the time it takes, with the whole deck.
 - **Random use finds what scripted tests do not** (the Undo fault). Run it on a study screen after changing its queue.
+- **Practice by topic** (exam.html) keeps its own record, `ccna_practice_v1`: it never changes the readiness gate, the exam history or which
+  questions a mock picks. The rules are in coach.js (`practicePick`). Guard: practice.test.js, unit and e2e.
 - **Two tabs**: a second tab wrote an old copy over newer progress. Any app that saves uses `follow()` and calls what it returns first.
 
 ### Screens

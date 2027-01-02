@@ -28,6 +28,8 @@ for (const colorScheme of ["light", "dark"]) {
     await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]"); await look("exam home");
     for (const k of ["diag", "trouble", "fmt"]) { await p.evaluate(k => { EX.current = null; saveEx(); view = "home"; start(k); }, k); await look("exam " + k); }
     await p.evaluate(() => finish()); await look("exam result");
+    for (const ok of [true, false]) { await p.evaluate(ok => { PR.cur = null; const q = EXAM_BANK.find(q => q.wo && q.steps); beginPractice([itemFor(q, Math.random)], "Subnetting"); pick = ok ? q.a.slice() : [[0, 1, 2, 3].find(i => !q.a.includes(i))]; render(); document.getElementById("nextq").click(); }, ok); await look("practice " + (ok ? "right" : "wrong")); }
+    await p.click("#nextq"); await look("practice result"); await p.click("#pracmiss"); await p.click("#endx"); await p.waitForSelector("#praccont"); await look("practice home");
     await p.goto(env.url + "misses.html"); await p.evaluate(() => [...document.querySelectorAll("button")].find(b => /Start/.test(b.textContent)).click()); await look("misses question");
     await ctx.close(); assert.deepEqual(bad, []); assert.deepEqual(env.problems.splice(0), []);
   });

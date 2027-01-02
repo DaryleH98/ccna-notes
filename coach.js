@@ -169,6 +169,26 @@ function weakest(history) {
   const [d, x] = doms[0];
   return { dom: +d, pct: x.pct, days: (h.revisit || []).filter(r => typeof DAYS !== "undefined" && DAYS[r.day] && DAYS[r.day][1] === d).map(r => r.day).slice(0, 3) };
 }
+/* ---------- practice by topic: no clock, the answer after each question, and nothing counted toward the gate ---------- */
+// each topic is a run of course days; "all" is every day up to your course day
+const PRACTICE_TOPICS = { subnet: ["Subnetting", 13, 15], vlan: ["VLANs and trunks", 16, 19], stp: ["Spanning tree", 20, 22], ospf: ["OSPF", 26, 28], ipv6: ["IPv6", 31, 33] };
+const PRACTICE_SIZES = [10, 20, 50, 100];
+const practiceTopic = q => Object.keys(PRACTICE_TOPICS).find(k => q.day >= PRACTICE_TOPICS[k][1] && q.day <= PRACTICE_TOPICS[k][2]);
+const practicePool = (bank, topics, done) => bank.filter(q => topics.includes("all") ? q.day <= Math.max(1, done) : topics.includes(practiceTopic(q)));
+// past: { id: { miss, at } }, each question's last practice answer. Missed comes first, then not seen, then got right; the one
+// answered longest ago leads the missed and the right ones
+function practicePick(pool, n, past, rng) {
+  const rank = q => { const p = past[q.id]; return !p ? 1 : p.miss ? 0 : 2; }, at = q => (past[q.id] || {}).at || 0;
+  return shuffled(pool, rng).sort((a, b) => rank(a) - rank(b) || at(a) - at(b)).slice(0, n).map(q => itemFor(q, rng));
+}
+// the score by topic; a question from a day outside the five topics counts under its exam domain
+function practiceScore(items, answers, byId) {
+  const by = {}; let right = 0;
+  for (const it of items) { const q = byId[it.id], k = practiceTopic(q), name = k ? PRACTICE_TOPICS[k][0] : "Other days: " + DOMAIN_NAMES[q.dom];
+    const t = by[name] = by[name] || { name, right: 0, total: 0 }, got = marksFor(q, answers[it.id]); t.total++; t.right += got; right += got; }
+  const names = Object.values(PRACTICE_TOPICS).map(t => t[0]), ord = t => names.includes(t.name) ? names.indexOf(t.name) : 9;
+  return { right, total: items.length, pct: pct(right, items.length), topics: Object.values(by).map(t => ({ ...t, pct: pct(t.right, t.total) })).sort((a, b) => ord(a) - ord(b) || a.name.localeCompare(b.name)) };
+}
 /* exam clock: counts only while the exam is on screen, so closing the app for a meeting does not eat your time */
 const clockStart = (st, now) => { if (st.runningSince == null) st.runningSince = now; return st; };
 const clockStop = (st, now) => { if (st.runningSince != null) { st.used = (st.used || 0) + Math.max(0, now - st.runningSince); st.runningSince = null; } return st; };
@@ -233,4 +253,4 @@ function planToday(budget, ctx) {
   return steps;
 }
 
-if (typeof module !== "undefined") module.exports = { LAB_TIERS, TIER_NAMES, REDO_DAYS, labTier, nextRedo, redosDue, WEIGHTS, DOMAIN_NAMES, PASS, EXAMS, SKIM, STAR, STAR_LABS, quotas, buildExam, itemFor, marksOf, marksFor, scoreExam, meetsBar, gate, weakest, planToday, nextDays, dueCount, labDone, clockStart, clockStop, clockUsed, clockLeft, clockBeat, clockRecover, fmtClock, seededRng, shuffled };
+if (typeof module !== "undefined") module.exports = { LAB_TIERS, TIER_NAMES, REDO_DAYS, labTier, nextRedo, redosDue, WEIGHTS, DOMAIN_NAMES, PASS, EXAMS, SKIM, STAR, STAR_LABS, quotas, buildExam, itemFor, marksOf, marksFor, scoreExam, PRACTICE_TOPICS, PRACTICE_SIZES, practiceTopic, practicePool, practicePick, practiceScore, meetsBar, gate, weakest, planToday, nextDays, dueCount, labDone, clockStart, clockStop, clockUsed, clockLeft, clockBeat, clockRecover, fmtClock, seededRng, shuffled };

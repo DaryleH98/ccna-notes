@@ -335,7 +335,7 @@ const chartHTML = () => `<table class="subchart" aria-label="Subnet chart">${CHA
 // Every key the apps save: Anki, CLI lab, practice exams, custom decks, the course day, and every notes page key
 // (knowledge checks, lab checklists, the Today time budget). A full backup file holds them all; restore accepts it
 // or an older one app file, and asks before replacing progress that is newer than the file.
-const BACKUP_FMT = "ccna_all_v1", BACKUP_AT = "ccnanotes.backup_at", APP_KEYS = ["ccna_anki_v1", "ccna_cli_v1", "ccna_exam_v1", "ccna_misses_v1", "jitl_decks_v1", TRACK_KEY];
+const BACKUP_FMT = "ccna_all_v1", BACKUP_AT = "ccnanotes.backup_at", APP_KEYS = ["ccna_anki_v1", "ccna_cli_v1", "ccna_exam_v1", "ccna_practice_v1", "ccna_misses_v1", "jitl_decks_v1", TRACK_KEY];
 const backupKey = k => (APP_KEYS.includes(k) || /^ccnanotes\./.test(k)) && k !== BACKUP_AT;
 function backupAll() {
   const data = {};
