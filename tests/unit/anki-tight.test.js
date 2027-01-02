@@ -69,3 +69,13 @@ test("the fiber table agrees with the glossary and sits on every Day 2 fiber cho
   const blank = D.run("fiberChart(true)"); assert.equal((blank.match(/data-v=/g) || []).length, 15); assert.doesNotMatch(blank.replace(/data-v="[^"]*"/g, ""), /\d+ (nm|k?m)\b|multi|single/i, "nothing given away");
   assert.equal(D.run("BUILT_IN.filter(c => c.diag === 'fiber').length"), 5);
 });
+
+test("the IPv6 types table: right prefixes, agrees with the cards, and never covered on a which type card", () => {
+  const { load } = require("../lib/load"), D = load("anki", ["core.js", "diag.js", "cards.js"]), html = D.run("v6Chart()"), blank = D.run("v6Chart(true)");
+  const rows = [...html.matchAll(/<b class="k">([^<]+)<\/b><span class="cb \w+">([^<]+)<\/span><span class="cb \w+">([^<]+)</g)].map(m => m.slice(1).join("|"));
+  assert.deepEqual(rows, ["Global unicast|2000::/3|The Internet", "Unique local|FC00::/7|Your organization", "Link local|FE80::/10|This link only", "Loopback|::1|The device itself", "Unspecified|::|No address yet", "Multicast|FF00::/8|The group", "Anycast|No prefix of its own|The nearest one"]);
+  const mem = D.run('BUILT_IN.find(c => c.q.startsWith("From memory: what does each IPv6")).a').replace(/<[^>]+>/g, "");
+  for (const p of ["2000::/3", "FC00::/7", "FE80::/10", "::1", "FF00::/8", "no prefix of its own"]) assert.ok(mem.includes(p), p);
+  assert.equal((blank.match(/data-v=/g) || []).length, 14); assert.doesNotMatch(blank.replace(/data-\w="[^"]*"/g, ""), /::|FE80|No prefix|Internet|organization/, "nothing given away");
+  const on = k => D.run(`BUILT_IN.filter(c => c.diag === '${k}').length`); assert.equal(on("v6types"), 1); assert.equal(on("v6typesans"), 8); assert.equal(D.run("DIAG_BLANK.v6typesans"), undefined);
+});

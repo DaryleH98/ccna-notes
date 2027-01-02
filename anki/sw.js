@@ -1,6 +1,6 @@
 // Offline cache for CCNA Anki. The build script changes VERSION whenever a file changes.
-const VERSION = "anki-e694ef5d88";
-const ASSETS = ["./","index.html","style.css?v=9048752b","modes.js?v=8f92247d","core.js?v=542ed8e0","objectives.js?v=89f660aa","notes.js?v=eb6e1391","glossary.js?v=0293b98b","diag.js?v=ec84038f","cards.js?v=16d6dfe0","memorize.js?v=c7a1c3be","subnetwork.js?v=c6394ba4","hints.js?v=21f22f2d","iostables.js?v=fdd52213","examples.js?v=aa11e696","app.js?v=8e67dae5","manifest.json"];
+const VERSION = "anki-159bb1118e";
+const ASSETS = ["./","index.html","style.css?v=93928828","modes.js?v=8f92247d","core.js?v=542ed8e0","objectives.js?v=89f660aa","notes.js?v=eb6e1391","glossary.js?v=0293b98b","diag.js?v=24728745","cards.js?v=11176949","memorize.js?v=723ca3c1","subnetwork.js?v=c6394ba4","hints.js?v=c65247c5","iostables.js?v=fdd52213","examples.js?v=aa11e696","app.js?v=8e67dae5","manifest.json"];
 // this version's own copy first: right after an update the old copies still exist for a moment, and a plain caches.match finds the oldest
 const mine = (req, opts) => caches.open(VERSION).then(c => c.match(req, opts)).then(hit => hit || caches.match(req, opts));
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));

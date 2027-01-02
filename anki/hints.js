@@ -503,6 +503,7 @@ const HINTS = {"k29_k10mfy":["Three chunks: who made it, a tag, the group in hex
 "k32_aw3z9b":["IPv6's private addresses are unique within an organization.","Their range starts with F; in practice the second hex digit is D."],
 "k32_e9zvpu":["Every IPv6 interface makes one automatically. Which prefix?","It never leaves the link. What uses it: neighbor discovery, routing neighbors, next hops."],
 "k32_hiok7c":["EUI-64 adds something to make 48 bits into 64.","And it changes one bit in the first byte. Which?"],
+"k32_13kod4v":["Global starts with a 2 or a 3. The three others with a prefix all start with F: D, E and F come next.","One of the six has no prefix at all. Which one is just a unicast address shared by several devices?"],
 "k32_p1c15l":["Global unicast starts with a 2 or 3. Link local starts with FE80.","Unique local starts with FC or FD; multicast starts with FF."],
 "k32_unr46l":["Some addresses are only valid on one link. Which prefixes start with FE8 and FF02?","Private IPv6 addresses stay inside an organization. Which range?"],
 "k33_108gi5y":["NDP replaces ARP with two ICMPv6 messages about neighbors.","Two other messages are between hosts and routers; one of them carries the prefix."],

@@ -37,6 +37,13 @@ function duplexChart(blank) {
   return `<div class="ft dx"><b class="g g1">SW1 set to</b><b class="g g1">SW2 set to</b><b class="g g1">SW2 runs at</b><b class="g">Link</b>${"<b>Speed</b><b>Duplex</b>".repeat(3)}<b></b>${L.map(([s1, d1, s2, d2, s, d, link], r) => [s1, d1, s2, d2].map(v => `<b class="k">${v}</b>`).join("") + box(s, `Row ${r + 1}, SW2 speed`) + box(d, `Row ${r + 1}, SW2 duplex`) + box(link, `Row ${r + 1}, link`)).join("")}</div>
   ${blank ? "" : '<p class="ck"><b>1. Speed</b> set by hand on both ends and different: link down.</p><p class="ck"><b>2.</b> One end set, the other auto: the auto end senses the speed but not the duplex. At 10 or 100 it takes half; at 1000, full.</p><p class="ck"><b>3. Duplex</b> full against half is a mismatch: link up, speed still 100, but frames are damaged and dropped. Half side: late collisions. Full side: CRC errors and runts.</p><p class="ck"><b>Speed</b> is how fast each frame goes out. <b>Throughput</b> is how much data arrives. A mismatch cuts the throughput, most under heavy traffic; a few pings can still pass.</p><p class="ck"><b>Fix:</b> the same on both ends. <code>speed auto</code> and <code>duplex auto</code>, or <code>speed 100</code> and <code>duplex full</code>.</p><p class="ck">Both ports here are 10/100. At 10 Gbps and faster, Ethernet is full duplex only.</p>'}`;
 }
+// every IPv6 address type, grouped by who gets the packet: what it starts with and how far it reaches
+function v6Chart(blank) {
+  const V = [["Unicast", "one interface", [["Global unicast", "2000::/3", "The Internet"], ["Unique local", "FC00::/7", "Your organization"], ["Link local", "FE80::/10", "This link only"], ["Loopback", "::1", "The device itself"], ["Unspecified", "::", "No address yet"]]], ["Multicast", "every member of a group", [["Multicast", "FF00::/8", "The group"]]], ["Anycast", "the nearest of several devices", [["Anycast", "No prefix of its own", "The nearest one"]]]];
+  const box = (v, c, what) => blank ? `<button type="button" class="cb" data-v="${v}" data-c="${c}" aria-label="${what}: covered, tap to check">?</button>` : `<span class="cb ${c}">${v}</span>`;
+  return `<div class="pair"><div><div class="ft v6"><b>Type</b><b>Starts with</b><b>Reaches</b>${V.map(([k, who, rows]) => `<b class="g">${k}: to ${who}</b>` + rows.map(([n, s, r]) => `<b class="k">${n}</b>` + box(s, n === "Link local" ? "add" : "free", n + ", starts with") + box(r, "free", n + ", reaches")).join("")).join("")}</div>
+  ${blank ? "" : '</div><div><p class="ck"><b>Spot it by the first digits</b></p><p class="ck"><b>2 or 3:</b> global, like a public IPv4 address.</p><p class="ck"><b>FD:</b> unique local, like 10.x. FC00::/7 covers FC and FD; real ones use FD.</p><p class="ck"><b>FE80:</b> link local. Every IPv6 interface has one. Hook: F<b>E</b> = stays on the <b>E</b>thernet link.</p><p class="ck"><b>FF:</b> multicast. Hook: FF = <b>F</b>or <b>F</b>olks in a group.</p><p class="ck"><b>Anycast:</b> a normal unicast address put on several devices. The prefix does not show it.</p><p class="ck"><b>No broadcast.</b> Groups do that job: FF02::1 all nodes, FF02::2 all routers, FF02::5 and ::6 OSPFv3.</p><p class="ck"><b>On v2.0:</b> the unicast types are an objective. Multicast and anycast are background.</p>'}</div></div>`;
+}
 // the three spanning tree guards, one a row: what sets each off, the state the port goes to, and whether it comes back alone
 function guardChart(blank) {
   const G = [["Root guard", "Better BPDU", "Root inconsistent", "Yes"], ["BPDU guard", "Any BPDU", "Err disabled", "No, by hand"], ["Loop guard", "BPDUs stop", "Loop inconsistent", "Yes"]];
@@ -98,6 +105,8 @@ fiber: fiberChart(),
 duplex: duplexChart(), duplexerr: duplexChart(),
 // guardsans has no covered version: on a which feature card the three names would be a list to pick from
 guards: guardChart(), guardsans: guardChart(),
+// v6typesans has no covered version: its row names would answer a which type card
+v6types: v6Chart(), v6typesans: v6Chart(),
 
 macflow: svg(196, "How a switch learns MAC addresses, forwards and floods",
   [[1, "PC1", "G0/1"], [78, "PC2", "G0/2"], [155, "PC3", "G0/3"], [232, "PC4", "G0/4"]].map(([x, n, g]) => L("ln", x + 33, 82, 150, 34) + B2("box", x, 82, 67, 38, n, g, 12)), B("boxa", 105, 2, 90, 32, "SW1", 12),
@@ -167,4 +176,4 @@ trunk: svg(214, "An 802.1Q trunk carrying tagged frames and the untagged native 
   };
 })();
 // the diagrams that can be worked out on the question side: the same chart with its boxes covered
-const DIAG_BLANK = { classes: () => ["Work it out: fill in the chart, then tap a box to check it", classChart(true)], ad: () => ["Work it out: say each AD, then tap to check it", adChart(true)], fiber: () => ["Work it out: say the fiber, light and distance, then tap to check", fiberChart(true)], duplex: () => ["Work it out: say SW2's speed, its duplex and the link, then tap to check", duplexChart(true)], guards: () => ["Work it out: say what sets each guard off, the port state and the recovery, then tap to check", guardChart(true)] };
+const DIAG_BLANK = { classes: () => ["Work it out: fill in the chart, then tap a box to check it", classChart(true)], ad: () => ["Work it out: say each AD, then tap to check it", adChart(true)], fiber: () => ["Work it out: say the fiber, light and distance, then tap to check", fiberChart(true)], duplex: () => ["Work it out: say SW2's speed, its duplex and the link, then tap to check", duplexChart(true)], guards: () => ["Work it out: say what sets each guard off, the port state and the recovery, then tap to check", guardChart(true)], v6types: () => ["Work it out: say what each type starts with and how far it reaches, then tap to check", v6Chart(true)] };
