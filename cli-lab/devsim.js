@@ -233,7 +233,9 @@ const DEV = (() => {
       free.splice(free.indexOf(n), 1);
       const mask = inv(x.wc), base = ip2n(x.net) >>> 0, i = d.ifs[n], old = i.ip ? { ip: i.ip, mask: i.mask } : null;
       Object.assign(i, { ip: n2ip(base + 1), mask, up: true, proto: true });
-      if (n === "GigabitEthernet0/0") { d.peerIp = n2ip(base + 2); d.arp = d.arp.map(a => a[2] === n ? [d.peerIp, a[1], n] : a); }
+      if (n === "GigabitEthernet0/0") { d.peerIp = n2ip(base + 2); d.arp = d.arp.map(a => a[2] === n ? [d.peerIp, a[1], n] : a);
+        // in a lab that sets up OSPF the neighbor's route moves with the link; in the others the example route goes, as below
+        if (T.some(t => starts(t, "router ospf"))) for (const r of d.routes) if (r.seed && r.proto === "ospf") r.via = d.peerIp; }
       if (old) d.routes = d.routes.filter(r => !(r.seed && inNet(r.via, old.ip, old.mask)));
     }
   }

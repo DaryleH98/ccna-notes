@@ -1,6 +1,6 @@
 // Gives every CLI lab a topology diagram (cli-lab/topologies.js), shown next to the terminal, offline too: the day page's lab
-// diagram, or one drawn from the drill itself (tools/labnets.js). Only where the diagram agrees with the CLI lab's drill: many CLI labs follow Jeremy's Packet
-// Tracer files, whose addresses differ from the day page's own lab, and a diagram with other addresses would mislead.
+// diagram, or one drawn from the drill itself (tools/labnets.js). Only where the diagram agrees with the CLI lab's drill: many CLI labs have
+// their own addresses, which differ from the day page's own lab, and a diagram with other addresses would mislead.
 // A diagram agrees when every interface the drill configures is labelled on it, and every address the drill types is on
 // it or inside a subnet it shows. Keyed by the drill's id. Run by npm run build.
 const fs = require("fs"), path = require("path");
