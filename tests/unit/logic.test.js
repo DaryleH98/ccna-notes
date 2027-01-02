@@ -355,3 +355,27 @@ test("the by ear marker: concept days only; no subnetting, STP or OSPF days, and
   assert.equal((html.match(/class="ear"/g) || []).length, days.length, "one marker per by ear day");
   assert.match(html, /🎧 = the JITL lecture works by ear \(lab videos still need a screen\)/);
 });
+
+test("a card is due for the whole day it falls on, from 4 am, also across the clock changes", () => {
+  const src = `process.env.TZ = "America/New_York"; const { load, ANKI } = require(${JSON.stringify(require.resolve("../lib/load"))}); const { dueAt, wholeDays } = load("anki", ANKI).run("({ dueAt, wholeDays })");
+    const at = s => new Date(s).getTime(), show = t => new Date(t).toLocaleString("sv-SE"), old = { a: { i: 3, due: at("2027-01-08T21:00:00-05:00") }, b: { i: 0, due: 5 }, c: { i: 1, due: at("2027-03-14T04:00:00-04:00") } }; wholeDays(old); wholeDays(old);
+    console.log(JSON.stringify([show(dueAt(1, at("2027-01-05T21:00:00-05:00"))), show(dueAt(1, at("2027-01-06T01:00:00-05:00"))), show(dueAt(1, at("2027-03-13T21:00:00-05:00"))), show(dueAt(3, at("2027-11-05T12:00:00-04:00"))), show(old.a.due), old.b.due, show(old.c.due)]));`;
+  assert.deepEqual(JSON.parse(execFileSync(process.execPath, ["-e", src], { env: { ...process.env, TZ: "America/New_York" } }).toString()),
+    ["2027-01-06 04:00:00", "2027-01-06 04:00:00", "2027-03-14 04:00:00", "2027-11-08 04:00:00", "2027-01-08 04:00:00", 5, "2027-03-14 04:00:00"]);
+});
+
+test("the exam date: a card scheduled past it comes back once in the three weeks before, spread out, and nothing else moves", () => {
+  const { examDue, examWindow, dueAt } = fresh().run("({ examDue, examWindow, dueAt })"), D = 864e5, at = s => new Date(s).getTime(), now = at("2027-01-05T20:00:00"), w = examWindow("2027-02-23", now);
+  const far = { i: 75, e: 2.5, n: 4, t: now, due: dueAt(75, now) }, perDay = {};
+  for (let k = 0; k < 840; k++) { const d = examDue(far, "k1_" + k, w), day = Math.round((at("2027-02-23T04:00:00") - d) / D); assert.ok(day >= 2 && day <= 22, `${day} days before`); perDay[day] = (perDay[day] || 0) + 1; }
+  assert.ok(Object.keys(perDay).length >= 11 && Math.max(...Object.values(perDay)) < 110, "spread, not piled on one day: " + JSON.stringify(perDay));
+  const old = { ...far, t: at("2026-12-20T20:00:00") }, days = new Set(); for (let k = 0; k < 840; k++) days.add(examDue(old, "k1_" + k, w)); assert.ok(days.size >= 18, `${days.size} days used`);
+  const near = { ...far, i: 20, due: dueAt(20, now) }; assert.equal(examDue(near, "k1_a", w), near.due, "due before the exam: as rated");
+  const seen = { ...far, t: at("2027-02-10T20:00:00") }; assert.equal(examDue(seen, "k1_a", w), seen.due, "already seen in the last three weeks");
+  const again = { i: 0, e: 2, n: 0, t: now, due: now + 6e5 }; assert.equal(examDue(again, "k1_a", w), again.due);
+  for (const d of ["2027-01-01", "", "soon"]) assert.equal(examWindow(d, now), null); assert.equal(examDue(far, "k1_a", null), far.due, "a date in the past or none: no change");
+  // a later date moves the card by itself
+  assert.ok(examDue(far, "k1_a", examWindow("2027-03-15", now)) > examDue(far, "k1_a", w));
+  // Hard, Good, Easy: never a shorter wait for the better rating (a day for rounding)
+  const { ivl } = fresh().run("({ ivl })"); for (let k = 0; k < 300; k++) { const s = { i: 5 + k % 60, e: 1.3 + (k % 13) / 10, n: 3 }, g = r => { const n = ivl(s, r); return examDue({ ...n, r, t: now, due: dueAt(n.i, now) }, "k2_" + k, w); }; assert.ok(g(2) <= g(3) + D && g(3) <= g(4) + D, `card ${k}`); }
+});

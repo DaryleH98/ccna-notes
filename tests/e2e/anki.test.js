@@ -29,7 +29,7 @@ test("flip and rate Good: the card is scheduled, saved, and Left goes down by on
   await p.click('[data-r="3"]');
   const after = await counts(p), st = await saved(p);
   assert.equal(after.left, before.left - 1);
-  assert.ok(st.cards[id] && st.cards[id].due > Date.now() + 20 * 3600e3, "Good on a new card is due in about a day");
+  assert.ok(st.cards[id]); assert.equal(st.cards[id].due, await p.evaluate(() => dueAt(1, Date.now())), "Good on a new card is due the next day, from 4 am");
   const t = await p.evaluate(() => JSON.parse(localStorage.getItem("jitl_tracker_v1")));
   assert.equal(Object.keys(t.active || {}).length, 1, "studying marks today for the streak");
   await p.reload(); await p.waitForSelector("#stage .card");

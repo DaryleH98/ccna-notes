@@ -165,6 +165,30 @@ function recoverAndRedraw(keys, redraw) {
 // ask the browser to keep this site's data even when the phone is short of space
 if (typeof navigator !== "undefined" && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
+// A card is due for the whole day it falls on, as in Anki, not at the minute it was rated: rated "1d" at 9 pm, it used to
+// stay hidden until 9 pm the next day. The day starts at 4 am, so a session past midnight still belongs to the evening.
+const DAY_START = 4;
+function dueAt(days, nowMs) { const d = new Date(nowMs); if (d.getHours() < DAY_START) d.setDate(d.getDate() - 1); d.setHours(DAY_START, 0, 0, 0); d.setDate(d.getDate() + days); return d.getTime(); }
+// schedules saved before that rule carry the minute they were rated: move each to the start of its day
+function wholeDays(states) { for (const s of Object.values(states || {})) if (s && s.i > 0 && s.due > 0) s.due = dueAt(0, s.due); }
+// A card you know well can be scheduled past the exam (30 days, then Good: 75). Each such card comes back once in the last
+// three weeks before it instead, each on its own day so they do not pile up. Nothing about it is saved: it is worked out
+// from the exam date every time, so a new date moves the cards by itself, and a date in the past changes nothing.
+const EXAM_DAYS = 21;
+function examWindow(exam, nowMs) {
+  const d = new Date(exam + "T04:00:00"); if (isNaN(d) || d.getTime() < nowMs) return null;
+  const day = n => { const x = new Date(d); x.setDate(x.getDate() - n); return x.getTime(); };
+  return { start: day(EXAM_DAYS + 1), last: day(2), day };
+}
+// when a card is really due. Seen inside the window: it has had its last look. Never sooner than the rating below it would bring it
+function examDue(s, id, w) {
+  if (!w || !(s.i > 0) || s.due <= w.last || !(s.t < w.start)) return s.due;
+  const from = Math.max(w.start, dueAt(Math.round(s.i * (s.r === 4 ? 1 / 1.3 : 1.2 / (s.e || 2.5))), s.t)), n = Math.round((w.last - from) / DAY_MS);
+  return n <= 0 ? w.last : w.day(2 + n - Math.floor(((Math.imul(parseInt(hash(id), 36) ^ parseInt(hash(id), 36) >>> 15, 2654435761) >>> 0) / 4294967296) * (n + 1)));   // its own day from there to two days before
+}
+// left open overnight, an app showed last night's "Done for now": coming back to it looks again for cards that came due
+function onReturn(fn) { const go = () => { if (!document.hidden) fn(); }; document.addEventListener("visibilitychange", go); addEventListener("focus", go); addEventListener("pageshow", go); }
+
 /* SM-2 style scheduler, the same as the CCNA Flashcards page: s = {i: interval days, e: ease, n: reps, due, t} */
 function ivl(s, r) {
   s = s || { i: 0, e: 2.5, n: 0 };

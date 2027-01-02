@@ -10,7 +10,7 @@ function todayCtx() {
   // the misses drill keeps its topic ids once opened, so the home page counts what is due without loading the questions
   const mr = store("ccna_misses_v1", {}), mt = mr.t || {};
   const missDue = Array.isArray(mr.ids) ? mr.ids.filter(id => !mt[id] || mt[id].due == null || mt[id].due <= now).length : null;
-  return { missDue, done: tracker().done, ankiDue: dueCount(store("ccna_anki_v1", {}).cards, now), cliDue: dueCount(store("ccna_cli_v1", {}).items, now), labs, labRuns, history: store("ccna_exam_v1", {}).history || [], now };
+  return { missDue, done: tracker().done, ankiDue: dueCount(store("ccna_anki_v1", {}).cards, now, (w => (s, id) => examDue(s, id, w))(examWindow(tracker().exam, now))), cliDue: dueCount(store("ccna_cli_v1", {}).items, now), labs, labRuns, history: store("ccna_exam_v1", {}).history || [], now };
 }
 function renderToday() {
   const el = $("today"); if (!el) return;

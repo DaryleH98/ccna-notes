@@ -179,7 +179,8 @@ const clockRecover = st => { if (st.runningSince != null) { st.used = (st.used |
 const fmtClock = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m + ":" + String(s % 60).padStart(2, "0"); };
 
 /* ---------- Today: a plan for the time you have, never a list of what you are behind on ---------- */
-const dueCount = (states, now) => Object.entries(states || {}).filter(([id, s]) => !(typeof REMOVED_CARDS !== "undefined" && REMOVED_CARDS.has(id)) && s && typeof s.due === "number" && s.due <= now).length;   // deleted cards never count
+// dueOf: when a card is really due, if that is not simply the saved time (the exam date, examDue in core.js)
+const dueCount = (states, now, dueOf) => Object.entries(states || {}).filter(([id, s]) => !(typeof REMOVED_CARDS !== "undefined" && REMOVED_CARDS.has(id)) && s && typeof s.due === "number" && (dueOf ? dueOf(s, id) : s.due) <= now).length;   // deleted cards never count
 const labDone = tasks => { const v = Object.values(tasks || {}); return v.length > 0 && v.every(Boolean); };
 // the next course days to read: a skim day is short, so the day after it comes along too
 function nextDays(done) {

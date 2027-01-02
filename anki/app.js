@@ -3,7 +3,7 @@ const KEY = "ccna_anki_v1", DECK_KEY = "jitl_decks_v1";
 const ST = store(KEY, {});
 ST.cards = ST.cards || {}; ST.sel = ST.sel || Object.fromEntries(DAY_IDS.map(d => [d, d <= tracker().done && DAYS[d][1] !== "B" ? 1 : 0]));
 ST.kinds = { scenario: 1, concept: 1, jitl: 1, guide: 1, mine: 1, ...(ST.kinds || {}) };
-ST.topic = ST.topic || "v2";
+ST.topic = ST.topic || "v2"; wholeDays(ST.cards);
 const save = () => put(KEY, ST);
 const KIND = { scenario: "Scenario", guide: "Study guide", concept: "Concept", jitl: "JITL deck", mine: "Your cards" };
 
@@ -30,7 +30,15 @@ $("deck-file").onchange = e => {
 };
 
 let mode = "study", queue = [], cur = null, flipped = false, chart = false, hintsUsed = 0, hintFor = null;
-const S = id => ST.cards[id];
+// a card's schedule, with the exam date taken into account (examDue in core.js); what is saved stays as rated
+// asked for every card on every draw, so each answer is kept until that card is rated or the date changes (10 times slower without)
+let EXW = null, KEPT = new Map();
+function setExam() { const w = examWindow(tracker().exam, now()); if ((w && w.last) !== (EXW && EXW.last)) KEPT = new Map(); EXW = w; }
+setExam();
+const S = id => { const s = ST.cards[id]; if (!s || !EXW) return s; const k = KEPT.get(id); if (k && k.s === s) return k.out;
+  const due = examDue(s, id, EXW), out = due === s.due ? s : { ...s, due }; KEPT.set(id, { s, out }); return out; };
+// days until a card would come back, for the rating buttons
+const gapFor = (id, r) => { const n = ivl(ST.cards[id], r); return n.i ? Math.round((examDue({ ...n, r, t: now(), due: dueAt(n.i, now()) }, id, EXW) - dueAt(0, now())) / DAY_MS) : 0; };
 const pool = () => CARDS.filter(c => ST.sel[c.day] && ST.kinds[c.kind] && topicOk(c, ST.topic));
 // Cram: every card from day 1 to your course day, whatever the day picker says; ratings do not change the schedule
 const cramPool = () => cramSelect(CARDS, tracker().done, ST.kinds, ST.topic, ST.sel);
@@ -42,11 +50,14 @@ const newLeft = () => newLeftToday(newPerDay(), ST.newLog, todayKey());
 const cramDays = () => cramLabel(tracker().done, ST.sel);
 const isDue = c => S(c.id) && S(c.id).due <= now();
 function build() {
+  setExam();
   const p = pool();
   if (mode === "cram") queue = cramLeft(cramPool(), ST).sort(() => Math.random() - .5);   // carries on from where this pass got to
   else queue = studySelect(p, id => S(id), now(), newLeft());
-  next();
+  built = todayKey(); next();
 }
+let built = "";
+onReturn(() => { if (mode === "study" && (!cur || (built !== todayKey() && !flipped))) { renderTop(); build(); } });
 // put the card right under the top bar, whose height depends on the phone (a Home Screen app adds the status area)
 function toCard() { const bar = document.querySelector(".appnav").parentElement.getBoundingClientRect(); window.scrollTo({ top: Math.max(0, window.scrollY + $("stage").getBoundingClientRect().top - bar.height - 12), behavior: "instant" }); }
 function next() { cur = queue.shift() || null; flipped = false; chart = false; render(); }
@@ -58,10 +69,10 @@ function rate(r) {
   if (!cur || !flipped) return;
   catchUp();
   if (mode !== "cram") {
-    const prev = S(cur.id), n = ivl(prev, r);
+    const prev = ST.cards[cur.id], n = ivl(prev, r);
     ST.undo = { id: cur.id, prev: prev || null, day: todayKey() };
     if (!prev) ST.newLog = logNew(ST.newLog, todayKey(), 1);
-    ST.cards[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r };
+    ST.cards[cur.id] = { ...n, due: n.i && r > 1 ? dueAt(n.i, now()) : now() + 6e5, t: now(), r };
     save();
   }
   noteStudy(renderTop);
@@ -73,7 +84,7 @@ function undo() {
   catchUp(); const u = ST.undo; if (!canUndo(ST, mode)) return;
   if (u.cram) cramUndo(ST, u); else if (u.prev) ST.cards[u.id] = u.prev; else { delete ST.cards[u.id]; ST.newLog = logNew(ST.newLog, u.day || todayKey(), -1); }
   delete ST.undo; save();
-  const c = CARDS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); cur = c; flipped = false; render(); toCard();
+  const c = CARDS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur && cur.id !== u.id) queue.unshift(cur); cur = c; flipped = false; render(); toCard();
 }
 
 /* render */
@@ -88,7 +99,7 @@ function renderPicker() {
 bindDayChips($("days"), ST.sel, () => { save(); renderPicker(); isPage() ? render() : build(); });
 $("kinds").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; ST.kinds[b.dataset.k] = ST.kinds[b.dataset.k] ? 0 : 1; save(); renderPicker(); build(); };
 
-function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); renderPicker(); if (mode === "cram") build(); }); }
+function renderTop() { $("tracker").innerHTML = trackerHTML(); bindTracker(() => { renderTop(); setExam(); renderPicker(); if (mode === "cram" || (mode === "study" && !cur)) build(); else render(); }); }
 function renderCounts() {
   if (mode === "cram") { $("counts").innerHTML = cramCountsHTML(cramDays(), queue.length + (cur ? 1 : 0), cramPool(), ST); $("cram-restart").onclick = () => { cramReset(ST); save(); build(); }; return; }
   if (mode === "gloss") { $("counts").innerHTML = `<span>Terms <b>${glossarySearch(glq).length}</b></span>`; return; }
@@ -152,7 +163,7 @@ function render() {
   </div>
   ${flipped ? askHTML() : ""}
   ${sugg ? `<p class="foot suggest">You used ${hintsUsed} of ${ladder.length} hints: <b>${sugg === 1 ? "Again" : "Hard"}</b> is the honest rating${sugg === 1 ? ", since the last hint gives away half the answer" : ""}. Your call.</p>` : ""}
-  ${flipped ? `<div class="rate" style="margin-top:10px">${RATES.map(([k, l, r]) => `<button class="btn ${k}${sugg === r ? " sugg" : ""}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : ivl(S(c.id), r).i)}</small></button>`).join("")}</div>` : ""}`;
+  ${flipped ? `<div class="rate" style="margin-top:10px">${RATES.map(([k, l, r]) => `<button class="btn ${k}${sugg === r ? " sugg" : ""}" data-r="${r}">${l}<small>${r} · ${mode === "cram" ? "no schedule" : fmtIvl(r === 1 ? 0 : gapFor(c.id, r))}</small></button>`).join("")}</div>` : ""}`;
   $("card").onclick = e => { if (e.target.closest("a,details,.hints,.x-sw")) return; /* the exhibit's layout switch is not a tap to reveal */ if (!flipped) { flipped = true; chart = false; render(); } };
   st.querySelectorAll(".work [data-v]").forEach(b => b.onclick = () => { b.textContent = b.dataset.v; b.classList.add(b.dataset.c); b.removeAttribute("aria-label"); });
   const sh = $("show"); if (sh) sh.onclick = () => { flipped = true; chart = false; render(); };
@@ -173,7 +184,7 @@ function memoSheetHTML() {
   ${MEMORIZE.map(g => `<h3>${esc(DOMAIN_LABELS[g.dom])}</h3><ul>${g.facts.map(f => `<li>${esc(f.t)}</li>`).join("")}</ul>`).join("")}</section>`;
 }
 $("reset").onclick = () => { $("confirm").hidden = false; };
-$("reset-yes").onclick = () => { ST.cards = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
+$("reset-yes").onclick = () => { ST.cards = {}; ST.newLog = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
 // one backup for every app and the notes; the Backup button above the cards goes to it, with a dot when one is due
 const backupBox = mountBackup($("reset").parentElement, due => { $("m-backup").innerHTML = "Backup" + (due ? '<span class="bk-dot" role="img" aria-label="due"></span>' : ""); });
 $("m-backup").onclick = () => { backupBox.firstElementChild.scrollIntoView({ block: "center" }); backupBox.querySelector("#backupall").focus({ preventScroll: true }); };

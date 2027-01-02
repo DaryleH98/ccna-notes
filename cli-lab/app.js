@@ -5,7 +5,7 @@ ST.items = ST.items || {}; ST.sel = ST.sel || Object.fromEntries(DAY_IDS.map(d =
 ST.kinds = ST.kinds || { type: 1, output: 1, build: 1, lab: 1, recall: 1, fault: 1 };
 if (!("fault" in ST.kinds)) ST.kinds.fault = 1;   // progress saved before find-the-fault labs existed
 ST.train = ST.train || { best: {}, runs: {} };
-ST.topic = ST.topic || "v2";
+ST.topic = ST.topic || "v2"; wholeDays(ST.items);
 const save = () => put(KEY, ST);
 const KIND = { type: "Type the command", output: "Read the output", build: "Build the config", lab: "Packet Tracer labs", recall: "Command cards", fault: "Find the fault" };
 ITEMS.forEach(it => it.obj = objOf(it.day, it.kind === "type" ? it.task + " " + it.ans : it.kind === "output" ? it.x + " " + it.q + " " + it.o.join(" ") : it.kind === "recall" ? it.q + " " + it.a : (it.f || it.task) + " " + (it.g || "") + " " + it.s.map(s => s[1]).join(" ")));
@@ -42,8 +42,10 @@ function build() {
   const p = pool();
   if (mode === "cram") queue = cramLeft(cramPool(), ST).sort(() => Math.random() - .5);   // carries on from where this pass got to
   else queue = studySelect(p, id => S(id), now(), newLeft());
-  next();
+  built = todayKey(); next();
 }
+let built = "";
+onReturn(() => { if (mode === "study" && (!cur || (built !== todayKey() && !run.lines.length && !run.done && run.pick == null && !run.flipped))) { renderTop(); build(); } });
 function steps(it) { return typedNow(it) ? it.typed : it.kind === "type" ? [[it.p, it.ans, it.why]] : it.s; }
 // typed drills: command cards, sequences, builds, labs and fault fixes (not output questions or flashcards)
 const typedDrill = it => !!it && it.kind !== "output" && it.kind !== "recall" || (!!it && typedNow(it));
@@ -71,7 +73,7 @@ function rate(r) {
     const prev = S(cur.id), n = ivl(prev, r);
     ST.undo = { id: cur.id, prev: prev || null, day: todayKey() };
     if (!prev) ST.newLog = logNew(ST.newLog, todayKey(), 1);
-    ST.items[cur.id] = { ...n, due: now() + (n.i && r > 1 ? n.i * DAY_MS : 6e5), t: now(), r, miss: run.miss, asks: run.asked ? run.asked.size : 0, secs: Math.round(run.secs || 0) };
+    ST.items[cur.id] = { ...n, due: n.i && r > 1 ? dueAt(n.i, now()) : now() + 6e5, t: now(), r, miss: run.miss, asks: run.asked ? run.asked.size : 0, secs: Math.round(run.secs || 0) };
     save();
   }
   noteStudy(renderTop);
@@ -84,7 +86,7 @@ function undo() {
   catchUp(); const u = ST.undo; if (!canUndo(ST, mode)) return;
   if (u.cram) cramUndo(ST, u); else if (u.prev) ST.items[u.id] = u.prev; else { delete ST.items[u.id]; ST.newLog = logNew(ST.newLog, u.day || todayKey(), -1); }
   delete ST.undo; save();
-  const it = ITEMS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur) queue.unshift(cur); queue.unshift(it); next(); toCard();
+  const it = ITEMS.find(x => x.id === u.id); queue = queue.filter(x => x.id !== u.id); if (cur && cur.id !== u.id) queue.unshift(cur); queue.unshift(it); next(); toCard();
 }
 
 /* the terminal */
@@ -403,7 +405,7 @@ function render(focus) {
 function setMode(m) { quitRound(); mode = m; MODES.forEach(x => $("m-" + x).setAttribute("aria-pressed", x === m)); if (PAGES.includes(m)) { cur = null; render(); } else build(); }
 MODES.forEach(m => $("m-" + m).onclick = () => setMode(m));
 $("reset").onclick = () => { $("confirm").hidden = false; };
-$("reset-yes").onclick = () => { ST.items = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
+$("reset-yes").onclick = () => { ST.items = {}; ST.newLog = {}; delete ST.undo; save(); $("confirm").hidden = true; build(); };
 $("export").onclick = () => exportProgress(KEY, "ccna-cli-progress");
 $("import").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importProgress(KEY, f, () => location.reload()); };
 mountBackup($("export").parentElement);   // the full backup: every app and the notes, in one file
