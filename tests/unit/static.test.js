@@ -144,7 +144,8 @@ test("knowledge checks are well formed and the home page counts match", () => {
       if (!/<span class="qn">\d+\.<\/span>/.test(q)) bad.push(`${f} q${i + 1}: number`);
     });
     const tasks = [...s.matchAll(/data-task="(\d+)"/g)].map(m => +m[1]);
-    if (tasks.some((t, i) => t !== i)) bad.push(`${f}: lab task numbers ${tasks}`);
+    // a step added later takes the next free number, wherever it stands, so the ticks already saved stay with their steps
+    if (tasks.slice().sort((a, b) => a - b).some((t, i) => t !== i)) bad.push(`${f}: lab task numbers ${tasks}`);
   }
   assert.deepEqual(bad, []);
 });

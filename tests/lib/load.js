@@ -31,5 +31,5 @@ function load(app, files, { safariDates = false, pathname } = {}) {
   return ctx;
 }
 const ANKI = ["core.js", "objectives.js", "notes.js", "glossary.js", "diag.js", "cards.js"];
-const CLI = ["core.js", "objectives.js", "notes.js", "glossary.js", "match.js", "help.js", "ios.js", "netmath.js", "explain.js", "routes.js", "trainer.js", "refs.js", "drills.js"];
+const CLI = ["core.js", "objectives.js", "notes.js", "glossary.js", "match.js", "help.js", "ios.js", "netmath.js", "explain.js", "routes.js", "trainer.js", "refs.js", "drills.js", "which.js"];
 module.exports = { load, ANKI, CLI, ROOT };

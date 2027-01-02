@@ -445,3 +445,8 @@ rows("ACLs: deleting a list, and the ports that have a name", [
     [[R, "access-list 101 permit tcp any any eq 22"], ["R1#", "show access-lists"]], /10 permit tcp any any eq 22$/m],
   ["a remark may say anything", [[R, "access-list 101 remark allow eq ssh"], [R, "access-list 101 permit tcp any any eq 22"], ["R1#", "show access-lists"]], /eq 22/],
 ]);
+
+rows("storm control: a level in packets per second, as Day 65 teaches", [
+  ["pps 2k 1k is accepted and kept as typed", [["SW1(config)#", "interface g0/1"], ["SW1(config-if)#", "storm-control multicast level pps 2k 1k"], ["SW1#", "show running-config interface g0/1"]], /^ storm-control multicast level pps 2k 1k$/m, ["not", /NaN/]],
+  ["the show output uses the same unit", [["SW1(config)#", "interface g0/1"], ["SW1(config-if)#", "storm-control multicast level pps 2k 1k"], ["SW1#", "show storm-control g0/1 multicast"]], /2k pps +1k pps/, ["not", /NaN|%/]],
+]);

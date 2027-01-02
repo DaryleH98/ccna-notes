@@ -7,7 +7,7 @@ for (const [n, what, wrong, right] of [
   [4, "some show commands work in user EXEC", /show commands need privileged mode/, /show running-config and show startup-config need privileged EXEC/],
   [18, "an SVI that is not up is not always down/down", /SVI (is )?down\/down/, /line protocol is down/],
   [28, "a network type mismatch can reach FULL", /Everything else on the checklist/, /A different area, subnet, timer or authentication/],
-  [33, "IOS accepts an IPv6 route with only an exit interface", /is not allowed on Ethernet for IPv6/, /IOS accepts it, but do not use it on Ethernet/],
+  [33, "IOS accepts an IPv6 route with only an exit interface", /is not allowed on Ethernet for IPv6/, /IOS accepts and installs it, but on Ethernet it does not reach/],
   [34, "no access-list deletes the whole list", /Remove the permit any line and/, /deletes the whole list, not one line/],
   [35, "IOS has no port keyword for SSH", /eq ssh/, /SSH \(22\) and HTTPS \(443\) have no keyword/],
   [44, "the NAT check uses a line IOS prints", /IP NAT inside/, /show ip nat statistics/],

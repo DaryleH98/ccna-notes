@@ -26,9 +26,9 @@ const SKIM = {
   25: { keep: ["Administrative distance picks between protocols: connected 0, static 1, EIGRP 90, OSPF 110, RIP 120.", "Metric picks between routes from the same protocol."], see: [24] },
   30: { keep: ["Port numbers for extended ACLs: SSH 22, DNS 53, DHCP 67/68, TFTP 69, HTTP 80, HTTPS 443, SNMP 161/162, syslog 514.", "TCP is connection based (SYN, SYN-ACK, ACK); UDP is not. A SYN with no reply means something drops it."], see: [35, 67] },
   37: { keep: ["Accurate time makes syslog timestamps line up across devices (5.6).", "NTP configuration itself is no longer an exam topic."], see: [41] },
-  46: { keep: ["Voice VLAN: switchport voice vlan on an access port carries the phone's traffic tagged (2.2.c).", "PoE powers phones and access points over the cable."], see: [16] },
+  46: { keep: ["Voice VLAN: switchport voice vlan on an access port carries the phone's traffic tagged (2.2.c).", "PoE powers phones and access points over the cable."], see: [16], lab: "voice VLAN (2.2)" },
   47: { keep: ["Nothing from QoS is a v2.0 topic. Skip this day unless you are curious."], see: [] },
-  52: { keep: ["PoE, VLANs, port security and DHCP snooping all live on access layer edge ports (2.2).", "Two tier and three tier names are no longer tested."], see: [49] },
+  52: { keep: ["PoE, VLANs, port security and DHCP snooping all live on access layer edge ports (2.2).", "Two tier and three tier names are no longer tested."], see: [49], lab: "STP root (2.5), HSRP status (3.4)" },
   60: { keep: ["YAML is how Ansible playbooks are written: indentation and key: value pairs (5.5).", "JSON and XML are not v2.0 topics."], see: [63] },
   61: { keep: ["Automation and controller based management talk to devices through APIs (5.3).", "REST verbs and status codes are no longer tested."], see: [62] }
 };

@@ -142,7 +142,7 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <tr><td>100BASE-TX</td><td>Fast Ethernet</td><td>100 Mbps</td><td>802.3u</td></tr>
 <tr><td>1000BASE-T</td><td>Gigabit Ethernet</td><td>1 Gbps</td><td>802.3ab</td></tr>
 <tr><td>10GBASE-T</td><td>10 Gig Ethernet</td><td>10 Gbps</td><td>802.3an</td></tr></tbody></table>
-<p>Every copper standard in this table has a maximum length of 100 meters.</p></section><section><h2>Copper cables and pins</h2><p>At 10 and 100 Mbps only two of the four pairs are used. PCs, routers and firewalls send on pins 1 and 2 and receive on pins 3 and 6. Switches and hubs do the reverse.</p>
+<p>All four reach 100 meters, but 10GBASE-T only on <strong>Cat 6a</strong> cable or better. On ordinary (unshielded) Cat 6 it reaches about 55 meters. Cat is short for category, the grade of the cable: 1000BASE-T needs Cat 5e.</p></section><section><h2>Copper cables and pins</h2><p>At 10 and 100 Mbps only two of the four pairs are used. PCs, routers and firewalls send on pins 1 and 2 and receive on pins 3 and 6. Switches and hubs do the reverse.</p>
 <table><thead><tr><th>Connection</th><th>Cable</th><th>Why</th></tr></thead><tbody>
 <tr><td>PC to switch</td><td>Straight-through</td><td>different pin groups, so send lines up with receive</td></tr>
 <tr><td>Router to switch</td><td>Straight-through</td><td>different pin groups</td></tr>
@@ -154,8 +154,8 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
 <p>Gigabit and faster use all four pairs in both directions. Modern ports have Auto MDI-X, which detects the wrong cable and swaps the pins internally. The exam still asks which cable is correct.</p></section><section><h2>Fiber</h2><p>Fiber carries light through a glass core. The cable plugs into an SFP transceiver that slides into the port.</p>
 <div class="grid2"><div class="box"><h3>Single-mode (SMF)</h3><p>Thin core, laser light. Goes the farthest (kilometers). Costs more. Example: 1000BASE-LX.</p></div>
 <div class="box"><h3>Multimode (MMF)</h3><p>Wider core, LED or VCSEL light. Shorter runs (a few hundred meters), cheaper. Example: 1000BASE-SX.</p></div></div>
-<p>Fiber beats copper on distance, ignores electrical interference (EMI) and does not leak a signal someone could tap. Copper wins on cost and can carry power (PoE).</p></section></main>
-<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Straight-through between different groups (PC to switch, router to switch). Crossover between the same group, including PC to router.</li><li>UTP copper maximum length is 100 meters for every speed in this chapter.</li><li>Single-mode goes farther and uses a laser. Multimode is cheaper for shorter runs. LX is long (single-mode), SX is short (multimode).</li><li>Fiber is immune to EMI. If a question mentions a long run past heavy machinery or between buildings, the answer is fiber.</li><li>Know the IEEE names: 802.3u Fast Ethernet, 802.3ab Gigabit over copper.</li></ul></section>
+<p>Fiber beats copper on distance, ignores electrical interference (EMI) and gives off no electromagnetic signal, so it is harder to tap than copper. Harder, not impossible: someone who can reach the cable can still tap it. Copper wins on cost and can carry power (PoE).</p></section></main>
+<section class="exam" id="exam"><h2>Exam focus</h2><ul><li>Straight-through between different groups (PC to switch, router to switch). Crossover between the same group, including PC to router.</li><li>UTP copper: 100 meters up to 1 Gbps (Cat 5e). 10GBASE-T needs Cat 6a for 100 meters; on Cat 6 it reaches about 55.</li><li>Single-mode goes farther and uses a laser. Multimode is cheaper for shorter runs. LX is long (single-mode), SX is short (multimode).</li><li>Fiber is immune to EMI. If a question mentions a long run past heavy machinery or between buildings, the answer is fiber.</li><li>Know the IEEE names: 802.3u Fast Ethernet, 802.3ab Gigabit over copper.</li></ul></section>
 <section id="commands"><h2>Commands</h2><table class="cmds"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>show interfaces status</code></td><td>one line per switch port: connected or not, VLAN, duplex, speed and type</td></tr><tr><td><code>show interfaces g0/1</code></td><td>full detail for one interface, including counters and errors</td></tr></tbody></table></section>
 <section class="lab" id="lab"><h2><span class="num">Lab</span> Pick the right cable</h2>
     <div class="labmeta"><span>Packet Tracer</span><span>About 20 minutes</span><span>CLI Lab app: lab d02</span><!--path--><a class="cllink" href="cli-lab/?lab=d2">Open in the CLI lab →</a><!--/path--></div>
@@ -165,19 +165,28 @@ abbr.ac:hover,abbr.ac:focus-visible{background:color-mix(in srgb,var(--accent) 1
     <ol class="tasks"><li class="task"><div class="tq">Before you connect anything, write down which cable each of the five links needs.</div>
     
     <details class="sol"><summary>Show the answer</summary><div><p>PC1 to SW1 straight-through. SW1 to SW2 crossover. SW2 to PC2 straight-through. SW1 to R1 straight-through. PC3 to R1 crossover.</p></div></details>
-    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Connect them with the solid black (straight-through) and dashed (crossover) cables to match your list. Wait for the link lights to turn green.</div>
+    <label class="done"><input type="checkbox" data-task="0"> Done</label></li><li class="task"><div class="tq">Connect them with the solid black (straight-through) and dashed (crossover) cables to match your list. Wait about 30 seconds. The three links between PC1, SW1, SW2 and PC2 turn green. The two links to R1 stay red: the next step fixes that.</div>
     
     
-    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Delete the SW1 to SW2 cable and reconnect it with a straight-through cable. What happens to the link lights?</div>
+    <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Turn on R1's two ports. A Cisco router's ports are shut down (off) until you turn them on. Switch ports and PC ports start on. Click R1, open the CLI tab and turn on G0/0 (to SW1) and G0/1 (to PC3).</div>
+    <details class="hint"><summary>Hint</summary><div>The command <code>shutdown</code> turns a port off. Put <code>no</code> in front to undo it.</div></details>
+    <details class="sol"><summary>Show the answer</summary><div><pre>enable
+configure terminal
+interface g0/0
+ no shutdown
+interface g0/1
+ no shutdown
+end</pre><p>If R1 first asks about the initial configuration dialog, type <code>no</code>. <code>enable</code> lets you change things, <code>configure terminal</code> opens the settings, <code>interface g0/0</code> picks a port and <code>no shutdown</code> turns it on. Day 4 teaches these commands properly.</p><p>The PC3 link turns green at once. The SW1 link can take about 30 seconds, because a switch checks for loops before it uses a port (Day 20). No IP address is needed: a link light needs only the right cable and both ports on.</p></div></details>
+    <label class="done"><input type="checkbox" data-task="5"> Done</label></li><li class="task"><div class="tq">Delete the SW1 to SW2 cable and reconnect it with a straight-through cable. What happens to the link lights?</div>
     
     <details class="sol"><summary>Show the answer</summary><div><p>In Packet Tracer the link stays red (down) because both switches transmit on the same pins. Real modern switches with Auto MDI-X would bring it up anyway, which is why you must answer the exam from the rule, not from what your home gear does.</p></div></details>
     <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Put the correct crossover cable back. On SW1 run <code>show interfaces status</code>. Which ports show connected, and at what speed?</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><pre>SW1# show interfaces status
-Port    Status      Vlan  Duplex  Speed  Type
-Fa0/1   connected   1     a-full  a-100  10/100BaseTX
-Fa0/24  connected   1     a-full  a-100  10/100BaseTX
-Gi0/1   connected   1     a-full  a-1000 10/100/1000BaseTX</pre></div></details>
+    <details class="sol"><summary>Show the answer</summary><div><div class="devex"><label class="devex-sw"><input type="checkbox"> As printed on the device</label><div class="devex-p"><div class="dl">SW1#show interfaces status</div><div class="dt"><div class="dr"><span class="dc"><i>Port</i> Fa0/1</span><span class="dc"><i>Status</i> connected</span><span class="dc"><i>Vlan</i> 1</span><span class="dc"><i>Duplex</i> a-full</span><span class="dc"><i>Speed</i> a-100</span><span class="dc"><i>Type</i> 10/100BaseTX</span></div><div class="dr"><span class="dc"><i>Port</i> Fa0/24</span><span class="dc"><i>Status</i> connected</span><span class="dc"><i>Vlan</i> 1</span><span class="dc"><i>Duplex</i> a-full</span><span class="dc"><i>Speed</i> a-100</span><span class="dc"><i>Type</i> 10/100BaseTX</span></div><div class="dr"><span class="dc"><i>Port</i> Gi0/1</span><span class="dc"><i>Status</i> connected</span><span class="dc"><i>Vlan</i> 1</span><span class="dc"><i>Duplex</i> a-full</span><span class="dc"><i>Speed</i> a-1000</span><span class="dc"><i>Type</i> 10/100/1000BaseTX</span></div></div></div><pre class="devex-t wl">SW1#show interfaces status
+<span class="tl">Port      Name               Status       Vlan       Duplex  Speed  Type</span>
+<span class="tl">Fa0/1                        connected    1          a-full a-100  10/100BaseTX</span>
+<span class="tl">Fa0/24                       connected    1          a-full a-100  10/100BaseTX</span>
+<span class="tl">Gi0/1                        connected    1          a-full a-1000 10/100/1000BaseTX</span></pre></div><p>Three ports are connected. Fa0/1 (to PC1) and Fa0/24 (to R1) run at 100 Mbps, and Gi0/1 (to SW2) at 1000 Mbps, which is 1 Gbps. The a in a-full and a-100 means the two ends agreed on it automatically. The Name column is empty because nobody has given the ports a description. The other 23 ports show notconnect and are left out here.</p></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Bonus: open SW1, Physical tab, and find an empty module slot for an SFP. Which fiber module would you choose for a 5 km link between buildings?</div>
     
     <details class="sol"><summary>Show the answer</summary><div><p>A single-mode module such as 1000BASE-LX. Multimode (SX) only covers a few hundred meters.</p></div></details>
@@ -200,7 +209,7 @@ Gi0/1   connected   1     a-full  a-1000 10/100/1000BaseTX</pre></div></details>
       <p class="qt"><span class="qn">3.</span> What is the maximum length of a 1000BASE-T UTP cable?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>55 m</span></button><button class="opt" data-i="1"><span class="key">B</span><span>100 m</span></button><button class="opt" data-i="2"><span class="key">C</span><span>185 m</span></button><button class="opt" data-i="3"><span class="key">D</span><span>550 m</span></button></div>
       
-      <div class="why" hidden><p class="verdict"></p><p>Twisted pair Ethernet tops out at 100 meters for 10BASE-T up to 10GBASE-T.</p></div></div><div class="q" data-a="3" data-multi="0">
+      <div class="why" hidden><p class="verdict"></p><p>1000BASE-T reaches 100 meters on Cat 5e or better. 55 m is about how far 10GBASE-T reaches on Cat 6 (it needs Cat 6a for 100 m). 550 m is multimode fiber (1000BASE-SX).</p></div></div><div class="q" data-a="3" data-multi="0">
       <p class="qt"><span class="qn">4.</span> A link must run 8 km between two buildings. Which media fits best?</p>
       <div class="opts"><button class="opt" data-i="0"><span class="key">A</span><span>Coaxial cable</span></button><button class="opt" data-i="1"><span class="key">B</span><span>Multimode fiber</span></button><button class="opt" data-i="2"><span class="key">C</span><span>Cat 6 UTP</span></button><button class="opt" data-i="3"><span class="key">D</span><span>Single-mode fiber</span></button></div>
       
@@ -299,4 +308,4 @@ Gi0/1   connected   1     a-full  a-1000 10/100/1000BaseTX</pre></div></details>
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=0293b98b"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=c84ceb90"></script><script src="notes-ac.js?v=71fe7a80"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=80f6063f"></script><script src="notes-ac.js?v=71fe7a80"></script><!--/path--></body></html>

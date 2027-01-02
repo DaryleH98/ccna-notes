@@ -24,6 +24,7 @@ for (const colorScheme of ["light", "dark"]) {
     for (const m of ["today", "sheet", "cram"]) { await p.evaluate(m => setMode(m), m); await look("anki " + m); }
     await p.goto(env.url + "cli-lab/"); await p.waitForSelector("#undo");
     for (const k of ["type", "output", "build", "lab", "recall", "fault"]) for (const done of [false, true]) { await p.evaluate(([k, done]) => { queue.unshift(ITEMS.find(i => i.kind === k)); next(); if (done) { run.done = true; run.pick = 0; render(); } }, [k, done]); await look("cli " + k); }
+    for (const way of ["device", "wrong", "field", "done"]) { await p.evaluate(way => { const it = WHICH[0]; queue.unshift(it); next(); if (way === "device") return; pickDevice("PC1"); submitLine("show vlan brief"); if (way === "wrong") return; submitLine(it.a); if (way === "done") pickField(1); }, way); await look("cli which " + way); }
     await p.goto(env.url + "exam.html"); await p.waitForSelector("[data-start]"); await look("exam home");
     for (const k of ["diag", "trouble", "fmt"]) { await p.evaluate(k => { EX.current = null; saveEx(); view = "home"; start(k); }, k); await look("exam " + k); }
     await p.evaluate(() => finish()); await look("exam result");

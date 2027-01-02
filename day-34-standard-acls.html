@@ -233,9 +233,10 @@ interface g0/1
     <label class="done"><input type="checkbox" data-task="1"> Done</label></li><li class="task"><div class="tq">Test: PC1 and PC2 ping the server. Then run <code>show access-lists</code>.</div>
     
     <details class="sol"><summary>Show the answer</summary><div><p>PC1 succeeds, PC2 fails. The deny line shows matches.</p></div></details>
-    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Remove only the permit any line: <code>ip access-list standard 1</code>, then <code>no 20</code>. Test again. What happened?</div>
+    <label class="done"><input type="checkbox" data-task="2"> Done</label></li><li class="task"><div class="tq">Remove only the permit any line (line 20), then test again. What happened? Careful: <code>no access-list 1 permit any</code> deletes the whole list, not one line.</div>
     
-    <details class="sol"><summary>Show the answer</summary><div><p>PC1 is blocked too. Only the deny line is left, and the implicit deny drops everything else. Trap: <code>no access-list 1 permit any</code> deletes the whole list, not one line.</p></div></details>
+    <details class="sol"><summary>Show the answer</summary><div><pre>ip access-list standard 1
+ no 20</pre><p>PC1 is blocked too. Only the deny line is left, and the implicit deny drops everything else.</p><p>If you typed <code>no access-list 1 permit any</code> in global configuration mode instead, all of ACL 1 is gone. G0/1 still has <code>ip access-group 1 out</code>, but a list that does not exist filters nothing, so both PCs reach the server. The first line you type for ACL 1 brings the filter back at once, implicit deny included.</p></div></details>
     <label class="done"><input type="checkbox" data-task="3"> Done</label></li><li class="task"><div class="tq">Rebuild it as a named ACL called SERVERS, then insert line 5 to permit host 192.168.1.51 above the deny and view the result.</div>
     
     <details class="sol"><summary>Show the answer</summary><div><pre>ip access-list standard SERVERS
@@ -368,4 +369,4 @@ line vty 0 4
   if (r) r.addEventListener('click', function () { store.set('quiz.' + day, {}); store.set('picks.' + day, {}); location.reload(); });
   score();
 })();
-</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=0293b98b"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=c84ceb90"></script><script src="notes-ac.js?v=71fe7a80"></script><!--/path--></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script><!--path--><script src="anki/glossary.js?v=bc9b4e98"></script><script src="anki/modes.js?v=8f92247d"></script><script src="coach.js?v=80f6063f"></script><script src="notes-ac.js?v=71fe7a80"></script><!--/path--></body></html>

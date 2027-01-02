@@ -41,7 +41,7 @@ test("every Anki card has a real day, a known kind, a question and an answer", (
 });
 
 test("every CLI drill is complete for its kind", () => {
-  const bad = [], need = { type: ["p", "task", "ans"], output: ["x", "q", "o", "c"], recall: ["q", "a"], build: ["task", "s"], lab: ["f", "s"], fault: ["task", "x", "q", "o", "c", "s"] };
+  const bad = [], need = { type: ["p", "task", "ans"], output: ["x", "q", "o", "c"], recall: ["q", "a"], build: ["task", "s"], lab: ["f", "s"], fault: ["task", "x", "q", "o", "c", "s"], which: ["id", "obj", "task", "dev", "at", "pre", "a", "ev", "f", "why"] };
   for (const it of cliItems()) {
     if (!DAYS[it.day]) bad.push(`bad day ${it.day}`);
     if (!need[it.kind]) { bad.push(`unknown kind ${it.kind}`); continue; }
@@ -150,7 +150,7 @@ test("every CLI lab drill shows the values its answer needs (or ones you work ou
   const derived = { "443": /https/, "15": /16 vty|all 16|vty lines/, "10000": /10 gbps/, "255": /highest/, "40": /default timers/, "1.00": /1%/, "2.00": /2%/, "0.10": /vlan 10/, "0.20": /vlan 20/, "192.168.10.1": /\.1 to \.10|gateway \.1/, "192.168.10.10": /\.1 to \.10|to \.10/ };
   const bad = [];
   for (const it of items) {
-    if (it.kind === "output" || it.kind === "recall") continue;
+    if (it.kind === "output" || it.kind === "recall" || it.kind === "which") continue;
     const see = shown(it), steps = it.kind === "type" ? [[it.p, it.ans]] : it.s;
     for (const [, ans] of steps) for (const t of tok(ans.split(" | ")[0])) {
       if (see.includes(t.toLowerCase()) || /^(255\.|0\.0\.)/.test(t) || /^(2048|768)$/.test(t)) continue;   // masks and wildcards are worked out

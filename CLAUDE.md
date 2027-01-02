@@ -53,6 +53,9 @@ first screen: use the page height above for that.
   It runs the unit tests and five browsers: Chromium, Chrome, Edge, Brave and WebKit.
 - Keep the credit to the original author. Write original study material only, never copy a third party question bank.
 - Content follows CCNA 200-301 v2.0. Mark anything outside it as background.
+- **The owner has studied Days 1 to 33** (January 2, 2027). Audit order: 36 to 38, 11 to 29, 39 to 68, then 1 to 10 and 30 to 35. A
+  correction on a studied day is reported as "you may have learned this wrong: old, new". A card's wording changes, its id never does.
+- **The owner sees the diff and says yes before any push to main.**
 - `npm run coverage` measures the site's scripts (unit and Chromium e2e merged): a change must not lower it (95.3% of blocks, 98.5% of
   lines on January 1, 2027; the target is close to 100% of blocks). Lines alone flatter this code, whose handlers are long single
   lines. Service workers (sw.js) are not measured.
@@ -117,9 +120,14 @@ history (before January 2, 2027).
   them (`table.byos`). notes-ac.js turns a wide table into a card per row.
 - A table and its notes stay in one column: WebKit split one in two. Guard: anki-looks.test.js, every row name in the first column.
 - exam.html and the day pages' styles are generated: edit tools/study-path.js, then look for the fix in the built page.
-- Read a page against its own examples: Day 33 said IOS refuses a route that its example installs. Corrected facts are pinned in
-  notes-facts.test.js: add a row for each new one.
+- Corrected facts are pinned in notes-facts.test.js: add a row for each new one.
 - A test can pin a wrong fact: one required a NAT line IOS never prints. Check the fact against Cisco, not against the test.
+- **Do each lab from devices fresh out of the box, in order.** Day 2 waited for green links on router ports nobody had turned on, and named 100 m
+  for 10GBASE-T without the cable it needs (Cat 6a). A lab step added later takes the next free data-task number, so saved ticks stay with
+  their steps. Guard: tests/unit/cable-facts.test.js.
+- **A day must not disagree with itself.** Day 33 called a route "not allowed" while its own example showed IOS taking it; Day 8 said IOS refuses
+  /24 while the simulator took it. Read one day's claims on a subject side by side with `node tests/lib/day-text.js 34 "access-list"`. A new claim that
+  IOS refuses something needs its proof in CLAIMS, and a fact stated twice belongs in FACTS. Guard: tests/unit/day-agrees.test.js.
 
 ### Questions: the answer must teach the method
 - Give the full working with the question's own numbers, and say why the pick was wrong right under it. The owner found a wildcard question
@@ -144,6 +152,19 @@ history (before January 2, 2027).
 - Note what was there before a reset clears it. Commands the learner does not see run with `{ quiet: true }`.
 - After changing the wiring, compare with the lab drawings (tools/labnets.js) and replay the labs.
 - **The command of the day is a command**: a card that asks for a mask value (252) was picked. Guard: opens-on-card.test.js.
+
+- **Which command? drills** (cli-lab/which.js, tests/unit/which.test.js): the clue, the device, the command, the field. Every field offered
+  in step 3 must be in the output shown. The output is always the simulator's. Seven clues wait because it cannot show their answer yet:
+
+  | Clue | What the simulator needs first |
+  |---|---|
+  | OSPF stuck in ExStart | `mtu` on an interface, printed by show interfaces and compared by OSPF |
+  | A port shut by BPDU Guard | the event in `show logging` |
+  | What happened, and how bad | the lab's own events in `show logging`, each with its severity |
+  | Traffic blocked by mistake | match counts that rise on the access list line a ping hits |
+  | The address works, the name does not | MX and CNAME records, and a server that lacks one |
+  | What is plugged in where | `show lldp neighbors detail` |
+  | ARP fails after a security change | DAI drops that follow trust and the binding table |
 
 ### Study schedule and saved progress
 - **Due means a day, not a minute.** A card rated "1d" at 9 pm stayed hidden until 9 pm the next day, so a morning session missed it.
